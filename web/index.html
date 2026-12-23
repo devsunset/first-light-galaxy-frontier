@@ -32,10 +32,10 @@ body[data-view="hunt"] .scrim,body[data-view="mine"] .scrim,body[data-view="rank
 @keyframes grain{0%{transform:translate(0,0)}33%{transform:translate(-14px,9px)}66%{transform:translate(11px,-13px)}100%{transform:translate(0,0)}}
 #app{position:relative;z-index:4;height:100dvh;display:flex;flex-direction:column}
 /* ── 헤더 ── */
-header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:16px;padding:clamp(18px,3vw,34px) clamp(20px,4vw,54px) 10px}
+header{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;align-items:start;gap:16px;padding:clamp(18px,3vw,34px) clamp(20px,4vw,54px) 10px}
 .brand{font-family:var(--serif);font-size:clamp(15px,1.6vw,21px);letter-spacing:.42em;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .brand small{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.34em;color:var(--muted);margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-nav.main-nav{display:flex;gap:clamp(14px,2.4vw,36px);padding-top:4px}
+nav.main-nav{display:flex;gap:clamp(14px,2.4vw,36px);padding-top:4px;justify-self:center}
 nav.main-nav button{background:none;border:none;border-bottom:1px solid transparent;font-family:var(--mono);font-size:13px;letter-spacing:.24em;color:var(--faint);cursor:pointer;padding:10px 2px 12px;min-height:44px;text-transform:uppercase;white-space:nowrap}
 nav.main-nav button:hover{color:var(--ink)}
 nav.main-nav button[aria-current="page"]{color:var(--ink);border-bottom-color:var(--gold)}
@@ -297,6 +297,202 @@ h1.xlong{font-size:clamp(30px,4.2vw,56px)}
   .ev-hist-row{grid-template-columns:82px minmax(0,1fr)}
   .ev-result{padding:36px 20px 32px}
 }
+
+/* ═══ 관리 화면: 게임 아이템 카드 시스템 ═══ */
+.list-page{max-width:1180px}
+.list-page .desc{max-width:44em}
+.section-head{margin:52px 0 4px;align-items:center}
+.section-head h2{font-family:inherit;font-weight:700;font-size:26px;letter-spacing:-.01em;padding-left:14px;border-left:3px solid var(--gold)}
+.section-head .count{font-family:var(--mono);font-size:12px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:3px 11px;letter-spacing:.08em}
+.tier-1{--tc:#9aa7b8;--tc-rgb:154,167,184}.tier-2{--tc:#6fc7b8;--tc-rgb:111,199,184}
+.tier-3{--tc:#7cc4e8;--tc-rgb:124,196,232}.tier-4{--tc:#a58fd6;--tc-rgb:165,143,214}
+.tier-5{--tc:#e0a458;--tc-rgb:224,164,88}.tier-6{--tc:#e8c97a;--tc-rgb:232,201,122}
+.rar-common{--tc:#9aa7b8;--tc-rgb:154,167,184}.rar-rare{--tc:#7cc4e8;--tc-rgb:124,196,232}
+.rar-epic{--tc:#a58fd6;--tc-rgb:165,143,214}.rar-legendary{--tc:#e8c97a;--tc-rgb:232,201,122}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(262px,1fr));gap:16px;margin-top:18px}
+.card-grid.small{grid-template-columns:repeat(auto-fill,minmax(228px,1fr))}
+.gcard{--tc:#9aa7b8;--tc-rgb:154,167,184;position:relative;display:flex;flex-direction:column;overflow:hidden;
+ border:1px solid rgba(var(--tc-rgb),.58);border-radius:14px;padding:16px 18px 18px;
+ background:linear-gradient(168deg,rgba(var(--tc-rgb),.27),rgba(12,15,22,.95) 46%,rgba(6,8,12,.97));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 10px 28px rgba(0,0,0,.45);
+ transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
+.gcard::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,var(--tc),transparent);opacity:.85}
+.gcard::after{content:"";position:absolute;top:-70px;right:-70px;width:190px;height:190px;border-radius:50%;
+ background:radial-gradient(circle,rgba(var(--tc-rgb),.38),transparent 68%);pointer-events:none}
+.gcard:hover{transform:translateY(-4px);border-color:rgba(var(--tc-rgb),.75);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 20px 42px rgba(0,0,0,.55),0 0 30px rgba(var(--tc-rgb),.20)}
+.gcard.locked{filter:saturate(.68)}
+.gcard.locked .gc-art{opacity:.78}
+.gcard>*{position:relative;z-index:1}
+.gcard.tier-1{--tc:#9aa7b8;--tc-rgb:154,167,184}.gcard.tier-2{--tc:#6fc7b8;--tc-rgb:111,199,184}
+.gcard.tier-3{--tc:#7cc4e8;--tc-rgb:124,196,232}.gcard.tier-4{--tc:#a58fd6;--tc-rgb:165,143,214}
+.gcard.tier-5{--tc:#e0a458;--tc-rgb:224,164,88}.gcard.tier-6{--tc:#e8c97a;--tc-rgb:232,201,122}
+.gcard.rar-common{--tc:#9aa7b8;--tc-rgb:154,167,184}.gcard.rar-rare{--tc:#7cc4e8;--tc-rgb:124,196,232}
+.gcard.rar-epic{--tc:#a58fd6;--tc-rgb:165,143,214}.gcard.rar-legendary{--tc:#e8c97a;--tc-rgb:232,201,122}
+.gc-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tier-chip{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.18em;color:var(--tc);
+ border:1px solid rgba(var(--tc-rgb),.75);background:rgba(var(--tc-rgb),.22);font-weight:600;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.badge{font-family:var(--mono);font-size:11px;letter-spacing:.1em;border-radius:999px;padding:4px 10px;white-space:nowrap;
+ border:1px solid rgba(255,255,255,.2);color:var(--muted);background:rgba(255,255,255,.05)}
+.badge.owned{color:#0d0f13;background:var(--gold);border-color:var(--gold);font-weight:600}
+.badge.enroute{color:#06222b;background:var(--cyan);border-color:var(--cyan);font-weight:600}
+.badge.ready{color:#8fe3c8;border-color:rgba(111,199,184,.6);background:rgba(111,199,184,.12)}
+.badge.busy{color:#f0c08a;border-color:rgba(224,164,88,.55);background:rgba(224,164,88,.12)}
+.gc-art{height:158px;display:flex;align-items:center;justify-content:center;margin:4px 0 2px}
+.gc-art::before{content:"";position:absolute;width:138px;height:138px;border-radius:50%;
+ border:1px dashed rgba(var(--tc-rgb),.5);
+ background:radial-gradient(circle,rgba(var(--tc-rgb),.17),transparent 70%)}
+.gc-art svg{height:148px;width:auto;filter:drop-shadow(0 10px 22px rgba(0,0,0,.6)) drop-shadow(0 0 14px rgba(var(--tc-rgb),.35))}
+.gc-art canvas.thumb{width:148px;height:148px}
+.gc-name{font-size:21px;font-weight:700;letter-spacing:-.01em;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gc-sub{margin-top:5px;font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:var(--muted);line-height:1.7}
+.gc-role{margin-top:8px;font-size:13.5px;line-height:1.65;color:#d8e0ec}
+.gc-role .role-discoverer{font-size:15px}
+.gc-role .role-owner{color:var(--gold)}
+.stat{margin-top:13px}
+.stat-head{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase;margin-bottom:6px}
+.stat-head b{font-size:14px;color:var(--ink);font-weight:600;letter-spacing:.02em}
+.bar{height:7px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+.bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,rgba(var(--tc-rgb),.45),var(--tc));
+ box-shadow:0 0 10px rgba(var(--tc-rgb),.55);transition:width .6s ease}
+.bar.hull>i{background:linear-gradient(90deg,#5d9c7d,#8fe3c8);box-shadow:0 0 10px rgba(111,199,184,.5)}
+.stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
+.stat-cell{background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:9px 6px 8px;text-align:center;min-width:0}
+.stat-cell label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat-cell output{font-family:var(--mono);font-size:16px;font-weight:600;color:var(--ink);white-space:nowrap}
+.stat-cell output small{font-size:11px;color:var(--muted);font-weight:400}
+.cost-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.cost{display:inline-flex;align-items:center;gap:7px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.15);
+ border-radius:999px;padding:6px 12px 6px 9px;font-family:var(--mono);font-size:13.5px;font-weight:500}
+.cost svg{width:16px;height:16px;flex:none}
+.cost.short{color:#f2b98c;border-color:rgba(242,185,140,.55)}
+.cost .have{color:var(--faint);font-size:11.5px}
+.gc-note{margin-top:11px;font-size:12.5px;color:var(--muted);line-height:1.7}
+.gc-note.warn{color:#f0c08a}
+.gc-spacer{flex:1}
+.gc-cta{margin-top:16px}
+.gc-cta .btn{width:100%;border-radius:10px;padding:14px 18px}
+.btn.craft-btn{background:linear-gradient(180deg,rgba(var(--tc-rgb),.58),rgba(var(--tc-rgb),.28));
+ border-color:rgba(var(--tc-rgb),.85);color:#fff;font-weight:600;letter-spacing:.18em;
+ box-shadow:0 6px 20px rgba(var(--tc-rgb),.28),inset 0 1px 0 rgba(255,255,255,.25)}
+.btn.craft-btn:hover:not(:disabled){background:linear-gradient(180deg,rgba(var(--tc-rgb),.72),rgba(var(--tc-rgb),.38));
+ box-shadow:0 8px 26px rgba(var(--tc-rgb),.42),inset 0 1px 0 rgba(255,255,255,.3)}
+.btn.craft-btn:disabled{opacity:.45;box-shadow:none}
+.price-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:15px;
+ background:rgba(0,0,0,.38);border:1px solid rgba(232,201,122,.35);border-radius:10px;padding:10px 14px}
+.price-row .p-label{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase}
+.price-row .p-val{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:19px;font-weight:600;color:var(--gold)}
+.price-row .p-val svg{width:19px;height:19px}
+/* 재화 바 */
+.currency-bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.cur{display:inline-flex;align-items:center;gap:8px;background:rgba(10,14,22,.82);border:1px solid rgba(255,255,255,.16);
+ border-radius:999px;padding:8px 15px 8px 11px;font-family:var(--mono);font-size:15px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.cur svg{width:18px;height:18px;flex:none}
+.cur label{font-size:11px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase}
+.cur b{font-weight:600;color:var(--ink)}
+.cur.hot{border-color:rgba(159,227,242,.55);color:var(--cyan)}
+/* 헤더 지갑 칩 */
+.wallet{display:flex;gap:7px;flex-wrap:nowrap;justify-content:flex-end;align-items:center}
+.wallet .cur{padding:5px 12px 5px 9px;font-size:13px;background:rgba(8,11,17,.66)}
+.wallet .cur svg{width:15px;height:15px}
+.wallet .cur label{display:none}
+@media (max-width:1500px){.captain{display:none}}
+@media (max-width:1100px){.wallet .cur{padding:4px 9px 4px 7px;font-size:12px}}
+/* 이벤트 상태 카드 */
+.ev-status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:34px;border-top:none}
+.ev-status>div{--tc:#7cc4e8;--tc-rgb:124,196,232;position:relative;overflow:hidden;border:1px solid rgba(var(--tc-rgb),.4);
+ border-radius:14px;padding:18px 20px;background:linear-gradient(168deg,rgba(var(--tc-rgb),.15),rgba(8,10,15,.95) 55%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 28px rgba(0,0,0,.45)}
+.ev-status>div+div{border-left:1px solid rgba(var(--tc-rgb),.4);padding-left:20px}
+.ev-status>div:nth-child(2){--tc:#e8c97a;--tc-rgb:232,201,122}
+.ev-status>div:nth-child(3){--tc:#a58fd6;--tc-rgb:165,143,214}
+.ev-status label{display:flex;align-items:center;gap:8px}
+.ev-status label svg{width:17px;height:17px}
+.ev-status output{font-family:var(--mono);font-weight:600;font-size:44px}
+.ev-status output.word{font-size:27px;padding-top:10px}
+.ev-status .bar{margin-top:12px}
+/* 등급 확률 미니 카드 */
+.grade-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-top:16px}
+.grade-card .gc-art{height:64px}
+.grade-card .gc-art::before{width:58px;height:58px}
+.grade-card .gc-art svg{height:56px}
+.grade-card .prob-big{font-family:var(--mono);font-size:30px;font-weight:600;color:var(--tc);margin-top:2px}
+.ev-card .gc-art{height:118px}
+.ev-card .gc-art::before{width:104px;height:104px}
+.ev-card .gc-art svg{height:104px}
+.ev-card .gc-desc{margin-top:7px;font-size:13.5px;color:var(--muted);line-height:1.75}
+.reward-chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}
+.reward-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(var(--tc-rgb),.13);
+ border:1px solid rgba(var(--tc-rgb),.45);color:#eef2f8;border-radius:999px;padding:5px 11px 5px 8px;
+ font-family:var(--mono);font-size:12.5px;font-weight:500}
+.reward-chip svg{width:15px;height:15px}
+.hist-card .gc-name{font-size:18px}
+/* 랭킹 카드 */
+.rank-list{display:flex;flex-direction:column;gap:12px;margin-top:30px}
+.rank-card{--tc:#9aa7b8;--tc-rgb:154,167,184;position:relative;display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:18px;align-items:center;
+ border:1px solid rgba(var(--tc-rgb),.4);border-radius:14px;padding:16px 20px;overflow:hidden;
+ background:linear-gradient(100deg,rgba(var(--tc-rgb),.16),rgba(8,10,15,.94) 52%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 26px rgba(0,0,0,.42);
+ transition:transform .25s ease,box-shadow .25s ease}
+.rank-card:hover{transform:translateY(-3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 16px 36px rgba(0,0,0,.5),0 0 26px rgba(var(--tc-rgb),.18)}
+.rank-card.top1{--tc:#e8c97a;--tc-rgb:232,201,122}
+.rank-card.top2{--tc:#c9d4e2;--tc-rgb:201,212,226}
+.rank-card.top3{--tc:#d99a68;--tc-rgb:217,154,104}
+.rank-card.me{border-color:rgba(232,201,122,.8);box-shadow:0 0 0 1px rgba(232,201,122,.35),0 12px 30px rgba(0,0,0,.5)}
+.rank-medal{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+ font-family:var(--mono);font-size:21px;font-weight:600;color:var(--tc);
+ border:2px solid rgba(var(--tc-rgb),.65);background:radial-gradient(circle at 35% 30%,rgba(var(--tc-rgb),.35),rgba(0,0,0,.45) 72%);
+ box-shadow:0 0 18px rgba(var(--tc-rgb),.3),inset 0 1px 0 rgba(255,255,255,.2)}
+.rank-who{font-size:21px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank-who .suffix{font-size:14px;color:var(--muted);font-weight:400}
+.rank-stats{display:flex;gap:9px}
+.rank-stats .stat-cell{min-width:82px}
+/* 빈 상태 / 판매 폼 패널 */
+.empty{border:1px dashed rgba(255,255,255,.22);border-radius:14px;padding:28px 24px;margin-top:18px;background:rgba(8,11,17,.55)}
+.market-form{border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:20px 22px;margin-top:22px;
+ background:linear-gradient(168deg,rgba(124,196,232,.08),rgba(8,10,15,.92) 55%);box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.market-form select,.market-form input{border-radius:10px;background:rgba(0,0,0,.45)}
+.market-form .btn{border-radius:10px}
+.ev-actions .btn{border-radius:12px;padding:18px 30px;font-size:14px}
+.ev-actions .btn.gold{background:linear-gradient(180deg,rgba(232,201,122,.30),rgba(232,201,122,.12));
+ box-shadow:0 8px 24px rgba(232,201,122,.22),inset 0 1px 0 rgba(255,255,255,.25);color:#ffe9bb;font-weight:600}
+.ev-result .reward-chips{justify-content:center;margin-top:14px}
+.ev-result .reward-chip{font-size:14px;padding:7px 14px 7px 10px}
+/* 내 행성 이벤트 진입 카드 */
+.event-entry{--tc:#a58fd6;--tc-rgb:165,143,214;margin-top:34px}
+.event-entry .ee-row{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.event-entry .ee-icon{width:74px;height:74px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;
+ border:1px dashed rgba(var(--tc-rgb),.5);background:radial-gradient(circle,rgba(var(--tc-rgb),.18),transparent 72%)}
+.event-entry .ee-icon svg{height:56px}
+.event-entry .ee-main{flex:1;min-width:220px}
+.event-entry .ee-main .gc-name{font-size:24px}
+@media (max-width:760px){
+  .card-grid,.card-grid.small{grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:11px}
+  .gcard{padding:13px 13px 14px;border-radius:12px}
+  .gc-art{height:108px}.gc-art::before{width:94px;height:94px}
+  .gc-art svg{height:102px}.gc-art canvas.thumb{width:104px;height:104px}
+  .gc-name{font-size:16.5px}
+  .stat-cell output{font-size:13.5px}
+  .stat-grid{gap:6px}
+  .ev-status{grid-template-columns:1fr 1fr;gap:11px}
+  .ev-status>div:nth-child(3){grid-column:1/3;border-top:1px solid rgba(var(--tc-rgb),.4);margin-top:0}
+  .grade-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .rank-card{grid-template-columns:50px minmax(0,1fr);gap:13px;padding:14px 15px}
+  .rank-medal{width:46px;height:46px;font-size:18px}
+  .rank-stats{grid-column:1/3}
+  .rank-stats .stat-cell{flex:1;min-width:0}
+  .wallet .cur{padding:4px 9px 4px 7px;font-size:12px}
+  .wallet .cur:nth-child(2),.wallet .cur:nth-child(3){display:none}
+  .brand{min-width:max-content}
+  .ev-status label{letter-spacing:.1em;white-space:nowrap}
+  .section-head h2{font-size:22px}
+}
+@media (prefers-reduced-motion:reduce){
+  .gcard,.rank-card{transition:none}
+  .gcard:hover,.rank-card:hover{transform:none}
+  .bar>i{transition:none}
+}
+
 /* ── 모바일 하단 탭 바 ── */
 #tabbar{display:none}
 @media (max-width:900px){
@@ -538,7 +734,14 @@ evSourceFree:"무료 기회",evSourceTicket:"티켓",evPityTag:"천장 확정",e
 evReward:"보상",evConfirm:"확인",evDuplicate:"이미 처리된 관측 결과다.",
 evCredits:"크레딧",evShards:"데이터 조각",evPropellant:"추진제",
 evGo:"이벤트 관측하기",evMineSub:"탐사로 얻은 티켓으로 심우주 신호를 관측한다.",
-arrivedNotice:n=>`${n} 도착 — 탐사권 확보!`,lostNotice:n=>`${n} 항행 종료 — 다른 탐사대가 먼저 도착했다.`},
+arrivedNotice:n=>`${n} 도착 — 탐사권 확보!`,lostNotice:n=>`${n} 항행 종료 — 다른 탐사대가 먼저 도착했다.`,
+statSpeed:"속도",statLaunches:"발사",statWins:"선착",statWinRate:"승률",statHull:"내구도",
+statTotalDist:"총 항행",statRadius:"반지름",statTemp:"평형 온도",statDist:"거리",
+badgeOwned:"보유 중",badgeFound:"발견 기록",badgePast:"지난 항행",badgeReady:"준비 완료",
+badgeLocked:"미보유",badgeDemo:"데모",badgeMine:"내 등록",
+rankHeld:"보유",rankFound:"발견",rankWon:"도착 승리",rankMe:"나",
+curCredits:"크레딧",curShards:"조각",curPropellant:"추진제",curTickets:"티켓",
+probLabel:"확률",rewardLabel:"보상"},
 en:{nav:{hunt:"HUNT",mine:"MY WORLDS",event:"EVENT",ranking:"RANKING"},sector:"SECTOR 01",huntTitle:"Chase<br>the signal",
 pick:"Three signals caught. Move the telescope and center one.",
 aim:"AIM",list:"LIST",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
@@ -651,7 +854,14 @@ evSourceFree:"FREE CHANCE",evSourceTicket:"TICKET",evPityTag:"GUARANTEED",evPity
 evReward:"REWARD",evConfirm:"CONFIRM",evDuplicate:"This observation was already processed.",
 evCredits:"credits",evShards:"data shards",evPropellant:"propellant",
 evGo:"OBSERVE THE EVENT",evMineSub:"Observe deep-space signals with tickets earned by exploring.",
-arrivedNotice:n=>`Arrived at ${n} — claim secured!`,lostNotice:n=>`Voyage to ${n} ended — a rival arrived first.`}};
+arrivedNotice:n=>`Arrived at ${n} — claim secured!`,lostNotice:n=>`Voyage to ${n} ended — a rival arrived first.`,
+statSpeed:"SPEED",statLaunches:"LAUNCHES",statWins:"FIRST",statWinRate:"WIN RATE",statHull:"HULL",
+statTotalDist:"TOTAL",statRadius:"RADIUS",statTemp:"EQ. TEMP",statDist:"DISTANCE",
+badgeOwned:"HELD",badgeFound:"DISCOVERED",badgePast:"PAST VOYAGE",badgeReady:"READY",
+badgeLocked:"NOT OWNED",badgeDemo:"DEMO",badgeMine:"YOUR LISTING",
+rankHeld:"HELD",rankFound:"FOUND",rankWon:"WON",rankMe:"YOU",
+curCredits:"CREDITS",curShards:"SHARDS",curPropellant:"PROPELLANT",curTickets:"TICKETS",
+probLabel:"ODDS",rewardLabel:"REWARD"}};
 const $=id=>document.getElementById(id);
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const S={lang:'ko',user:null,wallet:null,summary:null,enroute:[],clockOffset:0,
@@ -687,6 +897,114 @@ function dateText(v){if(!v)return'';const d=new Date(v);if(isNaN(d))return'';
  return d.toLocaleDateString(S.lang==='ko'?'ko-KR':'en-US',{year:'numeric',month:'2-digit',day:'2-digit'}).replace(/\s/g,'')}
 function methodText(m){return m?(t().methods[m]||m):t().unknown}
 function rarityText(r){return r?(t().rarity[r]||r):''}
+/* ═══ 게임 카드 헬퍼: 아이콘 · 로켓 일러스트 · 스탯 ═══ */
+function curIcon(kind){
+ const c={credits:'#e8c97a',data_shards:'#7cc4e8',propellant:'#f0a868',event_ticket:'#a58fd6',
+  planet:'#8fe3c8',flag:'#e8c97a',rocket:'#9fe3f2',item:'#c9d4e2'}[kind]||'#c9d4e2';
+ const paths={
+  credits:'<circle cx="12" cy="12" r="8.5" fill="rgba(232,201,122,.16)" stroke="'+c+'" stroke-width="1.8"/><path d="M15.2 9.2a4.4 4.4 0 1 0 0 5.6" fill="none" stroke="'+c+'" stroke-width="1.8" stroke-linecap="round"/>',
+  data_shards:'<path d="M12 2.8 19 9l-7 12.2L5 9Z" fill="rgba(124,196,232,.16)" stroke="'+c+'" stroke-width="1.7" stroke-linejoin="round"/><path d="M5 9h14M12 2.8 9 9l3 12.2L15 9Z" fill="none" stroke="'+c+'" stroke-width="1.1" opacity=".65"/>',
+  propellant:'<path d="M12 3c2.8 3.6 5.4 7 5.4 10.2a5.4 5.4 0 1 1-10.8 0C6.6 10 9.2 6.6 12 3Z" fill="rgba(240,168,104,.16)" stroke="'+c+'" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.4 14.2a2.7 2.7 0 0 0 2.2 3" fill="none" stroke="'+c+'" stroke-width="1.5" stroke-linecap="round"/>',
+  event_ticket:'<path d="M3.5 8.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v2a2.6 2.6 0 0 0 0 5.2v1.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-1.8a2.6 2.6 0 0 0 0-5.2Z" fill="rgba(165,143,214,.16)" stroke="'+c+'" stroke-width="1.7" stroke-linejoin="round"/><path d="M14.5 7v10" stroke="'+c+'" stroke-width="1.4" stroke-dasharray="2.4 2.6"/>',
+  planet:'<circle cx="11" cy="12" r="6.4" fill="rgba(143,227,200,.14)" stroke="'+c+'" stroke-width="1.7"/><ellipse cx="11" cy="12" rx="10" ry="3.4" fill="none" stroke="'+c+'" stroke-width="1.3" opacity=".75" transform="rotate(-16 11 12)"/>',
+  flag:'<path d="M6 21V4" stroke="'+c+'" stroke-width="1.9" stroke-linecap="round"/><path d="M6 4.6h11l-3 3.7 3 3.7H6Z" fill="rgba(232,201,122,.2)" stroke="'+c+'" stroke-width="1.6" stroke-linejoin="round"/>',
+  rocket:'<path d="M12 2.6c2.9 2.4 4.4 6 4.4 10.2l-2.2 3.4H9.8L7.6 12.8C7.6 8.6 9.1 5 12 2.6Z" fill="rgba(159,227,242,.14)" stroke="'+c+'" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="9" r="1.9" fill="none" stroke="'+c+'" stroke-width="1.4"/><path d="M7.6 13.5 4.8 17l3.2-.7M16.4 13.5l2.8 3.5-3.2-.7M10.4 18.4c.4 1.2 1 2.2 1.6 3 .6-.8 1.2-1.8 1.6-3" fill="none" stroke="'+c+'" stroke-width="1.5" stroke-linejoin="round"/>',
+  item:'<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9Z" fill="rgba(201,212,226,.12)" stroke="'+c+'" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 7.5 12 12l8-4.5M12 12v9" fill="none" stroke="'+c+'" stroke-width="1.2" opacity=".7"/>'};
+ return `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[kind]||paths.item}</svg>`;
+}
+function curChip(kind,label,value,hot=false){
+ return `<span class="cur${hot?' hot':''}">${curIcon(kind)}<label>${esc(label)}</label><b>${value}</b></span>`;
+}
+function statBar(label,valueText,pct,cls=''){
+ return `<div class="stat"><div class="stat-head"><span>${esc(label)}</span><b>${valueText}</b></div>
+  <div class="bar ${cls}"><i style="width:${clamp(pct,0,100).toFixed(1)}%"></i></div></div>`;
+}
+function statCell(label,value){
+ return `<div class="stat-cell"><label>${esc(label)}</label><output>${value}</output></div>`;
+}
+const speedPct=f=>clamp(18+((f||1)-1)/.52*82,6,100);
+/* 등급별 로켓 실루엣 — 화학 로켓부터 워프선까지 */
+function rocketSVG(tier){
+ const body='fill="rgba(226,234,246,.17)" stroke="var(--tc)" stroke-width="2.4" stroke-linejoin="round"';
+ const dark='fill="rgba(6,9,14,.72)" stroke="var(--tc)" stroke-width="2" stroke-linejoin="round"';
+ const acc='fill="none" stroke="var(--tc)" stroke-width="2" stroke-linecap="round"';
+ const glow='fill="var(--tc)" opacity=".85"';
+ const art={
+ 1:`<path d="M60 10c13 13 19 30 19 50l-8 12H49l-8-12c0-20 6-37 19-50Z" ${body}/>
+    <circle cx="60" cy="46" r="8.5" ${dark}/><circle cx="60" cy="46" r="3.4" ${glow}/>
+    <path d="M41 62 26 92l17-6M79 62l15 30-17-6" ${body}/>
+    <path d="M49 72h22l-3 12H52Z" ${dark}/>
+    <path d="M52 90c2 12 5 21 8 30 3-9 6-18 8-30-5 3-11 3-16 0Z" fill="#f0a868" opacity=".9"/>
+    <path d="M56 92c1.2 7 2.6 12 4 17 1.4-5 2.8-10 4-17-2.6 1.6-5.4 1.6-8 0Z" fill="#ffe3b3"/>`,
+ 2:`<path d="M60 6c9 14 13 32 13 54l-6 10H53l-6-10c0-22 4-40 13-54Z" ${body}/>
+    <circle cx="60" cy="42" r="7" ${dark}/><circle cx="60" cy="42" r="2.8" ${glow}/>
+    <path d="M47 34 14 22l4 30 29-4M73 34l33-12-4 30-29-4" ${dark}/>
+    <path d="M22 30l20 14M98 30 78 44" ${acc} opacity=".55"/>
+    <path d="M53 70h14l-2 10H55Z" ${dark}/>
+    <ellipse cx="60" cy="102" rx="9" ry="22" fill="#7cc4e8" opacity=".35"/>
+    <ellipse cx="60" cy="94" rx="4.5" ry="13" fill="#cdeffb" opacity=".85"/>`,
+ 3:`<path d="M60 12c15 12 22 28 22 48l-9 14H47l-9-14c0-20 7-36 22-48Z" ${body}/>
+    <path d="M38 40h44M40 56h40" ${acc} opacity=".5"/>
+    <circle cx="60" cy="38" r="8" ${dark}/><circle cx="60" cy="38" r="3.2" ${glow}/>
+    <path d="M38 58 20 84l20-4M82 58l18 26-20-4" ${dark}/>
+    <path d="M47 74h26l-4 13H51Z" ${dark}/>
+    <circle cx="60" cy="66" r="5" fill="#f0a868"/><circle cx="60" cy="66" r="10" fill="none" stroke="#f0a868" stroke-width="1.4" opacity=".6"/>
+    <path d="M51 93c2.4 11 5.4 19 9 27 3.6-8 6.6-16 9-27-6 3.4-12 3.4-18 0Z" fill="#f0a868" opacity=".85"/>`,
+ 4:`<path d="M60 8c11 15 16 33 16 54l-7 11H51l-7-11c0-21 5-39 16-54Z" ${body}/>
+    <circle cx="60" cy="40" r="7.5" ${dark}/><circle cx="60" cy="40" r="3" ${glow}/>
+    <ellipse cx="60" cy="82" rx="42" ry="14" fill="none" stroke="var(--tc)" stroke-width="5" opacity=".8"/>
+    <ellipse cx="60" cy="82" rx="42" ry="14" fill="none" stroke="#fff" stroke-width="1.3" opacity=".55"/>
+    <path d="M51 73h18l-3 10H54Z" ${dark}/>
+    <ellipse cx="60" cy="106" rx="10" ry="20" fill="var(--tc)" opacity=".3"/>
+    <ellipse cx="60" cy="99" rx="4.6" ry="12" fill="#e6dcff" opacity=".9"/>`,
+ 5:`<path d="M60 16c8 12 12 26 12 42l-5 9H53l-5-9c0-16 4-30 12-42Z" ${body}/>
+    <circle cx="60" cy="42" r="6.6" ${dark}/><circle cx="60" cy="42" r="2.6" ${glow}/>
+    <path d="M48 30 30 62M72 30l18 32" ${acc} stroke-width="3"/>
+    <circle cx="28" cy="72" r="11" ${dark}/><circle cx="92" cy="72" r="11" ${dark}/>
+    <circle cx="28" cy="72" r="4.4" fill="#f2b98c"/><circle cx="92" cy="72" r="4.4" fill="#f2b98c"/>
+    <path d="M39 72h42" ${acc} opacity=".6"/>
+    <path d="M53 67h14l-2.4 10h-9.2Z" ${dark}/>
+    <ellipse cx="60" cy="100" rx="8" ry="21" fill="#f0a868" opacity=".32"/>
+    <ellipse cx="60" cy="93" rx="3.8" ry="12" fill="#ffe3b3" opacity=".92"/>`,
+ 6:`<ellipse cx="60" cy="76" rx="50" ry="17" fill="none" stroke="var(--tc)" stroke-width="4.6" opacity=".9"/>
+    <ellipse cx="60" cy="76" rx="50" ry="17" fill="none" stroke="#fff" stroke-width="1.2" opacity=".6"/>
+    <path d="M60 22c14 10 21 24 21 40l-8 12H47l-8-12c0-16 7-30 21-40Z" ${body}/>
+    <circle cx="60" cy="48" r="8.4" ${dark}/><circle cx="60" cy="48" r="3.4" ${glow}/>
+    <path d="M42 66c10 5 26 5 36 0" ${acc} opacity=".65"/>
+    <path d="M14 76h-6M112 76h-6M60 96v14" ${acc}/>
+    <circle cx="60" cy="118" r="3.4" ${glow}/>
+    <path d="M34 104c7 8 16 12 26 12s19-4 26-12" ${acc} opacity=".45"/>`};
+ return `<svg viewBox="0 0 120 140" role="img" aria-label="T${tier}">${art[tier]||art[1]}</svg>`;
+}
+/* 이벤트 아이콘 */
+function eventIcon(id){
+ const st='fill="none" stroke="var(--tc)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
+ const fill='fill="rgba(255,255,255,.08)" stroke="var(--tc)" stroke-width="3" stroke-linejoin="round"';
+ const dot='fill="var(--tc)"';
+ const art={
+  meteor_shower:`<path d="M14 14l34 34M30 8l30 30M8 32l26 26" ${st} opacity=".75"/><circle cx="56" cy="56" r="9" ${fill}/><circle cx="66" cy="44" r="5.5" ${fill}/><circle cx="44" cy="68" r="5" ${fill}/>`,
+  signal_amplify:`<circle cx="28" cy="52" r="6" ${dot}/><path d="M40 38a20 20 0 0 1 0 28M52 28a34 34 0 0 1 0 48M64 18a48 48 0 0 1 0 68" ${st}/>`,
+  supply_capsule:`<rect x="22" y="26" width="36" height="34" rx="7" ${fill}/><path d="M22 40h36M40 26v34" ${st} opacity=".6"/><path d="M32 16h16M40 16v10" ${st}/>`,
+  comet_tail:`<circle cx="58" cy="58" r="11" ${fill}/><circle cx="58" cy="58" r="4.5" ${dot}/><path d="M50 50 14 16M56 46 30 10M46 56 10 34" ${st} opacity=".8"/>`,
+  derelict_probe:`<rect x="30" y="32" width="22" height="22" rx="4" ${fill}/><path d="M30 38 8 28l3 20 19-2M52 38l22-10-3 20-19-2" ${fill}/><path d="M41 54v12M33 72h16" ${st}/><circle cx="41" cy="43" r="4" ${dot}/>`,
+  drive_blueprint:`<path d="M20 12h34l10 10v46H20Z" ${fill}/><path d="M54 12v10h10" ${st}/><path d="M42 26c6 6 9 13 9 21l-4 6h-10l-4-6c0-8 3-15 9-21Z" ${st}/><circle cx="42" cy="42" r="3.4" ${dot}/>`,
+  nova_burst:`<path d="M40 6l5 24 18-14-12 20 24 4-24 4 12 20-18-14-5 24-5-24-18 14 12-20-24-4 24-4-12-20 18 14Z" ${fill}/><circle cx="40" cy="40" r="6" ${dot}/>`,
+  first_light_echo:`<circle cx="40" cy="40" r="5.5" ${dot}/><circle cx="40" cy="40" r="15" ${st}/><circle cx="40" cy="40" r="26" ${st} opacity=".6"/><circle cx="40" cy="40" r="36" ${st} opacity=".3"/>`};
+ return `<svg viewBox="0 0 80 80" aria-hidden="true">${art[id]||art.first_light_echo}</svg>`;
+}
+function rewardChips(reward){
+ if(!reward)return'';
+ const chips=[];
+ const add=(kind,text)=>chips.push(`<span class="reward-chip">${curIcon(kind)}${esc(text)}</span>`);
+ if(reward.credits)add('credits',`+${fmtNum(reward.credits)} ${t().evCredits}`);
+ if(reward.data_shards)add('data_shards',`+${fmtNum(reward.data_shards)} ${t().evShards}`);
+ if(reward.propellant)add('propellant',`+${fmtNum(reward.propellant)} ${t().evPropellant}`);
+ for(const[id,qty]of Object.entries(reward.items||{}))
+  if(qty)add('item',`${itemName(id)} ×${fmtNum(qty)}`);
+ return chips.length?`<div class="reward-chips">${chips.join('')}</div>`:'';
+}
+
+
 /* 서버 공식 미러 (api/worker.js durationHours/propellantCost) */
 const softCap=(h,cap=168)=>cap*Math.tanh(h/cap);
 const durationHours=(ly,factor=1)=>softCap(1.6*Math.pow(Math.max(.01,ly||.01),.6)/Math.max(.1,factor));
@@ -1830,42 +2148,51 @@ function rowMeta(n){
 }
 function mineRow(n,kind){
  const now=nowMs();
- let role='',cta='',when='';
+ let role='',cta='',when='',badge='';
  if(kind==='enroute'){
-  role=`<span class="role-enroute">${esc(t().roleEnroute(n.rank))}</span>`+
-   (n.rocket_name?` <span class="r-meta">· ${esc(n.rocket_name)}</span>`:'');
+  badge=`<span class="badge enroute">${esc(t().roleEnroute(n.rank))}</span>`;
+  role=n.rocket_name?esc(n.rocket_name):'';
   cta=`<button class="btn" data-open="${n.id}">${t().ctaEnroute}</button>`;
-  if(n.eta_at)when=`<span data-countdown="${new Date(n.eta_at).getTime()}"></span><br>${esc(t().etaShort(dateTimeText(new Date(n.eta_at).getTime())))}`;
+  if(n.eta_at)when=`<span data-countdown="${new Date(n.eta_at).getTime()}"></span> · ${esc(t().etaShort(dateTimeText(new Date(n.eta_at).getTime())))}`;
  }else if(kind==='claims'){
-  role=`<span class="role-owner"><span class="stamp">${esc(t().roleOwner)}</span></span>`+
-   (n.discoverer_name?` <span class="role-discoverer">${esc(t().discovererIs(n.discoverer_name))}</span>`:'');
+  badge=`<span class="badge owned">${esc(t().badgeOwned)}</span>`;
+  role=n.discoverer_name?`<span class="role-discoverer">${esc(t().discovererIs(n.discoverer_name))}</span>`:'';
   cta=`<button class="btn" data-open="${n.id}">${t().ctaView}</button>`;
   if(n.claimed_at)when=esc(t().claimedAt(dateText(n.claimed_at)));
  }else if(kind==='past'){
   const won=n.status==='arrived_won';
-  role=won?`<span class="role-owner"><span class="stamp">${t().arrived}</span></span>`
-          :`<span class="r-meta">${esc(t().lost)}</span>`;
+  badge=won?`<span class="badge owned">${esc(t().badgeOwned)}</span>`
+           :`<span class="badge">${esc(t().badgePast)}</span>`;
+  role=won?`<span class="role-owner">${t().arrived}</span>`:esc(t().lost);
   cta=`<button class="btn" data-open="${n.id}">${t().ctaView}</button>`;
  }else{ /* discoveries */
+  badge=`<span class="badge">${esc(t().badgeFound)}</span>`;
   role=`<span class="role-discoverer">${esc(t().roleDiscoverer)}</span>`+
    (n.owner_name?` · <span class="role-owner">${esc(t().ownerIs(n.owner_name))}</span>`:'');
   const inWindow=n.window_ends_at&&new Date(n.window_ends_at).getTime()>now;
   if(n.my_mission_status==='enroute')cta=`<button class="btn" data-open="${n.id}">${t().ctaEnroute}</button>`;
-  else if(!n.owner_name)cta=`<button class="btn gold" data-open="${n.id}">${t().ctaLaunch}</button>`;
+  else if(!n.owner_name)cta=`<button class="btn craft-btn" data-open="${n.id}">${t().ctaLaunch}</button>`;
   else cta=`<button class="btn" data-open="${n.id}">${t().ctaView}</button>`;
   if(n.discovered_at)when=esc(t().discoveredAt(dateText(n.discovered_at)));
   if(inWindow&&!n.owner_name)when+=`<br><span data-window="${new Date(n.window_ends_at).getTime()}"></span>`;
   else if(n.window_ends_at&&!n.owner_name)when+=`<br>${t().windowClosed}`;
  }
- return`<div class="row">
-  <canvas class="thumb" width="152" height="152" data-thumb="${n.visual_seed??''}" aria-hidden="true"></canvas>
-  <div class="r-main">
-   <div class="r-name">${esc(n.nickname||n.name)}</div>
-   <div class="r-meta">${rowMeta(n)}</div>
-   <div class="r-role">${role}</div>
+ const f=(v,u,dec=1)=>v==null?t().unknown:`${(+v).toFixed(dec)}<small> ${u}</small>`;
+ return`<article class="gcard rar-${esc(n.rarity||'common')}">
+  <div class="gc-top"><span class="tier-chip">${esc(rarityText(n.rarity)||t().unknown)}</span>${badge}</div>
+  <div class="gc-art"><canvas class="thumb" width="296" height="296" data-thumb="${n.visual_seed??''}" aria-hidden="true"></canvas></div>
+  <div class="gc-name" title="${esc(n.nickname||n.name)}">${esc(n.nickname||n.name)}</div>
+  ${n.host_name?`<div class="gc-sub">${esc(n.host_name)}</div>`:''}
+  ${role?`<div class="gc-role">${role}</div>`:''}
+  <div class="stat-grid">
+   ${statCell(t().statDist,f(n.distance_ly,t().ly))}
+   ${statCell(t().statRadius,f(n.radius_earth,'R⊕',2))}
+   ${statCell(t().statTemp,f(n.eq_temp_k,'K',0))}
   </div>
-  <div class="r-cta">${cta}${when?`<div class="r-when">${when}</div>`:''}</div>
- </div>`;
+  <div class="gc-spacer"></div>
+  ${when?`<div class="gc-note">${when}</div>`:''}
+  <div class="gc-cta">${cta}</div>
+ </article>`;
 }
 function paintThumbs(root,items){
  const bySeed=new Map(items.map(n=>[String(n.visual_seed),n]));
@@ -1876,58 +2203,80 @@ function paintThumbs(root,items){
 }
 function sectionHTML(title,items,kind,emptyText,cursor){
  const body=items.length
-  ?`<div class="rows">${items.map(n=>mineRow(n,kind)).join('')}</div>`+
+  ?`<div class="card-grid">${items.map(n=>mineRow(n,kind)).join('')}</div>`+
    (cursor?`<div class="actions"><button class="btn" data-more="${kind}">${t().more}</button></div>`:'')
   :`<div class="empty"><p>${emptyText}</p>
      <div class="actions"><button class="btn" data-goto-hunt>${t().emptyCta}</button></div></div>`;
  return`<div class="section-head"><h2>${title}</h2><span class="count">${items.length}</span></div>${body}`;
 }
 function hangarHTML(guest=false){
- /* 격납고: 전 등급 표시 — 보유 수/상태, 제작 비용, 부족 자원, 전제 등급 */
+ /* 격납고: 전 등급 카드 — 일러스트, 속도 바, 통계, 제작 비용 */
  const defs=guest?GUEST_ROCKETS:(S.rocketDefs.length?S.rocketDefs:GUEST_ROCKETS);
  const ownedTiers=S.rockets.map(r=>r.tier);
  const w=S.wallet||{credits:0,data_shards:0,propellant:0};
- const rows=[...defs].sort((a,b)=>a.tier-b.tier).map(d=>{
+ const cards=[...defs].sort((a,b)=>a.tier-b.tier).map(d=>{
   const mine=S.rockets.filter(r=>r.tier===d.tier);
   const cost=d.craft_cost;
   const needsTier=!guest&&d.tier>1&&!ownedTiers.includes(d.tier-1)?d.tier-1:null;
   const shortC=cost?Math.max(0,cost.credits-(w.credits||0)):0;
   const shortS=cost?Math.max(0,cost.data_shards-(w.data_shards||0)):0;
   const canCraftNow=!guest&&cost&&!needsTier&&shortC===0&&shortS===0&&S.craftBusy!==d.tier;
-  const statusLine=mine.length
-   ?mine.map(r=>rocketStatusText(r)).join(' · ')
+  const factor=d.race_speed_factor||1;
+  const launches=mine.reduce((a,r)=>a+(r.stats?.launches||0),0);
+  const wins=mine.reduce((a,r)=>a+(r.stats?.wins||0),0);
+  const totalDist=mine.reduce((a,r)=>a+(r.stats?.total_distance_ly||0),0);
+  const winRate=launches?Math.round(wins/launches*100):null;
+  const hull=mine.length?Math.max(...mine.map(r=>r.durability??100)):null;
+  const anyReady=mine.some(rocketAvailable);
+  const badge=guest?`<span class="badge">${esc(t().badgeDemo)}</span>`
+   :mine.length?(anyReady?`<span class="badge ready">${esc(t().ownedCount(mine.length))}</span>`
+                          :`<span class="badge busy">${esc(t().ownedCount(mine.length))}</span>`)
+   :`<span class="badge">${esc(t().badgeLocked)}</span>`;
+  const statusLine=mine.length?mine.map(r=>rocketStatusText(r)).join(' · ')
    :(guest?t().demoTier:t().notOwned);
-  const meta=[
-   `<span class="unit">${esc(t().speedFactor((d.race_speed_factor||1).toFixed(2)))}</span>`,
-   `<span class="unit">${esc(mine.length?t().ownedCount(mine.length):t().notOwned)}</span>`,
-   `<span class="unit">${esc(statusLine)}</span>`,
-  ];
-  if(!guest&&cost){
-   meta.push(`<span class="unit">${esc(t().craftCost(fmtNum(cost.credits),fmtNum(cost.data_shards)))}</span>`);
-   if(needsTier)meta.push(`<span class="unit short">${esc(t().craftNeedsTier(needsTier))}</span>`);
-   else if(shortC||shortS)meta.push(`<span class="unit short">${esc(t().craftShort(fmtNum(shortC),fmtNum(shortS)))}</span>`);
-  }
-  /* 보유 로켓별 이력: 통계는 소유자가 바뀌어도 로켓에 남는다 */
   const history=mine.map(r=>{
-   const parts=[rocketStatsText(r)];
+   const parts=[];
    if(r.crafted_by_name)parts.push(t().craftedBy(r.crafted_by_name));
    if(r.prev_owners)parts.push(t().prevOwners(r.prev_owners));
-   return parts.filter(Boolean).join(' · ');
+   return parts.join(' · ');
   }).filter(Boolean);
-  return`<div class="hangar-row ${mine.length?'owned':''}">
-   <div>
-    <div class="h-name"><span class="tier">T${d.tier}</span>${esc(rocketName(d))}</div>
-    <div class="h-meta">${meta.join(' · ')}${history.length?'<br>'+history.map(esc).join('<br>'):''}</div>
+  const costRow=(!guest&&cost)?`<div class="cost-row">
+    <span class="cost${shortC?' short':''}">${curIcon('credits')}${fmtNum(cost.credits)}<span class="have">/ ${fmtNum(w.credits||0)}</span></span>
+    <span class="cost${shortS?' short':''}">${curIcon('data_shards')}${fmtNum(cost.data_shards)}<span class="have">/ ${fmtNum(w.data_shards||0)}</span></span>
+   </div>`:'';
+  const notes=[];
+  if(needsTier)notes.push(`<div class="gc-note warn">${esc(t().craftNeedsTier(needsTier))}</div>`);
+  else if(!guest&&cost&&(shortC||shortS))notes.push(`<div class="gc-note warn">${esc(t().craftShort(fmtNum(shortC),fmtNum(shortS)))}</div>`);
+  if(totalDist>0)notes.push(`<div class="gc-note">${esc(t().statTotalDist)} ${fmtNum(Math.round(totalDist))} ${t().ly}</div>`);
+  if(history.length)notes.push(`<div class="gc-note">${history.map(esc).join('<br>')}</div>`);
+  return`<article class="gcard tier-${d.tier}${mine.length||guest?'':' locked'}">
+   <div class="gc-top"><span class="tier-chip">TIER ${d.tier}</span>${badge}</div>
+   <div class="gc-art">${rocketSVG(d.tier)}</div>
+   <div class="gc-name">${esc(rocketName(d))}</div>
+   <div class="gc-sub">${esc(statusLine)}</div>
+   ${statBar(t().statSpeed,'×'+factor.toFixed(2),speedPct(factor))}
+   ${hull!=null?statBar(t().statHull,hull+'%',hull,'hull'):''}
+   <div class="stat-grid">
+    ${statCell(t().statLaunches,mine.length?launches:'—')}
+    ${statCell(t().statWins,mine.length?wins:'—')}
+    ${statCell(t().statWinRate,winRate!=null?winRate+'<small>%</small>':'—')}
    </div>
-   <div class="h-cta">${guest?''
-     :`<button class="btn ${canCraftNow?'gold':''}" data-craft="${d.tier}" ${canCraftNow?'':'disabled'} aria-busy="${S.craftBusy===d.tier}">${S.craftBusy===d.tier?t().crafting:t().craft}</button>`}
-   </div>
-  </div>`;
+   ${costRow}
+   <div class="gc-spacer"></div>
+   ${notes.join('')}
+   ${guest?'':`<div class="gc-cta"><button class="btn craft-btn" data-craft="${d.tier}" ${canCraftNow?'':'disabled'} aria-busy="${S.craftBusy===d.tier}">${S.craftBusy===d.tier?t().crafting:t().craft}</button></div>`}
+  </article>`;
  }).join('');
+ const tickets=S.eventState?.tickets??S.summary?.event_tickets??w.event_tickets??null;
  return`<div class="section-head"><h2>${t().hangar}</h2><span class="count">${guest?'':S.rockets.length}</span></div>
   <p class="note" style="margin:0 0 8px">${t().hangarSub}</p>
-  ${guest?'':`<div class="summary-line" style="margin-top:6px">${t().hangarWallet(fmtNum(w.credits||0),fmtNum(w.data_shards||0),fmtNum(w.propellant||0))}</div>`}
-  <div class="rows" style="margin-top:14px">${rows}</div>`;
+  ${guest?'':`<div class="currency-bar">
+   ${curChip('credits',t().curCredits,fmtNum(w.credits||0))}
+   ${curChip('data_shards',t().curShards,fmtNum(w.data_shards||0))}
+   ${curChip('propellant',t().curPropellant,fmtNum(w.propellant||0))}
+   ${tickets!=null?curChip('event_ticket',t().curTickets,fmtNum(tickets)):''}
+  </div>`}
+  <div class="card-grid">${cards}</div>`;
 }
 async function craftRocket(tier){
  if(S.craftBusy)return;
@@ -1951,28 +2300,40 @@ async function craftRocket(tier){
 }
 function marketHTML(){
  const w=S.wallet||{credits:0};
- const rows=S.listings.map(l=>{
+ const cards=S.listings.map(l=>{
   const r=l.rocket;
   const short=Math.max(0,l.price_credits-(w.credits||0));
   const busy=S.marketBusy===l.id;
-  const meta=[
-   `<span class="unit">${esc(t().speedFactor((r.race_speed_factor||1).toFixed(2)))}</span>`,
-   `<span class="unit">${esc(l.is_mine?t().myListing:t().sellerIs(l.seller_name||'—'))}</span>`,
-  ];
-  if(rocketStatsText(r))meta.push(`<span class="unit">${esc(rocketStatsText(r))}</span>`);
-  if(r.crafted_by_name)meta.push(`<span class="unit">${esc(t().craftedBy(r.crafted_by_name))}</span>`);
-  if(r.prev_owners)meta.push(`<span class="unit">${esc(t().prevOwners(r.prev_owners))}</span>`);
-  if(!l.is_mine&&short)meta.push(`<span class="unit short">${esc(t().shortCredits(fmtNum(short)))}</span>`);
+  const factor=r.race_speed_factor||1;
+  const st=r.stats||{};
+  const notes=[];
+  if(r.crafted_by_name)notes.push(t().craftedBy(r.crafted_by_name));
+  if(r.prev_owners)notes.push(t().prevOwners(r.prev_owners));
+  if(st.total_distance_ly)notes.push(`${t().statTotalDist} ${fmtNum(Math.round(st.total_distance_ly))} ${t().ly}`);
+  const shortNote=(!l.is_mine&&short)?t().shortCredits(fmtNum(short)):'';
   const cta=l.is_mine
    ?`<button class="btn" data-cancel-listing="${l.id}" ${busy?'disabled':''}>${t().cancelListing}</button>`
-   :`<button class="btn ${short?'':'gold'}" data-buy-listing="${l.id}" ${busy||short?'disabled':''} aria-busy="${busy}">${busy?t().buying:t().buy}</button>`;
-  return`<div class="hangar-row">
-   <div>
-    <div class="h-name"><span class="tier">T${r.tier}</span>${esc(rocketName(r))}</div>
-    <div class="h-meta">${meta.join(' · ')}</div>
+   :`<button class="btn craft-btn" data-buy-listing="${l.id}" ${busy||short?'disabled':''} aria-busy="${busy}">${busy?t().buying:t().buy}</button>`;
+  return`<article class="gcard tier-${r.tier}">
+   <div class="gc-top"><span class="tier-chip">TIER ${r.tier}</span>
+    ${l.is_mine?`<span class="badge owned">${esc(t().badgeMine)}</span>`
+              :`<span class="badge">${esc(t().sellerIs(l.seller_name||'—'))}</span>`}</div>
+   <div class="gc-art">${rocketSVG(r.tier)}</div>
+   <div class="gc-name">${esc(rocketName(r))}</div>
+   ${statBar(t().statSpeed,'×'+factor.toFixed(2),speedPct(factor))}
+   ${r.durability!=null?statBar(t().statHull,r.durability+'%',r.durability,'hull'):''}
+   <div class="stat-grid">
+    ${statCell(t().statLaunches,st.launches??'—')}
+    ${statCell(t().statWins,st.wins??'—')}
+    ${statCell(t().statWinRate,st.win_rate!=null?st.win_rate+'<small>%</small>':'—')}
    </div>
-   <div class="h-cta"><span class="market-price">${esc(t().priceCredits(fmtNum(l.price_credits)))}</span>${cta}</div>
-  </div>`;
+   <div class="price-row"><span class="p-label">${esc(t().listPrice)}</span>
+    <span class="p-val">${curIcon('credits')}${fmtNum(l.price_credits)}</span></div>
+   <div class="gc-spacer"></div>
+   ${notes.length?`<div class="gc-note">${notes.map(esc).join('<br>')}</div>`:''}
+   ${shortNote?`<div class="gc-note warn">${esc(shortNote)}</div>`:''}
+   <div class="gc-cta">${cta}</div>
+  </article>`;
  }).join('');
  const listable=S.rockets.filter(rocketAvailable);
  const form=listable.length?`<form class="market-form" id="listForm">
@@ -1986,7 +2347,8 @@ function marketHTML(){
   </form>`:`<p class="note">${t().noListable}</p>`;
  return`<div class="section-head"><h2>${t().market}</h2><span class="count">${S.listings.length}</span></div>
   <p class="note" style="margin:0 0 8px">${t().marketSub}</p>
-  ${S.listings.length?`<div class="rows" style="margin-top:14px">${rows}</div>`
+  <div class="currency-bar">${curChip('credits',t().curCredits,fmtNum(w.credits||0))}</div>
+  ${S.listings.length?`<div class="card-grid">${cards}</div>`
     :`<div class="empty"><p>${t().marketEmpty}</p></div>`}
   ${form}`;
 }
@@ -2089,7 +2451,11 @@ function renderMine(){
   <div class="kicker">FIRST LIGHT</div>
   <h1>${t().mineTitle}</h1>
   <p class="desc">${t().mineSub}</p>
-  ${sum?`<div class="summary-line">${t().summaryLine(sum.discoveries,sum.claims,sum.enroute)}</div>`:''}
+  ${sum?`<div class="currency-bar">
+   ${curChip('planet',t().secDiscoveries,fmtNum(sum.discoveries))}
+   ${curChip('flag',t().secClaims,fmtNum(sum.claims))}
+   ${curChip('rocket',t().secEnroute,fmtNum(sum.enroute),sum.enroute>0)}
+  </div>`:''}
   ${eventSectionHTML()}
   ${hangarHTML(false)}
   ${marketHTML()}
@@ -2231,34 +2597,49 @@ function renderEvent(){
  const st=eventViewState(),hist=eventHistoryList(),pity=eventPityCfg();
  const freeAvail=st.free_available===true,tickets=st.tickets;
  const exhausted=guest&&!freeAvail&&(tickets??0)<=0,busy=S.eventBusy;
+ const gradeIcon={common:'meteor_shower',rare:'supply_capsule',epic:'derelict_probe',legendary:'nova_burst'};
  const gradeRows=EVENT_GRADES.map(g=>{
   const note=g==='epic'?t().evEpicGuarantee(pity.epic_guarantee)
    :g==='legendary'?t().evLegendaryGuarantee(pity.legendary_guarantee):'';
-  return`<div class="ev-odds-row grade-${g}">
-   <span class="ev-grade">${esc(rarityText(g))}</span>
-   <div class="ev-odds-name">${esc(rarityText(g))}</div>
-   <span class="ev-prob">${fmtPct(eventGradeOdds()[g]??0)}</span>
-   <span class="ev-odds-reward">${esc(note)}</span></div>`;
+  const prob=eventGradeOdds()[g]??0;
+  return`<article class="gcard grade-card rar-${g}">
+   <div class="gc-top"><span class="tier-chip">${esc(rarityText(g))}</span></div>
+   <div class="gc-art">${eventIcon(gradeIcon[g])}</div>
+   <div class="prob-big">${fmtPct(prob)}</div>
+   ${statBar(t().probLabel,fmtPct(prob),prob/55*100)}
+   ${note?`<div class="gc-note">${esc(note)}</div>`:''}
+  </article>`;
  }).join('');
  const oddsRows=[...eventOdds()]
   .sort((a,b)=>EVENT_GRADES.indexOf(a.grade)-EVENT_GRADES.indexOf(b.grade)||b.probability-a.probability)
-  .map(o=>`<div class="ev-odds-row grade-${esc(o.grade)}">
-   <span class="ev-grade">${esc(rarityText(o.grade))}</span>
-   <div><div class="ev-odds-name">${esc(eventName(o))}</div>
-   ${eventDesc(o)?`<p class="ev-odds-desc">${esc(eventDesc(o))}</p>`:''}</div>
-   <span class="ev-prob">${fmtPct(o.probability)}</span>
-   <span class="ev-odds-reward">${esc(rewardText(o.reward))}</span></div>`).join('');
- const earnRows=t().evEarnRows.map(([name,desc])=>
-  `<div class="ev-earn-row"><div class="e-name">${esc(name)}</div>
-   <p class="e-desc">${esc(desc)}</p></div>`).join('');
+  .map(o=>`<article class="gcard ev-card rar-${esc(o.grade)}">
+   <div class="gc-top"><span class="tier-chip">${esc(rarityText(o.grade))}</span>
+    <span class="badge">${fmtPct(o.probability)}</span></div>
+   <div class="gc-art">${eventIcon(o.id)}</div>
+   <div class="gc-name">${esc(eventName(o))}</div>
+   ${eventDesc(o)?`<p class="gc-desc">${esc(eventDesc(o))}</p>`:''}
+   ${statBar(t().probLabel,fmtPct(o.probability),o.probability/30*100)}
+   <div class="gc-spacer"></div>
+   ${rewardChips(o.reward)}
+  </article>`).join('');
+ const earnIcons=['planet','event_ticket','rocket','flag'];
+ const earnRows=t().evEarnRows.map(([name,desc],i)=>
+  `<article class="gcard ev-card rar-rare">
+   <div class="gc-art">${curIcon(earnIcons[i]||'event_ticket')}</div>
+   <div class="gc-name">${esc(name)}</div>
+   <p class="gc-desc">${esc(desc)}</p>
+  </article>`).join('');
  const histRows=hist.length?hist.map(h=>{
   const when=h.created_at&&!isNaN(new Date(h.created_at))
    ?dateTimeText(new Date(h.created_at).getTime()):'';
-  return`<div class="ev-hist-row grade-${esc(h.grade||'common')}">
-   <span class="ev-grade">${esc(rarityText(h.grade))}</span>
-   <div><div class="ev-hist-name">${esc(eventName(h))}${h.pity_guaranteed?`<span class="ev-pity-tag">${t().evPityTag}</span>`:''}</div>
-   <div class="ev-hist-meta">${esc(rewardText(h.reward))} · ${h.source==='free'?t().evSourceFree:t().evSourceTicket}${when?' · '+esc(when):''}</div></div>
-  </div>`;
+  return`<article class="gcard hist-card rar-${esc(h.grade||'common')}">
+   <div class="gc-top"><span class="tier-chip">${esc(rarityText(h.grade))}</span>
+    ${h.pity_guaranteed?`<span class="badge owned">${t().evPityTag}</span>`:''}</div>
+   <div class="gc-name" style="margin-top:12px">${esc(eventName(h))}</div>
+   ${rewardChips(h.reward)}
+   <div class="gc-spacer"></div>
+   <div class="gc-note">${h.source==='free'?t().evSourceFree:t().evSourceTicket}${when?' · '+esc(when):''}</div>
+  </article>`;
  }).join(''):`<div class="empty"><p>${t().evHistoryEmpty}</p></div>`;
  el.innerHTML=`<div class="list-page fade">
   <div class="kicker">${t().evKicker}</div>
@@ -2266,19 +2647,19 @@ function renderEvent(){
   <p class="desc">${t().evSub}</p>
   ${guest?`<p class="note">${t().evGuestNote}</p>`:''}
   <div class="ev-status">
-   <div><label>${t().evTickets}</label>
-    <output>${tickets==null?'—':fmtNum(tickets)}</output></div>
-   <div><label>${t().evFreeToday}</label>
+   <div><label>${curIcon('event_ticket')}${t().evTickets}</label>
+    <output>${tickets==null?'—':fmtNum(tickets)}</output>
+    <div class="sub">${t().evMineSub}</div></div>
+   <div><label>${curIcon('flag')}${t().evFreeToday}</label>
     <output class="word">${st.free_available==null?'—':freeAvail?t().evFreeAvail:t().evFreeUsed}</output>
     <div class="sub">${t().evFreeSub}</div></div>
-   <div><label>${t().evPity}</label>
-    <div class="sub" style="margin-top:2px">
-     ${st.draws_until_epic_guarantee!=null?`<span class="unit">${esc(t().evUntilEpic(st.draws_until_epic_guarantee))}</span><br>`:''}
-     ${st.draws_until_legendary_guarantee!=null?`<span class="unit">${esc(t().evUntilLegendary(st.draws_until_legendary_guarantee))}</span>`:''}
-     ${st.total_draws!=null?`<br><span class="unit">${esc(t().evTotalDraws(fmtNum(st.total_draws)))}</span>`:''}
-    </div></div>
+   <div><label>${curIcon('data_shards')}${t().evPity}</label>
+    ${st.draws_until_epic_guarantee!=null?statBar(t().evUntilEpic(st.draws_until_epic_guarantee),'',(pity.epic_guarantee-st.draws_until_epic_guarantee)/pity.epic_guarantee*100):''}
+    ${st.draws_until_legendary_guarantee!=null?statBar(t().evUntilLegendary(st.draws_until_legendary_guarantee),'',(pity.legendary_guarantee-st.draws_until_legendary_guarantee)/pity.legendary_guarantee*100):''}
+    ${st.total_draws!=null?`<div class="sub">${esc(t().evTotalDraws(fmtNum(st.total_draws)))}</div>`:''}
+   </div>
   </div>
-  <div class="actions">
+  <div class="actions ev-actions">
    <button class="btn ${freeAvail?'gold':''}" id="evFree" ${busy||!freeAvail?'disabled':''} aria-busy="${busy&&S.eventBusySource==='free'}">${busy&&S.eventBusySource==='free'?t().evObserving:t().evDrawFree}</button>
    <button class="btn ${tickets>0?'gold':''}" id="evTicket" ${busy||!(tickets>0)?'disabled':''} aria-busy="${busy&&S.eventBusySource==='ticket'}">${busy&&S.eventBusySource==='ticket'?t().evObserving:t().evDrawTicket}</button>
    ${exhausted?`<button class="btn gold" id="evLogin">${t().login}</button>`:''}
@@ -2287,13 +2668,13 @@ function renderEvent(){
   <div class="section-head"><h2>${t().evOdds}</h2></div>
   <p class="note" style="margin:0 0 8px">${t().evOddsSub}</p>
   <div class="clue-head" style="margin-top:22px">${t().evGradeOdds}</div>
-  <div class="rows">${gradeRows}</div>
-  <div class="clue-head" style="margin-top:28px">${t().evEventOdds}</div>
-  <div class="rows">${oddsRows}</div>
+  <div class="grade-grid">${gradeRows}</div>
+  <div class="clue-head" style="margin-top:32px">${t().evEventOdds}</div>
+  <div class="card-grid">${oddsRows}</div>
   <div class="section-head"><h2>${t().evEarn}</h2></div>
-  <div class="rows">${earnRows}</div>
+  <div class="card-grid small">${earnRows}</div>
   <div class="section-head"><h2>${t().evHistory}</h2><span class="count">${hist.length}</span></div>
-  ${hist.length?`<div class="rows">${histRows}</div>`:histRows}
+  ${hist.length?`<div class="card-grid small">${histRows}</div>`:histRows}
  </div>`;
  $('evFree').onclick=()=>drawEvent('free');
  $('evTicket').onclick=()=>drawEvent('ticket');
@@ -2302,17 +2683,23 @@ function renderEvent(){
 }
 /* 내 행성 화면 진입 섹션 */
 function eventSectionHTML(){
- const st=eventViewState(),parts=[];
- if(st.tickets!=null)parts.push(`<span class="unit">${t().evTicketCount(fmtNum(st.tickets))}</span>`);
+ const st=eventViewState(),chips=[];
+ if(st.tickets!=null)chips.push(curChip('event_ticket',t().curTickets,fmtNum(st.tickets)));
  if(st.free_available!=null)
-  parts.push(`<span class="unit">${t().evFreeToday} — ${st.free_available?t().evFreeAvail:t().evFreeUsed}</span>`);
+  chips.push(curChip('flag',t().evFreeToday,st.free_available?t().evFreeAvail:t().evFreeUsed,st.free_available));
  if(st.draws_until_epic_guarantee!=null)
-  parts.push(`<span class="unit">${esc(t().evUntilEpic(st.draws_until_epic_guarantee))}</span>`);
- return`<div class="section-head"><h2>${t().evTitle}</h2></div>
-  <p class="note" style="margin:0 0 8px">${t().evMineSub}</p>
-  ${parts.length?`<div class="summary-line" style="margin-top:6px">${parts.join(' · ')}</div>`:''}
-  <div class="actions" style="margin-top:18px">
-   <button class="btn gold" data-goto-event>${t().evGo}</button></div>`;
+  chips.push(curChip('data_shards',t().evPity,esc(t().evUntilEpic(st.draws_until_epic_guarantee))));
+ return`<article class="gcard event-entry">
+  <div class="ee-row">
+   <div class="ee-icon">${eventIcon('first_light_echo')}</div>
+   <div class="ee-main">
+    <div class="gc-name">${t().evTitle}</div>
+    <p class="gc-note" style="margin-top:5px">${t().evMineSub}</p>
+    ${chips.length?`<div class="currency-bar" style="margin-top:13px">${chips.join('')}</div>`:''}
+   </div>
+   <button class="btn gold" data-goto-event style="border-radius:10px">${t().evGo}</button>
+  </div>
+ </article>`;
 }
 function bindGotoEvent(root){
  root.querySelectorAll('[data-goto-event]').forEach(b=>{
@@ -2384,7 +2771,7 @@ function showEventResult(draw,opts={}){
   <h2>${esc(eventName(draw))}</h2>
   ${eventDesc(draw)?`<p class="ev-result-desc">${esc(eventDesc(draw))}</p>`:''}
   <div class="ev-reward-label">${t().evReward}</div>
-  <div class="ev-reward">${esc(rewardText(draw.reward))}</div>
+  <div class="rar-${esc(draw.grade||'common')}">${rewardChips(draw.reward)||`<div class="ev-reward">${esc(rewardText(draw.reward))}</div>`}</div>
   ${draw.pity_guaranteed?`<p class="ev-result-note">${t().evPityGuaranteed}</p>`:''}
   ${opts.duplicate?`<p class="ev-result-note">${t().evDuplicate}</p>`:''}
   ${exhausted?`<p class="ev-result-note">${t().evGuestExhausted}</p>`:''}
@@ -2476,13 +2863,19 @@ async function enterRanking(){
   el.innerHTML=`<div class="list-page fade">
    <div class="kicker">FIRST LIGHT</div><h1>${t().rankTitle}</h1>
    <p class="desc">${t().rankSub}</p>
-   <div style="margin-top:36px" class="rows">
-   ${rows.length?rows.map(r=>`
-    <div class="rank-row ${S.user&&r.name===S.user.name?'me':''}">
-     <div class="rk">${r.rank}</div>
-     <div class="who">${esc(r.name)}${S.lang==='ko'?'<span style="font-size:15px;color:var(--muted)"> 탐사대장</span>':''}</div>
-     <div class="nums">${t().rankNums(r.claims_held??0,r.discoveries??0,r.arrivals_won??0)}</div>
-    </div>`).join(''):`<div class="empty"><p>${t().rankEmpty}</p></div>`}
+   <div class="rank-list">
+   ${rows.length?rows.map(r=>{
+    const me=S.user&&r.name===S.user.name;
+    return`
+    <article class="rank-card ${r.rank<=3?'top'+r.rank:''}${me?' me':''}">
+     <div class="rank-medal">${r.rank}</div>
+     <div class="rank-who">${esc(r.name)}${S.lang==='ko'?'<span class="suffix"> 탐사대장</span>':''}${me?` <span class="badge owned">${esc(t().rankMe)}</span>`:''}</div>
+     <div class="rank-stats">
+      ${statCell(t().rankHeld,r.claims_held??0)}
+      ${statCell(t().rankFound,r.discoveries??0)}
+      ${statCell(t().rankWon,r.arrivals_won??0)}
+     </div>
+    </article>`}).join(''):`<div class="empty"><p>${t().rankEmpty}</p></div>`}
    </div></div>`;
  }catch(e){
   el.innerHTML=`<div class="list-page fade"><div class="kicker">FIRST LIGHT</div>
@@ -2516,14 +2909,17 @@ function updateHeader(){
   w.hidden=false;
   const en=S.enroute.length;
   const tickets=S.eventState?.tickets??S.summary?.event_tickets??S.wallet?.event_tickets??null;
-  w.innerHTML=t().walletLine(fmtNum(S.wallet?.credits??0),fmtNum(S.wallet?.propellant??0),fmtNum(S.wallet?.data_shards??0),
-   tickets==null?null:fmtNum(tickets))+
-   (en?`<br>${t().enrouteCount(en)}`:'');
+  w.innerHTML=
+   curChip('credits',t().curCredits,fmtNum(S.wallet?.credits??0))+
+   curChip('propellant',t().curPropellant,fmtNum(S.wallet?.propellant??0))+
+   curChip('data_shards',t().curShards,fmtNum(S.wallet?.data_shards??0))+
+   (tickets==null?'':curChip('event_ticket',t().curTickets,fmtNum(tickets)))+
+   (en?curChip('rocket',t().secEnroute,en,true):'');
  }else{
   cap.hidden=true;
   const guestEn=S.myMission?.guest?1:0;
   w.hidden=!guestEn;
-  w.innerHTML=guestEn?t().enrouteCount(guestEn):'';
+  w.innerHTML=guestEn?curChip('rocket',t().secEnroute,guestEn,true):'';
  }
  $('authBtn').textContent=S.user?t().logout:t().login;
 }
