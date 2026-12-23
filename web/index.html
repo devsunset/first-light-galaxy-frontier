@@ -9350,30 +9350,64 @@ function haptic(pattern){
  if(S.settings?.haptics===false)return;
  try{navigator.vibrate?.(pattern)}catch(e){}
 }
-/* 배경음: 느린 패드 코드 (설정에서 켤 때만, 제스처 이후) */
+/* 배경음: 지속음(주파수음처럼 들림) 대신, 천천히 바뀌는 코드와
+   드문드문 울리는 부드러운 음으로 만든 우주 앰비언트 */
 let musicNodes=null;
 function setMusic(on){
  if(on&&!musicNodes){
   const ctx=audioReady();if(!ctx)return;
   const master=ctx.createGain();master.gain.value=0;
-  master.gain.linearRampToValueAtTime(.05,ctx.currentTime+2.5);
-  const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=720;
+  master.gain.linearRampToValueAtTime(.16,ctx.currentTime+3);
+  const filter=ctx.createBiquadFilter();filter.type='lowpass';
+  filter.frequency.value=950;filter.Q.value=.4;
+  /* 잔향 느낌의 짧은 딜레이 */
+  const delay=ctx.createDelay(1);delay.delayTime.value=.38;
+  const feedback=ctx.createGain();feedback.gain.value=.28;
+  const wet=ctx.createGain();wet.gain.value=.22;
   filter.connect(master).connect(ctx.destination);
-  const oscs=[110,164.81,220,329.63].map((f,i)=>{
-   const o=ctx.createOscillator();o.type=i<2?'sine':'triangle';o.frequency.value=f;
-   const g=ctx.createGain();g.gain.value=i<2?.5:.16;
-   const lfo=ctx.createOscillator();lfo.frequency.value=.05+i*.021;
-   const lfoGain=ctx.createGain();lfoGain.gain.value=.09;
-   lfo.connect(lfoGain).connect(g.gain);
-   o.connect(g).connect(filter);o.start();lfo.start();
-   return{o,lfo};
-  });
-  musicNodes={master,oscs};
+  filter.connect(delay);delay.connect(feedback).connect(delay);
+  delay.connect(wet).connect(master);
+  const live=new Set();
+  const note=(freq,at,dur,vol)=>{
+   [0,4].forEach(detune=>{
+    const o=ctx.createOscillator();o.type='sine';
+    o.frequency.value=freq;o.detune.value=detune-2;
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(0.0001,at);
+    g.gain.exponentialRampToValueAtTime(vol,at+dur*.32);
+    g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
+    o.connect(g).connect(filter);
+    live.add(o);o.onended=()=>live.delete(o);
+    o.start(at);o.stop(at+dur+.1);
+   });
+  };
+  /* Am7 → Fmaj7 → Cmaj7 → G6: 낮은 음역에서 8초씩 천천히 교체 */
+  const chords=[
+   [110,164.81,196,261.63],
+   [87.31,130.81,174.61,220],
+   [98,146.83,196,246.94],
+   [98,146.83,196,293.66],
+  ];
+  let step=0;
+  const playChord=()=>{
+   if(!musicNodes)return;
+   const at=ctx.currentTime+.05;
+   const chord=chords[step%chords.length];step++;
+   chord.forEach((f,i)=>note(f,at+i*.45,8.5,i===0?.16:.075));
+   /* 코드 위로 가끔 한 음만 부드럽게 */
+   if(step%2===0)note(chord[3]*2,at+3.4,3.6,.028);
+  };
+  musicNodes={master,live,timer:null};
+  playChord();
+  musicNodes.timer=setInterval(playChord,8000);
  }else if(!on&&musicNodes){
-  const ctx=audioCtx,{master,oscs}=musicNodes;musicNodes=null;
+  const ctx=audioCtx,{master,live,timer}=musicNodes;musicNodes=null;
   try{
-   master.gain.linearRampToValueAtTime(0,ctx.currentTime+1.2);
-   setTimeout(()=>oscs.forEach(({o,lfo})=>{try{o.stop();lfo.stop()}catch(e){}}),1400);
+   clearInterval(timer);
+   master.gain.cancelScheduledValues(ctx.currentTime);
+   master.gain.setValueAtTime(master.gain.value,ctx.currentTime);
+   master.gain.linearRampToValueAtTime(0,ctx.currentTime+1.4);
+   setTimeout(()=>live.forEach(o=>{try{o.stop()}catch(e){}}),1600);
   }catch(e){}
  }
 }
@@ -9857,9 +9891,20 @@ function positionTour(){
  card.style.width=cardW+'px';
  const cardH=card.offsetHeight||240;
  let left,top;
- if(rect&&rect.bottom+cardH+24<vh){left=clamp(rect.left,12,vw-cardW-12);top=rect.bottom+18}
- else if(rect&&rect.top-cardH-24>0){left=clamp(rect.left,12,vw-cardW-12);top=rect.top-cardH-18}
- else{left=(vw-cardW)/2;top=clamp(vh-cardH-90,70,vh-cardH-16)}
+ /* 마지막 단계들은 특정 버튼이 아니라 전체 안내이므로 화면 중앙 카드로 보여준다.
+    상단 내비게이션을 가리키며 좌측 상단에 붙으면 버그처럼 보인다. */
+ if(tourStep>=3||!rect){
+  if(dim)dim.style.background='rgba(2,4,8,.72)';
+  spot.style.opacity='0';
+  left=(vw-cardW)/2;
+  top=clamp((vh-cardH)/2,16,Math.max(16,vh-cardH-16));
+ }else if(rect.bottom+cardH+24<vh){
+  left=clamp(rect.left+rect.width/2-cardW/2,12,vw-cardW-12);top=rect.bottom+18;
+ }else if(rect.top-cardH-24>0){
+  left=clamp(rect.left+rect.width/2-cardW/2,12,vw-cardW-12);top=rect.top-cardH-18;
+ }else{
+  left=(vw-cardW)/2;top=clamp(vh-cardH-90,70,vh-cardH-16);
+ }
  card.style.left=left+'px';card.style.top=top+'px';
 }
 addEventListener('resize',()=>{if(tourStep>=0)positionTour()});
