@@ -63,6 +63,19 @@ html{color-scheme:dark}
 #stationSort{width:100%}
 .filter-row>.csel{flex:none}
 @media(max-width:640px){.csel{min-width:148px}.csel-btn{font-size:15px}}
+
+/* 탐사 패널 헤더: 섹터+도움말 한 줄, 관측 에너지는 아래 줄 전체폭 (겹침 제거) */
+.hunt-panel-head{grid-template-columns:minmax(0,1fr) auto;
+ grid-template-areas:"sector help" "energy energy"}
+.hunt-panel-head .sector-badge{grid-area:sector;justify-self:start;max-width:100%;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hunt-panel-head .help-btn{grid-area:help}
+.hunt-energy-slot{grid-area:energy;justify-content:stretch;min-height:0}
+.hunt-energy-slot .b5-energy{width:100%;justify-content:flex-start}
+.hunt-energy-slot .b5-energy-pips{flex:1 1 auto;max-width:none}
+.hunt-energy-slot .b5-energy-help{margin-left:auto}
+.hunt-panel h1{white-space:nowrap;font-size:clamp(23px,2.4vw,34px);padding-right:0}
+@media(max-width:640px){.hunt-panel h1{font-size:clamp(22px,6.4vw,30px)}}
 </style>
 <script>try{var _s=JSON.parse(localStorage.getItem('fl-settings')||'{}');if(_s.theme)document.documentElement.dataset.theme=_s.theme;if(_s.font)document.documentElement.dataset.font=_s.font;document.documentElement.lang=localStorage.getItem('fl-lang')||'ko'}catch(e){}</script>
 <title>FIRST LIGHT: GALAXY FRONTIER</title>
@@ -3953,7 +3966,7 @@ input[type="range"]{accent-color:var(--accent);background:transparent;border:non
 <script>
 /* ════════════════ FIRST LIGHT — 조준 탐사 · 발사 상태 기계 · 내 행성 ════════════════ */
 const I18N={
-ko:{nav:{hunt:"탐사",mine:"내 행성",event:"이벤트",catalog:"도감",ranking:"랭킹",station:"정거장"},sector:"섹터 01",huntTitle:"신호를 <br>추적하세요",
+ko:{nav:{hunt:"탐사",mine:"내 행성",event:"이벤트",catalog:"도감",ranking:"랭킹",station:"정거장"},sector:"섹터 01",huntTitle:"신호를 추적하세요",
 pick:n=>`신호 ${n}개를 찾았습니다. 마음에 드는 신호를 골라 망원경 중심에 맞춰 보세요.`,gradeLabel:g=>`신호 등급 ${g}/10 — 높을수록 발견 보상 증가`,sectorName:n=>`섹터 ${String(n).padStart(2,"0")}${n>=4?" · 심우주":""}`,sectorPrev:"이전 섹터",sectorNext:"다음 섹터",sectorLocked:(n,req,cur)=>`섹터 ${n} 해금까지 발견 ${req-cur}회 더 필요 (누적 ${req}회)`,sectorDeep:"심우주 — 이론상 천체만 포착됩니다",sectorMix:"실측 신호 + 이론 신호 혼합",badgeTheoretical:"이론상 천체",badgeObserved:"실측",descTheoretical:p=>`${p.host_name}를 도는 이론상 천체입니다. 실제 관측 목록 너머의 세계를, 외계행성 관측 분포를 따라 만들어 냈습니다.`,impressionTheoretical:"이론 모델 기반 상상도",
 aim:"조준",list:"목록",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
 clueHead:"신호 단서",clueWait:"거리·온도·발견 방식 단서는 처음부터 공개됩니다. 단서를 보고 신호를 골라 조준하세요. 화면을 드래그해 이동하고, 휠이나 두 손가락으로 확대할 수 있습니다.",
@@ -4139,7 +4152,7 @@ shareCaptain:n=>`탐사대 최초 포착: ${n} 탐사대장`,shareGuestCaptain:"
 actualDiscovery:(y,m)=>`실제 발견 ${y} · ${m}`,
 rankScore:"점수",curEnergy:"에너지",
 discoveryReward:(c,sh)=>`발견 보상 — 크레딧 +${c} · 데이터 조각 +${sh}`},
-en:{nav:{hunt:"HUNT",mine:"MY WORLDS",event:"EVENT",catalog:"CATALOG",ranking:"RANKING",station:"STATION"},sector:"SECTOR 01",huntTitle:"Chase <br>the signal",
+en:{nav:{hunt:"HUNT",mine:"MY WORLDS",event:"EVENT",catalog:"CATALOG",ranking:"RANKING",station:"STATION"},sector:"SECTOR 01",huntTitle:"Chase the signal",
 pick:n=>`${n} signals caught. Move the telescope and center one.`,gradeLabel:g=>`Signal grade ${g}/10 — higher grade, bigger discovery reward`,sectorName:n=>`SECTOR ${String(n).padStart(2,"0")}${n>=4?" · DEEP SPACE":""}`,sectorPrev:"Previous sector",sectorNext:"Next sector",sectorLocked:(n,req,cur)=>`${req-cur} more discoveries to unlock sector ${n} (${req} total)`,sectorDeep:"Deep space — theoretical bodies only",sectorMix:"Observed + theoretical signals",badgeTheoretical:"THEORETICAL",badgeObserved:"OBSERVED",descTheoretical:p=>`A theoretical world around ${p.host_name} — procedurally generated beyond the observed catalog, following real exoplanet distributions.`,impressionTheoretical:"Artist's impression from theory",
 aim:"AIM",list:"LIST",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
 clueHead:"SIGNAL CLUES",clueWait:"Science clues (distance band, temperature band, method) are open from the start. Compare and aim. Drag to pan, wheel or pinch to zoom.",
