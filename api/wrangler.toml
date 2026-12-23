@@ -1,0 +1,18 @@
+# FIRST LIGHT API — 독립 Workers 배포용 (선택)
+# 기본 배포는 Pages 고급 모드(web/_worker.js 복사본)이며, 이 파일은
+# 크론 정산(scheduled)을 쓰기 위해 API를 별도 Worker로 뺄 때 사용한다.
+#
+# 시크릿은 여기에 값을 적지 않는다. 아래 명령으로 등록한다:
+#   npx wrangler secret put DATABASE_URL
+#   npx wrangler secret put JWT_SECRET
+# Pages 배포 시에는 Pages 프로젝트 환경변수(Production)에 같은 이름으로 등록한다.
+
+name = "first-light-api"
+main = "worker.js"
+compatibility_date = "2026-12-23"
+
+[vars]
+# PBKDF2_ITERATIONS = "100000"   # 기본값. CPU 한도에 걸리면 낮춘다.
+
+[triggers]
+crons = ["* * * * *"]  # 1분마다 도착 정산 (lazy settlement의 백업)

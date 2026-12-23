@@ -1,0 +1,266 @@
+-- FIRST LIGHT: GALAXY FRONTIER — Postgres schema (Neon)
+-- 적용: psql "$DATABASE_URL" -f db/schema.sql   (멱등: 재실행 가능)
+-- 설계 근거: docs/PRD.md 20장, docs/TRD.md 11장, docs/REVIEW-30.md
+-- 원칙: 발견 기록(discoveries)은 append-only, 소유권(claims)은 이전 가능.
+--       모든 판정은 서버 시각/서버 계산. 결측값은 NULL 유지("미측정").
+
+BEGIN;
+
+-- ───────────────────────── 유저 ─────────────────────────
+CREATE TABLE IF NOT EXISTS profiles (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email         text NOT NULL,
+  password_hash text NOT NULL,             -- pbkdf2$iterations$salt_b64$hash_b64
+  name          text NOT NULL,             -- 탐사대장명 (표시용)
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  last_login_at timestamptz
+);
+CREATE UNIQUE INDEX IF NOT EXISTS profiles_email_lower_key
+  ON profiles (lower(email));
+
+-- ───────────────────────── 천체 카탈로그 ─────────────────────────
+CREATE TABLE IF NOT EXISTS celestial_bodies (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  source                text NOT NULL DEFAULT 'NASA Exoplanet Archive (pscomppars)',
+  source_id             text NOT NULL,     -- 카탈로그명 (예: 'TRAPPIST-1 e')
+  name                  text NOT NULL,
+  host_name             text,
+  ra                    double precision,
+  dec                   double precision,
+  distance_pc           double precision,
+  distance_ly           double precision,
+  radius_earth          double precision,
+  mass_earth            double precision,
+  orbital_period_days   double precision,
+  eq_temp_k             double precision,
+  discovery_year        integer,
+  discovery_method      text,
+  discovery_facility    text,
+  system_star_count     integer,
+  system_planet_count   integer,
+  host_teff_k           double precision,
+  host_radius_solar     double precision,
+  host_mass_solar       double precision,
+  rarity_score          double precision,
+  rarity_tier           text NOT NULL DEFAULT 'common'
+                        CHECK (rarity_tier IN ('common','rare','epic','legendary')),
+  sector_id             integer NOT NULL DEFAULT 1,
+  visual_seed           bigint NOT NULL DEFAULT 0,
+  is_famous             boolean NOT NULL DEFAULT false,
+  status                text NOT NULL DEFAULT 'released'
+                        CHECK (status IN ('unreleased','released')),
+  raw_json              jsonb,
+  synced_at             timestamptz,
+  created_at            timestamptz NOT NULL DEFAULT now(),
+  updated_at            timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (source, source_id)
+);
+CREATE INDEX IF NOT EXISTS celestial_bodies_sector_idx
+  ON celestial_bodies (sector_id, status);
+CREATE INDEX IF NOT EXISTS celestial_bodies_rarity_idx
+  ON celestial_bodies (rarity_tier);
+
+-- ───────────────────────── 발견 기록 (append-only) ─────────────────────────
+CREATE TABLE IF NOT EXISTS discoveries (
+  body_id        uuid PRIMARY KEY REFERENCES celestial_bodies(id),
+  discoverer_id  uuid NOT NULL REFERENCES profiles(id),
+  discovered_at  timestamptz NOT NULL DEFAULT now(),
+  method         text,                     -- 신호 분석 방식 (행성 발견 방식과 별개로 기록)
+  window_ends_at timestamptz NOT NULL,     -- 발견자 전용 발사 윈도우 종료
+  signal_trace   jsonb                     -- 스캔 세션/단서 스냅샷
+);
+CREATE INDEX IF NOT EXISTS discoveries_discoverer_idx
+  ON discoveries (discoverer_id, discovered_at DESC);
+
+-- append-only 강제: UPDATE/DELETE 차단
+CREATE OR REPLACE FUNCTION forbid_discovery_mutation() RETURNS trigger AS $$
+BEGIN
+  RAISE EXCEPTION 'discoveries is append-only';
+END;
+$$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS discoveries_append_only ON discoveries;
+CREATE TRIGGER discoveries_append_only
+  BEFORE UPDATE OR DELETE ON discoveries
+  FOR EACH ROW EXECUTE FUNCTION forbid_discovery_mutation();
+
+-- ───────────────────────── 탐사권 (소유) ─────────────────────────
+CREATE TABLE IF NOT EXISTS claims (
+  body_id            uuid PRIMARY KEY REFERENCES celestial_bodies(id),
+  owner_id           uuid REFERENCES profiles(id),
+  claimed_at         timestamptz,
+  winning_mission_id uuid,
+  first_arrival_id   uuid REFERENCES profiles(id),  -- 최초 도착자 (연대기 영구 기록)
+  status             text NOT NULL DEFAULT 'discovered_unclaimed'
+                     CHECK (status IN ('discovered_unclaimed','contested','claimed')),
+  version            integer NOT NULL DEFAULT 0,
+  outpost_level      integer NOT NULL DEFAULT 0,
+  nickname           text,                 -- 탐사대 명칭 (공식명 아님)
+  maintenance_due_at timestamptz,
+  updated_at         timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS claims_owner_idx ON claims (owner_id)
+  WHERE owner_id IS NOT NULL;
+
+-- ───────────────────────── 로켓 ─────────────────────────
+CREATE TABLE IF NOT EXISTS rocket_defs (
+  tier              integer PRIMARY KEY CHECK (tier BETWEEN 1 AND 6),
+  name_ko           text NOT NULL,
+  name_en           text NOT NULL,
+  nominal_factor    double precision NOT NULL,  -- 명목 배율 (표시용)
+  race_speed_factor double precision NOT NULL   -- 경주 적용 배율 (판정용)
+);
+INSERT INTO rocket_defs (tier, name_ko, name_en, nominal_factor, race_speed_factor) VALUES
+  (1, '화학 로켓',       'Chemical Rocket',    1.00, 1.00),
+  (2, '이온 추진 로켓',   'Ion Drive',          1.15, 1.10),
+  (3, '핵열 로켓',       'Nuclear Thermal',    1.30, 1.19),
+  (4, '핵융합 로켓',     'Fusion Drive',       1.50, 1.29),
+  (5, '반물질 로켓',     'Antimatter Drive',   1.75, 1.40),
+  (6, '워프 프로토타입', 'Warp Prototype',     2.05, 1.52)
+ON CONFLICT (tier) DO UPDATE SET
+  name_ko = EXCLUDED.name_ko, name_en = EXCLUDED.name_en,
+  nominal_factor = EXCLUDED.nominal_factor,
+  race_speed_factor = EXCLUDED.race_speed_factor;
+
+CREATE TABLE IF NOT EXISTS user_rockets (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id       uuid NOT NULL REFERENCES profiles(id),
+  tier          integer NOT NULL REFERENCES rocket_defs(tier),
+  status        text NOT NULL DEFAULT 'ready'
+                CHECK (status IN ('ready','enroute','cooldown')),
+  cooldown_until timestamptz,
+  durability    integer NOT NULL DEFAULT 100 CHECK (durability BETWEEN 0 AND 100),
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS user_rockets_user_idx ON user_rockets (user_id, status);
+
+-- ───────────────────────── 항행 미션 ─────────────────────────
+CREATE TABLE IF NOT EXISTS missions (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id               uuid NOT NULL REFERENCES profiles(id),
+  body_id               uuid NOT NULL REFERENCES celestial_bodies(id),
+  user_rocket_id        uuid NOT NULL REFERENCES user_rockets(id),
+  status                text NOT NULL DEFAULT 'enroute'
+                        CHECK (status IN ('enroute','arrived_won','arrived_lost','recalled','failed')),
+  route                 text NOT NULL DEFAULT 'safe'
+                        CHECK (route IN ('safe','gravity','solar')),
+  launched_at           timestamptz NOT NULL DEFAULT now(),
+  eta_at                timestamptz NOT NULL,
+  arrived_at            timestamptz,
+  -- 발사 시점 스냅샷 (이후 데이터/밸런스 변경이 ETA를 바꾸지 못한다)
+  distance_ly_snapshot  double precision NOT NULL,
+  speed_factor_snapshot double precision NOT NULL,  -- 경주 배율 × 항로 × 발견자 보너스
+  route_factor          double precision NOT NULL DEFAULT 1,
+  propellant_cost       bigint NOT NULL DEFAULT 0,
+  duration_seconds      double precision NOT NULL,
+  formula_version       text NOT NULL DEFAULT 'v1',
+  idempotency_key       text NOT NULL,
+  created_at            timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, idempotency_key)
+);
+-- 도착 정산 큐: 항행 중 미션만 인덱싱 (무료 티어 용량 절약)
+CREATE INDEX IF NOT EXISTS missions_eta_enroute_idx
+  ON missions (eta_at) WHERE status = 'enroute';
+CREATE INDEX IF NOT EXISTS missions_body_eta_idx
+  ON missions (body_id, eta_at);
+CREATE INDEX IF NOT EXISTS missions_user_idx
+  ON missions (user_id, launched_at DESC);
+
+CREATE TABLE IF NOT EXISTS mission_events (
+  id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  mission_id uuid REFERENCES missions(id),
+  body_id    uuid REFERENCES celestial_bodies(id),
+  user_id    uuid REFERENCES profiles(id),
+  event_type text NOT NULL,   -- discovered|launched|arrived_won|arrived_lost|recalled
+  payload    jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS mission_events_body_idx
+  ON mission_events (body_id, created_at);
+CREATE INDEX IF NOT EXISTS mission_events_mission_idx
+  ON mission_events (mission_id, created_at);
+
+-- 도착 처리 멱등성: 같은 미션은 한 번만 처리된다
+CREATE TABLE IF NOT EXISTS arrival_attempts (
+  mission_id   uuid PRIMARY KEY REFERENCES missions(id),
+  result       text,           -- won|lost (처리 완료 후 기록)
+  processed_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- ───────────────────────── 경제 ─────────────────────────
+CREATE TABLE IF NOT EXISTS wallets (
+  user_id     uuid PRIMARY KEY REFERENCES profiles(id),
+  credits     bigint NOT NULL DEFAULT 0 CHECK (credits >= 0),
+  data_shards bigint NOT NULL DEFAULT 0 CHECK (data_shards >= 0),
+  propellant  bigint NOT NULL DEFAULT 0 CHECK (propellant >= 0),  -- 귀속 재화
+  updated_at  timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS ledger (
+  id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id    uuid NOT NULL REFERENCES profiles(id),
+  currency   text NOT NULL CHECK (currency IN ('credits','data_shards','propellant')),
+  delta      bigint NOT NULL,
+  reason     text NOT NULL,
+  ref_id     text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ledger_user_idx ON ledger (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS item_defs (
+  id      text PRIMARY KEY,
+  kind    text NOT NULL CHECK (kind IN ('part','consumable','material','collectible','blueprint','box')),
+  name_ko text NOT NULL,
+  name_en text NOT NULL,
+  tier    text NOT NULL DEFAULT 'common'
+);
+INSERT INTO item_defs (id, kind, name_ko, name_en, tier) VALUES
+  ('part_box',       'box',      '부품 상자',     'Part Box',       'common'),
+  ('part_box_rare',  'box',      '희귀 부품 상자', 'Rare Part Box',  'rare'),
+  ('arrival_stamp',  'collectible','항행 스탬프', 'Voyage Stamp',   'common'),
+  ('priority_offer', 'collectible','우선 매수 제안권','Priority Offer','rare')
+ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS inventory (
+  user_id    uuid NOT NULL REFERENCES profiles(id),
+  item_id    text NOT NULL REFERENCES item_defs(id),
+  quantity   integer NOT NULL DEFAULT 0 CHECK (quantity >= 0),
+  obtained_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, item_id)
+);
+
+-- ───────────────────────── 출석/보상 ─────────────────────────
+CREATE TABLE IF NOT EXISTS attendance (
+  user_id       uuid NOT NULL REFERENCES profiles(id),
+  date          date NOT NULL,
+  streak_count  integer NOT NULL DEFAULT 1,
+  total_count   integer NOT NULL DEFAULT 1,
+  reward_claimed boolean NOT NULL DEFAULT false,
+  PRIMARY KEY (user_id, date)
+);
+
+CREATE TABLE IF NOT EXISTS reward_grants (
+  id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id         uuid NOT NULL REFERENCES profiles(id),
+  source          text NOT NULL,
+  payload         jsonb NOT NULL,       -- {credits, data_shards, propellant, items:{id:qty}}
+  idempotency_key text NOT NULL UNIQUE, -- 보상 중복 지급 방지
+  applied_at      timestamptz,          -- 지갑 반영 완료 표시 (재처리 안전)
+  created_at      timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS reward_grants_user_idx
+  ON reward_grants (user_id, created_at DESC);
+
+-- ───────────────────────── 스캔 세션 ─────────────────────────
+CREATE TABLE IF NOT EXISTS scan_sessions (
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id         uuid NOT NULL REFERENCES profiles(id),
+  sector_id       integer NOT NULL DEFAULT 1,
+  signal_body_ids uuid[] NOT NULL,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  expires_at      timestamptz NOT NULL DEFAULT now() + interval '1 hour',
+  consumed_at     timestamptz
+);
+CREATE INDEX IF NOT EXISTS scan_sessions_user_idx
+  ON scan_sessions (user_id, created_at DESC);
+
+COMMIT;

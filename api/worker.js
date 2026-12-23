@@ -1,0 +1,1016 @@
+// FIRST LIGHT: GALAXY FRONTIER — API Worker (단일 파일, 빌드 도구 없음)
+//
+// 배포 형태 (둘 중 하나, 같은 코드):
+//  A) Cloudflare Pages 고급 모드: 이 파일을 web/_worker.js 로 복사해 정적 자산과 함께
+//     Direct Upload. /api/* 는 여기서 처리하고 나머지는 env.ASSETS 로 폴백한다.
+//  B) 독립 Workers: api/wrangler.toml 로 배포하고 Pages 도메인에 라우트 연결.
+//     scheduled() 핸들러가 1분 크론으로 도착 정산을 돌린다 (A에서는 lazy settlement만).
+//
+// DB: Neon Postgres. @neondatabase/serverless 없이 Neon SQL-over-HTTP 프로토콜을
+//     fetch 로 직접 호출한다 (POST https://<host>/sql, Neon-Connection-String 헤더).
+//     queries 배열 배치는 단일 트랜잭션으로 실행된다.
+// 인증: Neon Auth 대신 자체 인증으로 단순화 (MVP 결정, docs/TRD.md와 다름을 명시).
+//     비밀번호 PBKDF2-HMAC-SHA256(WebCrypto), 세션 JWT HS256 HttpOnly 쿠키.
+//     로그아웃은 쿠키 삭제 방식이라 토큰 강제 폐기는 불가하다 (만료 30일).
+// 환경변수(시크릿): DATABASE_URL, JWT_SECRET. 선택: PBKDF2_ITERATIONS.
+//
+// 판정 원칙 (TRD 11장): 서버 권위, ETA 스냅샷 고정, 승자는 eta_at 최솟값,
+// 도착 처리는 arrival_attempts + claims CAS + reward_grants 멱등키로 중복 방지.
+
+export const FORMULA_VERSION = 'v1';
+const MAX_CONCURRENT_MISSIONS = 3;
+const SESSION_COOKIE = 'fl_session';
+const SESSION_TTL_SEC = 30 * 24 * 3600;
+
+// ───────────────────────── 순수 로직 (테스트 대상) ─────────────────────────
+
+/** 소프트캡: 먼 행성도 7일을 넘지 않되 거리 순서가 뒤집히지 않는다. */
+export function softCapHours(hours, cap = 168) {
+  return cap * Math.tanh(hours / cap);
+}
+
+/** 항행 시간(h) = soft_cap(1.6 × ly^0.6 ÷ 속도배율, 168h) */
+export function durationHours(distanceLy, speedFactor) {
+  const ly = Math.max(0.01, Number(distanceLy) || 0.01);
+  const factor = Math.max(0.1, Number(speedFactor) || 1);
+  return softCapHours((1.6 * Math.pow(ly, 0.6)) / factor);
+}
+
+/** 발견자 전용 발사 윈도우 (시간) */
+export function windowHours(rarityTier) {
+  return { common: 2, rare: 6, epic: 12, legendary: 24 }[rarityTier] ?? 2;
+}
+
+/** 발사 추진제 비용 (귀속 재화) */
+export function propellantCost(rarityTier) {
+  return { common: 100, rare: 200, epic: 400, legendary: 800 }[rarityTier] ?? 100;
+}
+
+function seedHash(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+/** 항로 배율. 발사 시점에 시드로 고정되어 스냅샷에 저장된다. 변동 ±10% 이내. */
+export function routeFactor(route, seedStr) {
+  const r = (seedHash(String(seedStr)) % 10000) / 10000;
+  if (route === 'gravity') return r < 0.5 ? 1.06 : 1.03; // 중력 도움: 판정 성공/부분
+  if (route === 'solar') return r < 0.25 ? 0.96 : 1.10;  // 태양풍: 25% 지연
+  return 1; // safe
+}
+
+/**
+ * 도착 판정 계획. dueMissions는 eta_at 오름차순이어야 한다.
+ * ownerId가 이미 있으면 전원 패배. 아니면 가장 이른 ETA가 승리.
+ * 반환: [{id, rank, won, photoFinish}]
+ */
+export function decideArrivals(dueMissions, ownerId, priorArrivedCount = 0) {
+  const sorted = [...dueMissions].sort((a, b) =>
+    (new Date(a.eta_at) - new Date(b.eta_at)) ||
+    (new Date(a.launched_at) - new Date(b.launched_at)));
+  return sorted.map((m, i) => {
+    const rank = priorArrivedCount + i + 1;
+    const won = !ownerId && i === 0 && priorArrivedCount === 0;
+    let photoFinish = false;
+    if (rank === 2 && sorted.length > 1) {
+      const winner = sorted[0];
+      const diffSec = (new Date(m.eta_at) - new Date(winner.eta_at)) / 1000;
+      photoFinish = diffSec <= 0.01 * (Number(winner.duration_seconds) || 0);
+    }
+    return { id: m.id, rank, won, photoFinish };
+  });
+}
+
+/** 순위별 보상. 패배해도 추진제를 전부 잃지 않는다 (REVIEW-30 합의). */
+export function rewardFor({ rank, rarityTier, isDiscoverer, photoFinish, propellantCost: cost }) {
+  const winCredits = { common: 200, rare: 500, epic: 1200, legendary: 3000 }[rarityTier] ?? 200;
+  if (rank === 1) {
+    return { credits: winCredits, data_shards: 50, propellant: 0, items: { arrival_stamp: 1 } };
+  }
+  const refundRate = isDiscoverer ? 1 : rank <= 3 ? 0.7 : 0.5;
+  const items = { arrival_stamp: 1 };
+  if (rank <= 3) { items.part_box = 1; items.priority_offer = 1; }
+  return {
+    credits: 0,
+    data_shards: (rank <= 3 ? 40 : 20) + (photoFinish ? 60 : 0),
+    propellant: Math.round((cost || 0) * refundRate),
+    items,
+  };
+}
+
+// ───────────────────────── 암호 (WebCrypto) ─────────────────────────
+
+const enc = new TextEncoder();
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const b64url = buf => b64(buf).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const fromB64url = s => fromB64(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '='));
+
+export async function hashPassword(password, iterations = 100000) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, key, 256);
+  return `pbkdf2$${iterations}$${b64(salt)}$${b64(bits)}`;
+}
+
+export async function verifyPassword(password, stored) {
+  try {
+    const [scheme, iterStr, saltB64, hashB64] = String(stored).split('$');
+    if (scheme !== 'pbkdf2') return false;
+    const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', hash: 'SHA-256', salt: fromB64(saltB64), iterations: Number(iterStr) }, key, 256);
+    const a = new Uint8Array(bits), b = fromB64(hashB64);
+    if (a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+    return diff === 0;
+  } catch { return false; }
+}
+
+async function hmacKey(secret) {
+  return crypto.subtle.importKey('raw', enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+}
+
+export async function signJwt(payload, secret) {
+  const head = b64url(enc.encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));
+  const body = b64url(enc.encode(JSON.stringify(payload)));
+  const sig = await crypto.subtle.sign('HMAC', await hmacKey(secret), enc.encode(`${head}.${body}`));
+  return `${head}.${body}.${b64url(sig)}`;
+}
+
+export async function verifyJwt(token, secret) {
+  try {
+    const [head, body, sig] = String(token).split('.');
+    if (!head || !body || !sig) return null;
+    const ok = await crypto.subtle.verify('HMAC', await hmacKey(secret),
+      fromB64url(sig), enc.encode(`${head}.${body}`));
+    if (!ok) return null;
+    const payload = JSON.parse(new TextDecoder().decode(fromB64url(body)));
+    if (payload.exp && payload.exp < Math.floor(Date.now() / 1000)) return null;
+    return payload;
+  } catch { return null; }
+}
+
+// ───────────────────────── Neon SQL-over-HTTP ─────────────────────────
+
+function neonEndpoint(databaseUrl) {
+  const u = new URL(databaseUrl);
+  return `https://${u.hostname}/sql`;
+}
+
+async function neonFetch(env, body) {
+  if (!env.DATABASE_URL) throw new HttpError(503, 'db_not_configured', '데이터베이스가 아직 연결되지 않았습니다.');
+  const res = await fetch(neonEndpoint(env.DATABASE_URL), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Neon-Connection-String': env.DATABASE_URL,
+    },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = data.message || `Neon HTTP ${res.status}`;
+    const err = new Error(msg);
+    err.pgCode = data.code;
+    throw err;
+  }
+  return data;
+}
+
+/** 단일 쿼리. 반환: rows 배열 */
+async function sql(env, query, params = []) {
+  const data = await neonFetch(env, { query, params });
+  return data.rows || [];
+}
+
+/** 배치 쿼리 = 단일 트랜잭션. 반환: 쿼리별 rows 배열 */
+async function sqlBatch(env, queries) {
+  const data = await neonFetch(env, { queries: queries.map(q => ({ query: q.query, params: q.params || [] })) });
+  return (data.results || []).map(r => r.rows || []);
+}
+
+// ───────────────────────── HTTP 유틸 ─────────────────────────
+
+class HttpError extends Error {
+  constructor(status, code, message) { super(message); this.status = status; this.code = code; }
+}
+
+function json(data, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extraHeaders },
+  });
+}
+
+async function readJson(request) {
+  try { return await request.json(); } catch { return {}; }
+}
+
+const num = v => (v === null || v === undefined ? null : Number(v));
+const int = v => (v === null || v === undefined ? null : Math.trunc(Number(v)));
+
+function planetOut(r) {
+  if (!r) return null;
+  return {
+    id: r.id, name: r.name, host_name: r.host_name,
+    ra: num(r.ra), dec: num(r.dec),
+    distance_ly: num(r.distance_ly), radius_earth: num(r.radius_earth),
+    mass_earth: num(r.mass_earth), orbital_period_days: num(r.orbital_period_days),
+    eq_temp_k: num(r.eq_temp_k), discovery_year: int(r.discovery_year),
+    discovery_method: r.discovery_method, rarity_tier: r.rarity_tier,
+    rarity_score: num(r.rarity_score), sector_id: int(r.sector_id),
+    visual_seed: int(r.visual_seed), is_famous: !!r.is_famous,
+  };
+}
+
+function missionOut(r) {
+  return {
+    id: r.id, body_id: r.body_id, body_name: r.body_name ?? null,
+    user_rocket_id: r.user_rocket_id, status: r.status, route: r.route,
+    launched_at: r.launched_at, eta_at: r.eta_at, arrived_at: r.arrived_at,
+    distance_ly: num(r.distance_ly_snapshot),
+    speed_factor: num(r.speed_factor_snapshot),
+    duration_seconds: num(r.duration_seconds),
+    propellant_cost: int(r.propellant_cost),
+    formula_version: r.formula_version,
+  };
+}
+
+// 간이 레이트리밋 (isolate 단위, best-effort)
+const rateBuckets = new Map();
+function rateLimit(key, limit, windowMs) {
+  const now = Date.now();
+  const arr = (rateBuckets.get(key) || []).filter(t => now - t < windowMs);
+  arr.push(now);
+  rateBuckets.set(key, arr);
+  if (arr.length > limit) throw new HttpError(429, 'rate_limited', '요청이 너무 많습니다. 잠시 후 다시 시도하세요.');
+}
+
+// ───────────────────────── 인증 ─────────────────────────
+
+async function currentUser(request, env) {
+  if (!env.JWT_SECRET) return null;
+  let token = null;
+  const auth = request.headers.get('Authorization') || '';
+  if (auth.startsWith('Bearer ')) token = auth.slice(7);
+  if (!token) {
+    const cookie = request.headers.get('Cookie') || '';
+    const m = cookie.match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]+)`));
+    if (m) token = decodeURIComponent(m[1]);
+  }
+  if (!token) return null;
+  const payload = await verifyJwt(token, env.JWT_SECRET);
+  if (!payload?.sub) return null;
+  return { id: payload.sub, email: payload.email, name: payload.name };
+}
+
+async function requireUser(request, env) {
+  const user = await currentUser(request, env);
+  if (!user) throw new HttpError(401, 'unauthorized', '로그인이 필요합니다.');
+  return user;
+}
+
+async function sessionCookie(env, profile, request) {
+  if (!env.JWT_SECRET) throw new HttpError(503, 'auth_not_configured', '인증 시크릿이 설정되지 않았습니다.');
+  const now = Math.floor(Date.now() / 1000);
+  const token = await signJwt(
+    { sub: profile.id, email: profile.email, name: profile.name, iat: now, exp: now + SESSION_TTL_SEC },
+    env.JWT_SECRET);
+  const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
+  return `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_TTL_SEC}${secure}`;
+}
+
+function validateCredentials(body) {
+  const email = String(body.email || '').trim().toLowerCase();
+  const password = String(body.password || '');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'bad_email', '이메일 형식이 올바르지 않습니다.');
+  if (password.length < 8) throw new HttpError(400, 'weak_password', '비밀번호는 8자 이상이어야 합니다.');
+  return { email, password };
+}
+
+async function handleSignup(request, env) {
+  rateLimit('signup:' + (request.headers.get('CF-Connecting-IP') || 'local'), 10, 3600_000);
+  const body = await readJson(request);
+  const { email, password } = validateCredentials(body);
+  const name = String(body.name || email.split('@')[0]).trim().slice(0, 40) || email.split('@')[0];
+  const iterations = Number(env.PBKDF2_ITERATIONS) || 100000;
+  const passwordHash = await hashPassword(password, iterations);
+  let rows;
+  try {
+    rows = await sql(env,
+      `INSERT INTO profiles (email, password_hash, name) VALUES ($1,$2,$3)
+       RETURNING id, email, name`, [email, passwordHash, name]);
+  } catch (e) {
+    if (e.pgCode === '23505') throw new HttpError(409, 'email_taken', '이미 가입된 이메일입니다.');
+    throw e;
+  }
+  const profile = rows[0];
+  // 지갑 + 시작 로켓(1등급) + 가입 보상
+  await sqlBatch(env, [
+    { query: `INSERT INTO wallets (user_id) VALUES ($1) ON CONFLICT DO NOTHING`, params: [profile.id] },
+    { query: `INSERT INTO user_rockets (user_id, tier) VALUES ($1, 1)`, params: [profile.id] },
+  ]);
+  await applyGrant(env, {
+    userId: profile.id, source: 'signup_bonus',
+    payload: { credits: 500, data_shards: 0, propellant: 1000, items: {} },
+    key: `signup:${profile.id}`,
+  });
+  const cookie = await sessionCookie(env, profile, request);
+  return json({ id: profile.id, email: profile.email, name: profile.name }, 201, { 'Set-Cookie': cookie });
+}
+
+async function handleLogin(request, env) {
+  rateLimit('login:' + (request.headers.get('CF-Connecting-IP') || 'local'), 20, 900_000);
+  const body = await readJson(request);
+  const { email, password } = validateCredentials(body);
+  const rows = await sql(env,
+    `SELECT id, email, name, password_hash FROM profiles WHERE lower(email) = $1`, [email]);
+  const profile = rows[0];
+  // 타이밍 공격 완화: 계정이 없어도 검증 비용을 치른다
+  const ok = await verifyPassword(password, profile?.password_hash ||
+    'pbkdf2$100000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=');
+  if (!profile || !ok) throw new HttpError(401, 'bad_credentials', '이메일 또는 비밀번호가 올바르지 않습니다.');
+  await sql(env, `UPDATE profiles SET last_login_at = now() WHERE id = $1`, [profile.id]);
+  const cookie = await sessionCookie(env, profile, request);
+  return json({ id: profile.id, email: profile.email, name: profile.name }, 200, { 'Set-Cookie': cookie });
+}
+
+async function handleMe(request, env) {
+  const user = await requireUser(request, env);
+  const [profiles, wallets] = await sqlBatch(env, [
+    { query: `SELECT id, email, name, created_at FROM profiles WHERE id = $1`, params: [user.id] },
+    { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`, params: [user.id] },
+  ]);
+  if (!profiles[0]) throw new HttpError(401, 'unauthorized', '세션이 유효하지 않습니다.');
+  const w = wallets[0] || { credits: 0, data_shards: 0, propellant: 0 };
+  return json({
+    id: profiles[0].id, email: profiles[0].email, name: profiles[0].name,
+    wallet: { credits: int(w.credits), data_shards: int(w.data_shards), propellant: int(w.propellant) },
+  });
+}
+
+// ───────────────────────── 보상 지급 (멱등) ─────────────────────────
+
+/**
+ * reward_grants에 기록하고 지갑/원장/인벤토리에 반영한다.
+ * 같은 idempotency_key로는 한 번만 반영된다 (applied_at 가드, 배치=트랜잭션).
+ */
+async function applyGrant(env, { userId, source, payload, key }) {
+  const p = {
+    credits: payload.credits || 0,
+    data_shards: payload.data_shards || 0,
+    propellant: payload.propellant || 0,
+    items: payload.items || {},
+  };
+  const unapplied = `EXISTS (SELECT 1 FROM reward_grants WHERE idempotency_key = $5 AND applied_at IS NULL)`;
+  const queries = [
+    { query: `INSERT INTO reward_grants (user_id, source, payload, idempotency_key)
+              VALUES ($1,$2,$3::jsonb,$4) ON CONFLICT (idempotency_key) DO NOTHING`,
+      params: [userId, source, JSON.stringify(p), key] },
+    { query: `INSERT INTO wallets (user_id) VALUES ($1) ON CONFLICT DO NOTHING`, params: [userId] },
+    { query: `UPDATE wallets SET credits = credits + $2, data_shards = data_shards + $3,
+                     propellant = propellant + $4, updated_at = now()
+              WHERE user_id = $1 AND ${unapplied}`,
+      params: [userId, p.credits, p.data_shards, p.propellant, key] },
+  ];
+  for (const [currency, delta] of [['credits', p.credits], ['data_shards', p.data_shards], ['propellant', p.propellant]]) {
+    if (delta !== 0) {
+      queries.push({
+        query: `INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+                SELECT $1, $2, $3, $4, $5 WHERE ${unapplied.replace('$5', '$6')}`,
+        params: [userId, currency, delta, source, key, key],
+      });
+    }
+  }
+  for (const [itemId, qty] of Object.entries(p.items)) {
+    if (qty > 0) {
+      queries.push({
+        query: `INSERT INTO inventory (user_id, item_id, quantity)
+                SELECT $1, $2, $3 WHERE ${unapplied.replace('$5', '$4')}
+                ON CONFLICT (user_id, item_id)
+                DO UPDATE SET quantity = inventory.quantity + EXCLUDED.quantity`,
+        params: [userId, itemId, qty, key],
+      });
+    }
+  }
+  queries.push({
+    query: `UPDATE reward_grants SET applied_at = now()
+            WHERE idempotency_key = $1 AND applied_at IS NULL`,
+    params: [key],
+  });
+  await sqlBatch(env, queries);
+}
+
+/** 반영 안 된 보상 재처리 (크래시 복구) */
+async function reconcileGrants(env, limit = 50) {
+  const rows = await sql(env,
+    `SELECT user_id, source, payload, idempotency_key FROM reward_grants
+     WHERE applied_at IS NULL ORDER BY created_at LIMIT $1`, [limit]);
+  for (const r of rows) {
+    await applyGrant(env, {
+      userId: r.user_id, source: r.source,
+      payload: typeof r.payload === 'string' ? JSON.parse(r.payload) : r.payload,
+      key: r.idempotency_key,
+    });
+  }
+  return rows.length;
+}
+
+// ───────────────────────── 도착 정산 (lazy settlement) ─────────────────────────
+
+/**
+ * 한 행성의 도착 도래 미션을 eta 순으로 정산한다.
+ * - arrival_attempts 삽입이 처리 잠금. 2분 이상 묵은 잠금은 회수한다.
+ * - 소유 확정은 claims CAS (owner IS NULL + 더 이른 항행 미션 없음).
+ * - 더 이른 미션이 다른 처리자에게 잠겨 있으면 순서를 지키기 위해 양보한다.
+ */
+async function settleBody(env, bodyId) {
+  await sql(env,
+    `DELETE FROM arrival_attempts a USING missions m
+     WHERE a.mission_id = m.id AND m.body_id = $1 AND m.status = 'enroute'
+       AND a.processed_at < now() - interval '2 minutes'`, [bodyId]);
+
+  for (let round = 0; round < 50; round++) {
+    const due = await sql(env,
+      `SELECT m.*, b.rarity_tier, d.discoverer_id, c.owner_id
+       FROM missions m
+       JOIN celestial_bodies b ON b.id = m.body_id
+       LEFT JOIN discoveries d ON d.body_id = m.body_id
+       LEFT JOIN claims c ON c.body_id = m.body_id
+       WHERE m.body_id = $1 AND m.status = 'enroute' AND m.eta_at <= now()
+       ORDER BY m.eta_at ASC, m.launched_at ASC LIMIT 20`, [bodyId]);
+    if (!due.length) break;
+
+    const prior = await sql(env,
+      `SELECT count(*)::int AS n FROM missions
+       WHERE body_id = $1 AND status IN ('arrived_won','arrived_lost')`, [bodyId]);
+    const plan = decideArrivals(due, due[0].owner_id, prior[0].n);
+    let progressed = false;
+
+    for (let i = 0; i < due.length; i++) {
+      const m = due[i];
+      const step = plan[i];
+      // 처리 잠금
+      const lock = await sql(env,
+        `INSERT INTO arrival_attempts (mission_id) VALUES ($1)
+         ON CONFLICT (mission_id) DO NOTHING RETURNING mission_id`, [m.id]);
+      if (!lock.length) break; // 다른 처리자가 이 미션을 잡음 → 순서 보존을 위해 양보
+
+      let won = false;
+      if (step.won) {
+        const maintenanceDays = m.rarity_tier === 'legendary' ? 7 : 14;
+        const cas = await sql(env,
+          `UPDATE claims SET owner_id = $2, claimed_at = $3, first_arrival_id = $2,
+                  winning_mission_id = $4, status = 'claimed', version = version + 1,
+                  maintenance_due_at = $3::timestamptz + ($5 || ' days')::interval,
+                  updated_at = now()
+           WHERE body_id = $1 AND owner_id IS NULL
+             AND NOT EXISTS (SELECT 1 FROM missions e
+                             WHERE e.body_id = $1 AND e.status = 'enroute'
+                               AND e.id <> $4 AND e.eta_at < $3)
+           RETURNING body_id`,
+          [bodyId, m.user_id, m.eta_at, m.id, String(maintenanceDays)]);
+        won = cas.length > 0;
+      }
+
+      const transitioned = await sql(env,
+        `UPDATE missions SET status = $2, arrived_at = eta_at
+         WHERE id = $1 AND status = 'enroute' RETURNING id`,
+        [m.id, won ? 'arrived_won' : 'arrived_lost']);
+      if (!transitioned.length) continue; // 이미 처리됨
+
+      await sqlBatch(env, [
+        { query: `UPDATE arrival_attempts SET result = $2 WHERE mission_id = $1`,
+          params: [m.id, won ? 'won' : 'lost'] },
+        { query: `UPDATE user_rockets SET status = 'ready',
+                         cooldown_until = $2::timestamptz + interval '1 hour',
+                         durability = GREATEST(0, durability - 5)
+                  WHERE id = $1`, params: [m.user_rocket_id, m.eta_at] },
+        { query: `INSERT INTO mission_events (mission_id, body_id, user_id, event_type, payload)
+                  VALUES ($1,$2,$3,$4,$5::jsonb)`,
+          params: [m.id, bodyId, m.user_id, won ? 'arrived_won' : 'arrived_lost',
+                   JSON.stringify({ rank: step.rank, photo_finish: step.photoFinish })] },
+      ]);
+
+      await applyGrant(env, {
+        userId: m.user_id,
+        source: won ? 'arrival_win' : 'arrival_lose',
+        payload: rewardFor({
+          rank: won ? 1 : Math.max(2, step.rank),
+          rarityTier: m.rarity_tier,
+          isDiscoverer: m.discoverer_id === m.user_id,
+          photoFinish: step.photoFinish,
+          propellantCost: int(m.propellant_cost),
+        }),
+        key: `arrival:${m.id}`,
+      });
+      progressed = true;
+    }
+    if (!progressed) break;
+  }
+}
+
+async function settleAll(env, limit = 100) {
+  const bodies = await sql(env,
+    `SELECT DISTINCT body_id FROM missions
+     WHERE status = 'enroute' AND eta_at <= now() LIMIT $1`, [limit]);
+  for (const b of bodies) await settleBody(env, b.body_id);
+  await reconcileGrants(env);
+  return bodies.length;
+}
+
+// ───────────────────────── 스캔 / 발견 ─────────────────────────
+
+function distanceBand(ly) {
+  if (ly == null) return null;
+  return ly < 15 ? '<15' : ly < 50 ? '15-50' : '50+';
+}
+function tempBand(k) {
+  if (k == null) return null;
+  return k < 230 ? '<230K' : k < 320 ? '230-320K' : '320K+';
+}
+
+async function handleScan(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('scan:' + user.id, 60, 3600_000);
+  const body = await readJson(request);
+  const sector = [1, 2, 3].includes(Number(body.sector_id)) ? Number(body.sector_id) : 1;
+
+  // 미발견 행성 우선, 부족하면 탐사권 미확보 행성으로 채운다 (경주 합류)
+  let rows = await sql(env,
+    `SELECT b.id, b.distance_ly, b.eq_temp_k, b.discovery_method
+     FROM celestial_bodies b
+     WHERE b.sector_id = $1 AND b.status = 'released'
+       AND NOT EXISTS (SELECT 1 FROM discoveries d WHERE d.body_id = b.id)
+     ORDER BY random() LIMIT 3`, [sector]);
+  if (rows.length < 3) {
+    const extra = await sql(env,
+      `SELECT b.id, b.distance_ly, b.eq_temp_k, b.discovery_method
+       FROM celestial_bodies b JOIN claims c ON c.body_id = b.id
+       WHERE b.sector_id = $1 AND b.status = 'released' AND c.owner_id IS NULL
+       ORDER BY random() LIMIT $2`, [sector, 3 - rows.length]);
+    rows = rows.concat(extra);
+  }
+  if (!rows.length) throw new HttpError(404, 'no_signals', '이 섹터에 남은 신호가 없습니다.');
+
+  const session = await sql(env,
+    `INSERT INTO scan_sessions (user_id, sector_id, signal_body_ids)
+     VALUES ($1,$2,$3::uuid[]) RETURNING id, expires_at`,
+    [user.id, sector, `{${rows.map(r => r.id).join(',')}}`]);
+
+  return json({
+    scan_id: session[0].id,
+    sector_id: sector,
+    expires_at: session[0].expires_at,
+    signals: rows.map((r, i) => ({
+      index: i,
+      distance_band: distanceBand(num(r.distance_ly)),
+      temp_band: tempBand(num(r.eq_temp_k)),
+      discovery_method: r.discovery_method,
+    })),
+  });
+}
+
+async function planetDetail(env, bodyId, viewerId) {
+  const rows = await sql(env,
+    `SELECT b.*, d.discoverer_id, d.discovered_at, d.window_ends_at,
+            dp.name AS discoverer_name,
+            c.owner_id, c.claimed_at, c.status AS claim_status, c.nickname,
+            op.name AS owner_name, fp.name AS first_arrival_name
+     FROM celestial_bodies b
+     LEFT JOIN discoveries d ON d.body_id = b.id
+     LEFT JOIN profiles dp ON dp.id = d.discoverer_id
+     LEFT JOIN claims c ON c.body_id = b.id
+     LEFT JOIN profiles op ON op.id = c.owner_id
+     LEFT JOIN profiles fp ON fp.id = c.first_arrival_id
+     WHERE b.id = $1`, [bodyId]);
+  if (!rows.length) return null;
+  const r = rows[0];
+  const [enroute, chronicle] = await sqlBatch(env, [
+    { query: `SELECT m.id, m.user_id, p.name AS captain_name, m.launched_at, m.eta_at
+              FROM missions m JOIN profiles p ON p.id = m.user_id
+              WHERE m.body_id = $1 AND m.status = 'enroute'
+              ORDER BY m.eta_at ASC LIMIT 5`, params: [bodyId] },
+    { query: `SELECT e.event_type, e.created_at, p.name AS captain_name, e.payload
+              FROM mission_events e LEFT JOIN profiles p ON p.id = e.user_id
+              WHERE e.body_id = $1 ORDER BY e.created_at ASC LIMIT 50`, params: [bodyId] },
+  ]);
+  const enrouteCount = await sql(env,
+    `SELECT count(*)::int AS n FROM missions WHERE body_id = $1 AND status = 'enroute'`, [bodyId]);
+  return {
+    planet: planetOut(r),
+    discovery: r.discoverer_id ? {
+      discoverer_id: r.discoverer_id,
+      discoverer_name: r.discoverer_name,
+      discovered_at: r.discovered_at,
+      window_ends_at: r.window_ends_at,
+      is_discoverer: viewerId === r.discoverer_id,
+    } : null,
+    claim: {
+      status: r.claim_status || 'undiscovered',
+      owner_id: r.owner_id, owner_name: r.owner_name,
+      claimed_at: r.claimed_at, first_arrival_name: r.first_arrival_name,
+      nickname: r.nickname, is_owner: !!viewerId && viewerId === r.owner_id,
+    },
+    enroute: enroute.map(m => ({
+      mission_id: m.id, captain_name: m.captain_name,
+      launched_at: m.launched_at, eta_at: m.eta_at, is_mine: m.user_id === viewerId,
+    })),
+    enroute_count: enrouteCount[0].n,
+    chronicle: chronicle.map(e => ({
+      event_type: e.event_type, created_at: e.created_at,
+      captain_name: e.captain_name,
+      payload: typeof e.payload === 'string' ? JSON.parse(e.payload) : e.payload,
+    })),
+  };
+}
+
+async function handleDiscover(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('discover:' + user.id, 60, 3600_000);
+  const body = await readJson(request);
+  const scanId = String(body.scan_id || '');
+  const index = Number(body.signal_index);
+  if (!scanId || !Number.isInteger(index) || index < 0 || index > 2) {
+    throw new HttpError(400, 'bad_request', 'scan_id와 signal_index가 필요합니다.');
+  }
+  const sessions = await sql(env,
+    `SELECT id, signal_body_ids, expires_at, consumed_at FROM scan_sessions
+     WHERE id = $1 AND user_id = $2`, [scanId, user.id]);
+  const session = sessions[0];
+  if (!session) throw new HttpError(404, 'scan_not_found', '스캔 세션을 찾을 수 없습니다.');
+  if (new Date(session.expires_at) < new Date()) throw new HttpError(410, 'scan_expired', '신호가 사라졌습니다. 다시 스캔하세요.');
+  const bodyIds = Array.isArray(session.signal_body_ids)
+    ? session.signal_body_ids
+    : String(session.signal_body_ids).replace(/[{}]/g, '').split(',').filter(Boolean);
+  const bodyId = bodyIds[index];
+  if (!bodyId) throw new HttpError(400, 'bad_signal', '신호 인덱스가 올바르지 않습니다.');
+
+  const bodies = await sql(env,
+    `SELECT id, rarity_tier, discovery_method FROM celestial_bodies WHERE id = $1`, [bodyId]);
+  if (!bodies.length) throw new HttpError(404, 'planet_not_found', '행성을 찾을 수 없습니다.');
+  const planet = bodies[0];
+  const windowEnd = new Date(Date.now() + windowHours(planet.rarity_tier) * 3600_000).toISOString();
+
+  const inserted = await sql(env,
+    `INSERT INTO discoveries (body_id, discoverer_id, method, window_ends_at, signal_trace)
+     VALUES ($1,$2,$3,$4,$5::jsonb)
+     ON CONFLICT (body_id) DO NOTHING RETURNING body_id`,
+    [bodyId, user.id, planet.discovery_method, windowEnd,
+     JSON.stringify({ scan_id: scanId, signal_index: index })]);
+
+  const isFirstDiscoverer = inserted.length > 0;
+  if (isFirstDiscoverer) {
+    await sqlBatch(env, [
+      { query: `INSERT INTO claims (body_id, status) VALUES ($1,'discovered_unclaimed')
+                ON CONFLICT (body_id) DO NOTHING`, params: [bodyId] },
+      { query: `INSERT INTO mission_events (body_id, user_id, event_type, payload)
+                VALUES ($1,$2,'discovered',$3::jsonb)`,
+        params: [bodyId, user.id, JSON.stringify({ window_ends_at: windowEnd })] },
+      { query: `UPDATE scan_sessions SET consumed_at = now() WHERE id = $1`, params: [scanId] },
+    ]);
+    await applyGrant(env, {
+      userId: user.id, source: 'discovery',
+      payload: { credits: 0, data_shards: 30, propellant: 0, items: {} },
+      key: `discover:${bodyId}:${user.id}`,
+    });
+  }
+  await settleBody(env, bodyId);
+  const detail = await planetDetail(env, bodyId, user.id);
+  return json({ ...detail, is_first_discoverer: isFirstDiscoverer });
+}
+
+// ───────────────────────── 로켓 / 발사 / 미션 ─────────────────────────
+
+async function handleRockets(request, env) {
+  const user = await requireUser(request, env);
+  const [defs, mine] = await sqlBatch(env, [
+    { query: `SELECT tier, name_ko, name_en, nominal_factor, race_speed_factor
+              FROM rocket_defs ORDER BY tier` },
+    { query: `SELECT ur.id, ur.tier, ur.status, ur.cooldown_until, ur.durability,
+                     rd.name_ko, rd.name_en, rd.race_speed_factor
+              FROM user_rockets ur JOIN rocket_defs rd ON rd.tier = ur.tier
+              WHERE ur.user_id = $1 ORDER BY ur.created_at`, params: [user.id] },
+  ]);
+  return json({
+    defs: defs.map(d => ({
+      tier: int(d.tier), name_ko: d.name_ko, name_en: d.name_en,
+      nominal_factor: num(d.nominal_factor), race_speed_factor: num(d.race_speed_factor),
+    })),
+    rockets: mine.map(r => ({
+      id: r.id, tier: int(r.tier), status: r.status,
+      cooldown_until: r.cooldown_until, durability: int(r.durability),
+      name_ko: r.name_ko, name_en: r.name_en, race_speed_factor: num(r.race_speed_factor),
+    })),
+  });
+}
+
+async function handleLaunch(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('launch:' + user.id, 30, 3600_000);
+  const body = await readJson(request);
+  const bodyId = String(body.body_id || '');
+  const rocketId = String(body.rocket_id || '');
+  const idempotencyKey = String(body.idempotency_key || '');
+  const route = ['safe', 'gravity', 'solar'].includes(body.route) ? body.route : 'safe';
+  if (!bodyId || !rocketId || !idempotencyKey) {
+    throw new HttpError(400, 'bad_request', 'body_id, rocket_id, idempotency_key가 필요합니다.');
+  }
+
+  // 멱등 재시도: 이미 발사된 미션이면 그대로 반환
+  const existing = await sql(env,
+    `SELECT m.*, b.name AS body_name FROM missions m
+     JOIN celestial_bodies b ON b.id = m.body_id
+     WHERE m.user_id = $1 AND m.idempotency_key = $2`, [user.id, idempotencyKey]);
+  if (existing.length) {
+    await settleBody(env, existing[0].body_id);
+    const fresh = await sql(env,
+      `SELECT m.*, b.name AS body_name FROM missions m
+       JOIN celestial_bodies b ON b.id = m.body_id WHERE m.id = $1`, [existing[0].id]);
+    return json({ mission: missionOut(fresh[0]), deduplicated: true });
+  }
+
+  await settleBody(env, bodyId);
+
+  const rows = await sql(env,
+    `SELECT b.id, b.name, b.distance_ly, b.rarity_tier,
+            d.discoverer_id, d.window_ends_at,
+            c.owner_id, c.status AS claim_status
+     FROM celestial_bodies b
+     LEFT JOIN discoveries d ON d.body_id = b.id
+     LEFT JOIN claims c ON c.body_id = b.id
+     WHERE b.id = $1`, [bodyId]);
+  if (!rows.length) throw new HttpError(404, 'planet_not_found', '행성을 찾을 수 없습니다.');
+  const planet = rows[0];
+  if (!planet.discoverer_id) throw new HttpError(409, 'undiscovered', '아직 발견되지 않은 행성입니다. 먼저 신호를 분석하세요.');
+  if (planet.owner_id) throw new HttpError(409, 'already_claimed', '이미 탐사권이 확보된 행성입니다.');
+  const now = new Date();
+  const inWindow = new Date(planet.window_ends_at) > now;
+  if (inWindow && planet.discoverer_id !== user.id) {
+    throw new HttpError(403, 'discoverer_window',
+      `발견자 전용 발사 윈도우입니다. ${planet.window_ends_at} 이후 공개됩니다.`);
+  }
+  if (planet.distance_ly == null) throw new HttpError(422, 'distance_unknown', '거리 미측정 행성은 항행할 수 없습니다.');
+
+  const concurrent = await sql(env,
+    `SELECT count(*)::int AS n FROM missions WHERE user_id = $1 AND status = 'enroute'`, [user.id]);
+  if (concurrent[0].n >= MAX_CONCURRENT_MISSIONS) {
+    throw new HttpError(409, 'too_many_missions', `동시 항행은 최대 ${MAX_CONCURRENT_MISSIONS}건입니다.`);
+  }
+
+  const rockets = await sql(env,
+    `SELECT ur.id, ur.tier, ur.status, ur.cooldown_until, rd.race_speed_factor
+     FROM user_rockets ur JOIN rocket_defs rd ON rd.tier = ur.tier
+     WHERE ur.id = $1 AND ur.user_id = $2`, [rocketId, user.id]);
+  if (!rockets.length) throw new HttpError(404, 'rocket_not_found', '로켓을 찾을 수 없습니다.');
+  const rocket = rockets[0];
+
+  const cost = propellantCost(planet.rarity_tier);
+  const rFactor = routeFactor(route, `${user.id}:${idempotencyKey}`);
+  const discovererBonus = inWindow && planet.discoverer_id === user.id ? 1.05 : 1;
+  const speedFactor = num(rocket.race_speed_factor) * rFactor * discovererBonus;
+  const durationSec = durationHours(num(planet.distance_ly), speedFactor) * 3600;
+  const eta = new Date(now.getTime() + durationSec * 1000).toISOString();
+
+  // 로켓 잠금 (ready + 쿨다운 종료일 때만)
+  const locked = await sql(env,
+    `UPDATE user_rockets SET status = 'enroute'
+     WHERE id = $1 AND user_id = $2 AND status = 'ready'
+       AND (cooldown_until IS NULL OR cooldown_until <= now())
+     RETURNING id`, [rocketId, user.id]);
+  if (!locked.length) throw new HttpError(409, 'rocket_unavailable', '로켓이 준비되지 않았습니다 (항행 중이거나 쿨다운).');
+
+  const revertRocket = () => sql(env,
+    `UPDATE user_rockets SET status = 'ready' WHERE id = $1 AND status = 'enroute'`, [rocketId]);
+
+  // 추진제 차감
+  const paid = await sql(env,
+    `UPDATE wallets SET propellant = propellant - $2, updated_at = now()
+     WHERE user_id = $1 AND propellant >= $2 RETURNING propellant`, [user.id, cost]);
+  if (!paid.length) {
+    await revertRocket();
+    throw new HttpError(402, 'insufficient_propellant', `추진제가 부족합니다. 필요: ${cost}`);
+  }
+
+  let mission;
+  try {
+    const inserted = await sql(env,
+      `INSERT INTO missions (user_id, body_id, user_rocket_id, route, launched_at, eta_at,
+              distance_ly_snapshot, speed_factor_snapshot, route_factor,
+              propellant_cost, duration_seconds, formula_version, idempotency_key)
+       VALUES ($1,$2,$3,$4,now(),$5,$6,$7,$8,$9,$10,$11,$12)
+       RETURNING *`,
+      [user.id, bodyId, rocketId, route, eta, num(planet.distance_ly), speedFactor,
+       rFactor, cost, durationSec, FORMULA_VERSION, idempotencyKey]);
+    mission = inserted[0];
+  } catch (e) {
+    // 동시 재시도로 멱등키 충돌: 추진제 환급 후 기존 미션 반환
+    await sql(env,
+      `UPDATE wallets SET propellant = propellant + $2, updated_at = now() WHERE user_id = $1`,
+      [user.id, cost]);
+    if (e.pgCode === '23505') {
+      const dup = await sql(env,
+        `SELECT m.*, b.name AS body_name FROM missions m
+         JOIN celestial_bodies b ON b.id = m.body_id
+         WHERE m.user_id = $1 AND m.idempotency_key = $2`, [user.id, idempotencyKey]);
+      if (dup.length) {
+        if (dup[0].user_rocket_id !== rocketId) await revertRocket();
+        return json({ mission: missionOut(dup[0]), deduplicated: true });
+      }
+    }
+    await revertRocket();
+    throw e;
+  }
+
+  await sqlBatch(env, [
+    { query: `UPDATE claims SET status = 'contested', updated_at = now()
+              WHERE body_id = $1 AND owner_id IS NULL`, params: [bodyId] },
+    { query: `INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+              VALUES ($1,'propellant',$2,'launch',$3)`, params: [user.id, -cost, mission.id] },
+    { query: `INSERT INTO mission_events (mission_id, body_id, user_id, event_type, payload)
+              VALUES ($1,$2,$3,'launched',$4::jsonb)`,
+      params: [mission.id, bodyId, user.id,
+               JSON.stringify({ route, eta_at: eta, speed_factor: speedFactor })] },
+  ]);
+
+  const rivals = await sql(env,
+    `SELECT count(*)::int AS n,
+            count(*) FILTER (WHERE eta_at < $2::timestamptz)::int AS ahead
+     FROM missions WHERE body_id = $1 AND status = 'enroute' AND id <> $3`,
+    [bodyId, eta, mission.id]);
+
+  return json({
+    mission: { ...missionOut(mission), body_name: planet.name },
+    rank: rivals[0].ahead + 1,
+    rivals_enroute: rivals[0].n,
+    discoverer_bonus: discovererBonus > 1,
+  }, 201);
+}
+
+async function handleMissions(request, env) {
+  const user = await requireUser(request, env);
+  // 내 미션이 걸린 행성부터 lazy settlement
+  const dueBodies = await sql(env,
+    `SELECT DISTINCT body_id FROM missions
+     WHERE status = 'enroute' AND eta_at <= now()
+       AND body_id IN (SELECT body_id FROM missions WHERE user_id = $1)`, [user.id]);
+  for (const b of dueBodies) await settleBody(env, b.body_id);
+  await reconcileGrants(env, 20);
+
+  const rows = await sql(env,
+    `SELECT m.*, b.name AS body_name,
+            (SELECT count(*)::int FROM missions r
+             WHERE r.body_id = m.body_id AND r.status = 'enroute' AND r.eta_at < m.eta_at) AS ahead,
+            (SELECT count(*)::int FROM missions r
+             WHERE r.body_id = m.body_id AND r.status = 'enroute' AND r.id <> m.id) AS rivals
+     FROM missions m JOIN celestial_bodies b ON b.id = m.body_id
+     WHERE m.user_id = $1 ORDER BY m.launched_at DESC LIMIT 50`, [user.id]);
+  return json({
+    missions: rows.map(r => ({
+      ...missionOut(r),
+      rank: r.status === 'enroute' ? int(r.ahead) + 1 : null,
+      rivals_enroute: int(r.rivals),
+    })),
+  });
+}
+
+async function handlePlanet(request, env, bodyId) {
+  const user = await currentUser(request, env);
+  await settleBody(env, bodyId).catch(() => {});
+  const detail = await planetDetail(env, bodyId, user?.id || null);
+  if (!detail) throw new HttpError(404, 'planet_not_found', '행성을 찾을 수 없습니다.');
+  return json(detail);
+}
+
+async function handleLeaderboard(request, env) {
+  const rows = await sql(env,
+    `SELECT p.id, p.name,
+            (SELECT count(*)::int FROM discoveries d WHERE d.discoverer_id = p.id) AS discoveries,
+            (SELECT count(*)::int FROM claims c WHERE c.owner_id = p.id) AS claims_held,
+            (SELECT count(*)::int FROM missions m WHERE m.user_id = p.id AND m.status = 'arrived_won') AS arrivals_won
+     FROM profiles p
+     ORDER BY claims_held DESC, discoveries DESC, arrivals_won DESC, p.created_at ASC
+     LIMIT 50`);
+  return json({
+    leaderboard: rows.map((r, i) => ({
+      rank: i + 1, id: r.id, name: r.name,
+      discoveries: int(r.discoveries), claims_held: int(r.claims_held),
+      arrivals_won: int(r.arrivals_won),
+    })),
+  });
+}
+
+async function handleAttendance(request, env) {
+  const user = await requireUser(request, env);
+  const today = new Date().toISOString().slice(0, 10);
+  const yesterday = new Date(Date.now() - 86400_000).toISOString().slice(0, 10);
+  const prev = await sql(env,
+    `SELECT date, streak_count, total_count FROM attendance
+     WHERE user_id = $1 ORDER BY date DESC LIMIT 1`, [user.id]);
+  if (prev.length && String(prev[0].date).slice(0, 10) === today) {
+    return json({ claimed: false, streak: int(prev[0].streak_count), total: int(prev[0].total_count) });
+  }
+  const streak = prev.length && String(prev[0].date).slice(0, 10) === yesterday
+    ? int(prev[0].streak_count) + 1 : 1;
+  const total = (prev.length ? int(prev[0].total_count) : 0) + 1;
+  const inserted = await sql(env,
+    `INSERT INTO attendance (user_id, date, streak_count, total_count, reward_claimed)
+     VALUES ($1,$2,$3,$4,true) ON CONFLICT (user_id, date) DO NOTHING RETURNING date`,
+    [user.id, today, streak, total]);
+  if (inserted.length) {
+    await applyGrant(env, {
+      userId: user.id, source: 'attendance',
+      payload: { credits: 100, data_shards: 10, propellant: 150, items: {} },
+      key: `attendance:${user.id}:${today}`,
+    });
+  }
+  return json({ claimed: inserted.length > 0, streak, total });
+}
+
+async function handleInventory(request, env) {
+  const user = await requireUser(request, env);
+  const rows = await sql(env,
+    `SELECT i.item_id, i.quantity, d.kind, d.name_ko, d.name_en, d.tier
+     FROM inventory i JOIN item_defs d ON d.id = i.item_id
+     WHERE i.user_id = $1 AND i.quantity > 0 ORDER BY d.kind, i.item_id`, [user.id]);
+  return json({
+    inventory: rows.map(r => ({
+      item_id: r.item_id, quantity: int(r.quantity), kind: r.kind,
+      name_ko: r.name_ko, name_en: r.name_en, tier: r.tier,
+    })),
+  });
+}
+
+// ───────────────────────── 라우터 ─────────────────────────
+
+async function handleApi(request, env, url) {
+  const path = url.pathname.replace(/\/+$/, '') || '/';
+  const method = request.method;
+  const planetMatch = path.match(/^\/api\/planets\/([0-9a-f-]{36})$/i);
+
+  if (method === 'GET' && path === '/api/health') {
+    let db = 'not_configured';
+    if (env.DATABASE_URL) {
+      try { await sql(env, 'SELECT 1 AS ok'); db = 'ok'; } catch { db = 'error'; }
+    }
+    return json({ ok: true, service: 'first-light-api', db, formula_version: FORMULA_VERSION });
+  }
+  if (method === 'POST' && path === '/api/auth/signup') return handleSignup(request, env);
+  if (method === 'POST' && path === '/api/auth/login') return handleLogin(request, env);
+  if (method === 'POST' && path === '/api/auth/logout') {
+    return json({ ok: true }, 200, {
+      'Set-Cookie': `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
+    });
+  }
+  if (method === 'GET' && path === '/api/auth/me') return handleMe(request, env);
+  if (method === 'POST' && path === '/api/scan') return handleScan(request, env);
+  if (method === 'POST' && path === '/api/discover') return handleDiscover(request, env);
+  if (method === 'GET' && path === '/api/rockets') return handleRockets(request, env);
+  if (method === 'POST' && path === '/api/launch') return handleLaunch(request, env);
+  if (method === 'GET' && path === '/api/missions') return handleMissions(request, env);
+  if (method === 'GET' && planetMatch) return handlePlanet(request, env, planetMatch[1]);
+  if (method === 'GET' && path === '/api/leaderboard') return handleLeaderboard(request, env);
+  if (method === 'POST' && path === '/api/attendance') return handleAttendance(request, env);
+  if (method === 'GET' && path === '/api/inventory') return handleInventory(request, env);
+  throw new HttpError(404, 'not_found', '요청한 API가 없습니다.');
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/')) {
+      if (request.method === 'OPTIONS') {
+        return new Response(null, {
+          status: 204,
+          headers: {
+            'Access-Control-Allow-Origin': url.origin,
+            'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type,Authorization',
+          },
+        });
+      }
+      try {
+        return await handleApi(request, env, url);
+      } catch (e) {
+        if (e instanceof HttpError) {
+          return json({ error: e.code, message: e.message }, e.status);
+        }
+        console.error('api error', e);
+        return json({ error: 'internal', message: '서버 오류가 발생했습니다.' }, 500);
+      }
+    }
+    // Pages 고급 모드: 정적 자산 폴백
+    if (env.ASSETS) return env.ASSETS.fetch(request);
+    return new Response('Not Found', { status: 404 });
+  },
+
+  // 독립 Workers 배포 시 1분 크론 도착 정산 (wrangler.toml 참조)
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(settleAll(env).catch(e => console.error('settleAll failed', e)));
+  },
+};

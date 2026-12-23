@@ -20,3 +20,47 @@
 ## 스택 (TRD 참조)
 
 React + Three.js PWA / Cloudflare Pages·Workers·KV / Neon Postgres+Auth / GitHub Actions
+
+## 백엔드 (MVP 구현 완료)
+
+- `db/schema.sql` — Postgres 스키마 (profiles, celestial_bodies, discoveries
+  append-only, claims, rocket_defs/user_rockets, missions, mission_events,
+  arrival_attempts, wallets, ledger, item_defs/inventory, attendance,
+  reward_grants 멱등키, scan_sessions). 재실행 가능(멱등).
+- `api/worker.js` — Cloudflare Workers 단일 파일 API. 빌드 도구 없음.
+  - 인증: 자체 인증으로 단순화 (TRD의 Neon Auth 대신). PBKDF2 해시 +
+    JWT HS256 HttpOnly 쿠키. `POST /api/auth/signup|login|logout`,
+    `GET /api/auth/me`
+  - 게임: `POST /api/scan`, `POST /api/discover`, `GET /api/rockets`,
+    `POST /api/launch`(멱등키, ETA 서버 계산·스냅샷), `GET /api/missions`
+    (조회 시 lazy settlement), `GET /api/planets/:id`,
+    `GET /api/leaderboard`, `POST /api/attendance`, `GET /api/inventory`,
+    `GET /api/health`
+  - DB 접속: `@neondatabase/serverless` 없이 Neon SQL-over-HTTP를 fetch로
+    직접 호출. 배치 쿼리는 단일 트랜잭션.
+  - 도착 판정: eta_at 최솟값 승리, claims CAS, arrival_attempts 처리 잠금,
+    reward_grants 멱등키로 보상 중복 방지. 패배 보상(추진제 환급 등) 포함.
+- `web/_worker.js` — `api/worker.js`의 복사본. Pages 고급 모드에서
+  `/api/*`를 처리하고 나머지는 정적 자산으로 폴백한다.
+  **api/worker.js를 수정하면 반드시 다시 복사할 것:** `cp api/worker.js web/_worker.js`
+- `api/test.mjs` — 핵심 로직 단위 테스트 (`node api/test.mjs`)
+- `pipeline/import_catalog.py` — 카탈로그 → celestial_bodies 임포트
+
+프론트(`web/index.html`)는 로그인 시 실제 API로 스캔/발견/발사/도착을
+수행하고, 게스트는 기존 데모(가속 토글 포함)를 유지한다.
+
+### 배포 절차
+
+1. Neon 프로젝트 생성 (리전: Singapore, Auth/Storage는 사용하지 않음)
+2. 스키마 적용: `psql "$DATABASE_URL" -f db/schema.sql`
+3. 카탈로그 임포트:
+   `pip install "psycopg[binary]"` 후
+   `DATABASE_URL=... python3 pipeline/import_catalog.py`
+4. Cloudflare Pages 프로젝트 환경변수(Production)에 시크릿 등록:
+   `DATABASE_URL`, `JWT_SECRET` (긴 랜덤 문자열)
+5. `cp api/worker.js web/_worker.js` 후 `web/` 전체를 Pages에 배포
+6. 확인: `GET /api/health` → `{"db":"ok"}` 이면 연결 성공
+7. (선택) 도착 정산 크론이 필요하면 `api/wrangler.toml`로 독립 Worker를
+   배포한다. 없어도 조회 시점 lazy settlement로 판정은 정확하다.
+
+시크릿 값은 코드/문서/채팅에 넣지 않는다. 환경변수로만 주입한다.

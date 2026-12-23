@@ -123,7 +123,10 @@ labels:["거리","반지름","질량","공전 주기","평형 온도"],hour:"시
 dataHint:"신호를 선택하면 관측 데이터가 표시됩니다.",login:"로그인",signup:"회원가입",logout:"로그아웃",email:"이메일",password:"비밀번호",
 authSub:"탐사 기록과 탐사권을 계정에 보관합니다. 로그인 없이 게스트 탐사도 계속할 수 있습니다.",
 toSignup:"계정이 없나요? 회원가입",toLogin:"이미 계정이 있나요? 로그인",authPending:"백엔드 연결 준비 중입니다. 지금은 게스트 탐사로 계속할 수 있습니다.",
-authWorking:"연결 중…",captainSuffix:" 탐사대장"},
+authWorking:"연결 중…",captainSuffix:" 탐사대장",
+discoveredByName:(n,d)=>`최초 발견 — ${n} 탐사대장 — ${d}`,ownerName:n=>`탐사권 보유 — ${n}`,
+windowUntil:d=>`발견자 전용 발사 윈도우: ${d}까지`,lost:"간발의 차이였습니다. 항행 기록과 위로 보상이 지급됐습니다.",
+noRocket:"준비된 로켓이 없습니다 (항행 중이거나 쿨다운).",scanning:"신호 스캔 중…"},
 en:{sector:"SECTOR 01 — SIGNAL HUNT",pick:"Three signals caught. Choose one to chase.",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
 desc:(p,y)=>`A real planet orbiting ${p.host_name}. Its light left in ${y} and has only now reached your telescope.`,
 discoveredBy:"First discovered by sunset",launch:"LAUNCH ROCKET",again:"HUNT ANOTHER SIGNAL",confirm:"This voyage cannot be undone.",
@@ -134,8 +137,12 @@ labels:["DISTANCE","RADIUS","MASS","PERIOD","EQ. TEMP"],hour:"h",min:"m",sec:"s"
 dataHint:"Select a signal to reveal its observation data.",login:"LOG IN",signup:"SIGN UP",logout:"LOG OUT",email:"EMAIL",password:"PASSWORD",
 authSub:"Keep your expedition record and claims in your account. You can also keep exploring as a guest.",
 toSignup:"No account yet? Sign up",toLogin:"Already have an account? Log in",authPending:"Backend connection is being prepared. You can keep exploring as a guest for now.",
-authWorking:"Connecting…",captainSuffix:" · Captain"}};
+authWorking:"Connecting…",captainSuffix:" · Captain",
+discoveredByName:(n,d)=>`First discovered by ${n} — ${d}`,ownerName:n=>`Claim held by ${n}`,
+windowUntil:d=>`Discoverer-only launch window until ${d}`,lost:"So close. Your voyage record and consolation rewards have been granted.",
+noRocket:"No rocket ready (in transit or cooling down).",scanning:"Scanning signals…"}};
 let lang='ko',planets=[],signals=[],current=null,state='hunt',transit=null,rot=0;
+let apiMode=false,scanId=null,serverSignals=null,currentDetail=null,pollTimer=null;
 const $=id=>document.getElementById(id),t=()=>I18N[lang];
 const fmt=(v,u,d=2)=>v==null?t().unknown:`${(+v).toFixed(d)} ${u}`;
 /* seeded rng + value noise */
@@ -231,6 +238,7 @@ function pickSignals(){
 }
 function band(v,steps){if(v==null)return t().unknown;for(const[s,label]of steps)if(v<s)return label;return steps.at(-1)[1]}
 function renderHunt(){
+  if(apiMode)return renderHuntServer();
   state='hunt';transit=null;current=null;texture=null;drawPlanet();dataBar(null);
   $('stage').innerHTML=`<div class="fade">
     <div class="kicker">${t().sector}</div>
@@ -257,15 +265,23 @@ function renderPlanet(){
     <div class="kicker">SIGNAL — DISCOVERED ${p.discovery_year??''} · ${(p.discovery_method??'').toUpperCase()} · ${t().impression.toUpperCase()}</div>
     <h1>${p.name}</h1>
     <p class="desc">${t().desc(p,year)}</p>
-    <div class="discoverer">${t().discoveredBy} — 2026.12.23</div>
+    <div class="discoverer">${discovererLine()}</div>
     <div class="actions">
       <button class="btn gold" id="launchBtn">${t().launch}</button>
       <button class="btn" id="againBtn">${t().again}</button>
-      <label class="toggle"><input type="checkbox" id="accel" checked>${t().accel}</label>
+      ${apiMode?'':`<label class="toggle"><input type="checkbox" id="accel" checked>${t().accel}</label>`}
     </div>
     <div class="status" id="status"></div>
     <p class="note">${t().confirm} ${t().warp}</p></div>`;
-  $('againBtn').onclick=()=>{pickSignals();renderHunt()};
+  $('againBtn').onclick=()=>{if(apiMode)startServerHunt();else{pickSignals();renderHunt()}};
+  if(apiMode&&currentDetail){
+    const d=currentDetail;
+    if(d.claim.owner_id){$('launchBtn').disabled=true;$('status').innerHTML=`<span class="stamp on">${t().arrived}</span><div class="discoverer" style="margin-top:14px">${t().ownerName(d.claim.owner_name||'')}</div>`}
+    else if(d.discovery&&new Date(d.discovery.window_ends_at)>new Date()&&!d.discovery.is_discoverer){
+      $('launchBtn').disabled=true;
+      $('status').textContent=t().windowUntil(new Date(d.discovery.window_ends_at).toLocaleString(lang==='ko'?'ko-KR':'en-US'));
+    }
+  }
   $('launchBtn').onclick=launch;
 }
 function etaText(sec){
@@ -274,6 +290,7 @@ function etaText(sec){
   return h?`${h}${t().hour} ${m}${t().min}`:m?`${m}${t().min} ${s}${t().sec}`:`${s}${t().sec}`;
 }
 function launch(){
+  if(apiMode)return launchServer();
   const p=current,accel=$('accel').checked?3600:1;
   const hours=1.6*Math.pow(p.distance_ly??10,.6);
   const totalSec=hours*3600/accel;
@@ -301,10 +318,120 @@ function launch(){
 function arrive(){
   state='arrived';
   $('status').innerHTML=`<span class="stamp on">${t().arrived}</span>
-    <div class="discoverer" style="margin-top:14px">${t().owner}</div>`;
+    <div class="discoverer" style="margin-top:14px">${apiMode&&captainName?t().ownerName(captainName):t().owner}</div>`;
   $('againBtn').disabled=false;
 }
-/* auth (backend: /api/auth/*, Neon Auth 연동 예정) */
+
+/* ── 서버 모드 (로그인 시 실제 API) ── */
+async function api(path,opts={}){
+  const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.message||('HTTP '+r.status));
+  return d;
+}
+function discovererLine(){
+  if(apiMode&&currentDetail&&currentDetail.discovery){
+    const d=currentDetail.discovery;
+    return t().discoveredByName(d.discoverer_name||'',String(d.discovered_at).slice(0,10).replaceAll('-','.'));
+  }
+  return t().discoveredBy+' — 2026.12.23';
+}
+async function startServerHunt(){
+  state='hunt';transit=null;current=null;currentDetail=null;texture=null;drawPlanet();dataBar(null);
+  $('stage').innerHTML=`<div class="fade"><div class="kicker">${t().sector}</div>
+    <h1>${lang==='ko'?'신호를<br>추적하라':'Chase<br>the signal'}</h1>
+    <p class="desc">${t().scanning}</p></div>`;
+  try{
+    const d=await api('/api/scan',{method:'POST',body:JSON.stringify({sector_id:1})});
+    scanId=d.scan_id;serverSignals=d.signals;renderHuntServer();
+  }catch(e){
+    $('stage').innerHTML=`<div class="fade"><div class="kicker">${t().sector}</div>
+      <p class="desc">${e.message}</p>
+      <div class="actions"><button class="btn" id="retryScan">${lang==='ko'?'다시 스캔':'RESCAN'}</button></div></div>`;
+    $('retryScan').onclick=startServerHunt;
+  }
+}
+function renderHuntServer(){
+  state='hunt';transit=null;dataBar(null);
+  if(!serverSignals){startServerHunt();return}
+  $('stage').innerHTML=`<div class="fade">
+    <div class="kicker">${t().sector}</div>
+    <h1>${lang==='ko'?'신호를<br>추적하라':'Chase<br>the signal'}</h1>
+    <p class="desc">${t().pick}</p>
+    <div class="signals">${serverSignals.map((sg,i)=>`
+      <button class="signal" data-i="${i}">
+        <span class="sig-name">${t().signal} ${'ABC'[i]}</span>
+        <span class="sig-meta">${t().dist} ${sg.distance_band??t().unknown} ${t().ly} · ${t().temp} ${sg.temp_band??t().unknown} · ${sg.discovery_method??t().unknown}</span>
+      </button>`).join('')}</div></div>`;
+  document.querySelectorAll('.signal').forEach(b=>b.onclick=()=>discoverServer(+b.dataset.i));
+}
+async function discoverServer(index){
+  try{
+    const d=await api('/api/discover',{method:'POST',
+      body:JSON.stringify({scan_id:scanId,signal_index:index})});
+    scan(()=>{current=d.planet;currentDetail=d;texture=makeTexture(current);state='planet';renderPlanet()});
+  }catch(e){alert(e.message);startServerHunt()}
+}
+async function launchServer(){
+  const btn=$('launchBtn');btn.disabled=true;
+  try{
+    const rd=await api('/api/rockets');
+    const now=Date.now();
+    const rocket=rd.rockets.find(r=>r.status==='ready'&&(!r.cooldown_until||new Date(r.cooldown_until)<=now));
+    if(!rocket){$('status').textContent=t().noRocket;btn.disabled=false;return}
+    currentDetail._idem=currentDetail._idem||crypto.randomUUID();
+    const d=await api('/api/launch',{method:'POST',body:JSON.stringify({
+      body_id:current.id,rocket_id:rocket.id,
+      idempotency_key:currentDetail._idem,route:'safe'})});
+    const m=d.mission;
+    const beam=$('beam');beam.style.opacity=1;
+    beam.animate([{height:'0'},{height:'72vh',opacity:1},{height:'72vh',opacity:0}],{duration:1600,easing:'ease-out'})
+      .onfinish=()=>beam.style.opacity=0;
+    $('againBtn').disabled=true;
+    const launched=new Date(m.launched_at).getTime(),eta=new Date(m.eta_at).getTime();
+    transit={progress:0,totalSec:(eta-launched)/1000,elapsed:0,accel:1,rivals:[],
+      serverMissionId:m.id,launched,eta,rank:d.rank,rivalsCount:d.rivals_enroute};
+    state='transit';
+    // 경쟁 로켓 궤적 (행성 상세의 항행 목록에서 진행률 추정)
+    api('/api/planets/'+current.id).then(pd=>{
+      transit.rivals=pd.enroute.filter(r=>!r.is_mine).slice(0,5).map(r=>{
+        const l=new Date(r.launched_at).getTime(),e=new Date(r.eta_at).getTime();
+        return{progress:Math.min(.995,Math.max(0,(Date.now()-l)/(e-l))),speed:1,launched:l,eta:e};
+      });
+    }).catch(()=>{});
+    const tick=()=>{
+      if(state!=='transit'||!transit)return;
+      const nowMs=Date.now();
+      transit.progress=Math.max(0,Math.min(1,(nowMs-transit.launched)/(transit.eta-transit.launched)));
+      transit.rivals.forEach(rv=>{rv.progress=Math.min(.995,Math.max(0,(nowMs-rv.launched)/(rv.eta-rv.launched)))});
+      const remain=(transit.eta-nowMs)/1000;
+      $('status').textContent=t().transit(transit.rank,etaText(remain),transit.rivalsCount);
+      if(remain<=0){pollMission();return}
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    clearInterval(pollTimer);
+    pollTimer=setInterval(pollMission,20000);
+  }catch(e){$('status').textContent=e.message;btn.disabled=false}
+}
+async function pollMission(){
+  if(!transit||!transit.serverMissionId)return;
+  try{
+    const d=await api('/api/missions');
+    const m=d.missions.find(x=>x.id===transit.serverMissionId);
+    if(!m)return;
+    if(m.rank)transit.rank=m.rank;
+    transit.rivalsCount=m.rivals_enroute;
+    if(m.status==='arrived_won'){clearInterval(pollTimer);transit.progress=1;arrive()}
+    else if(m.status==='arrived_lost'){
+      clearInterval(pollTimer);state='arrived';
+      $('status').innerHTML=`<div class="discoverer">${t().lost}</div>`;
+      $('againBtn').disabled=false;
+    }
+  }catch(e){/* 다음 폴링에서 재시도 */}
+}
+
+/* auth (자체 인증: /api/auth/*, api/worker.js) */
 let authMode='login',captainName=null;
 function updateAuthUI(){
   $('authBtn').textContent=captainName?t().logout:t().login;
@@ -320,7 +447,7 @@ function updateAuthUI(){
 }
 $('authBtn').onclick=async()=>{
   if(captainName){try{await fetch('/api/auth/logout',{method:'POST'})}catch(e){}
-    captainName=null;updateAuthUI();return}
+    captainName=null;apiMode=false;currentDetail=null;updateAuthUI();pickSignals();renderHunt();return}
   $('authMsg').textContent='';$('authModal').classList.add('on');$('authEmail').focus();
 };
 $('authClose').onclick=()=>$('authModal').classList.remove('on');
@@ -332,15 +459,16 @@ $('authForm').onsubmit=async e=>{
   try{
     const r=await fetch('/api/auth/'+authMode,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({email:$('authEmail').value.trim(),password:$('authPassword').value})});
-    if(!r.ok)throw new Error(r.status);
     const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.message||r.status);
     captainName=d.name||d.email?.split('@')[0]||$('authEmail').value.split('@')[0];
     $('authModal').classList.remove('on');updateAuthUI();
-  }catch(err){$('authMsg').textContent=t().authPending}
+    apiMode=true;fetch('/api/attendance',{method:'POST'}).catch(()=>{});startServerHunt();
+  }catch(err){$('authMsg').textContent=err.message&&err.message.length<120?err.message:t().authPending}
   $('authSubmit').disabled=false;
 };
 fetch('/api/auth/me').then(r=>r.ok?r.json():null).then(d=>{
-  if(d&&(d.name||d.email)){captainName=d.name||d.email.split('@')[0];updateAuthUI()}
+  if(d&&(d.name||d.email)){captainName=d.name||d.email.split('@')[0];updateAuthUI();apiMode=true;startServerHunt()}
 }).catch(()=>{});
 updateAuthUI();
 $('langBtn').onclick=()=>{
@@ -351,7 +479,7 @@ $('langBtn').onclick=()=>{
 };
 function loop(now){drawStars(now);rot+=.00035;if(texture)drawPlanet();drawTraj();requestAnimationFrame(loop)}
 fetch('data/planets.json').then(r=>r.json()).then(d=>{
-  planets=d.planets;pickSignals();renderHunt();requestAnimationFrame(loop);
+  planets=d.planets;pickSignals();if(!apiMode)renderHunt();requestAnimationFrame(loop);
 }).catch(()=>{$('stage').innerHTML='<p class="desc">data/planets.json load failed — serve over HTTP.</p>'});
 </script>
 </body>
