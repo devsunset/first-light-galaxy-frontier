@@ -6,6 +6,8 @@ import {
   chartCoords, CHART_RANGE_DEG, CHART_MIN_SEP_DEG,
   encodeCursor, decodeCursor, parsePageParams, parseMissionStatusParam,
   ROCKET_CRAFT_COSTS, craftCost, canCraft,
+  EVENT_TABLE, EVENT_PITY_EPIC, EVENT_PITY_LEGENDARY,
+  eventGradeOdds, pickEvent, drawsUntilGuarantee,
 } from './worker.js';
 
 let passed = 0;
@@ -223,6 +225,76 @@ check('등급별 ETA 차이: 같은 행성, 등급 오를수록 빠름 (경주 �
   // 가까운 행성에서도 순서 유지
   const near = factors.map(f => durationHours(4.24, f));
   for (let i = 1; i < near.length; i++) assert.ok(near[i] < near[i - 1]);
+});
+
+// 심우주 이벤트: 확률표/천장
+check('이벤트 확률 합 100% + 등급별 55/30/12/3', () => {
+  const total = EVENT_TABLE.reduce((s, e) => s + e.probability, 0);
+  assert.equal(total, 100);
+  assert.deepEqual(eventGradeOdds(), { common: 55, rare: 30, epic: 12, legendary: 3 });
+  assert.ok(EVENT_TABLE.length >= 3);
+  for (const grade of ['common', 'rare', 'epic', 'legendary']) {
+    assert.ok(EVENT_TABLE.some(e => e.grade === grade), grade);
+  }
+  // 모든 이벤트에 보상이 있다 (빈손 없음)
+  for (const e of EVENT_TABLE) {
+    const r = e.reward;
+    const sum = (r.credits || 0) + (r.data_shards || 0) + (r.propellant || 0)
+      + Object.values(r.items || {}).reduce((s, q) => s + q, 0);
+    assert.ok(sum > 0, e.id);
+  }
+});
+check('pickEvent: roll 경계값이 확률 구간과 일치', () => {
+  assert.equal(pickEvent(0).event.id, 'meteor_shower');          // [0, .30)
+  assert.equal(pickEvent(0.2999).event.id, 'meteor_shower');
+  assert.equal(pickEvent(0.30).event.id, 'signal_amplify');      // [.30, .55)
+  assert.equal(pickEvent(0.55).event.id, 'supply_capsule');      // [.55, .73)
+  assert.equal(pickEvent(0.85).event.id, 'derelict_probe');      // [.85, .93)
+  assert.equal(pickEvent(0.97).event.id, 'nova_burst');          // [.97, .99)
+  assert.equal(pickEvent(0.999).event.id, 'first_light_echo');   // [.99, 1)
+  assert.equal(pickEvent(0.5).pityGuaranteed, false);
+});
+check('pickEvent 분포: 10만 회 시뮬레이션이 등급 확률에 수렴', () => {
+  let seed = 123456789;
+  const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const counts = { common: 0, rare: 0, epic: 0, legendary: 0 };
+  const N = 100000;
+  for (let i = 0; i < N; i++) counts[pickEvent(rng()).event.grade]++;
+  for (const [grade, pct] of Object.entries(eventGradeOdds())) {
+    const observed = counts[grade] / N * 100;
+    assert.ok(Math.abs(observed - pct) < 1, `${grade}: ${observed}% vs ${pct}%`);
+  }
+});
+check('천장: 에픽 14회 실패 후 15회째 에픽 이상 확정', () => {
+  for (let i = 0; i < 200; i++) {
+    const { event, pityGuaranteed } = pickEvent(i / 200, EVENT_PITY_EPIC - 1, 0);
+    assert.ok(['epic', 'legendary'].includes(event.grade), event.id);
+    assert.equal(pityGuaranteed, true);
+  }
+  // 13회 실패까지는 확정 아님
+  assert.equal(pickEvent(0, EVENT_PITY_EPIC - 2, 0).pityGuaranteed, false);
+});
+check('천장: 전설 39회 실패 후 40회째 전설 확정 (에픽 천장보다 우선)', () => {
+  for (let i = 0; i < 200; i++) {
+    const { event, pityGuaranteed } = pickEvent(i / 200, EVENT_PITY_EPIC - 1, EVENT_PITY_LEGENDARY - 1);
+    assert.equal(event.grade, 'legendary');
+    assert.equal(pityGuaranteed, true);
+  }
+});
+check('천장 풀 안에서도 기존 확률 비율 유지 (에픽 12 : 전설 3)', () => {
+  // 에픽 확정 풀 총합 15: derelict 8/15, blueprint 4/15, nova 2/15, echo 1/15
+  assert.equal(pickEvent(0, 14, 0).event.id, 'derelict_probe');
+  assert.equal(pickEvent(8 / 15, 14, 0).event.id, 'drive_blueprint');
+  assert.equal(pickEvent(12 / 15, 14, 0).event.id, 'nova_burst');
+  assert.equal(pickEvent(14 / 15, 14, 0).event.id, 'first_light_echo');
+  // 전설 확정 풀: nova 2/3, echo 1/3
+  assert.equal(pickEvent(0.5, 0, 39).event.id, 'nova_burst');
+  assert.equal(pickEvent(0.9, 0, 39).event.id, 'first_light_echo');
+});
+check('drawsUntilGuarantee', () => {
+  assert.deepEqual(drawsUntilGuarantee(0, 0), { epic: 15, legendary: 40 });
+  assert.deepEqual(drawsUntilGuarantee(14, 39), { epic: 1, legendary: 1 });
+  assert.deepEqual(drawsUntilGuarantee(3, 10), { epic: 12, legendary: 30 });
 });
 
 console.log(`\n${passed} checks passed`);

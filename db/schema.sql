@@ -370,6 +370,187 @@ CREATE TABLE IF NOT EXISTS reward_grants (
 CREATE INDEX IF NOT EXISTS reward_grants_user_idx
   ON reward_grants (user_id, created_at DESC);
 
+-- ───────────────────────── 심우주 이벤트 (랜덤 당첨) ─────────────────────────
+-- 원칙: 현금 유료 뽑기 금지. 티켓은 탐사 활동(발견/출석/도착/가입)으로만 얻고,
+-- 하루 1회 무료 기회가 있다. 확률표는 api/worker.js EVENT_TABLE이 단일 출처이며
+-- UI에 전부 공개한다. 천장: 에픽 이상 15회, 전설 40회 보장.
+-- 추첨은 서버 RNG + commit_event_draw() 함수로 원자 처리(티켓 차감/천장/보상/원장).
+-- 원장(ledger)에 이벤트 티켓 증감을 남기기 위해 currency 허용값에 event_ticket 추가.
+DO $$
+DECLARE c record;
+BEGIN
+  FOR c IN SELECT conname FROM pg_constraint
+           WHERE conrelid = 'ledger'::regclass AND contype = 'c'
+             AND pg_get_constraintdef(oid) LIKE '%currency%'
+  LOOP
+    EXECUTE format('ALTER TABLE ledger DROP CONSTRAINT %I', c.conname);
+  END LOOP;
+  ALTER TABLE ledger ADD CONSTRAINT ledger_currency_check
+    CHECK (currency IN ('credits','data_shards','propellant','event_ticket'));
+END $$;
+
+INSERT INTO item_defs (id, kind, name_ko, name_en, tier) VALUES
+  ('blueprint_drive', 'blueprint',   '추진 설계도', 'Drive Blueprint', 'epic'),
+  ('nova_core',       'collectible', '노바 코어',   'Nova Core',       'legendary')
+ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS event_state (
+  user_id        uuid PRIMARY KEY REFERENCES profiles(id),
+  tickets        bigint NOT NULL DEFAULT 0 CHECK (tickets >= 0),
+  pity_count     integer NOT NULL DEFAULT 0,  -- 에픽 이상이 안 나온 연속 횟수
+  legendary_pity integer NOT NULL DEFAULT 0,  -- 전설이 안 나온 연속 횟수
+  total_draws    bigint NOT NULL DEFAULT 0,
+  last_free_date date,                        -- 마지막 무료 기회 사용일 (UTC)
+  updated_at     timestamptz NOT NULL DEFAULT now()
+);
+
+-- 티켓 지급 기록: 멱등키로 중복 지급 방지 (reward_grants와 같은 applied_at 패턴)
+CREATE TABLE IF NOT EXISTS event_ticket_grants (
+  id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id         uuid NOT NULL REFERENCES profiles(id),
+  amount          integer NOT NULL CHECK (amount > 0),
+  source          text NOT NULL,  -- signup|discovery|attendance|arrival
+  idempotency_key text NOT NULL UNIQUE,
+  applied_at      timestamptz,
+  created_at      timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS event_draws (
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id         uuid NOT NULL REFERENCES profiles(id),
+  idempotency_key text NOT NULL,
+  source          text NOT NULL CHECK (source IN ('ticket','free')),
+  event_id        text NOT NULL,
+  grade           text NOT NULL CHECK (grade IN ('common','rare','epic','legendary')),
+  reward          jsonb NOT NULL,  -- {credits,data_shards,propellant,items:{id:qty}}
+  roll_value      double precision, -- 서버 RNG 원값 [0,1) (감사/분쟁 대비 기록)
+  pity_guaranteed boolean NOT NULL DEFAULT false,
+  pity_before     integer NOT NULL DEFAULT 0,
+  pity_after      integer NOT NULL DEFAULT 0,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, idempotency_key)
+);
+CREATE INDEX IF NOT EXISTS event_draws_user_created_idx
+  ON event_draws (user_id, created_at DESC);
+
+-- 추첨 원자 처리: event_state 행 잠금 아래에서
+-- 멱등 재시도(기존 결과 반환) / 티켓·무료 자격 검증 / 천장 카운터 대조
+-- (JS가 읽은 pity와 다르면 pity_changed 예외 → 호출자가 재추첨) /
+-- 차감·천장 갱신·보상(지갑/인벤토리)·원장을 한 번에 반영한다.
+CREATE OR REPLACE FUNCTION commit_event_draw(
+  p_user_id uuid, p_idempotency_key text, p_source text,
+  p_event_id text, p_grade text, p_reward jsonb, p_roll double precision,
+  p_pity_before integer, p_legendary_pity_before integer,
+  p_pity_guaranteed boolean, p_today date
+) RETURNS TABLE (
+  draw_id uuid, duplicate boolean, tickets bigint,
+  pity_count integer, legendary_pity integer, total_draws bigint,
+  last_free_date date, pity_after integer
+)
+LANGUAGE plpgsql AS $$
+DECLARE
+  v_state event_state%ROWTYPE;
+  v_existing event_draws%ROWTYPE;
+  v_draw_id uuid;
+  v_pity_after integer;
+  v_legendary_after integer;
+  v_credits bigint := COALESCE((p_reward->>'credits')::bigint, 0);
+  v_shards bigint := COALESCE((p_reward->>'data_shards')::bigint, 0);
+  v_propellant bigint := COALESCE((p_reward->>'propellant')::bigint, 0);
+  v_item record;
+BEGIN
+  INSERT INTO event_state (user_id) VALUES (p_user_id) ON CONFLICT DO NOTHING;
+  SELECT * INTO v_state FROM event_state WHERE user_id = p_user_id FOR UPDATE;
+
+  -- 멱등 재시도: 이미 처리된 추첨이면 기존 결과를 그대로 반환 (이중 차감/지급 없음)
+  SELECT * INTO v_existing FROM event_draws
+   WHERE user_id = p_user_id AND idempotency_key = p_idempotency_key;
+  IF FOUND THEN
+    RETURN QUERY SELECT v_existing.id, true, v_state.tickets,
+      v_state.pity_count, v_state.legendary_pity, v_state.total_draws,
+      v_state.last_free_date, v_existing.pity_after;
+    RETURN;
+  END IF;
+
+  -- 동시 추첨으로 천장이 바뀌었으면 재추첨 요구 (결과를 본 적 없으므로 공정성 문제 없음)
+  IF v_state.pity_count <> p_pity_before
+     OR v_state.legendary_pity <> p_legendary_pity_before THEN
+    RAISE EXCEPTION 'pity_changed' USING ERRCODE = 'P0001';
+  END IF;
+
+  IF p_source = 'ticket' THEN
+    IF v_state.tickets < 1 THEN
+      RAISE EXCEPTION 'no_tickets' USING ERRCODE = 'P0001';
+    END IF;
+  ELSIF p_source = 'free' THEN
+    IF v_state.last_free_date IS NOT NULL AND v_state.last_free_date >= p_today THEN
+      RAISE EXCEPTION 'free_used' USING ERRCODE = 'P0001';
+    END IF;
+  ELSE
+    RAISE EXCEPTION 'bad_source' USING ERRCODE = 'P0001';
+  END IF;
+
+  v_pity_after := CASE WHEN p_grade IN ('epic','legendary') THEN 0
+                       ELSE v_state.pity_count + 1 END;
+  v_legendary_after := CASE WHEN p_grade = 'legendary' THEN 0
+                            ELSE v_state.legendary_pity + 1 END;
+
+  INSERT INTO event_draws (user_id, idempotency_key, source, event_id, grade,
+                           reward, roll_value, pity_guaranteed, pity_before, pity_after)
+  VALUES (p_user_id, p_idempotency_key, p_source, p_event_id, p_grade,
+          p_reward, p_roll, p_pity_guaranteed, v_state.pity_count, v_pity_after)
+  RETURNING id INTO v_draw_id;
+
+  UPDATE event_state SET
+    tickets = event_state.tickets - (CASE WHEN p_source = 'ticket' THEN 1 ELSE 0 END),
+    last_free_date = CASE WHEN p_source = 'free' THEN p_today ELSE event_state.last_free_date END,
+    pity_count = v_pity_after,
+    legendary_pity = v_legendary_after,
+    total_draws = event_state.total_draws + 1,
+    updated_at = now()
+  WHERE user_id = p_user_id
+  RETURNING * INTO v_state;
+
+  -- 보상 반영 (지갑 + 원장 + 인벤토리)
+  INSERT INTO wallets (user_id) VALUES (p_user_id) ON CONFLICT DO NOTHING;
+  UPDATE wallets SET credits = credits + v_credits,
+                     data_shards = data_shards + v_shards,
+                     propellant = propellant + v_propellant,
+                     updated_at = now()
+   WHERE user_id = p_user_id;
+  IF p_source = 'ticket' THEN
+    INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+    VALUES (p_user_id, 'event_ticket', -1, 'event_draw', v_draw_id::text);
+  END IF;
+  IF v_credits <> 0 THEN
+    INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+    VALUES (p_user_id, 'credits', v_credits, 'event_reward', v_draw_id::text);
+  END IF;
+  IF v_shards <> 0 THEN
+    INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+    VALUES (p_user_id, 'data_shards', v_shards, 'event_reward', v_draw_id::text);
+  END IF;
+  IF v_propellant <> 0 THEN
+    INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+    VALUES (p_user_id, 'propellant', v_propellant, 'event_reward', v_draw_id::text);
+  END IF;
+  FOR v_item IN SELECT key AS item_id, value::integer AS qty
+                FROM jsonb_each_text(COALESCE(p_reward->'items', '{}'::jsonb))
+  LOOP
+    IF v_item.qty > 0 THEN
+      INSERT INTO inventory (user_id, item_id, quantity)
+      VALUES (p_user_id, v_item.item_id, v_item.qty)
+      ON CONFLICT (user_id, item_id)
+      DO UPDATE SET quantity = inventory.quantity + EXCLUDED.quantity;
+    END IF;
+  END LOOP;
+
+  RETURN QUERY SELECT v_draw_id, false, v_state.tickets,
+    v_state.pity_count, v_state.legendary_pity, v_state.total_draws,
+    v_state.last_free_date, v_pity_after;
+END;
+$$;
+
 -- ───────────────────────── 스캔 세션 ─────────────────────────
 CREATE TABLE IF NOT EXISTS scan_sessions (
   id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),

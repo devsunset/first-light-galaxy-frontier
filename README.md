@@ -36,6 +36,10 @@ React + Three.js PWA / Cloudflare Pages·Workers·KV / Neon Postgres+Auth / GitH
     (조회 시 lazy settlement), `GET /api/planets/:id`,
     `GET /api/leaderboard`, `POST /api/attendance`, `GET /api/inventory`,
     `GET /api/health`
+  - 심우주 이벤트: `GET /api/events`(티켓/천장/확률표/이력),
+    `POST /api/events/draw`(멱등키, 서버 RNG). 현금 뽑기 없음 — 티켓은
+    가입 3장 + 발견/출석/도착 시 1장, 하루 1회 무료 기회. 확률 공개
+    (일반 55/희귀 30/에픽 12/전설 3), 천장 에픽 이상 15회·전설 40회 보장.
   - DB 접속: `@neondatabase/serverless` 없이 Neon SQL-over-HTTP를 fetch로
     직접 호출. 배치 쿼리는 단일 트랜잭션.
   - 도착 판정: eta_at 최솟값 승리, claims CAS, arrival_attempts 처리 잠금,

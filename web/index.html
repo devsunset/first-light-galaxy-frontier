@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=IBM+Plex+Mono:wght@300;400;500&family=Noto+Serif+KR:wght@300;400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#040508;--ink:#f0f3f8;--muted:#ccd5e2;--faint:#a7b3c4;--line:rgba(230,233,238,.22);--gold:#dcbd85;--cyan:#9fe3f2;--serif:"Cormorant Garamond","Noto Serif KR",serif;--mono:"IBM Plex Mono",monospace}
+:root{--bg:#040508;--ink:#f0f3f8;--muted:#ccd5e2;--faint:#a7b3c4;--line:rgba(230,233,238,.22);--gold:#dcbd85;--cyan:#9fe3f2;--epic:#b3a1d6;--serif:"Cormorant Garamond","Noto Serif KR",serif;--mono:"IBM Plex Mono",monospace}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,sans-serif;font-weight:400;overflow:hidden;word-break:keep-all}
@@ -20,11 +20,11 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:1px solid 
 #stars{position:fixed;inset:0;width:100%;height:100%;z-index:0}
 #planetWrap{position:fixed;right:-12vmin;top:50%;transform:translateY(-52%);width:96vmin;height:96vmin;pointer-events:none;z-index:1;transition:right 1.15s cubic-bezier(.22,.8,.24,1),top 1.15s cubic-bezier(.22,.8,.24,1),width 1.15s cubic-bezier(.22,.8,.24,1),height 1.15s cubic-bezier(.22,.8,.24,1),transform 1.15s cubic-bezier(.22,.8,.24,1),opacity .8s ease;will-change:right,top,width,height,transform}
 body[data-view="hunt"] #planetWrap{right:-34vmin;top:calc(100dvh - 58vmin);transform:none;width:82vmin;height:82vmin;opacity:.5}
-body[data-view="mine"] #planetWrap,body[data-view="ranking"] #planetWrap{opacity:0}
+body[data-view="mine"] #planetWrap,body[data-view="ranking"] #planetWrap,body[data-view="event"] #planetWrap{opacity:0}
 #planet{width:100%;height:100%}
 #traj{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .scrim{position:fixed;inset:0;z-index:2;background:linear-gradient(90deg,rgba(4,5,8,.88) 0%,rgba(4,5,8,.55) 42%,rgba(4,5,8,0) 68%);pointer-events:none;transition:opacity .6s}
-body[data-view="hunt"] .scrim,body[data-view="mine"] .scrim,body[data-view="ranking"] .scrim{opacity:.35}
+body[data-view="hunt"] .scrim,body[data-view="mine"] .scrim,body[data-view="ranking"] .scrim,body[data-view="event"] .scrim{opacity:.35}
 .scrim-top{position:fixed;left:0;right:0;top:0;height:132px;z-index:3;pointer-events:none;background:linear-gradient(180deg,rgba(4,5,8,.92),rgba(4,5,8,.55) 55%,rgba(4,5,8,0))}
 .scrim-bottom{position:fixed;left:0;right:0;bottom:0;height:150px;z-index:3;pointer-events:none;background:linear-gradient(0deg,rgba(4,5,8,.92),rgba(4,5,8,.5) 55%,rgba(4,5,8,0))}
 .vignette{position:fixed;inset:0;pointer-events:none;z-index:6;background:radial-gradient(ellipse 90% 80% at 50% 46%,transparent 58%,rgba(0,0,0,.5) 100%)}
@@ -35,8 +35,8 @@ body[data-view="hunt"] .scrim,body[data-view="mine"] .scrim,body[data-view="rank
 header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:16px;padding:clamp(18px,3vw,34px) clamp(20px,4vw,54px) 10px}
 .brand{font-family:var(--serif);font-size:clamp(15px,1.6vw,21px);letter-spacing:.42em;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .brand small{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.34em;color:var(--muted);margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-nav.main-nav{display:flex;gap:clamp(18px,3vw,40px);padding-top:4px}
-nav.main-nav button{background:none;border:none;border-bottom:1px solid transparent;font-family:var(--mono);font-size:13px;letter-spacing:.3em;color:var(--faint);cursor:pointer;padding:10px 2px 12px;min-height:44px;text-transform:uppercase;white-space:nowrap}
+nav.main-nav{display:flex;gap:clamp(14px,2.4vw,36px);padding-top:4px}
+nav.main-nav button{background:none;border:none;border-bottom:1px solid transparent;font-family:var(--mono);font-size:13px;letter-spacing:.24em;color:var(--faint);cursor:pointer;padding:10px 2px 12px;min-height:44px;text-transform:uppercase;white-space:nowrap}
 nav.main-nav button:hover{color:var(--ink)}
 nav.main-nav button[aria-current="page"]{color:var(--ink);border-bottom-color:var(--gold)}
 .header-actions{display:flex;gap:10px;align-items:center;justify-content:flex-end;min-width:0}
@@ -228,6 +228,75 @@ h1.xlong{font-size:clamp(30px,4.2vw,56px)}
 .modal-switch{margin-top:10px;background:none;border:none;color:var(--muted);font-size:14px;cursor:pointer;padding:12px 0;min-height:44px;font-family:inherit}
 .modal-switch:hover{color:var(--ink)}
 .modal-close{position:absolute;top:8px;right:10px;background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;padding:10px;line-height:1;min-width:44px;min-height:44px}
+
+/* ── 심우주 이벤트 ── */
+.grade-common{--evc:var(--muted)}.grade-rare{--evc:var(--cyan)}
+.grade-epic{--evc:var(--epic)}.grade-legendary{--evc:var(--gold)}
+.ev-status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 26px;margin-top:36px;border-top:1px solid var(--line)}
+.ev-status>div{padding:20px 6px 2px 0;min-width:0}
+.ev-status>div+div{border-left:1px solid var(--line);padding-left:24px}
+.ev-status label{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--faint);text-transform:uppercase;margin-bottom:12px}
+.ev-status output{display:block;font-family:var(--serif);font-size:46px;line-height:1.05;color:var(--ink)}
+.ev-status output.word{font-size:30px;padding-top:8px}
+.ev-status .sub{margin-top:10px;font-family:var(--mono);font-size:12px;letter-spacing:.05em;color:var(--muted);line-height:1.95}
+.ev-status .sub .unit{white-space:nowrap}
+.ev-odds-row{display:grid;grid-template-columns:104px minmax(0,1fr) 72px minmax(170px,auto);gap:8px 18px;align-items:baseline;padding:16px 8px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(8,11,17,.72),rgba(8,11,17,.25) 82%,transparent);text-shadow:0 1px 10px rgba(0,0,0,.8)}
+.ev-grade{font-family:var(--mono);font-size:12px;letter-spacing:.24em;color:var(--evc,var(--muted));text-transform:uppercase;white-space:nowrap}
+.ev-odds-name{font-family:var(--serif);font-size:23px;line-height:1.25}
+.ev-odds-desc{font-size:13px;color:var(--muted);line-height:1.7;margin-top:4px;max-width:34em}
+.ev-prob{font-family:var(--mono);font-size:15px;color:var(--ink);text-align:right;white-space:nowrap}
+.ev-odds-reward{font-family:var(--mono);font-size:13px;color:#dde5f0;line-height:1.85;text-align:right}
+.ev-earn-row{display:grid;grid-template-columns:190px minmax(0,1fr);gap:8px 22px;align-items:baseline;padding:17px 8px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(8,11,17,.72),rgba(8,11,17,.25) 82%,transparent)}
+.ev-earn-row .e-name{font-family:var(--serif);font-size:22px}
+.ev-earn-row .e-desc{font-size:14px;color:var(--muted);line-height:1.8}
+.ev-hist-row{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px 18px;align-items:baseline;padding:16px 8px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(8,11,17,.72),rgba(8,11,17,.25) 82%,transparent)}
+.ev-hist-name{font-family:var(--serif);font-size:23px;line-height:1.25}
+.ev-hist-meta{margin-top:6px;font-family:var(--mono);font-size:12px;letter-spacing:.05em;color:var(--muted);line-height:1.9}
+.ev-pity-tag{display:inline-block;border:1px solid var(--gold);color:var(--gold);font-family:var(--mono);font-size:10px;letter-spacing:.22em;padding:3px 7px 3px 9px;margin-left:10px;vertical-align:middle;transform:rotate(-2deg)}
+/* 당첨 연출 */
+#eventFx{--evc:var(--cyan);position:fixed;inset:0;z-index:35;display:none;align-items:center;justify-content:center}
+#eventFx.on{display:flex}
+#eventFx[data-grade="common"]{--evc:var(--muted)}
+#eventFx[data-grade="rare"]{--evc:var(--cyan)}
+#eventFx[data-grade="epic"]{--evc:var(--epic)}
+#eventFx[data-grade="legendary"]{--evc:var(--gold)}
+.ev-fx-dark{position:absolute;inset:0;background:rgba(2,3,5,.9);opacity:0}
+#eventFx.charging .ev-fx-dark{animation:evDark 2.1s ease both}
+#eventFx.result .ev-fx-dark{opacity:.92}
+@keyframes evDark{0%{opacity:0}18%{opacity:1}80%{opacity:1}100%{opacity:.92}}
+.ev-beam{position:absolute;left:50%;bottom:10%;width:2px;height:0;transform:translateX(-50%);background:linear-gradient(to top,transparent,var(--evc),#fff);box-shadow:0 0 26px var(--evc);opacity:0;pointer-events:none}
+#eventFx.charging .ev-beam{animation:evBeam 2.1s cubic-bezier(.22,.8,.24,1) both}
+@keyframes evBeam{0%{height:0;opacity:0}25%{opacity:1}70%{height:72vh;opacity:1}100%{height:76vh;opacity:0}}
+.ev-ring{position:absolute;left:50%;top:46%;width:130px;height:130px;border:1px solid var(--evc);border-radius:50%;transform:translate(-50%,-50%) scale(.2);opacity:0;pointer-events:none}
+#eventFx.charging .ev-ring{animation:evRing 2.1s ease-out both}
+#eventFx.charging .ev-ring.r2{animation-delay:.4s}
+@keyframes evRing{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}30%{opacity:.75}100%{transform:translate(-50%,-50%) scale(4.8);opacity:0}}
+.ev-fx-core{position:absolute;left:50%;top:46%;width:190px;height:190px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#fff 0%,var(--evc) 12%,transparent 62%);opacity:0;pointer-events:none}
+#eventFx.charging .ev-fx-core{animation:evCore 1.05s ease-in-out infinite alternate}
+@keyframes evCore{from{opacity:.25;transform:translate(-50%,-50%) scale(.72)}to{opacity:.95;transform:translate(-50%,-50%) scale(1.12)}}
+.ev-fx-hint{position:absolute;bottom:7%;left:0;right:0;text-align:center;font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:var(--faint);text-transform:uppercase;pointer-events:none}
+#eventFx.result .ev-fx-hint{display:none}
+.ev-result{position:relative;z-index:2;text-align:center;width:min(640px,92vw);max-height:92dvh;overflow-y:auto;padding:46px 36px 40px;border-top:1px solid var(--evc);border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(6,8,12,.94),rgba(6,8,12,.8));animation:evResultIn .7s ease both}
+.ev-result[hidden]{display:none}
+@keyframes evResultIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.ev-stamp{display:inline-block;border:1px solid var(--evc);color:var(--evc);font-family:var(--mono);font-size:12px;letter-spacing:.32em;padding:10px 15px 10px 19px;text-transform:uppercase;animation:evStamp .55s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes evStamp{from{opacity:0;transform:rotate(-9deg) scale(1.9)}to{opacity:1;transform:rotate(-2deg) scale(1)}}
+.ev-demo-tag{margin-top:16px;font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:var(--faint);text-transform:uppercase}
+.ev-result h2{font-family:var(--serif);font-weight:500;font-size:clamp(38px,6vw,64px);line-height:1.15;margin-top:22px;overflow-wrap:break-word}
+.ev-result-desc{margin:16px auto 0;font-size:15px;color:var(--muted);line-height:1.85;max-width:32em}
+.ev-reward-label{margin-top:30px;font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:var(--faint);text-transform:uppercase}
+.ev-reward{margin-top:12px;font-family:var(--mono);font-size:17px;letter-spacing:.04em;color:var(--ink);line-height:2}
+.ev-result-note{margin-top:16px;font-size:14px;color:var(--gold);line-height:1.8}
+.ev-result .actions{justify-content:center}
+@media (max-width:760px){
+  .ev-status{grid-template-columns:1fr 1fr}
+  .ev-status>div:nth-child(3){grid-column:1/3;border-left:none;padding-left:0;border-top:1px solid var(--line);margin-top:16px}
+  .ev-odds-row{grid-template-columns:82px minmax(0,1fr) 58px}
+  .ev-odds-reward{grid-column:2/4;text-align:left}
+  .ev-earn-row{grid-template-columns:minmax(0,1fr)}
+  .ev-hist-row{grid-template-columns:82px minmax(0,1fr)}
+  .ev-result{padding:36px 20px 32px}
+}
 /* ── 모바일 하단 탭 바 ── */
 #tabbar{display:none}
 @media (max-width:900px){
@@ -276,14 +345,17 @@ h1.xlong{font-size:clamp(30px,4.2vw,56px)}
   .list-page{padding-bottom:110px}
   .banner-row .b-name{white-space:nowrap}
   .banner-row .b-meta{white-space:normal;text-align:right;font-size:11px}
-  #tabbar{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:linear-gradient(0deg,rgba(4,5,8,.97) 72%,rgba(4,5,8,.82));border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-  #tabbar button{background:none;border:none;border-top:1px solid transparent;font-family:var(--mono);font-size:12px;letter-spacing:.3em;color:var(--faint);cursor:pointer;min-height:60px;text-transform:uppercase;padding-left:.3em}
+  #tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:linear-gradient(0deg,rgba(4,5,8,.97) 72%,rgba(4,5,8,.82));border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  #tabbar button{background:none;border:none;border-top:1px solid transparent;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--faint);cursor:pointer;min-height:60px;text-transform:uppercase;padding-left:.14em}
   #tabbar button[aria-current="page"]{color:var(--ink);border-top-color:var(--gold)}
   main{padding-bottom:60px}
   body[data-view="planet"] main{padding-bottom:0}
 }
 @media (prefers-reduced-motion:reduce){
   .fade{animation:none}.grain{animation:none}#planetWrap{transition:none}
+  #eventFx .ev-fx-dark{animation:none;opacity:.92}
+  #eventFx .ev-beam,#eventFx .ev-ring,#eventFx .ev-fx-core{display:none}
+  .ev-result,.ev-stamp{animation:none}
   #cine .cine-eta,#cine .cine-sub{transition:none}
   .clue-line{transition:none}
 }
@@ -319,10 +391,19 @@ h1.xlong{font-size:clamp(30px,4.2vw,56px)}
     <section class="view" id="view-planet"></section>
     <section class="view" id="view-mine"></section>
     <section class="view" id="view-ranking"></section>
+    <section class="view" id="view-event"></section>
   </main>
 </div>
 <nav id="tabbar" aria-label="Primary"></nav>
 <div class="sr-only" id="live" aria-live="polite"></div>
+<div id="eventFx" aria-hidden="true">
+  <div class="ev-fx-dark"></div>
+  <div class="ev-beam"></div>
+  <div class="ev-ring"></div><div class="ev-ring r2"></div>
+  <div class="ev-fx-core"></div>
+  <div class="ev-fx-hint" id="evFxHint"></div>
+  <div class="ev-result" id="evResult" role="dialog" aria-modal="true" hidden></div>
+</div>
 <div class="modal-back" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
   <form class="modal" id="authForm">
     <button type="button" class="modal-close" id="authClose" aria-label="Close">×</button>
@@ -345,7 +426,7 @@ h1.xlong{font-size:clamp(30px,4.2vw,56px)}
 <script>
 /* ════════════════ FIRST LIGHT — 조준 탐사 · 발사 상태 기계 · 내 행성 ════════════════ */
 const I18N={
-ko:{nav:{hunt:"탐사",mine:"내 행성",ranking:"랭킹"},sector:"섹터 01",huntTitle:"신호를<br>추적하라",
+ko:{nav:{hunt:"탐사",mine:"내 행성",event:"이벤트",ranking:"랭킹"},sector:"섹터 01",huntTitle:"신호를<br>추적하라",
 pick:"신호 세 개가 잡혔다. 망원경을 움직여 하나를 중심에 맞춰라.",
 aim:"조준",list:"목록",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
 clueHead:"신호 단서",clueWait:"신호에 가까워지면 단서가 드러난다. 드래그로 패닝, 휠·핀치로 확대.",
@@ -413,7 +494,7 @@ authSub:"탐사 기록과 탐사권을 계정에 보관합니다. 로그인 없�
 toSignup:"계정이 없나요? 회원가입",toLogin:"이미 계정이 있나요? 로그인",
 authPending:"백엔드 연결 준비 중입니다. 지금은 게스트 탐사로 계속할 수 있습니다.",
 authWorking:"연결 중…",captainSuffix:" 탐사대장",guest:"게스트",
-walletLine:(c,p,s)=>`크레딧 <b>${c}</b> · 추진제 <b>${p}</b> · 조각 <b>${s}</b>`,
+walletLine:(c,p,s,tk)=>`크레딧 <b>${c}</b> · 추진제 <b>${p}</b> · 조각 <b>${s}</b>${tk!=null?` · 티켓 <b>${tk}</b>`:''}`,
 enrouteCount:n=>`항행 <span class="enroute-n">${n}건</span>`,
 attendance:(streak)=>`출석 보상 수령 — 추진제 +150 · 조각 +10 · 크레딧 +100 (연속 ${streak}일)`,
 signupBonus:"가입 완료 — 추진제 1,000 · 크레딧 500 지급, 1등급 로켓 준비 완료.",
@@ -435,8 +516,30 @@ rankNums:(c,d,w)=>`<span class="unit">보유 <b>${c}</b></span> · <span class="
 rankEmpty:"아직 기록이 없다. 첫 발견자가 랭킹의 첫 줄이 된다.",
 loadFail:"불러오지 못했다.",retry:"다시 시도",loading:"불러오는 중…",
 scopeLabel:"망원경 조준경. 방향키로 이동, +/- 확대, 신호 락온 후 Space를 길게 눌러 포착.",
+evKicker:"DEEP SPACE EVENT",evTitle:"심우주 이벤트",
+evSub:"깊은 우주에서 닿은 신호를 관측해 보상을 얻는다. 현금으로 뽑는 것이 아니다 — 탐사로 얻은 기회만 사용한다.",
+evTickets:"이벤트 티켓",evTicketCount:n=>`티켓 <b>${n}</b>장`,evFreeToday:"오늘의 무료 기회",
+evFreeAvail:"관측 가능",evFreeUsed:"사용 완료",evFreeSub:"하루 1회 무료 관측",
+evPity:"천장 진행",evUntilEpic:n=>`에픽 이상 확정까지 ${n}회`,evUntilLegendary:n=>`전설 확정까지 ${n}회`,
+evTotalDraws:n=>`누적 관측 ${n}회`,
+evDrawFree:"무료 기회로 관측",evDrawTicket:"티켓 사용",evObserving:"관측 중…",evSkipHint:"클릭하면 건너뛴다",
+evGuestDemo:"게스트 데모",evGuestNote:"게스트 데모 — 가상 티켓 3장과 무료 기회 1회로 체험할 수 있다. 보상은 계정에 저장되지 않는다.",
+evGuestExhausted:"게스트 데모 기회를 모두 사용했다. 로그인하면 발견·출석·도착으로 얻은 실제 티켓으로 관측할 수 있다.",
+evNoTicketsMsg:"이벤트 티켓이 없다. 발견·출석·도착으로 티켓을 얻어라.",
+evFreeUsedMsg:"오늘의 무료 기회를 이미 사용했다. 내일 다시 관측할 수 있다.",
+evDrawFail:"관측에 실패했다",
+evOdds:"확률 공개",evOddsSub:"등급별·이벤트별 확률과 보상을 전부 공개한다. 천장 확정 시에는 해당 등급 이상이 보장된다.",
+evGradeOdds:"등급별 확률",evEventOdds:"이벤트별 확률",
+evEpicGuarantee:n=>`${n}회 안에 에픽 이상 확정`,evLegendaryGuarantee:n=>`${n}회 안에 전설 확정`,
+evEarn:"기회 얻는 법",
+evEarnRows:[["행성 발견","신호를 포착해 행성을 발견하면 이벤트 티켓을 얻는다."],["출석","매일 출석하면 이벤트 티켓을 얻는다."],["로켓 도착","항행을 마치고 도착하면 이벤트 티켓을 얻는다."],["무료 기회","하루 1회, 티켓 없이 관측할 수 있다."]],
+evHistory:"최근 당첨 이력",evHistoryEmpty:"아직 관측 기록이 없다. 첫 신호를 열어보라.",
+evSourceFree:"무료 기회",evSourceTicket:"티켓",evPityTag:"천장 확정",evPityGuaranteed:"천장 확정으로 보장된 결과다.",
+evReward:"보상",evConfirm:"확인",evDuplicate:"이미 처리된 관측 결과다.",
+evCredits:"크레딧",evShards:"데이터 조각",evPropellant:"추진제",
+evGo:"이벤트 관측하기",evMineSub:"탐사로 얻은 티켓으로 심우주 신호를 관측한다.",
 arrivedNotice:n=>`${n} 도착 — 탐사권 확보!`,lostNotice:n=>`${n} 항행 종료 — 다른 탐사대가 먼저 도착했다.`},
-en:{nav:{hunt:"HUNT",mine:"MY WORLDS",ranking:"RANKING"},sector:"SECTOR 01",huntTitle:"Chase<br>the signal",
+en:{nav:{hunt:"HUNT",mine:"MY WORLDS",event:"EVENT",ranking:"RANKING"},sector:"SECTOR 01",huntTitle:"Chase<br>the signal",
 pick:"Three signals caught. Move the telescope and center one.",
 aim:"AIM",list:"LIST",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
 clueHead:"SIGNAL CLUES",clueWait:"Clues surface as you close in. Drag to pan, wheel or pinch to zoom.",
@@ -504,7 +607,7 @@ authSub:"Keep your expedition record and claims in your account. You can also ke
 toSignup:"No account yet? Sign up",toLogin:"Already have an account? Log in",
 authPending:"Backend connection is being prepared. You can keep exploring as a guest for now.",
 authWorking:"Connecting…",captainSuffix:" · Captain",guest:"GUEST",
-walletLine:(c,p,s)=>`CREDITS <b>${c}</b> · PROPELLANT <b>${p}</b> · SHARDS <b>${s}</b>`,
+walletLine:(c,p,s,tk)=>`CREDITS <b>${c}</b> · PROPELLANT <b>${p}</b> · SHARDS <b>${s}</b>${tk!=null?` · TICKETS <b>${tk}</b>`:''}`,
 enrouteCount:n=>`<span class="enroute-n">${n} IN TRANSIT</span>`,
 attendance:(streak)=>`Attendance reward — propellant +150 · shards +10 · credits +100 (${streak}-day streak)`,
 signupBonus:"Welcome aboard — propellant 1,000 · credits 500 granted, tier-1 rocket ready.",
@@ -526,6 +629,28 @@ rankNums:(c,d,w)=>`<span class="unit">HELD <b>${c}</b></span> · <span class="un
 rankEmpty:"No record yet. The first discoverer becomes the first line.",
 loadFail:"Could not load.",retry:"RETRY",loading:"Loading…",
 scopeLabel:"Telescope scope. Arrow keys to pan, +/- to zoom, hold Space to capture when locked on.",
+evKicker:"DEEP SPACE EVENT",evTitle:"Deep Space Event",
+evSub:"Observe signals from deep space and claim their rewards. This is not a cash draw — only chances earned by exploring are used.",
+evTickets:"EVENT TICKETS",evTicketCount:n=>`TICKETS <b>${n}</b>`,evFreeToday:"TODAY'S FREE CHANCE",
+evFreeAvail:"AVAILABLE",evFreeUsed:"USED",evFreeSub:"One free observation a day",
+evPity:"GUARANTEE PROGRESS",evUntilEpic:n=>`Epic or better guaranteed within ${n}`,evUntilLegendary:n=>`Legendary guaranteed within ${n}`,
+evTotalDraws:n=>`${n} observations so far`,
+evDrawFree:"OBSERVE — FREE CHANCE",evDrawTicket:"USE A TICKET",evObserving:"OBSERVING…",evSkipHint:"CLICK TO SKIP",
+evGuestDemo:"GUEST DEMO",evGuestNote:"Guest demo — try it with 3 virtual tickets and 1 free chance. Rewards are not saved to an account.",
+evGuestExhausted:"You have used every guest demo chance. Log in to observe with real tickets earned by discovery, attendance, and arrival.",
+evNoTicketsMsg:"No event tickets. Earn them by discovery, attendance, and arrival.",
+evFreeUsedMsg:"Today's free chance is already used. Observe again tomorrow.",
+evDrawFail:"Observation failed",
+evOdds:"Published odds",evOddsSub:"Every grade and event probability and reward is published. A guarantee ensures that grade or better.",
+evGradeOdds:"BY GRADE",evEventOdds:"BY EVENT",
+evEpicGuarantee:n=>`Epic or better guaranteed within ${n}`,evLegendaryGuarantee:n=>`Legendary guaranteed within ${n}`,
+evEarn:"Earning chances",
+evEarnRows:[["Planet discovery","Capture a signal and discover a planet to earn an event ticket."],["Attendance","Check in each day to earn an event ticket."],["Rocket arrival","Complete a voyage and arrive to earn an event ticket."],["Free chance","Once a day, observe without a ticket."]],
+evHistory:"Recent results",evHistoryEmpty:"No observations yet. Open your first signal.",
+evSourceFree:"FREE CHANCE",evSourceTicket:"TICKET",evPityTag:"GUARANTEED",evPityGuaranteed:"Guaranteed by the pity rule.",
+evReward:"REWARD",evConfirm:"CONFIRM",evDuplicate:"This observation was already processed.",
+evCredits:"credits",evShards:"data shards",evPropellant:"propellant",
+evGo:"OBSERVE THE EVENT",evMineSub:"Observe deep-space signals with tickets earned by exploring.",
 arrivedNotice:n=>`Arrived at ${n} — claim secured!`,lostNotice:n=>`Voyage to ${n} ended — a rival arrived first.`}};
 const $=id=>document.getElementById(id);
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -535,7 +660,10 @@ const S={lang:'ko',user:null,wallet:null,summary:null,enroute:[],clockOffset:0,
  rockets:[],rocketDefs:[],rocketId:null,guestRocketTier:1,craftBusy:null,
  listings:[],marketBusy:null,
  routeChoice:'safe',accel:true,transit:null,pollTimer:null,
- mineCache:null,authMode:'login'};
+ mineCache:null,authMode:'login',
+ eventState:null,eventOdds:null,eventGradeOdds:null,eventPity:null,eventHistory:[],
+ eventLoading:false,eventError:null,eventBusy:false,eventBusySource:null,
+ eventGuest:{tickets:3,free_available:true,pity_count:0,legendary_pity:0,total_draws:0,history:[]}};
 /* 게스트 데모 로켓: 전 등급 가상 보유 (서버 rocket_defs 미러) */
 const GUEST_ROCKETS=[
  {tier:1,name_ko:'화학 로켓',name_en:'Chemical Rocket',race_speed_factor:1.00},
@@ -1909,9 +2037,10 @@ async function enterMine(){
    <p class="desc">${t().guestMine}</p>
    <div class="actions"><button class="btn gold" id="mineLogin">${t().login}</button>
    <button class="btn" data-goto-hunt>${t().emptyCta}</button></div>
+   ${eventSectionHTML()}
    ${hangarHTML(true)}</div>`;
   $('mineLogin').onclick=openAuth;
-  bindGotoHunt(el);return;
+  bindGotoHunt(el);bindGotoEvent(el);return;
  }
  el.innerHTML=`<div class="list-page fade"><div class="kicker">FIRST LIGHT</div>
   <h1>${t().mineTitle}</h1><p class="desc">${t().loading}</p></div>`;
@@ -1961,6 +2090,7 @@ function renderMine(){
   <h1>${t().mineTitle}</h1>
   <p class="desc">${t().mineSub}</p>
   ${sum?`<div class="summary-line">${t().summaryLine(sum.discoveries,sum.claims,sum.enroute)}</div>`:''}
+  ${eventSectionHTML()}
   ${hangarHTML(false)}
   ${marketHTML()}
   ${sectionHTML(t().secEnroute,c.enroute,'enroute',t().emptyEnroute)}
@@ -1986,7 +2116,7 @@ function renderMine(){
  });
  const listForm=$('listForm');
  if(listForm)listForm.onsubmit=e=>{e.preventDefault();marketAction('list')};
- bindGotoHunt(el);tickCountdowns();
+ bindGotoHunt(el);bindGotoEvent(el);tickCountdowns();
 }
 async function loadMoreMine(kind,btn){
  const cursor=S.mineCache.cursors[kind];if(!cursor)return;
@@ -2002,6 +2132,337 @@ function bindGotoHunt(root){
  root.querySelectorAll('[data-goto-hunt]').forEach(b=>{
   b.onclick=()=>{location.hash='#/hunt'};
  });
+}
+/* ════════════════ 심우주 이벤트 ════════════════ */
+const EVENT_GRADES=['common','rare','epic','legendary'];
+const EVENT_GRADE_ODDS={common:55,rare:30,epic:12,legendary:3};
+const EVENT_PITY={epic_guarantee:15,legendary_guarantee:40};
+const ITEM_NAMES={part_box:['부품 상자','Part Box'],part_box_rare:['희귀 부품 상자','Rare Part Box'],
+ blueprint_drive:['추진 설계도','Drive Blueprint'],nova_core:['노바 코어','Nova Core'],
+ arrival_stamp:['항행 스탬프','Voyage Stamp'],priority_offer:['우선 매수 제안권','Priority Offer']};
+/* 게스트 데모 미러 — 서버 이벤트 테이블과 동일 (확률·보상·천장) */
+const EVENT_TABLE=[
+ {id:'meteor_shower',grade:'common',probability:30,name_ko:'유성우',name_en:'Meteor Shower',
+  desc_ko:'유성우가 망원경 시야를 가로지른다. 추진제를 회수했다.',
+  desc_en:'A meteor shower crosses the scope. Propellant recovered.',reward:{propellant:120}},
+ {id:'signal_amplify',grade:'common',probability:25,name_ko:'신호 증폭',name_en:'Signal Amplification',
+  desc_ko:'약한 신호를 증폭해 데이터 조각을 건졌다.',
+  desc_en:'A faint signal, amplified, yields data shards.',reward:{data_shards:25}},
+ {id:'supply_capsule',grade:'rare',probability:18,name_ko:'보급 캡슐',name_en:'Supply Capsule',
+  desc_ko:'표류하던 보급 캡슐을 인양했다.',
+  desc_en:'A drifting supply capsule, salvaged.',reward:{credits:250}},
+ {id:'comet_tail',grade:'rare',probability:12,name_ko:'혜성 꼬리',name_en:'Comet Tail',
+  desc_ko:'혜성 꼬리의 얼음과 먼지에서 자원을 거뒀다.',
+  desc_en:'Resources gathered from a comet\u2019s tail of ice and dust.',reward:{propellant:300,data_shards:15}},
+ {id:'derelict_probe',grade:'epic',probability:8,name_ko:'표류 탐사선',name_en:'Derelict Probe',
+  desc_ko:'오래된 탐사선의 잔해를 회수했다.',
+  desc_en:'The remains of an old probe, recovered.',reward:{credits:300,items:{part_box_rare:1}}},
+ {id:'drive_blueprint',grade:'epic',probability:4,name_ko:'추진 설계도 발견',name_en:'Drive Blueprint Found',
+  desc_ko:'잊힌 추진 설계도가 신호 속에 남아 있었다.',
+  desc_en:'A forgotten drive blueprint lingered in the signal.',reward:{data_shards:80,items:{blueprint_drive:1}}},
+ {id:'nova_burst',grade:'legendary',probability:2,name_ko:'노바 폭발',name_en:'Nova Burst',
+  desc_ko:'먼 별의 폭발이 관측망 전체를 밝혔다.',
+  desc_en:'A distant star\u2019s outburst lights the whole array.',reward:{credits:2000,data_shards:200}},
+ {id:'first_light_echo',grade:'legendary',probability:1,name_ko:'퍼스트 라이트의 메아리',name_en:'Echo of First Light',
+  desc_ko:'최초의 빛이 남긴 메아리가 닿았다.',
+  desc_en:'The echo left by the first light reaches you.',reward:{credits:1000,propellant:800,items:{nova_core:1}}}];
+function eventOdds(){return S.user&&S.eventOdds?.length?S.eventOdds:EVENT_TABLE}
+function eventGradeOdds(){return S.user&&S.eventGradeOdds?S.eventGradeOdds:EVENT_GRADE_ODDS}
+function eventPityCfg(){return S.user&&S.eventPity?S.eventPity:EVENT_PITY}
+function eventViewState(){
+ if(!S.user){const g=S.eventGuest;
+  return{...g,
+   draws_until_epic_guarantee:Math.max(1,EVENT_PITY.epic_guarantee-g.pity_count),
+   draws_until_legendary_guarantee:Math.max(1,EVENT_PITY.legendary_guarantee-g.legendary_pity)}}
+ if(S.eventState)return S.eventState;
+ return{tickets:S.summary?.event_tickets??S.wallet?.event_tickets??null,
+  free_available:S.summary?.event_free_available??null,
+  pity_count:null,legendary_pity:null,total_draws:null,
+  draws_until_epic_guarantee:null,draws_until_legendary_guarantee:null};
+}
+function eventHistoryList(){return S.user?(S.eventHistory||[]):S.eventGuest.history}
+function itemName(id){const n=ITEM_NAMES[id];return n?(S.lang==='ko'?n[0]:n[1]):id}
+function rewardText(reward){
+ if(!reward)return'—';const parts=[];
+ if(reward.credits)parts.push(`+${fmtNum(reward.credits)} ${t().evCredits}`);
+ if(reward.data_shards)parts.push(`+${fmtNum(reward.data_shards)} ${t().evShards}`);
+ if(reward.propellant)parts.push(`+${fmtNum(reward.propellant)} ${t().evPropellant}`);
+ for(const[id,qty]of Object.entries(reward.items||{}))
+  if(qty)parts.push(`${itemName(id)} ×${fmtNum(qty)}`);
+ return parts.length?parts.join(' · '):'—';
+}
+function eventName(e){return S.lang==='ko'?(e.name_ko||e.name_en||e.event_id||'—'):(e.name_en||e.name_ko||e.event_id||'—')}
+function eventDesc(e){return S.lang==='ko'?(e.desc_ko||''):(e.desc_en||'')}
+const fmtPct=v=>`${Number(v).toLocaleString(S.lang==='ko'?'ko-KR':'en-US',{maximumFractionDigits:2})}%`;
+function applyEventData(d){
+ if(d.state)S.eventState=d.state;
+ if(d.odds)S.eventOdds=d.odds;
+ if(d.grade_odds)S.eventGradeOdds=d.grade_odds;
+ if(d.pity)S.eventPity=d.pity;
+ if(d.history)S.eventHistory=d.history;
+ if(S.summary&&S.eventState){
+  S.summary.event_tickets=S.eventState.tickets;
+  S.summary.event_free_available=S.eventState.free_available;
+ }
+}
+async function enterEvent(){
+ showView('event');
+ if(!S.user){renderEvent();return}
+ if(!S.eventState){S.eventLoading=true;S.eventError=null;renderEvent()}
+ try{applyEventData(await api('/api/events'))}
+ catch(e){if(!S.eventState)S.eventError=e;else notice(t().evDrawFail+' — '+e.message)}
+ S.eventLoading=false;
+ updateHeader();
+ if(S.route==='event')renderEvent();
+}
+function renderEvent(){
+ const el=$('view-event');if(!el)return;
+ const scroll=el.scrollTop,guest=!S.user;
+ if(guest===false&&S.eventLoading&&!S.eventState){
+  el.innerHTML=`<div class="list-page fade"><div class="kicker">${t().evKicker}</div>
+   <h1>${t().evTitle}</h1><p class="desc">${t().loading}</p></div>`;return;
+ }
+ if(guest===false&&S.eventError&&!S.eventState){
+  el.innerHTML=`<div class="list-page fade"><div class="kicker">${t().evKicker}</div>
+   <h1>${t().evTitle}</h1><p class="desc">${esc(S.eventError.message||t().loadFail)}</p>
+   <div class="actions"><button class="btn" id="evRetry">${t().retry}</button></div></div>`;
+  $('evRetry').onclick=enterEvent;return;
+ }
+ const st=eventViewState(),hist=eventHistoryList(),pity=eventPityCfg();
+ const freeAvail=st.free_available===true,tickets=st.tickets;
+ const exhausted=guest&&!freeAvail&&(tickets??0)<=0,busy=S.eventBusy;
+ const gradeRows=EVENT_GRADES.map(g=>{
+  const note=g==='epic'?t().evEpicGuarantee(pity.epic_guarantee)
+   :g==='legendary'?t().evLegendaryGuarantee(pity.legendary_guarantee):'';
+  return`<div class="ev-odds-row grade-${g}">
+   <span class="ev-grade">${esc(rarityText(g))}</span>
+   <div class="ev-odds-name">${esc(rarityText(g))}</div>
+   <span class="ev-prob">${fmtPct(eventGradeOdds()[g]??0)}</span>
+   <span class="ev-odds-reward">${esc(note)}</span></div>`;
+ }).join('');
+ const oddsRows=[...eventOdds()]
+  .sort((a,b)=>EVENT_GRADES.indexOf(a.grade)-EVENT_GRADES.indexOf(b.grade)||b.probability-a.probability)
+  .map(o=>`<div class="ev-odds-row grade-${esc(o.grade)}">
+   <span class="ev-grade">${esc(rarityText(o.grade))}</span>
+   <div><div class="ev-odds-name">${esc(eventName(o))}</div>
+   ${eventDesc(o)?`<p class="ev-odds-desc">${esc(eventDesc(o))}</p>`:''}</div>
+   <span class="ev-prob">${fmtPct(o.probability)}</span>
+   <span class="ev-odds-reward">${esc(rewardText(o.reward))}</span></div>`).join('');
+ const earnRows=t().evEarnRows.map(([name,desc])=>
+  `<div class="ev-earn-row"><div class="e-name">${esc(name)}</div>
+   <p class="e-desc">${esc(desc)}</p></div>`).join('');
+ const histRows=hist.length?hist.map(h=>{
+  const when=h.created_at&&!isNaN(new Date(h.created_at))
+   ?dateTimeText(new Date(h.created_at).getTime()):'';
+  return`<div class="ev-hist-row grade-${esc(h.grade||'common')}">
+   <span class="ev-grade">${esc(rarityText(h.grade))}</span>
+   <div><div class="ev-hist-name">${esc(eventName(h))}${h.pity_guaranteed?`<span class="ev-pity-tag">${t().evPityTag}</span>`:''}</div>
+   <div class="ev-hist-meta">${esc(rewardText(h.reward))} · ${h.source==='free'?t().evSourceFree:t().evSourceTicket}${when?' · '+esc(when):''}</div></div>
+  </div>`;
+ }).join(''):`<div class="empty"><p>${t().evHistoryEmpty}</p></div>`;
+ el.innerHTML=`<div class="list-page fade">
+  <div class="kicker">${t().evKicker}</div>
+  <h1>${t().evTitle}</h1>
+  <p class="desc">${t().evSub}</p>
+  ${guest?`<p class="note">${t().evGuestNote}</p>`:''}
+  <div class="ev-status">
+   <div><label>${t().evTickets}</label>
+    <output>${tickets==null?'—':fmtNum(tickets)}</output></div>
+   <div><label>${t().evFreeToday}</label>
+    <output class="word">${st.free_available==null?'—':freeAvail?t().evFreeAvail:t().evFreeUsed}</output>
+    <div class="sub">${t().evFreeSub}</div></div>
+   <div><label>${t().evPity}</label>
+    <div class="sub" style="margin-top:2px">
+     ${st.draws_until_epic_guarantee!=null?`<span class="unit">${esc(t().evUntilEpic(st.draws_until_epic_guarantee))}</span><br>`:''}
+     ${st.draws_until_legendary_guarantee!=null?`<span class="unit">${esc(t().evUntilLegendary(st.draws_until_legendary_guarantee))}</span>`:''}
+     ${st.total_draws!=null?`<br><span class="unit">${esc(t().evTotalDraws(fmtNum(st.total_draws)))}</span>`:''}
+    </div></div>
+  </div>
+  <div class="actions">
+   <button class="btn ${freeAvail?'gold':''}" id="evFree" ${busy||!freeAvail?'disabled':''} aria-busy="${busy&&S.eventBusySource==='free'}">${busy&&S.eventBusySource==='free'?t().evObserving:t().evDrawFree}</button>
+   <button class="btn ${tickets>0?'gold':''}" id="evTicket" ${busy||!(tickets>0)?'disabled':''} aria-busy="${busy&&S.eventBusySource==='ticket'}">${busy&&S.eventBusySource==='ticket'?t().evObserving:t().evDrawTicket}</button>
+   ${exhausted?`<button class="btn gold" id="evLogin">${t().login}</button>`:''}
+  </div>
+  ${exhausted?`<p class="note">${t().evGuestExhausted}</p>`:''}
+  <div class="section-head"><h2>${t().evOdds}</h2></div>
+  <p class="note" style="margin:0 0 8px">${t().evOddsSub}</p>
+  <div class="clue-head" style="margin-top:22px">${t().evGradeOdds}</div>
+  <div class="rows">${gradeRows}</div>
+  <div class="clue-head" style="margin-top:28px">${t().evEventOdds}</div>
+  <div class="rows">${oddsRows}</div>
+  <div class="section-head"><h2>${t().evEarn}</h2></div>
+  <div class="rows">${earnRows}</div>
+  <div class="section-head"><h2>${t().evHistory}</h2><span class="count">${hist.length}</span></div>
+  ${hist.length?`<div class="rows">${histRows}</div>`:histRows}
+ </div>`;
+ $('evFree').onclick=()=>drawEvent('free');
+ $('evTicket').onclick=()=>drawEvent('ticket');
+ const loginBtn=$('evLogin');if(loginBtn)loginBtn.onclick=openAuth;
+ el.scrollTop=scroll;
+}
+/* 내 행성 화면 진입 섹션 */
+function eventSectionHTML(){
+ const st=eventViewState(),parts=[];
+ if(st.tickets!=null)parts.push(`<span class="unit">${t().evTicketCount(fmtNum(st.tickets))}</span>`);
+ if(st.free_available!=null)
+  parts.push(`<span class="unit">${t().evFreeToday} — ${st.free_available?t().evFreeAvail:t().evFreeUsed}</span>`);
+ if(st.draws_until_epic_guarantee!=null)
+  parts.push(`<span class="unit">${esc(t().evUntilEpic(st.draws_until_epic_guarantee))}</span>`);
+ return`<div class="section-head"><h2>${t().evTitle}</h2></div>
+  <p class="note" style="margin:0 0 8px">${t().evMineSub}</p>
+  ${parts.length?`<div class="summary-line" style="margin-top:6px">${parts.join(' · ')}</div>`:''}
+  <div class="actions" style="margin-top:18px">
+   <button class="btn gold" data-goto-event>${t().evGo}</button></div>`;
+}
+function bindGotoEvent(root){
+ root.querySelectorAll('[data-goto-event]').forEach(b=>{
+  b.onclick=()=>{location.hash='#/event'};
+ });
+}
+/* 게스트 데모 추첨 — 서버와 같은 확률·천장 규칙 */
+function guestDraw(source){
+ const g=S.eventGuest;
+ let pool=EVENT_TABLE,forced=false;
+ if(g.legendary_pity+1>=EVENT_PITY.legendary_guarantee){
+  pool=EVENT_TABLE.filter(e=>e.grade==='legendary');forced=true;
+ }else if(g.pity_count+1>=EVENT_PITY.epic_guarantee){
+  pool=EVENT_TABLE.filter(e=>e.grade==='epic'||e.grade==='legendary');forced=true;
+ }
+ const total=pool.reduce((a,e)=>a+e.probability,0);
+ let roll=Math.random()*total,picked=pool[pool.length-1];
+ for(const e of pool){roll-=e.probability;if(roll<0){picked=e;break}}
+ if(source==='free')g.free_available=false;
+ else g.tickets=Math.max(0,g.tickets-1);
+ g.total_draws++;
+ if(picked.grade==='legendary'){g.pity_count=0;g.legendary_pity=0}
+ else if(picked.grade==='epic'){g.pity_count=0;g.legendary_pity++}
+ else{g.pity_count++;g.legendary_pity++}
+ const draw={id:'guest-'+g.total_draws,event_id:picked.id,grade:picked.grade,source,
+  reward:JSON.parse(JSON.stringify(picked.reward)),
+  created_at:new Date().toISOString(),pity_guaranteed:forced,
+  name_ko:picked.name_ko,name_en:picked.name_en,
+  desc_ko:picked.desc_ko,desc_en:picked.desc_en};
+ g.history=[draw,...g.history];
+ return draw;
+}
+/* 당첨 연출 — 암전·빛줄기·확장 링, 클릭 스킵, reduced-motion 존중 */
+let eventFxSkip=null;
+function startEventFx(){
+ const fx=$('eventFx');
+ fx.dataset.grade='';delete fx.dataset.skip;
+ fx.className='on charging';fx.setAttribute('aria-hidden','false');
+ $('evResult').hidden=true;
+ $('evFxHint').textContent=REDUCED?'':t().evSkipHint;
+}
+function hideEventFx(){
+ const fx=$('eventFx');
+ fx.className='';fx.setAttribute('aria-hidden','true');
+ $('evResult').hidden=true;eventFxSkip=null;
+}
+function waitEventFx(ms){
+ if(ms<=0||REDUCED)return Promise.resolve();
+ return new Promise(res=>{
+  const to=setTimeout(()=>{eventFxSkip=null;res()},ms);
+  eventFxSkip=()=>{clearTimeout(to);eventFxSkip=null;res()};
+ });
+}
+function closeEventResult(){
+ hideEventFx();
+ const btn=$(S.eventBusySource==='free'?'evFree':'evTicket');
+ if(btn&&!btn.disabled)btn.focus();
+}
+function showEventResult(draw,opts={}){
+ const fx=$('eventFx'),guest=!!opts.guest;
+ const st=eventViewState();
+ const exhausted=guest&&st.free_available!==true&&(st.tickets??0)<=0;
+ fx.className='on result';fx.dataset.grade=draw.grade||'common';
+ fx.setAttribute('aria-hidden','false');
+ const box=$('evResult');box.hidden=false;
+ box.innerHTML=`
+  <span class="ev-stamp">${esc(rarityText(draw.grade))}</span>
+  ${guest?`<div class="ev-demo-tag">${t().evGuestDemo}</div>`:''}
+  <h2>${esc(eventName(draw))}</h2>
+  ${eventDesc(draw)?`<p class="ev-result-desc">${esc(eventDesc(draw))}</p>`:''}
+  <div class="ev-reward-label">${t().evReward}</div>
+  <div class="ev-reward">${esc(rewardText(draw.reward))}</div>
+  ${draw.pity_guaranteed?`<p class="ev-result-note">${t().evPityGuaranteed}</p>`:''}
+  ${opts.duplicate?`<p class="ev-result-note">${t().evDuplicate}</p>`:''}
+  ${exhausted?`<p class="ev-result-note">${t().evGuestExhausted}</p>`:''}
+  <div class="actions">
+   ${exhausted?`<button class="btn gold" id="evResultLogin">${t().login}</button>`:''}
+   <button class="btn ${exhausted?'':'gold'}" id="evResultClose">${t().evConfirm}</button>
+  </div>`;
+ $('evResultClose').onclick=closeEventResult;
+ const loginBtn=$('evResultLogin');
+ if(loginBtn)loginBtn.onclick=()=>{hideEventFx();openAuth()};
+ announce(`${rarityText(draw.grade)} ${eventName(draw)} — ${rewardText(draw.reward)}`);
+ $('evResultClose').focus();
+}
+$('eventFx').addEventListener('click',e=>{
+ const fx=$('eventFx');
+ if(fx.classList.contains('charging')){
+  if(eventFxSkip)eventFxSkip();else fx.dataset.skip='1';
+  return;
+ }
+ if(e.target===fx)closeEventResult();
+});
+document.addEventListener('keydown',e=>{
+ const fx=$('eventFx');
+ if(e.key!=='Escape'||!fx.classList.contains('on'))return;
+ if(fx.classList.contains('charging')){
+  if(eventFxSkip)eventFxSkip();else fx.dataset.skip='1';
+ }else closeEventResult();
+});
+async function drawEvent(source){
+ if(S.eventBusy)return;
+ const st=eventViewState();
+ if(source==='free'&&st.free_available!==true){notice(t().evFreeUsedMsg);return}
+ if(source==='ticket'&&!(st.tickets>0)){notice(t().evNoTicketsMsg);return}
+ S.eventBusy=true;S.eventBusySource=source;
+ renderEvent();startEventFx();
+ const started=performance.now();
+ try{
+  let draw,duplicate=false;
+  if(!S.user){
+   draw=guestDraw(source);
+  }else{
+   const d=await api('/api/events/draw',{method:'POST',
+    body:JSON.stringify({source,idempotency_key:crypto.randomUUID()})});
+   draw=d.draw;duplicate=!!d.duplicate;
+   if(d.state)S.eventState=d.state;
+   if(d.wallet){
+    S.wallet={...(S.wallet||{}),...d.wallet};
+    if(S.eventState&&d.wallet.event_tickets!=null)
+     S.eventState.tickets=d.wallet.event_tickets;
+   }
+   if(S.summary&&S.eventState){
+    S.summary.event_tickets=S.eventState.tickets;
+    S.summary.event_free_available=S.eventState.free_available;
+   }
+   if(draw)S.eventHistory=[draw,...(S.eventHistory||[]).filter(h=>h.id!==draw.id)];
+   updateHeader();
+  }
+  if(!draw)throw new Error(t().evDrawFail);
+  /* 등급 색상이 빛줄기에 먼저 번진다 */
+  $('eventFx').dataset.grade=draw.grade||'common';
+  const target=REDUCED?0:2100;
+  if($('eventFx').dataset.skip!=='1')
+   await waitEventFx(Math.max(0,target-(performance.now()-started)));
+  S.eventBusy=false;
+  if(S.route!=='event'){hideEventFx();S.eventBusySource=null;return}
+  renderEvent();
+  showEventResult(draw,{guest:!S.user,duplicate});
+ }catch(e){
+  hideEventFx();
+  S.eventBusy=false;S.eventBusySource=null;
+  if(e.code==='no_tickets')notice(t().evNoTicketsMsg);
+  else if(e.code==='free_used')notice(t().evFreeUsedMsg);
+  else notice(t().evDrawFail+(e.message?' — '+e.message:''));
+  if(S.user&&(e.code==='no_tickets'||e.code==='free_used')){
+   try{applyEventData(await api('/api/events'));updateHeader()}catch(_){}
+  }
+  if(S.route==='event')renderEvent();
+ }
 }
 /* ════════════════ 랭킹 ════════════════ */
 async function enterRanking(){
@@ -2033,8 +2494,15 @@ async function enterRanking(){
 /* ════════════════ 헤더 · 지갑 · 배너 · 복원 ════════════════ */
 function applySummary(d){
  const num=v=>typeof v==='number'?v:(v?.count??v?.total??0);
- S.summary={discoveries:num(d.discoveries??d.discoveries_count),claims:num(d.claims??d.claims_count),enroute:num(d.enroute??d.enroute_count)};
+ S.summary={discoveries:num(d.discoveries??d.discoveries_count),claims:num(d.claims??d.claims_count),enroute:num(d.enroute??d.enroute_count),
+  event_tickets:d.event_tickets??d.wallet?.event_tickets??null,
+  event_free_available:d.event_free_available??null};
  if(d.wallet)S.wallet=d.wallet;
+ if(S.eventState&&S.summary.event_tickets!=null){
+  S.eventState.tickets=S.summary.event_tickets;
+  if(S.summary.event_free_available!=null)
+   S.eventState.free_available=S.summary.event_free_available;
+ }
 }
 async function refreshSummary(){
  if(!S.user)return;
@@ -2047,7 +2515,9 @@ function updateHeader(){
   cap.hidden=false;cap.textContent=S.user.name+t().captainSuffix;
   w.hidden=false;
   const en=S.enroute.length;
-  w.innerHTML=t().walletLine(fmtNum(S.wallet?.credits??0),fmtNum(S.wallet?.propellant??0),fmtNum(S.wallet?.data_shards??0))+
+  const tickets=S.eventState?.tickets??S.summary?.event_tickets??S.wallet?.event_tickets??null;
+  w.innerHTML=t().walletLine(fmtNum(S.wallet?.credits??0),fmtNum(S.wallet?.propellant??0),fmtNum(S.wallet?.data_shards??0),
+   tickets==null?null:fmtNum(tickets))+
    (en?`<br>${t().enrouteCount(en)}`:'');
  }else{
   cap.hidden=true;
@@ -2145,6 +2615,8 @@ async function afterLogin(user,isSignup){
  S.user={id:user.id,name:user.name||user.email?.split('@')[0]||'captain',email:user.email};
  if(user.wallet)S.wallet=user.wallet;
  S.huntDirty=true;S.mineCache=null;
+ S.eventState=null;S.eventOdds=null;S.eventGradeOdds=null;S.eventPity=null;
+ S.eventHistory=[];S.eventError=null;hideEventFx();
  updateAuthUI();
  /* 출석 보상 수령 표시 */
  try{
@@ -2155,6 +2627,7 @@ async function afterLogin(user,isSignup){
  if(isSignup)notice(t().signupBonus);
  startPolling();
  if(S.route==='mine')enterMine();
+ else if(S.route==='event')enterEvent();
  else if(S.route==='hunt')enterHunt(true);
  renderBanner();
 }
@@ -2162,6 +2635,8 @@ $('authBtn').onclick=async()=>{
  if(S.user){
   try{await fetch('/api/auth/logout',{method:'POST'})}catch(e){}
   S.user=null;S.wallet=null;S.summary=null;S.enroute=[];S.mineCache=null;
+  S.eventState=null;S.eventOdds=null;S.eventGradeOdds=null;S.eventPity=null;
+  S.eventHistory=[];S.eventError=null;hideEventFx();
   S.rockets=[];S.rocketDefs=[];S.rocketId=null;S.listings=[];
   S.huntDirty=true;updateAuthUI();renderBanner();
   location.hash='#/hunt';enterHunt(true);
@@ -2190,7 +2665,7 @@ $('authForm').onsubmit=async e=>{
 };
 /* ════════════════ 라우팅 ════════════════ */
 function renderNav(){
- const items=['hunt','mine','ranking'];
+ const items=['hunt','mine','event','ranking'];
  const html=items.map(r=>`<button data-nav="${r}" aria-current="${S.route===r||(r==='hunt'&&S.route==='planet')?'page':'false'}">${t().nav[r]}</button>`).join('');
  $('mainNav').innerHTML=html;$('tabbar').innerHTML=html;
  document.querySelectorAll('[data-nav]').forEach(b=>{
@@ -2203,8 +2678,9 @@ function renderNav(){
 }
 function showView(route){
  S.route=route;
- for(const r of['hunt','planet','mine','ranking'])
+ for(const r of['hunt','planet','mine','ranking','event'])
   $('view-'+r).classList.toggle('on',r===route);
+ if(route!=='event')hideEventFx();
  document.body.dataset.view=route;
  if(route==='hunt')texture=getEarthTexture();
  renderNav();renderBanner();
@@ -2221,6 +2697,7 @@ function routeFromHash(){
   location.hash='#/hunt';return;
  }
  if(h==='mine'){enterMine();return}
+ if(h==='event'){enterEvent();return}
  if(h==='ranking'){enterRanking();return}
  enterHunt(false);
 }
@@ -2232,6 +2709,7 @@ $('langBtn').onclick=()=>{
  if(S.route==='hunt')renderHunt();
  else if(S.route==='planet')renderPlanet();
  else if(S.route==='mine')S.user?renderMine():enterMine();
+ else if(S.route==='event')S.user&&!S.eventState?enterEvent():renderEvent();
  else if(S.route==='ranking')enterRanking();
 };
 /* ════════════════ 메인 루프 + 부팅 ════════════════ */
@@ -2240,7 +2718,7 @@ function loop(now){
  const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
  drawStars(now);
  rot+=S.route==='hunt'?.00012:.00035;
- if(texture&&document.body.dataset.view!=='mine'&&document.body.dataset.view!=='ranking')drawPlanet();
+ if(texture&&document.body.dataset.view!=='mine'&&document.body.dataset.view!=='ranking'&&document.body.dataset.view!=='event')drawPlanet();
  if(S.route==='hunt'&&S.huntMode==='aim'&&$('scope')){
   scopeStep(dt);drawScope(now);
  }
@@ -2248,7 +2726,7 @@ function loop(now){
  requestAnimationFrame(loop);
 }
 setInterval(()=>{tickCountdowns();tickPlanetStatus()},1000);
-window.__FL={S,scope,enterHunt,openPlanet,captureSignal}; /* 검증용 훅 */
+window.__FL={S,scope,enterHunt,openPlanet,captureSignal,enterEvent,drawEvent,renderEvent}; /* 검증용 훅 */
 (async function boot(){
  updateAuthUI();renderNav();
  try{

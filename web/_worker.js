@@ -142,6 +142,99 @@ export function rewardFor({ rank, rarityTier, isDiscoverer, photoFinish, propell
   };
 }
 
+// ───────────────────────── 심우주 이벤트 (랜덤 당첨, 순수 로직) ─────────────────────────
+//
+// 원칙: 현금 유료 뽑기 금지. 티켓은 탐사 활동(가입/발견/출석/도착)으로만 얻고,
+// 하루 1회 무료 기회가 있다. 확률은 아래 표가 단일 출처이며 UI에 전부 공개한다.
+// 천장(pity): 에픽 이상이 14회 연속 안 나오면 15회째 에픽 이상 확정,
+// 전설이 39회 연속 안 나오면 40회째 전설 확정 (확정 시 해당 등급 풀 안에서
+// 기존 확률 비율대로 추첨). 추첨은 서버 RNG(crypto) + commit_event_draw() 원자 처리.
+export const EVENT_PITY_EPIC = 15;      // 에픽 이상 보장 주기
+export const EVENT_PITY_LEGENDARY = 40; // 전설 보장 주기
+
+export const EVENT_TABLE = [
+  { id: 'meteor_shower', grade: 'common', probability: 30,
+    name_ko: '유성우', name_en: 'Meteor Shower',
+    desc_ko: '유성우가 탐사선 궤도를 스쳤다. 추진제를 회수했다.',
+    desc_en: 'A meteor shower grazed your orbit. Propellant recovered.',
+    reward: { credits: 0, data_shards: 0, propellant: 120, items: {} } },
+  { id: 'signal_amplify', grade: 'common', probability: 25,
+    name_ko: '신호 증폭', name_en: 'Signal Amplification',
+    desc_ko: '심우주 신호가 증폭되어 관측 데이터가 쏟아졌다.',
+    desc_en: 'A deep-space signal amplified, flooding in observation data.',
+    reward: { credits: 0, data_shards: 25, propellant: 0, items: {} } },
+  { id: 'supply_capsule', grade: 'rare', probability: 18,
+    name_ko: '보급 캡슐', name_en: 'Supply Capsule',
+    desc_ko: '표류하던 보급 캡슐을 회수했다.',
+    desc_en: 'You recovered a drifting supply capsule.',
+    reward: { credits: 250, data_shards: 0, propellant: 0, items: {} } },
+  { id: 'comet_tail', grade: 'rare', probability: 12,
+    name_ko: '혜성 꼬리', name_en: 'Comet Tail',
+    desc_ko: '혜성 꼬리를 통과하며 휘발성 물질을 채집했다.',
+    desc_en: 'Passing through a comet tail, you harvested volatiles.',
+    reward: { credits: 0, data_shards: 15, propellant: 300, items: {} } },
+  { id: 'derelict_probe', grade: 'epic', probability: 8,
+    name_ko: '표류 탐사선', name_en: 'Derelict Probe',
+    desc_ko: '오래된 탐사선을 발견했다. 희귀 부품이 남아 있다.',
+    desc_en: 'An old probe, still carrying rare parts.',
+    reward: { credits: 300, data_shards: 0, propellant: 0, items: { part_box_rare: 1 } } },
+  { id: 'drive_blueprint', grade: 'epic', probability: 4,
+    name_ko: '추진 설계도 발견', name_en: 'Drive Blueprint Found',
+    desc_ko: '잊힌 추진 설계도가 데이터 아카이브에서 복원됐다.',
+    desc_en: 'A forgotten drive blueprint was restored from the archive.',
+    reward: { credits: 0, data_shards: 80, propellant: 0, items: { blueprint_drive: 1 } } },
+  { id: 'nova_burst', grade: 'legendary', probability: 2,
+    name_ko: '노바 폭발', name_en: 'Nova Burst',
+    desc_ko: '노바 폭발의 빛이 망원경을 가득 채웠다. 관측 데이터가 폭증했다.',
+    desc_en: 'A nova burst filled your telescope. Observation data surged.',
+    reward: { credits: 2000, data_shards: 200, propellant: 0, items: {} } },
+  { id: 'first_light_echo', grade: 'legendary', probability: 1,
+    name_ko: '퍼스트 라이트의 메아리', name_en: 'Echo of First Light',
+    desc_ko: '첫빛의 메아리가 닿았다. 노바 코어를 확보했다.',
+    desc_en: 'The echo of first light reached you. A Nova Core secured.',
+    reward: { credits: 1000, data_shards: 0, propellant: 800, items: { nova_core: 1 } } },
+];
+
+/** 등급별 확률 합 (공개용). {common:55, rare:30, epic:12, legendary:3} */
+export function eventGradeOdds(table = EVENT_TABLE) {
+  const odds = { common: 0, rare: 0, epic: 0, legendary: 0 };
+  for (const e of table) odds[e.grade] = (odds[e.grade] || 0) + e.probability;
+  return odds;
+}
+
+/**
+ * 추첨 (순수 로직). roll ∈ [0,1), pityCount=에픽 이상 연속 실패 수,
+ * legendaryPity=전설 연속 실패 수. 천장 도달 시 해당 풀 안에서 비율대로 뽑는다.
+ * 반환: {event, pityGuaranteed}
+ */
+export function pickEvent(roll, pityCount = 0, legendaryPity = 0, table = EVENT_TABLE) {
+  const r = Math.min(0.999999999, Math.max(0, Number(roll) || 0));
+  let pool = table;
+  let pityGuaranteed = false;
+  if (legendaryPity >= EVENT_PITY_LEGENDARY - 1) {
+    pool = table.filter(e => e.grade === 'legendary');
+    pityGuaranteed = true;
+  } else if (pityCount >= EVENT_PITY_EPIC - 1) {
+    pool = table.filter(e => e.grade === 'epic' || e.grade === 'legendary');
+    pityGuaranteed = true;
+  }
+  const total = pool.reduce((s, e) => s + e.probability, 0);
+  let acc = r * total;
+  for (const e of pool) {
+    acc -= e.probability;
+    if (acc < 0) return { event: e, pityGuaranteed };
+  }
+  return { event: pool[pool.length - 1], pityGuaranteed };
+}
+
+/** 천장까지 남은 횟수 (이번 추첨 포함). */
+export function drawsUntilGuarantee(pityCount, legendaryPity) {
+  return {
+    epic: Math.max(1, EVENT_PITY_EPIC - (Number(pityCount) || 0)),
+    legendary: Math.max(1, EVENT_PITY_LEGENDARY - (Number(legendaryPity) || 0)),
+  };
+}
+
 // ───────────────────────── 차트 좌표 (조준 모드, 순수 로직) ─────────────────────────
 //
 // 스캔 신호의 차트 좌표. 정체/실좌표(RA/DEC)는 숨긴 채 조준경 월드 좌표만 준다.
@@ -465,6 +558,10 @@ async function handleSignup(request, env) {
     payload: { credits: 500, data_shards: 0, propellant: 1000, items: {} },
     key: `signup:${profile.id}`,
   });
+  await grantEventTickets(env, {
+    userId: profile.id, amount: 3, source: 'signup',
+    key: `event-ticket:signup:${profile.id}`,
+  });
   const cookie = await sessionCookie(env, profile, request);
   return json({ id: profile.id, email: profile.email, name: profile.name }, 201, { 'Set-Cookie': cookie });
 }
@@ -487,15 +584,20 @@ async function handleLogin(request, env) {
 
 async function handleMe(request, env) {
   const user = await requireUser(request, env);
-  const [profiles, wallets] = await sqlBatch(env, [
+  const [profiles, wallets, eventStates] = await sqlBatch(env, [
     { query: `SELECT id, email, name, created_at FROM profiles WHERE id = $1`, params: [user.id] },
     { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`, params: [user.id] },
+    { query: `SELECT tickets, last_free_date FROM event_state WHERE user_id = $1`, params: [user.id] },
   ]);
   if (!profiles[0]) throw new HttpError(401, 'unauthorized', '세션이 유효하지 않습니다.');
   const w = wallets[0] || { credits: 0, data_shards: 0, propellant: 0 };
+  const es = eventStates[0];
   return json({
     id: profiles[0].id, email: profiles[0].email, name: profiles[0].name,
-    wallet: { credits: int(w.credits), data_shards: int(w.data_shards), propellant: int(w.propellant) },
+    wallet: { credits: int(w.credits), data_shards: int(w.data_shards), propellant: int(w.propellant),
+              event_tickets: int(es?.tickets) ?? 0 },
+    event_free_available: !es?.last_free_date
+      || String(es.last_free_date).slice(0, 10) < new Date().toISOString().slice(0, 10),
   });
 }
 
@@ -564,6 +666,160 @@ async function reconcileGrants(env, limit = 50) {
     });
   }
   return rows.length;
+}
+
+// ───────────────────────── 심우주 이벤트 (티켓/추첨) ─────────────────────────
+
+/**
+ * 이벤트 티켓 지급 (멱등). 같은 idempotency_key로는 한 번만 반영된다.
+ * event_ticket_grants.applied_at 가드 + 원장 기록 (applyGrant와 같은 패턴).
+ */
+async function grantEventTickets(env, { userId, amount, source, key }) {
+  const unapplied = `EXISTS (SELECT 1 FROM event_ticket_grants
+                             WHERE idempotency_key = $4 AND applied_at IS NULL)`;
+  await sqlBatch(env, [
+    { query: `INSERT INTO event_ticket_grants (user_id, amount, source, idempotency_key)
+              VALUES ($1,$2,$3,$4) ON CONFLICT (idempotency_key) DO NOTHING`,
+      params: [userId, amount, source, key] },
+    { query: `INSERT INTO event_state (user_id) VALUES ($1) ON CONFLICT DO NOTHING`,
+      params: [userId] },
+    { query: `UPDATE event_state SET tickets = tickets + $2, updated_at = now()
+              WHERE user_id = $1 AND ${unapplied.replace('$4', '$3')}`,
+      params: [userId, amount, key] },
+    { query: `INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+              SELECT $1, 'event_ticket', $2, $3, $4
+              WHERE EXISTS (SELECT 1 FROM event_ticket_grants
+                            WHERE idempotency_key = $4 AND applied_at IS NULL)`,
+      params: [userId, amount, `event_ticket:${source}`, key] },
+    { query: `UPDATE event_ticket_grants SET applied_at = now()
+              WHERE idempotency_key = $1 AND applied_at IS NULL`,
+      params: [key] },
+  ]);
+}
+
+function eventStateOut(r, today) {
+  const pity = int(r?.pity_count) ?? 0;
+  const legendaryPity = int(r?.legendary_pity) ?? 0;
+  const until = drawsUntilGuarantee(pity, legendaryPity);
+  const lastFree = r?.last_free_date ? String(r.last_free_date).slice(0, 10) : null;
+  return {
+    tickets: int(r?.tickets) ?? 0,
+    pity_count: pity,
+    legendary_pity: legendaryPity,
+    total_draws: int(r?.total_draws) ?? 0,
+    free_available: !lastFree || lastFree < today,
+    last_free_date: lastFree,
+    draws_until_epic_guarantee: until.epic,
+    draws_until_legendary_guarantee: until.legendary,
+  };
+}
+
+function eventDrawOut(r) {
+  const def = EVENT_TABLE.find(e => e.id === r.event_id);
+  return {
+    id: r.id, event_id: r.event_id, grade: r.grade, source: r.source,
+    name_ko: def?.name_ko ?? r.event_id, name_en: def?.name_en ?? r.event_id,
+    desc_ko: def?.desc_ko ?? '', desc_en: def?.desc_en ?? '',
+    reward: typeof r.reward === 'string' ? JSON.parse(r.reward) : r.reward,
+    pity_guaranteed: !!r.pity_guaranteed,
+    created_at: r.created_at,
+  };
+}
+
+async function handleEvents(request, env) {
+  const user = await requireUser(request, env);
+  const today = new Date().toISOString().slice(0, 10);
+  const [states, history] = await sqlBatch(env, [
+    { query: `SELECT tickets, pity_count, legendary_pity, total_draws, last_free_date
+              FROM event_state WHERE user_id = $1`, params: [user.id] },
+    { query: `SELECT id, event_id, grade, source, reward, pity_guaranteed, created_at
+              FROM event_draws WHERE user_id = $1
+              ORDER BY created_at DESC, id DESC LIMIT 20`, params: [user.id] },
+  ]);
+  return json({
+    state: eventStateOut(states[0], today),
+    odds: EVENT_TABLE.map(e => ({
+      id: e.id, grade: e.grade, probability: e.probability,
+      name_ko: e.name_ko, name_en: e.name_en,
+      desc_ko: e.desc_ko, desc_en: e.desc_en, reward: e.reward,
+    })),
+    grade_odds: eventGradeOdds(),
+    pity: { epic_guarantee: EVENT_PITY_EPIC, legendary_guarantee: EVENT_PITY_LEGENDARY },
+    history: history.map(eventDrawOut),
+    server_time: new Date().toISOString(),
+  });
+}
+
+async function handleEventDraw(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('event-draw:' + user.id, 120, 3600_000);
+  const body = await readJson(request);
+  const source = body.source === 'free' ? 'free' : body.source === 'ticket' ? 'ticket' : null;
+  if (!source) throw new HttpError(400, 'bad_source', "source는 'ticket' 또는 'free'여야 합니다.");
+  const key = String(body.idempotency_key || '').trim().slice(0, 120);
+  if (!key) throw new HttpError(400, 'bad_request', 'idempotency_key가 필요합니다.');
+  const today = new Date().toISOString().slice(0, 10);
+
+  // 동시 추첨으로 천장이 바뀌면(pity_changed) 새 상태로 재추첨한다 (최대 3회)
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const states = await sql(env,
+      `SELECT tickets, pity_count, legendary_pity, total_draws, last_free_date
+       FROM event_state WHERE user_id = $1`, [user.id]);
+    const st = states[0] || { tickets: 0, pity_count: 0, legendary_pity: 0 };
+    // 빠른 자격 검사 (최종 판정은 commit_event_draw의 행 잠금 아래에서)
+    const existing = await sql(env,
+      `SELECT id, event_id, grade, source, reward, pity_guaranteed, created_at
+       FROM event_draws WHERE user_id = $1 AND idempotency_key = $2`, [user.id, key]);
+    if (!existing.length) {
+      if (source === 'ticket' && (int(st.tickets) ?? 0) < 1) {
+        throw new HttpError(409, 'no_tickets', '이벤트 티켓이 없습니다. 발견·출석·도착으로 얻을 수 있습니다.');
+      }
+      if (source === 'free' && st.last_free_date && String(st.last_free_date).slice(0, 10) >= today) {
+        throw new HttpError(409, 'free_used', '오늘의 무료 기회를 이미 사용했습니다.');
+      }
+    }
+    const roll = crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+    const { event, pityGuaranteed } = pickEvent(roll, int(st.pity_count) ?? 0, int(st.legendary_pity) ?? 0);
+    let rows;
+    try {
+      rows = await sql(env,
+        `SELECT * FROM commit_event_draw($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11::date)`,
+        [user.id, key, source, event.id, event.grade, JSON.stringify(event.reward),
+         roll, int(st.pity_count) ?? 0, int(st.legendary_pity) ?? 0, pityGuaranteed, today]);
+    } catch (e) {
+      if (/pity_changed/.test(e.message)) continue;
+      if (/no_tickets/.test(e.message)) {
+        throw new HttpError(409, 'no_tickets', '이벤트 티켓이 없습니다. 발견·출석·도착으로 얻을 수 있습니다.');
+      }
+      if (/free_used/.test(e.message)) {
+        throw new HttpError(409, 'free_used', '오늘의 무료 기회를 이미 사용했습니다.');
+      }
+      throw e;
+    }
+    const r = rows[0];
+    const [draws, wallets] = await sqlBatch(env, [
+      { query: `SELECT id, event_id, grade, source, reward, pity_guaranteed, created_at
+                FROM event_draws WHERE id = $1`, params: [r.draw_id] },
+      { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`,
+        params: [user.id] },
+    ]);
+    const w = wallets[0] || { credits: 0, data_shards: 0, propellant: 0 };
+    return json({
+      draw: eventDrawOut(draws[0]),
+      duplicate: !!r.duplicate,
+      state: eventStateOut({
+        tickets: r.tickets, pity_count: r.pity_count,
+        legendary_pity: r.legendary_pity, total_draws: r.total_draws,
+        last_free_date: r.last_free_date,
+      }, today),
+      wallet: {
+        credits: int(w.credits), data_shards: int(w.data_shards),
+        propellant: int(w.propellant), event_tickets: int(r.tickets) ?? 0,
+      },
+      server_time: new Date().toISOString(),
+    }, r.duplicate ? 200 : 201);
+  }
+  throw new HttpError(409, 'draw_conflict', '동시 추첨이 겹쳤습니다. 다시 시도하세요.');
 }
 
 // ───────────────────────── 도착 정산 (lazy settlement) ─────────────────────────
@@ -653,6 +909,10 @@ async function settleBody(env, bodyId) {
           propellantCost: int(m.propellant_cost),
         }),
         key: `arrival:${m.id}`,
+      });
+      await grantEventTickets(env, {
+        userId: m.user_id, amount: 1, source: 'arrival',
+        key: `event-ticket:arrival:${m.id}`,
       });
       progressed = true;
     }
@@ -829,6 +1089,10 @@ async function handleDiscover(request, env) {
       userId: user.id, source: 'discovery',
       payload: { credits: 0, data_shards: 30, propellant: 0, items: {} },
       key: `discover:${bodyId}:${user.id}`,
+    });
+    await grantEventTickets(env, {
+      userId: user.id, amount: 1, source: 'discovery',
+      key: `event-ticket:discover:${bodyId}:${user.id}`,
     });
   }
   await settleBody(env, bodyId);
@@ -1328,6 +1592,8 @@ export function mySummaryQueries(userId) {
                     AND NOT EXISTS (SELECT 1 FROM missions m
                                     WHERE m.body_id = d.body_id AND m.user_id = $1
                                       AND m.status = 'enroute')) AS unclaimed_discoveries_count,
+                (SELECT tickets FROM event_state WHERE user_id = $1) AS event_tickets,
+                (SELECT last_free_date FROM event_state WHERE user_id = $1) AS event_last_free_date,
                 now() AS server_time`,
       params: [userId] },
     { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`,
@@ -1347,7 +1613,11 @@ async function handleMySummary(request, env) {
     enroute_count: int(c.enroute_count) ?? 0,
     arrived_won_count: int(c.arrived_won_count) ?? 0,
     unclaimed_discoveries_count: int(c.unclaimed_discoveries_count) ?? 0,
-    wallet: { credits: int(w.credits), data_shards: int(w.data_shards), propellant: int(w.propellant) },
+    event_tickets: int(c.event_tickets) ?? 0,
+    event_free_available: !c.event_last_free_date
+      || String(c.event_last_free_date).slice(0, 10) < new Date().toISOString().slice(0, 10),
+    wallet: { credits: int(w.credits), data_shards: int(w.data_shards), propellant: int(w.propellant),
+              event_tickets: int(c.event_tickets) ?? 0 },
     server_time: c.server_time,
   });
 }
@@ -1577,6 +1847,10 @@ async function handleAttendance(request, env) {
       payload: { credits: 100, data_shards: 10, propellant: 150, items: {} },
       key: `attendance:${user.id}:${today}`,
     });
+    await grantEventTickets(env, {
+      userId: user.id, amount: 1, source: 'attendance',
+      key: `event-ticket:attendance:${user.id}:${today}`,
+    });
   }
   return json({ claimed: inserted.length > 0, streak, total });
 }
@@ -1637,6 +1911,8 @@ async function handleApi(request, env, url) {
   if (method === 'GET' && path === '/api/leaderboard') return handleLeaderboard(request, env);
   if (method === 'POST' && path === '/api/attendance') return handleAttendance(request, env);
   if (method === 'GET' && path === '/api/inventory') return handleInventory(request, env);
+  if (method === 'GET' && path === '/api/events') return handleEvents(request, env);
+  if (method === 'POST' && path === '/api/events/draw') return handleEventDraw(request, env);
   throw new HttpError(404, 'not_found', '요청한 API가 없습니다.');
 }
 
