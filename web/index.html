@@ -2968,6 +2968,13 @@ input,select,textarea{font-size:16px}
 .real-story h4{margin:0 0 8px;font-size:12px;letter-spacing:.24em;color:var(--accent)}
 .real-story p{margin:0;line-height:1.75;font-size:14.5px;color:#e6edf7}
 .real-story .src{margin-top:9px;font-size:11.5px;color:var(--muted);font-family:var(--mono)}
+
+@media(max-width:640px){
+ .route-opt{grid-template-columns:minmax(0,1fr)}
+ .route-opt .r-eta{grid-column:1;grid-row:3;text-align:left;white-space:normal}
+ .route-opt .r-desc{word-break:keep-all}
+ .help-nav{flex-wrap:wrap}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -3439,7 +3446,7 @@ const S={lang:(()=>{try{const v=localStorage.getItem('fl-lang');
  rocketsLoaded:false,rocketsLoading:false,rocketsLoadError:null,
  listings:[],marketBusy:null,planetListings:[],planetOffers:[],pmBusy:null,pmShown:12,pmLoaded:false,pmError:null,
  notifications:[],notifUnread:0,notifOpen:false,profile:null,planetTrades:null,chronicleExpanded:false,
- routeChoice:'safe',accel:true,transit:null,pollTimer:null,
+ routeChoice:'safe',accel:false,transit:null,pollTimer:null,
  mineCache:null,authMode:'login',
  eventState:null,eventOdds:null,eventGradeOdds:null,eventPity:null,eventHistory:[],daily:null,dailyBusy:null,
  eventLoading:false,eventError:null,eventBusy:false,eventBusySource:null,
@@ -6126,8 +6133,8 @@ function showRegistrationCeremony(planet,detail){
  let back=$('regBack');
  if(!back){back=document.createElement('div');back.id='regBack';back.className='reg-back';
   back.setAttribute('role','dialog');back.setAttribute('aria-modal','true');document.body.appendChild(back)}
- const disc=detail?.discovery?.discoverer_name||S.user?.name||'—';
- const owner=detail?.claim?.owner_name||S.user?.name||'—';
+ const disc=detail?.discovery?.discoverer_name||S.user?.name||(ko?'게스트 탐사대장':'Guest captain');
+ const owner=detail?.claim?.owner_name||S.user?.name||(ko?'게스트 탐사대장':'Guest captain');
  const rarity=planet.rarity_tier?rarityText(planet.rarity_tier):'';
  back.innerHTML=`<div class="reg-card">
   <div class="reg-kicker">FIRST LIGHT · ${ko?'행성 등록':'PLANET REGISTERED'}</div>
