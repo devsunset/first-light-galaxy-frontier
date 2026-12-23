@@ -22,6 +22,8 @@ import {
   validateGuestbookMessage, GUESTBOOK_MAX_LENGTH, parseLimitOffset,
   previousSeasonInfo, seasonRewardForPlace, SEASON_REWARD_PLACES,
   seasonRankingQuery, planetMarketListQuery, NOTIFICATION_KINDS, verifyGoogleIdToken,
+  REPORT_CATEGORIES, REPORT_STATUSES, isAdminUser, adminEmails,
+  validateReportInput, validateReportUpdate, sanitizeReportContext,
 } from './worker.js';
 import { readFileSync } from 'node:fs';
 
@@ -927,5 +929,84 @@ check('라우트: 로드맵 API 계약 경로가 모두 연결됨', () => {
     assert.match(schema, /profiles_google_sub_key/);
   });
 }
+
+// ── 건의·버그 신고 게시판 ──
+check('신고: 관리자 판정은 기본 이메일·탐사대장명만 허용', () => {
+  assert.equal(isAdminUser({ email: 'devsunset@gmail.com', name: '누구' }, {}), true);
+  assert.equal(isAdminUser({ email: 'DevSunset@Gmail.com', name: '누구' }, {}), true);
+  assert.equal(isAdminUser({ email: 'other@example.com', name: 'devsunset' }, {}), true);
+  assert.equal(isAdminUser({ email: 'other@example.com', name: 'sunset' }, {}), false);
+  assert.equal(isAdminUser({ email: 'captain-test@firstlight.dev', name: 'sunset' }, {}), false);
+  assert.equal(isAdminUser(null, {}), false);
+  assert.equal(isAdminUser({}, {}), false);
+});
+check('신고: ADMIN_EMAILS 환경변수가 기본값을 대체', () => {
+  const env = { ADMIN_EMAILS: ' Boss@Example.com , second@example.com ' };
+  assert.deepEqual(adminEmails(env), ['boss@example.com', 'second@example.com']);
+  assert.equal(isAdminUser({ email: 'boss@example.com', name: 'x' }, env), true);
+  // 환경변수를 지정하면 기본 이메일은 빠지지만 탐사대장명 안전장치는 유지된다
+  assert.equal(isAdminUser({ email: 'devsunset@gmail.com', name: 'x' }, env), false);
+  assert.equal(isAdminUser({ email: 'x@example.com', name: 'devsunset' }, env), true);
+  assert.deepEqual(adminEmails({}), ['devsunset@gmail.com']);
+  assert.deepEqual(adminEmails({ ADMIN_EMAILS: '  ' }), ['devsunset@gmail.com']);
+});
+check('신고: 작성 검증 (분류·제목·내용·게스트 닉네임)', () => {
+  const ok = validateReportInput(
+    { category: 'bug', title: '  버튼이   안 눌려요 ', body: '탐사 화면에서요.' });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.title, '버튼이 안 눌려요');
+  assert.equal(ok.guest_name, null);
+  assert.equal(validateReportInput({ category: 'hack', title: 't', body: 'b' }).ok, false);
+  assert.equal(validateReportInput({ category: 'bug', title: '', body: 'b' }).ok, false);
+  assert.equal(validateReportInput({ category: 'bug', title: 't', body: '  ' }).ok, false);
+  assert.equal(validateReportInput(
+    { category: 'bug', title: '가'.repeat(121), body: 'b' }).ok, false);
+  assert.equal(validateReportInput(
+    { category: 'bug', title: 't', body: '가'.repeat(4001) }).ok, false);
+  assert.equal(validateReportInput(
+    { category: 'suggestion', title: 't', body: 'b' }, { guest: true }).ok, false);
+  const guest = validateReportInput(
+    { category: 'other', title: 't', body: 'b', guest_name: ' 익명 탐사대 ' },
+    { guest: true });
+  assert.equal(guest.ok, true);
+  assert.equal(guest.guest_name, '익명 탐사대');
+  assert.equal(validateReportInput(
+    { category: 'bug', title: 't', body: 'b', guest_name: '<script>' },
+    { guest: true }).ok, false);
+  assert.deepEqual(REPORT_CATEGORIES, ['bug', 'suggestion', 'other']);
+  assert.deepEqual(REPORT_STATUSES, ['received', 'reviewing', 'resolved', 'rejected']);
+});
+check('신고: 자동 첨부 정보는 허용 키만 남긴다', () => {
+  const ctx = sanitizeReportContext({
+    route: 'mine', hash: '#/mine', lang: 'ko', viewport_w: 390.7, viewport_h: 844,
+    touch: true, user_agent: 'UA', evil: 'x', screen_w: -5, platform: 42,
+  });
+  assert.deepEqual(ctx, {
+    route: 'mine', hash: '#/mine', lang: 'ko', user_agent: 'UA',
+    viewport_w: 390, viewport_h: 844, touch: true,
+  });
+  assert.deepEqual(sanitizeReportContext(null), {});
+  assert.deepEqual(sanitizeReportContext('x'), {});
+  assert.deepEqual(sanitizeReportContext([1, 2]), {});
+});
+check('신고: 관리자 상태·답변 검증', () => {
+  assert.equal(validateReportUpdate({}).ok, false);
+  assert.equal(validateReportUpdate({ status: 'done' }).ok, false);
+  const st = validateReportUpdate({ status: 'reviewing' });
+  assert.equal(st.ok, true); assert.equal(st.status, 'reviewing');
+  assert.equal(st.has_reply, false);
+  const rp = validateReportUpdate({ reply: ' 확인했습니다. ' });
+  assert.equal(rp.ok, true); assert.equal(rp.reply, '확인했습니다.');
+  const del = validateReportUpdate({ reply: '   ' });
+  assert.equal(del.ok, true); assert.equal(del.reply, null);
+  assert.equal(validateReportUpdate({ reply: '가'.repeat(2001) }).ok, false);
+});
+check('신고: 스키마 테이블·인덱스 멱등 + 알림 종류 등록', () => {
+  const schema = readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8');
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS feedback_reports/);
+  assert.match(schema, /feedback_reports_status_created_idx/);
+  assert.match(schema, /feedback_reports_user_created_idx/);
+  assert.ok(NOTIFICATION_KINDS.includes('report_status'));
+});
 
 console.log(`\n${passed} checks passed`);

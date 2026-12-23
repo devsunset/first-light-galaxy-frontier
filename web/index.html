@@ -160,6 +160,12 @@ body[data-view="hunt"][data-hunt-mode="aim"] .scrim{opacity:.85}
  background:rgba(3,5,9,.72);border:1px solid rgba(220,189,133,.55);backdrop-filter:blur(6px);
  box-shadow:0 10px 26px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.2);font-size:17px;line-height:1}
 .scope-expand:hover{filter:brightness(1.25)}
+.scope-zoom{position:absolute;right:12px;bottom:12%;z-index:6;display:flex;flex-direction:column;gap:8px}
+.scope-zoom button{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#ffe3a8;
+ background:rgba(3,5,9,.72);border:1px solid rgba(220,189,133,.55);backdrop-filter:blur(6px);
+ box-shadow:0 10px 26px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.2);font-size:22px;line-height:1;touch-action:none;user-select:none;-webkit-user-select:none}
+.scope-zoom button:hover{filter:brightness(1.25)}
+.scope-zoom button:active{transform:scale(.94)}
 .scope-full{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
  background:radial-gradient(circle at 50% 46%,#0a101c,#010205 72%)}
 .scope-full .scope-wrap{width:min(calc(100vw - 76px),calc(100dvh - 96px),980px);margin:0}
@@ -1680,6 +1686,43 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visibl
  font-size:13px;font-weight:600;color:#c9d6e8}
 .filter-meta b{color:#ffe3a8}
 .filter-meta .help-btn{margin-left:auto}
+
+/* ── 필터 접기/펼치기: 모바일은 검색 한 줄 + 필터 버튼, 목록이 먼저 ── */
+.filter-more{display:contents}
+.filter-expand{display:none}
+@media (max-width:760px){
+ .filter-bar{padding:8px 10px;margin-top:10px;border-radius:14px}
+ .filter-row{flex-wrap:nowrap;gap:8px;align-items:center}
+ .filter-field.grow{flex:1 1 auto;min-width:0}
+ .filter-field label{display:none}
+ .filter-field input[type="search"]{min-height:42px;font-size:13.5px}
+ .filter-expand{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:42px;
+  padding:8px 13px;border-radius:11px;cursor:pointer;font-size:13px;font-weight:800;color:#ffe3a8;
+  background:linear-gradient(180deg,rgba(58,76,102,.92),rgba(14,20,30,.95));
+  border:1px solid rgba(232,201,122,.5);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 16px rgba(0,0,0,.4)}
+ .filter-expand .chev{transition:transform .2s ease;font-size:11px}
+ .filter-bar.open .filter-expand .chev{transform:rotate(180deg)}
+ .filter-expand .fcount{min-width:19px;height:19px;padding:0 5px;border-radius:999px;
+  display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:#1b1405;
+  background:linear-gradient(180deg,#f3dfae,#c9a45c)}
+ .filter-more{display:none}
+ .filter-bar.open .filter-more{display:flex;flex-wrap:wrap;gap:7px;width:100%}
+ .filter-bar.open .filter-row{flex-wrap:wrap}
+ .filter-more .filter-field{flex:1 1 30%;min-width:0}
+ .filter-more .filter-field select{min-height:40px;font-size:12.5px;padding:8px 30px 8px 10px;width:100%}
+ .filter-more .filter-toggle{min-height:40px;padding:7px 11px;font-size:12.5px}
+ .filter-more .filter-reset{min-height:40px;padding:7px 13px;font-size:12.5px}
+ .filter-meta{margin-top:7px;font-size:11.5px;gap:8px}
+ .filter-meta .help-btn{width:26px;height:26px;font-size:13px}
+ .board-tools{gap:8px;margin:12px 0 10px}
+ .board-tools .board-search{flex:1 1 auto;min-width:0;order:-1}
+ .board-tools .board-search input{padding:10px 13px;font-size:13.5px}
+ .board-tools .filter-expand{display:inline-flex;order:0}
+ .board-tools .filter-more{display:none;width:100%}
+ .board-tools.open .filter-more{display:flex;flex-wrap:wrap;gap:7px}
+ .board-tools .cat-tabs button{padding:7px 11px;font-size:12px;min-height:36px}
+}
 /* ── 헬퍼 설명 모달 ── */
 .help-back{position:fixed;inset:0;z-index:64;display:none;align-items:center;justify-content:center;
  padding:18px;background:rgba(2,3,5,.8);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
@@ -2199,6 +2242,102 @@ button.podium-name{display:block;margin-left:auto;margin-right:auto;text-align:c
 .notif-dot{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px;background:transparent}
 .notif-item.unread .notif-dot{background:#e8c97a;box-shadow:0 0 10px rgba(232,201,122,.9)}
 .notif-empty{padding:30px 20px;text-align:center;color:var(--muted);line-height:1.7;font-size:14.5px}
+/* ── 건의·버그 신고 ── */
+.report-form{display:flex;flex-direction:column;gap:14px}
+.report-form label{font-weight:700;color:#c9d6e8;font-size:14px;display:block;margin-bottom:6px}
+.report-form input[type="text"],.report-form textarea,.report-form select{width:100%;box-sizing:border-box;
+ border:1px solid rgba(200,216,238,.34);border-radius:13px;padding:13px 15px;font-weight:600;color:#f2f6fc;
+ background:linear-gradient(180deg,rgba(4,6,10,.9),rgba(10,14,22,.92));
+ box-shadow:inset 0 2px 8px rgba(0,0,0,.65),inset 0 -1px 0 rgba(255,255,255,.07)}
+.report-form textarea{min-height:130px;resize:vertical;line-height:1.65}
+.report-form input:focus,.report-form textarea:focus,.report-form select:focus{outline:none;
+ border-color:rgba(220,189,133,.9);
+ box-shadow:inset 0 2px 8px rgba(0,0,0,.65),0 0 0 3px rgba(220,189,133,.22),0 0 24px rgba(220,189,133,.18)}
+.report-cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.report-cat{padding:13px 8px;border-radius:13px;cursor:pointer;font-weight:800;font-size:15px;color:#c3cede;
+ background:linear-gradient(180deg,rgba(34,47,68,.85),rgba(10,14,22,.92));
+ border:1px solid rgba(200,216,238,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 20px rgba(0,0,0,.4);
+ transition:transform .15s ease,border-color .2s ease}
+.report-cat:hover{transform:translateY(-1px);color:#fff}
+.report-cat[aria-pressed="true"]{color:#1b1405;border-color:rgba(255,240,205,.8);
+ background:linear-gradient(180deg,#f3dfae,#dcbd85 55%,#b9955a);
+ box-shadow:0 8px 22px rgba(220,189,133,.42),inset 0 1px 0 rgba(255,255,255,.8)}
+.report-cat small{display:block;font-weight:600;font-size:11.5px;margin-top:2px;opacity:.75}
+.report-meta{font-size:12.5px;color:var(--muted);line-height:1.6}
+.report-msg{font-size:14px;font-weight:700;color:#ffb4a2;min-height:20px}
+.report-msg.ok{color:#9fe3c8}
+.report-count{text-align:right;font-size:12px;color:var(--muted);margin-top:4px}
+.board-tools{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:18px 0 14px}
+.board-tools .cat-tabs{display:flex;flex-wrap:wrap}
+.board-search{flex:1;min-width:180px}
+.board-search input{width:100%;box-sizing:border-box;border-radius:12px;padding:12px 15px;font-weight:600;color:#f2f6fc;
+ background:linear-gradient(180deg,rgba(10,14,22,.92),rgba(4,6,10,.94));
+ border:1px solid rgba(200,216,238,.36);box-shadow:inset 0 2px 8px rgba(0,0,0,.6)}
+.board-search input:focus{outline:none;border-color:rgba(220,189,133,.85);
+ box-shadow:inset 0 2px 8px rgba(0,0,0,.6),0 0 0 3px rgba(220,189,133,.22)}
+.board-list{display:flex;flex-direction:column;gap:11px}
+.report-card{border-radius:18px;padding:17px 19px;background:var(--panel);
+ border:1px solid var(--panel-line);box-shadow:var(--panel-shadow);
+ backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
+.report-card.open{border-color:rgba(220,189,133,.65);
+ box-shadow:var(--panel-shadow),0 0 30px rgba(220,189,133,.14)}
+.report-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;width:100%;text-align:left;
+ background:none;border:none;cursor:pointer;color:inherit;padding:0;font:inherit}
+.report-title{flex:1;min-width:160px;font-size:16.5px;font-weight:800;line-height:1.45;word-break:keep-all}
+.report-when{font-size:12px;color:var(--muted);white-space:nowrap}
+.report-status{font-size:11.5px;font-weight:900;letter-spacing:.06em;border-radius:999px;padding:5px 11px;white-space:nowrap;
+ border:1px solid rgba(200,216,238,.4);color:#dbe5f1;
+ background:linear-gradient(180deg,rgba(38,52,74,.9),rgba(9,13,20,.94))}
+.report-status.received{color:#ffe3a8;border-color:rgba(220,189,133,.75);
+ background:linear-gradient(180deg,rgba(84,64,24,.9),rgba(30,22,8,.94));
+ box-shadow:0 0 16px rgba(220,189,133,.3)}
+.report-status.reviewing{color:#a8e6f5;border-color:rgba(111,199,224,.7);
+ background:linear-gradient(180deg,rgba(18,58,74,.9),rgba(6,22,30,.94))}
+.report-status.resolved{color:#9fe3c8;border-color:rgba(111,199,168,.7);
+ background:linear-gradient(180deg,rgba(16,62,46,.9),rgba(5,26,18,.94))}
+.report-status.rejected{color:#c9d6e8;border-color:rgba(160,170,190,.45)}
+.report-cat-badge{font-size:11.5px;font-weight:900;letter-spacing:.06em;border-radius:999px;padding:5px 11px;white-space:nowrap;
+ border:1px solid rgba(200,216,238,.35);color:#c9d6e8;background:rgba(10,14,22,.7)}
+.report-cat-badge.bug{color:#ffb4a2;border-color:rgba(240,140,110,.6)}
+.report-cat-badge.suggestion{color:#d8c8ff;border-color:rgba(179,161,214,.6)}
+.report-body{margin-top:13px;font-size:15px;line-height:1.75;color:#e8eef7;white-space:pre-wrap;word-break:break-word}
+.report-author{margin-top:11px;font-size:13px;color:var(--muted);line-height:1.7;word-break:break-all}
+.report-ctx{margin-top:9px;padding:11px 14px;border-radius:12px;font-size:12.5px;line-height:1.8;color:#c9d6e8;
+ background:rgba(0,0,0,.42);border:1px solid rgba(200,216,238,.18);word-break:break-all}
+.report-reply{margin-top:13px;padding:14px 16px;border-radius:14px;
+ background:linear-gradient(150deg,rgba(220,189,133,.2),rgba(24,20,11,.9) 58%);
+ border:1px solid rgba(220,189,133,.55);box-shadow:inset 0 1px 0 rgba(255,244,214,.22)}
+.report-reply h4{font-size:13px;font-weight:900;color:#ffe3a8;letter-spacing:.05em;margin-bottom:6px}
+.report-reply p{font-size:14.5px;line-height:1.75;color:#f2f6fc;white-space:pre-wrap;word-break:break-word}
+.report-admin{margin-top:15px;padding-top:15px;border-top:1px solid rgba(200,216,238,.16);
+ display:flex;flex-direction:column;gap:11px}
+.report-admin-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.report-admin textarea{width:100%;box-sizing:border-box;min-height:84px;resize:vertical;border-radius:13px;
+ padding:12px 15px;font-weight:600;color:#f2f6fc;line-height:1.65;
+ background:linear-gradient(180deg,rgba(4,6,10,.9),rgba(10,14,22,.92));
+ border:1px solid rgba(200,216,238,.34);box-shadow:inset 0 2px 8px rgba(0,0,0,.65)}
+.report-admin textarea:focus{outline:none;border-color:rgba(220,189,133,.9);
+ box-shadow:inset 0 2px 8px rgba(0,0,0,.65),0 0 0 3px rgba(220,189,133,.22)}
+.report-admin .btn{min-height:44px;padding:10px 18px;font-size:14px}
+.btn.danger{color:#ffb4a2;border-color:rgba(240,140,110,.55)}
+.btn.danger:hover:not(:disabled){border-color:rgba(240,140,110,.9)}
+.report-admin .toggle{cursor:pointer}
+.report-admin .toggle[aria-pressed="true"]{color:#1b1405;border-color:rgba(255,240,205,.8);
+ background:linear-gradient(180deg,#f3dfae,#dcbd85 55%,#b9955a);
+ box-shadow:0 6px 18px rgba(220,189,133,.42),inset 0 1px 0 rgba(255,255,255,.8)}
+.board-tools .cat-tabs button{white-space:nowrap}
+@media (max-width:760px){
+ .report-cats{gap:6px}.report-cat{font-size:14px;padding:11px 4px}
+ .report-card{padding:14px 15px;border-radius:15px}
+ .report-title{font-size:15.5px;min-width:120px}
+ .board-tools{gap:7px}
+ .board-tools .cat-tabs{overflow-x:auto;max-width:100%;scrollbar-width:none;border-radius:22px}
+ .board-tools .cat-tabs::-webkit-scrollbar{display:none}
+}
+@media (max-width:560px){
+ /* 신고 버튼이 늘어난 만큼 모바일 헤더는 로고 마크만 남긴다 */
+ .brand-text{display:none}
+}
 .pm-offer{display:flex;gap:8px;margin-top:10px}
 .pm-offer input{flex:1;min-width:0;min-height:47px;border-radius:12px;padding:10px 13px;font:inherit;font-weight:700;
  border:1px solid rgba(200,216,238,.35);background:rgba(4,7,12,.72);color:#f0f3f8}
@@ -2317,6 +2456,7 @@ button.podium-name{display:block;margin-left:auto;margin-right:auto;text-align:c
       <div class="wallet" id="wallet" hidden></div>
       <span class="captain" id="captain" hidden></span>
       <span class="bell-wrap"><button class="help-btn lg" type="button" id="notifBtn" aria-label="알림" title="알림" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M6 16v-5.5a6 6 0 1 1 12 0V16l1.6 3.2H4.4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 21a2.2 2.2 0 0 0 4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><span class="bell-badge" id="notifBadge" hidden>0</span></span>
+      <button class="help-btn lg" type="button" id="reportBtn" aria-label="건의·버그 신고" title="건의·버그 신고"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><path d="M5 21V4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M5 4.5c3.2-1.7 6.3 1.6 9.5 0 1.6-.8 3.2-.7 4.5 0v8c-1.3-.7-2.9-.8-4.5 0-3.2 1.6-6.3-1.7-9.5 0" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>
       <button class="help-btn lg" type="button" data-settings aria-label="사용자 설정" title="사용자 설정">⚙</button>
       <button class="help-btn lg" type="button" data-help="start" aria-label="도움말 · 용어 설명">?</button>
       <button class="lang" id="authBtn">로그인</button>
@@ -2333,6 +2473,7 @@ button.podium-name{display:block;margin-left:auto;margin-right:auto;text-align:c
     <section class="view" id="view-ranking"></section>
     <section class="view" id="view-event"></section>
     <section class="view" id="view-catalog"></section>
+    <section class="view" id="view-board"></section>
   </main>
 </div>
 <nav id="tabbar" aria-label="Primary"></nav>
@@ -3068,12 +3209,14 @@ function drawStars(now){
    전체 하늘 좌표계: 뷰 중심은 실제 RA/DEC. cx는 RA 방향 오프셋(도)으로
    경계 없이 360° 순환(wrap) 패닝되고, cy는 DEC -85°~+85°까지 열린다.
    신호 chart_x/chart_y는 관측 영역 중심 기준 오프셋이며 실제 하늘 안에 배치된다.
-   줌 0.5~3.5, 줌 1에서 조준경 반지름 = 34° 시야. */
+   줌 0.5~망원경 등급별 상한(×8~×60), 줌 1에서 조준경 반지름 = 34° 시야.
+   별은 전부 벡터(원+글로우+회절 스파이크)로 그려 확대해도 깨지지 않고,
+   확대할수록 해시 격자 기반 심층 별 레이어가 새로 드러난다. */
 const SKY_FIELDS=[
  {ra:84,dec:-2,name:'Orion'},{ra:305,dec:42,name:'Cygnus'},{ra:247,dec:-30,name:'Scorpius'},
  {ra:160,dec:-60,name:'Crux-Carina'},{ra:51,dec:49,name:'Perseus'},{ra:290,dec:12,name:'Aquila'},
  {ra:130,dec:20,name:'Gemini'},{ra:200,dec:-55,name:'Centaurus'}];
-const scope={cx:0,cy:0,zoom:1,vx:0,vy:0,dragging:false,pointers:new Map(),pinchD:0,
+const scope={cx:0,cy:0,zoom:1,zoomTarget:1,vx:0,vy:0,dragging:false,pointers:new Map(),pinchD:0,
  nearest:-1,nearestD:1e9,locked:-1,snr:2,stage:0,startedAt:0,hinted:false,
  captureHold:0,capturing:false,keys:new Set(),noise:[],stars:[],fly:null,field:SKY_FIELDS[0]};
 function wrapDeg(d){return((d+540)%360)-180}
@@ -3095,7 +3238,7 @@ function scopeInitWorld(seedStr){
  else scope.stars=Array.from({length:2600},()=>{const m=Math.pow(r(),3);
   return{ra:r()*360,dec:Math.asin(r()*2-1)*180/Math.PI,s:.4+m*1.7,a:.25+m*.75,ph:r()*7,mag:6-m*5,
    col:starCols[Math.floor(r()*starCols.length)]}});
- scope.cx=0;scope.cy=0;scope.zoom=1;scope.vx=scope.vy=0;scope.locked=-1;scope.nearest=-1;
+ scope.cx=0;scope.cy=0;scope.zoom=1;scope.zoomTarget=1;scope.vx=scope.vy=0;scope.locked=-1;scope.nearest=-1;
  scope.startedAt=performance.now();scope.hinted=false;scope.captureHold=0;scope.fly=null;
 }
 function chartCoords(seedStr,count=5){
@@ -3120,6 +3263,12 @@ function sigScreen(sig,m){
  return[m.R+wrapDeg(sig.chart_x-scope.cx)*m.ppd, m.R-(sig.chart_y-scope.cy)*m.ppd];
 }
 function scopeStep(dt){
+ /* 부드러운 줌 보간 (휠/버튼/키 입력은 zoomTarget만 움직인다) */
+ if(scope.zoom!==scope.zoomTarget){
+  const k=REDUCED?1:1-Math.pow(.0005,dt);
+  scope.zoom+=(scope.zoomTarget-scope.zoom)*k;
+  if(Math.abs(scope.zoomTarget-scope.zoom)<scope.zoomTarget*.001)scope.zoom=scope.zoomTarget;
+ }
  /* 카드 클릭 → 해당 신호로 조준 이동 */
  if(scope.fly&&!scope.dragging&&scope.keys.size===0){
   const k=REDUCED?1:1-Math.pow(.004,dt);
@@ -3169,6 +3318,119 @@ function scopeStep(dt){
  }
  updateReadout();updateCaptureBtn();
 }
+/* ── 벡터 별 렌더링 + 심층 레이어 ──
+   별은 래스터가 아니라 매 프레임 도형으로 그린다: 글로우 그라데이션 + 코어 원
+   + 밝은 별의 회절 스파이크. 확대해도 픽셀이 깨지지 않는다.
+   심층 별은 RA/DEC 해시 격자로 결정적으로 생성되어 패닝해도 위치가 일관되고,
+   확대 단계마다 더 희미한 레이어가 페이드인으로 드러난다. */
+function cellHash(ix,iy,layer){
+ let h=(ix*374761393+iy*668265263+layer*1442695041)>>>0;
+ h=Math.imul(h^(h>>>13),1274126177)>>>0;
+ return((h^(h>>>16))>>>0)/4294967296;
+}
+function smooth01(v){v=clamp(v,0,1);return v*v*(3-2*v)}
+const DEEP_LAYERS=[
+ {cell:5,   reveal:.8, per:3, size:.55, alpha:.5},   /* 카탈로그 너머 희미한 별 */
+ {cell:1.6, reveal:2.2,per:3, size:.6,  alpha:.62},
+ {cell:.5,  reveal:5,  per:2, size:.7,  alpha:.72},
+ {cell:.16, reveal:11, per:2, size:.85, alpha:.8},
+ {cell:.055,reveal:24, per:2, size:1,   alpha:.88},
+ {cell:.02, reveal:48, per:2, size:1.15,alpha:.95}];
+const DEEP_COLS=['#eef3fb','#dfe9f7','#fff3dd','#cfe0f4','#f6e8d2','#ffd9a0','#b9ccff'];
+const glowSprites={};
+function glowSprite(col){
+ if(!glowSprites[col]){
+  const c=document.createElement('canvas');c.width=c.height=64;
+  const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,col);gr.addColorStop(.25,col);gr.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=gr;g.fillRect(0,0,64,64);glowSprites[col]=c;
+ }
+ return glowSprites[col];
+}
+function drawVectorStar(x,px,py,r,col,alpha,spikeLen){
+ if(spikeLen>0){
+  x.globalAlpha=alpha*.55;x.strokeStyle=col;x.lineWidth=1;
+  x.beginPath();
+  x.moveTo(px-spikeLen,py);x.lineTo(px+spikeLen,py);
+  x.moveTo(px,py-spikeLen);x.lineTo(px,py+spikeLen);x.stroke();
+ }
+ if(r>1.15){
+  const gr=r*4.2;
+  x.globalAlpha=alpha*.32;
+  x.drawImage(glowSprite(col),px-gr,py-gr,gr*2,gr*2);
+ }
+ x.globalAlpha=alpha;x.fillStyle=col;
+ x.beginPath();x.arc(px,py,Math.max(.45,r),0,7);x.fill();
+ x.globalAlpha=1;
+}
+function drawDeepLayers(x,R,size,ppd,cRa,cDec,viewDeg,now){
+ const zoom=scope.zoom;
+ /* 심우주 천체: 성운/은하 — 확대할수록 드러나고 크기도 함께 커진다 */
+ if(zoom>1.6){
+  const fade=smooth01((zoom-1.6)/2.4),cell=3.2;
+  const i0=Math.floor((cRa-viewDeg-2)/cell),i1=Math.floor((cRa+viewDeg+2)/cell);
+  const j0=Math.floor((cDec-viewDeg-2)/cell),j1=Math.floor((cDec+viewDeg+2)/cell);
+  for(let ix=i0;ix<=i1;ix++)for(let iy=j0;iy<=j1;iy++){
+   const h1=cellHash(ix,iy,91);
+   if(h1>.16)continue; /* 셀당 16%만 천체 존재 */
+   const ra=((ix+cellHash(ix,iy,92))*cell%360+360)%360;
+   const dec=(iy+cellHash(ix,iy,93))*cell;
+   if(Math.abs(dec)>86)continue;
+   const dx=-wrapDeg(ra-cRa)*Math.cos(dec*Math.PI/180),dy=dec-cDec;
+   const px=R+dx*ppd,py=R-dy*ppd;
+   const radDeg=.35+cellHash(ix,iy,94)*.95;
+   const rad=Math.min(R*1.1,radDeg*ppd);
+   if(px<-rad||py<-rad||px>size+rad||py>size+rad)continue;
+   const hue=cellHash(ix,iy,95);
+   const cols=hue<.34?['190,170,255','120,90,200']:hue<.67?['140,220,230','60,140,180']:['255,205,160','200,130,80'];
+   const galaxy=cellHash(ix,iy,96)>.55;
+   x.save();x.translate(px,py);x.rotate(cellHash(ix,iy,97)*Math.PI);
+   x.scale(1,galaxy?.38:.72);
+   const g=x.createRadialGradient(0,0,0,0,0,rad);
+   g.addColorStop(0,`rgba(${cols[0]},${.30*fade})`);
+   g.addColorStop(.45,`rgba(${cols[1]},${.13*fade})`);
+   g.addColorStop(1,`rgba(${cols[1]},0)`);
+   x.fillStyle=g;x.beginPath();x.arc(0,0,rad,0,7);x.fill();
+   if(galaxy){ /* 은하 중심 코어 */
+    const cg=x.createRadialGradient(0,0,0,0,0,rad*.22);
+    cg.addColorStop(0,`rgba(255,244,220,${.5*fade})`);cg.addColorStop(1,'rgba(255,244,220,0)');
+    x.fillStyle=cg;x.beginPath();x.arc(0,0,rad*.22,0,7);x.fill();
+   }
+   x.restore();
+  }
+ }
+ /* 심층 별 레이어: 보이는 셀만 순회 (컬링), 레이어별 페이드인 */
+ let budget=1800;
+ for(let L=0;L<DEEP_LAYERS.length&&budget>0;L++){
+  const lay=DEEP_LAYERS[L];
+  const fade=smooth01((zoom-lay.reveal*.8)/(lay.reveal*.8));
+  if(fade<=0)continue;
+  const cell=lay.cell,pad=cell;
+  const i0=Math.floor((cRa-viewDeg-pad)/cell),i1=Math.floor((cRa+viewDeg+pad)/cell);
+  const j0=Math.floor((cDec-viewDeg-pad)/cell),j1=Math.floor((cDec+viewDeg+pad)/cell);
+  if((i1-i0+1)*(j1-j0+1)>9000)continue; /* 안전 상한 */
+  for(let ix=i0;ix<=i1&&budget>0;ix++)for(let iy=j0;iy<=j1&&budget>0;iy++){
+   const cr=rng((ix*374761393+iy*668265263+L*1442695041)>>>0);
+   for(let k=0;k<lay.per;k++){
+    const h1=cr(),h2=cr(),h3=cr();
+    const ra=(((ix+h1)*cell)%360+360)%360;
+    const dec=(iy+h2)*cell;
+    if(Math.abs(dec)>88)continue;
+    if(h3>Math.cos(dec*Math.PI/180)*.92+.08)continue; /* 극지방 밀도 보정 */
+    const dx=-wrapDeg(ra-cRa)*Math.cos(dec*Math.PI/180),dy=dec-cDec;
+    if(Math.abs(dx)>viewDeg+pad||Math.abs(dy)>viewDeg+pad)continue;
+    const px=R+dx*ppd,py=R-dy*ppd;
+    if(px<-6||py<-6||px>size+6||py>size+6)continue;
+    const bright=Math.pow(cr(),3.4);
+    const tw=REDUCED?1:.82+.18*Math.sin(now/1000+h1*40);
+    const r=lay.size*(.45+bright*1.5);
+    drawVectorStar(x,px,py,r,DEEP_COLS[Math.floor(h2*7)%7],
+     lay.alpha*fade*tw*(.35+bright*.65),bright>.72?r*7:0);
+    budget--;
+   }
+  }
+ }
+}
 function drawScope(now){
  const m=scopeMetrics();if(!m)return;
  const{c,size,R,ppd}=m;
@@ -3183,27 +3445,16 @@ function drawScope(now){
  const viewDeg=34/scope.zoom; /* 시야 반지름(도) */
  const bx=R+wrapDeg(0-scope.cx*.45)*ppd,by=R-(6-scope.cy*.45)*ppd;
  x.save();x.translate(bx,by);x.rotate(-.62);
- const bw=160*ppd,bh=30*ppd;
+ const bw=Math.min(size*3,160*ppd),bh=Math.min(size*1.4,30*ppd);
+ const bandA=.10/(1+scope.zoom*.22); /* 확대할수록 은하수 띠는 옅어진다 */
  const g=x.createLinearGradient(0,-bh,0,bh);
- g.addColorStop(0,'rgba(120,140,170,0)');g.addColorStop(.5,'rgba(150,170,200,.10)');g.addColorStop(1,'rgba(120,140,170,0)');
+ g.addColorStop(0,'rgba(120,140,170,0)');g.addColorStop(.5,`rgba(150,170,200,${bandA})`);g.addColorStop(1,'rgba(120,140,170,0)');
  x.fillStyle=g;x.fillRect(-bw/2,-bh,bw,bh*2);
  x.restore();
- /* 먼 별 레이어: 절차 생성 희미한 별, 패럴랙스 0.6배 (광활한 깊이감) */
- {
-  const r=rng(777);
-  x.fillStyle='#dfe9f7';
-  for(let i=0;i<700;i++){
-   const wx=(r()*2-1)*70,wy=(r()*2-1)*70;
-   const dx=((wx-scope.cx*.6+90)%120+120)%120-60;
-   const dy=((wy-scope.cy*.6+90)%120+120)%120-60;
-   const px=R+dx*ppd,py=R-dy*ppd;
-   if(px<0||py<0||px>size||py>size)continue;
-   x.globalAlpha=.12+r()*.3;
-   x.beginPath();x.arc(px,py,.5+r()*.8,0,7);x.fill();
-  }
-  x.globalAlpha=1;
- }
- /* 실제 별 전체 하늘: 시야 안만 컬링해 렌더링 (RA wrap 투영) */
+ /* 심우주 천체 + 심층 별 레이어 (확대할수록 새로 드러남) */
+ drawDeepLayers(x,R,size,ppd,cRa,cDec,viewDeg,now);
+ /* 실제 별 전체 하늘: 시야 안만 컬링해 벡터로 렌더링 (RA wrap 투영) */
+ const starGrow=.72+.34*Math.sqrt(scope.zoom); /* 확대해도 코어는 완만하게 성장 */
  for(const st of scope.stars){
   const dDec=st.dec-cDec;
   if(Math.abs(dDec)>viewDeg+4)continue;
@@ -3211,36 +3462,41 @@ function drawScope(now){
   const dx=-dRa*Math.cos(st.dec*Math.PI/180);
   if(Math.abs(dx)>viewDeg+4)continue;
   const px=R+dx*ppd,py=R-dDec*ppd;
-  if(px<-4||py<-4||px>size+4||py>size+4)continue;
+  if(px<-8||py<-8||px>size+8||py>size+8)continue;
   const tw=REDUCED?1:.8+.2*Math.sin(now/900+st.ph);
-  x.globalAlpha=st.a*tw;x.fillStyle=st.col;
-  x.beginPath();x.arc(px,py,st.s*Math.sqrt(scope.zoom),0,7);x.fill();
+  const r=Math.min(6.5,st.s*starGrow);
+  const spike=st.mag<=2.6?r*(5+Math.log2(1+scope.zoom)*2.2):0;
+  drawVectorStar(x,px,py,r,st.col,st.a*tw,spike);
   if(st.name&&st.mag<=1.25){x.globalAlpha=.75;x.fillStyle='#cfe0f4';
-   x.font='11px "IBM Plex Mono",monospace';x.fillText(st.name,px+8,py-6)}
+   x.font='11px "IBM Plex Mono",monospace';x.fillText(st.name,px+8,py-6);x.globalAlpha=1}
  }
- x.globalAlpha=1;
- /* RA/DEC 그리드: RA 1h(15°) · DEC 15° 간격, 실제 좌표 라벨 */
+ /* RA/DEC 그리드: 확대 단계에 맞춰 간격이 좁아지는 적응형 그리드 */
+ const gridSteps=[15,5,2,1,.5,.2,.1,.05,.02];
+ const gStep=gridSteps.find(s=>viewDeg*2/s<=9)||.02;
  x.strokeStyle='rgba(190,205,228,.08)';x.lineWidth=1;
  x.fillStyle='rgba(205,220,240,.62)';x.font='11px "IBM Plex Mono",monospace';
- for(let h=0;h<24;h++){
-  const dx=-wrapDeg(h*15-cRa)*Math.cos(cDec*Math.PI/180);
+ const fmtDeg=v=>gStep>=1?`${Math.round(v)}°`:`${v.toFixed(gStep<.1?2:1)}°`;
+ for(let ra=Math.floor((cRa-viewDeg)/gStep)*gStep;ra<=cRa+viewDeg;ra+=gStep){
+  const dx=-wrapDeg(ra-cRa)*Math.cos(cDec*Math.PI/180);
   const px=R+dx*ppd;if(px<0||px>size)continue;
   x.beginPath();x.moveTo(px,0);x.lineTo(px,size);x.stroke();
-  x.fillText(h+'h',px+5,size-14);
+  const raN=((ra%360)+360)%360;
+  x.fillText(gStep>=15?(raN/15)+'h':fmtDeg(raN),px+5,size-14);
  }
- for(let dec=-75;dec<=75;dec+=15){
+ for(let dec=Math.max(-90,Math.floor((cDec-viewDeg)/gStep)*gStep);dec<=Math.min(90,cDec+viewDeg);dec+=gStep){
   const py=R-(dec-cDec)*ppd;if(py<0||py>size)continue;
   x.beginPath();x.moveTo(0,py);x.lineTo(size,py);x.stroke();
-  x.fillText((dec>0?'+':'')+dec+'°',12,py-5);
+  x.fillText((dec>0?'+':'')+fmtDeg(dec),12,py-5);
  }
- /* 노이즈 점 (벌칙 없음, 신호와 혼합 · 120° 타일 순환) */
- for(const n of scope.noise){
+ /* 노이즈 점 (벌칙 없음, 신호와 혼합 · 120° 타일 순환, 고배율에서는 사라짐) */
+ const noiseFade=1-smooth01((scope.zoom-2.5)/2.5);
+ for(const n of noiseFade>0?scope.noise:[]){
   const dx=((n.x-scope.cx+60)%120+120)%120-60;
   const dy=((n.y-scope.cy+60)%120+120)%120-60;
   const px=R+dx*ppd,py=R-dy*ppd;
   if(px<0||py<0||px>size||py>size)continue;
   const blink=REDUCED?.5:.35+.4*Math.abs(Math.sin(now/1400+n.ph));
-  x.globalAlpha=blink;x.fillStyle='#cfe0f2';
+  x.globalAlpha=blink*noiseFade;x.fillStyle='#cfe0f2';
   x.beginPath();x.arc(px,py,n.s,0,7);x.fill();
  }
  x.globalAlpha=1;
@@ -3364,14 +3620,17 @@ function readoutText(){
  const dec=scopeCenterDec(),sign=dec<0?'−':'+',ad=Math.abs(dec);
  const d=Math.floor(ad),dm=Math.floor((ad-d)*60);
  const pad=n=>String(n).padStart(2,'0');
+ const fov=68/scope.zoom;
  return{ra:`${pad(h)}h ${pad(m)}m ${pad(s)}s`,dec:`${sign}${pad(d)}° ${pad(dm)}′`,
-  mag:'×'+scope.zoom.toFixed(2),snr:(scope.snr+(REDUCED?0:Math.random()*.3)).toFixed(1)};
+  mag:'×'+(scope.zoom>=10?scope.zoom.toFixed(1):scope.zoom.toFixed(2)),
+  fov:fov>=1?fov.toFixed(1)+'°':Math.round(fov*60)+'′',
+  snr:(scope.snr+(REDUCED?0:Math.random()*.3)).toFixed(1)};
 }
 function updateReadout(){
  const el=$('readout');if(!el)return;
  const r=readoutText();
  el.innerHTML=`<span>RA <b>${r.ra}</b></span><span>DEC <b>${r.dec}</b></span>`+
-  `<span>MAG <b>${r.mag}</b></span><span class="snr">SNR <b>${r.snr}</b></span>`;
+  `<span>MAG <b>${r.mag}</b></span><span>FOV <b>${r.fov}</b></span><span class="snr">SNR <b>${r.snr}</b></span>`;
  el.classList.toggle('locked',scope.locked>=0);
 }
 let lastClueKey='';
@@ -3695,17 +3954,20 @@ async function enterHunt(force){
 }
 
 const GUEST_TELESCOPE={id:'scope_reflector',tier:3,name_ko:'반사망원경 300 돕소니안 (데모)',name_en:'Reflector 300 Dobsonian (demo)',
- max_sector:3,signal_bonus:1,grade_bias:2.5,zoom_max:3.5,clue_level:2};
+ max_sector:3,signal_bonus:1,grade_bias:2.5,zoom_max:24,clue_level:2};
 const GUEST_TELESCOPES=[
- {id:'scope_eye',tier:1,name_ko:'육안 · 쌍안경',name_en:'Eyes · Binoculars',maker_ko:'퍼스트라이트 광학',maker_en:'First Light Optics',max_sector:1,signal_bonus:0,grade_bias:1,zoom_max:2,clue_level:1,craft_credits:0,craft_shards:0,owned:true,equipped:false},
- {id:'scope_refractor',tier:2,name_ko:'굴절망원경 102ED',name_en:'Refractor 102ED',maker_ko:'갈릴레오 공방',maker_en:'Galileo Works',max_sector:2,signal_bonus:0,grade_bias:2,zoom_max:2.5,clue_level:2,craft_credits:800,craft_shards:80,owned:false,equipped:false},
+ {id:'scope_eye',tier:1,name_ko:'육안 · 쌍안경',name_en:'Eyes · Binoculars',maker_ko:'퍼스트라이트 광학',maker_en:'First Light Optics',max_sector:1,signal_bonus:0,grade_bias:1,zoom_max:8,clue_level:1,craft_credits:0,craft_shards:0,owned:true,equipped:false},
+ {id:'scope_refractor',tier:2,name_ko:'굴절망원경 102ED',name_en:'Refractor 102ED',maker_ko:'갈릴레오 공방',maker_en:'Galileo Works',max_sector:2,signal_bonus:0,grade_bias:2,zoom_max:16,clue_level:2,craft_credits:800,craft_shards:80,owned:false,equipped:false},
  {...GUEST_TELESCOPE,maker_ko:'뉴턴 헤리티지',maker_en:'Newton Heritage',craft_credits:2500,craft_shards:300,owned:true,equipped:true},
- {id:'scope_radio',tier:4,name_ko:'전파망원경 12m',name_en:'Radio Telescope 12m',maker_ko:'헤르츠 어레이',maker_en:'Hertz Array',max_sector:4,signal_bonus:1,grade_bias:3,zoom_max:3.5,clue_level:3,craft_credits:7000,craft_shards:800,owned:false,equipped:false},
- {id:'scope_space',tier:5,name_ko:'우주망원경 허블급',name_en:'Space Telescope Hubble-class',maker_ko:'오비탈 옵틱스',maker_en:'Orbital Optics',max_sector:6,signal_bonus:2,grade_bias:3.5,zoom_max:4.5,clue_level:3,craft_credits:16000,craft_shards:1800,owned:false,equipped:false},
- {id:'scope_interfero',tier:6,name_ko:'광학 간섭계 배열',name_en:'Optical Interferometer Array',maker_ko:'퍼스트라이트 심우주',maker_en:'First Light Deep Space',max_sector:99,signal_bonus:3,grade_bias:4,zoom_max:6,clue_level:3,craft_credits:40000,craft_shards:4000,owned:false,equipped:false}];
+ {id:'scope_radio',tier:4,name_ko:'전파망원경 12m',name_en:'Radio Telescope 12m',maker_ko:'헤르츠 어레이',maker_en:'Hertz Array',max_sector:4,signal_bonus:1,grade_bias:3,zoom_max:32,clue_level:3,craft_credits:7000,craft_shards:800,owned:false,equipped:false},
+ {id:'scope_space',tier:5,name_ko:'우주망원경 허블급',name_en:'Space Telescope Hubble-class',maker_ko:'오비탈 옵틱스',maker_en:'Orbital Optics',max_sector:6,signal_bonus:2,grade_bias:3.5,zoom_max:42,clue_level:3,craft_credits:16000,craft_shards:1800,owned:false,equipped:false},
+ {id:'scope_interfero',tier:6,name_ko:'광학 간섭계 배열',name_en:'Optical Interferometer Array',maker_ko:'퍼스트라이트 심우주',maker_en:'First Light Deep Space',max_sector:99,signal_bonus:3,grade_bias:4,zoom_max:50,clue_level:3,craft_credits:40000,craft_shards:4000,owned:false,equipped:false}];
 function curTelescope(){return S.user?(S.telescope||GUEST_TELESCOPES[0]):GUEST_TELESCOPE}
 function telescopeName(x){return S.lang==='ko'?x.name_ko:x.name_en}
-function scopeZoomMax(){return curTelescope().zoom_max||3.5}
+/* 등급별 최소 줌 상한: 구 DB 값(×2~7.5)이 남아 있어도 고배율이 보장된다 */
+const ZOOM_FLOOR=[0,8,16,24,32,42,50];
+function effectiveZoom(x){return Math.max(x?.zoom_max||0,ZOOM_FLOOR[x?.tier||1]||24)}
+function scopeZoomMax(){return effectiveZoom(curTelescope())}
 async function loadTelescopes(){
  try{const d=await api('/api/telescopes');S.telescopes=d.telescopes||[];S.telescope=d.equipped||null}
  catch(e){/* 구버전 서버 등: 기본값 유지 */}
@@ -3863,7 +4125,7 @@ function telescopeSectionHTML(guest=false){
    <div class="tele-maker">${esc(S.lang==='ko'?x.maker_ko:x.maker_en)}</div>
    <div class="tele-stats">
     <span>${esc(t().teleMaxSector(x.max_sector))}</span><span>${esc(t().teleSignals(x.signal_bonus))}</span>
-    <span>${esc(t().teleZoom(x.zoom_max))}</span><span>${esc(t().teleClue(x.clue_level))}</span>
+    <span>${esc(t().teleZoom(effectiveZoom(x)))}</span><span>${esc(t().teleClue(x.clue_level))}</span>
     <span>${esc(t().teleGradeBias(x.grade_bias))}</span>
     ${!guest&&!x.owned&&(shortC||shortS)?`<span style="color:#ffb27a">−${fmtNum(shortC)} · −${fmtNum(shortS)}</span>`:'<span></span>'}
    </div>${action}</article>`;
@@ -3924,7 +4186,7 @@ function huntShell(inner){
    ${sectorNavHTML()}
    <div class="scope-chip"><span>${esc(t().teleChip(telescopeName(curTelescope()),curTelescope().tier))}</span>
     <span class="grow"></span><span>${esc(t().energyLabel(curEnergy(),12))}</span>
-    <span>${esc(t().teleMaxSector(curTelescope().max_sector))} · ${esc(t().teleZoom(curTelescope().zoom_max))}</span>
+    <span>${esc(t().teleMaxSector(curTelescope().max_sector))} · ${esc(t().teleZoom(effectiveZoom(curTelescope())))}</span>
     <button id="teleChangeBtn" type="button">${esc(t().teleChange)}</button></div>
    <p class="star-credit">${S.lang==='ko'?'배경 별: HYG 실측 카탈로그 · 등급 6.0 이하 실제 별 5,070개':'Stars: HYG measured catalog · 5,070 real stars (mag ≤ 6.0)'}</p>
    <div class="mode-toggle" role="group" aria-label="mode">
@@ -3993,6 +4255,10 @@ function renderHunt(){
    <div class="scope-hardware" aria-hidden="true">${scopeHardwareSVG()}</div>
    <canvas id="scope" tabindex="0" role="application" aria-label="${esc(t().scopeLabel)}"></canvas>
    <button type="button" class="scope-expand" id="scopeExpand" aria-label="${S.lang==='ko'?'조준경 크게 보기':'Expand scope'}">⛶</button>
+   <div class="scope-zoom">
+    <button type="button" id="scopeZoomIn" aria-label="${S.lang==='ko'?'확대':'Zoom in'}">+</button>
+    <button type="button" id="scopeZoomOut" aria-label="${S.lang==='ko'?'축소':'Zoom out'}">−</button>
+   </div>
    <div class="readout" id="readout" aria-hidden="true"></div>
    <div class="capture-row">
     <span class="capture-help">${t().captureHelp}</span>
@@ -4050,6 +4316,16 @@ function bindScopeExpand(){
 }
 function bindScopeInput(){
  const c=$('scope');if(!c)return;
+ /* +/- 버튼: 누르고 있으면 상한까지 계속 확대/축소 */
+ for(const[id,f]of[['scopeZoomIn',1.045],['scopeZoomOut',1/1.045]]){
+  const b=$(id);if(!b)continue;
+  let iv=null;
+  const step=()=>{scope.zoomTarget=clamp(scope.zoomTarget*f,.5,scopeZoomMax())};
+  const stop=()=>{if(iv){clearInterval(iv);iv=null}};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();step();stop();iv=setInterval(step,50)});
+  b.addEventListener('pointerup',stop);b.addEventListener('pointerleave',stop);b.addEventListener('pointercancel',stop);
+  b.addEventListener('click',e=>e.stopPropagation());
+ }
  let lastX=0,lastY=0,lastT=0;
  c.addEventListener('pointerdown',e=>{
   c.setPointerCapture(e.pointerId);
@@ -4068,7 +4344,7 @@ function bindScopeInput(){
   if(scope.pointers.size===2){
    const pts=[...scope.pointers.values()];
    const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
-   if(scope.pinchD>0)scope.zoom=clamp(scope.zoom*d/scope.pinchD,.5,scopeZoomMax());
+   if(scope.pinchD>0)scope.zoom=scope.zoomTarget=clamp(scope.zoom*d/scope.pinchD,.5,scopeZoomMax());
    scope.pinchD=d;return;
   }
   const dx=e.clientX-lastX,dy=e.clientY-lastY;
@@ -4083,8 +4359,9 @@ function bindScopeInput(){
   if(scope.pointers.size===0){
    scope.dragging=false;
    if(REDUCED)scope.vx=scope.vy=0;
-   /* 관성 상한 */
-   scope.vx=clamp(scope.vx,-26,26);scope.vy=clamp(scope.vy,-26,26);
+   /* 관성 상한 (고배율에서는 시야 기준으로 축소) */
+   const vmax=26/Math.max(1,scope.zoom*.55);
+   scope.vx=clamp(scope.vx,-vmax,vmax);scope.vy=clamp(scope.vy,-vmax,vmax);
   }else{
    const p=[...scope.pointers.values()][0];lastX=p.x;lastY=p.y;
   }
@@ -4093,12 +4370,14 @@ function bindScopeInput(){
  c.addEventListener('pointercancel',release);
  c.addEventListener('wheel',e=>{
   e.preventDefault();
-  scope.zoom=clamp(scope.zoom*(e.deltaY<0?1.12:1/1.12),.5,scopeZoomMax());
+  /* 델타 크기에 비례하는 연속 줌: 계속 굴리면 상한까지 계속 확대된다 */
+  const dy=e.deltaMode===1?e.deltaY*33:e.deltaY;
+  scope.zoomTarget=clamp(scope.zoomTarget*Math.exp(-dy*.0016),.5,scopeZoomMax());
  },{passive:false});
  c.addEventListener('keydown',e=>{
   if(e.key.startsWith('Arrow')){e.preventDefault();scope.keys.add(e.key);scope.vx=scope.vy=0}
-  else if(e.key==='+'||e.key==='='){e.preventDefault();scope.zoom=clamp(scope.zoom*1.18,.5,scopeZoomMax())}
-  else if(e.key==='-'||e.key==='_'){e.preventDefault();scope.zoom=clamp(scope.zoom/1.18,.5,scopeZoomMax())}
+  else if(e.key==='+'||e.key==='='){e.preventDefault();scope.zoomTarget=clamp(scope.zoomTarget*1.3,.5,scopeZoomMax())}
+  else if(e.key==='-'||e.key==='_'){e.preventDefault();scope.zoomTarget=clamp(scope.zoomTarget/1.3,.5,scopeZoomMax())}
   else if(e.key===' '){e.preventDefault();if(!e.repeat)holdBegin()}
  });
  c.addEventListener('keyup',e=>{
@@ -5130,16 +5409,20 @@ function mineFilterBarHTML(counts){
  const sortOpts=[['recent',ft.sortRecent],['dist',ft.sortDist],['grade',ft.sortGrade],
   ['name',ft.sortName],['priceLow',ft.sortPriceLow],['priceHigh',ft.sortPriceHigh],['qty',ft.sortQty]]
   .map(([v,label])=>`<option value="${v}">${esc(label)}</option>`).join('');
- return`<div class="filter-bar" role="search">
+ const activeN=(f.kind!=='all')+(!!f.tier)+(!!f.rarity)+(!!f.origin)+(f.sort!=='recent');
+ return`<div class="filter-bar${S.filterOpen.mine?' open':''}" role="search">
   <div class="filter-row">
    ${filterField('mineSearch',ft.search,
      `<input id="mineSearch" type="search" placeholder="${esc(ownT().mineSearch)}" value="${esc(f.q)}">`,'grow')}
+   ${filterExpandBtn('mine',activeN)}
+   <div class="filter-more">
    ${filterField('mineKind',ft.kind,selectHTML('mineKind',kindOpts,f.kind),'half')}
    ${filterField('mineTier',ft.tier,selectHTML('mineTier',tierOpts,String(f.tier)),'half')}
    ${filterField('mineRarity',ft.rarity,selectHTML('mineRarity',rarityOptions(),f.rarity),'half')}
    ${filterField('mineOrigin',ft.origin,selectHTML('mineOrigin',originOpts,f.origin),'half')}
    ${filterField('mineSort',ft.sort,selectHTML('mineSort',sortOpts,f.sort),'half')}
    <button type="button" class="btn filter-reset" id="mineReset">${esc(ft.reset)}</button>
+   </div>
   </div>
   <div class="filter-meta"><span>${ft.result(fmtNum(counts.shown),fmtNum(counts.total))}</span>
    <span>${esc(ownT().loadedOnly)}</span>${helpBtn('filter',ft.search)}</div>
@@ -6154,14 +6437,14 @@ document.addEventListener('keydown',e=>{
 /* ════════════════ 검색·필터 공통 ════════════════ */
 const FILTER_T={
  ko:{search:'검색',tier:'등급',rarity:'희귀도',category:'카테고리',sort:'정렬',kind:'종류',
-  ownedOnly:'보유만',reset:'초기화',all:'전체',result:(a,b)=>`<b>${a}</b> / ${b}개 표시 중`,
+  ownedOnly:'보유만',reset:'초기화',all:'전체',filters:'필터',result:(a,b)=>`<b>${a}</b> / ${b}개 표시 중`,
   noMatch:'조건에 맞는 항목이 없습니다. 검색어나 필터를 바꿔보세요.',
   sortRecent:'최근순',sortDist:'거리순',sortGrade:'등급순',sortName:'이름순',
   sortSpeed:'속도순',sortPriceLow:'가격 낮은순',sortPriceHigh:'가격 높은순',sortQty:'수량순',
   rarityDesc:{common:'일반 — 가장 흔함',rare:'희귀',epic:'에픽 — 드묾',legendary:'전설 — 극히 드묾'},
   origin:'구분',originObserved:'실측 행성',originTheoretical:'이론상 천체'},
  en:{search:'Search',tier:'Tier',rarity:'Rarity',category:'Category',sort:'Sort',kind:'Kind',
-  ownedOnly:'Owned only',reset:'Reset',all:'All',result:(a,b)=>`Showing <b>${a}</b> of ${b}`,
+  ownedOnly:'Owned only',reset:'Reset',all:'All',filters:'Filters',result:(a,b)=>`Showing <b>${a}</b> of ${b}`,
   noMatch:'Nothing matches. Try a different search or filter.',
   sortRecent:'Most recent',sortDist:'Distance',sortGrade:'Grade',sortName:'Name',
   sortSpeed:'Speed',sortPriceLow:'Price: low first',sortPriceHigh:'Price: high first',sortQty:'Quantity',
@@ -6183,6 +6466,22 @@ function bindFilterSearch(id,onInput){
  el.oninput=()=>{const pos=el.selectionStart;onInput(el.value);
   const el2=$(id);if(el2){el2.focus();try{el2.setSelectionRange(pos,pos)}catch(e){}}};
 }
+
+/* 모바일 필터 접기/펼치기 상태 (화면별) */
+S.filterOpen={};
+function filterExpandBtn(key,activeCount){
+ const open=!!S.filterOpen[key];
+ return`<button type="button" class="filter-expand" data-filter-expand="${key}"
+  aria-expanded="${open}">${esc(filterT().filters)}${activeCount?`<span class="fcount">${activeCount}</span>`:''}<span class="chev" aria-hidden="true">▾</span></button>`;
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-filter-expand]');if(!b)return;
+ const key=b.dataset.filterExpand;
+ S.filterOpen[key]=!S.filterOpen[key];
+ const bar=b.closest('.filter-bar,.board-tools');
+ if(bar){bar.classList.toggle('open',S.filterOpen[key]);
+  b.setAttribute('aria-expanded',String(S.filterOpen[key]))}
+});
 const matchQuery=(q,...fields)=>!q||fields.some(v=>(v||'').toString().toLowerCase().includes(q));
 
 /* ════════════════ 사용자 설정: 테마 · 폰트 · 글자 크기 · 사운드 · 연출 ════════════════ */
@@ -6261,7 +6560,11 @@ function openSettings(){
    ${group('fontScale',h.fontScale,h.scales,([v,n,sub])=>opt('fontScale',v,n,sub))}
    ${group('sound',h.sound,h.sounds,([v,n,sub])=>opt('sound',v,n,sub))}
    ${group('effects',h.effects,h.effectsOpts,([v,n,sub])=>opt('effects',v,n,sub))}
-  </div><p class="settings-note">${esc(h.note)}</p></div></div>`;
+  </div><p class="settings-note">${esc(h.note)}</p>
+   <div class="actions" style="display:flex;gap:9px;flex-wrap:wrap;margin-top:14px">
+    <button type="button" class="btn gold" data-report-open-modal>${esc(reportT().btn)}</button>
+    <button type="button" class="btn" data-report-board>${esc(S.user?.is_admin?reportT().board:reportT().myTitle)}</button>
+   </div></div></div>`;
  back.classList.add('on');
  back.querySelector('.help-close').onclick=closeHelp;
  back.querySelectorAll('[data-setting]').forEach(b=>b.onclick=()=>{
@@ -6274,7 +6577,311 @@ function openSettings(){
 }
 document.addEventListener('click',e=>{
  if(e.target.closest?.('[data-settings]')){e.preventDefault();openSettings()}
+ if(e.target.closest?.('[data-report-open-modal]')){e.preventDefault();openReportModal()}
+ if(e.target.closest?.('[data-report-board]')){e.preventDefault();closeHelp();location.hash='#/board'}
 });
+/* ════════════════ 건의·버그 신고 게시판 ════════════════
+   작성은 로그인·게스트 모두 가능하고, 전체 목록은 관리자 계정만 본다.
+   일반 유저는 본인 신고 상태와 관리자 답변만 확인한다. */
+const REPORT_T={
+ ko:{btn:'건의·버그 신고',title:'건의 · 버그 신고',
+  sub:'불편한 점이나 바라는 점을 남겨 주세요. 신고 내용은 운영자만 확인할 수 있습니다.',
+  cats:{bug:'버그',suggestion:'건의',other:'기타'},
+  catSubs:{bug:'동작 오류',suggestion:'개선 제안',other:'그 밖의 문의'},
+  guestName:'닉네임',guestNamePh:'표시할 닉네임을 입력해 주세요',
+  guestNote:'게스트로 신고하시면 처리 상태를 알림으로 받을 수 없습니다. 로그인하시면 내 신고 목록에서 확인하실 수 있습니다.',
+  titleLabel:'제목',titlePh:'한 줄로 요약해 주세요',
+  bodyLabel:'내용',bodyPh:'어떤 화면에서, 무엇을 하다가, 어떻게 됐는지 적어 주시면 빠르게 확인할 수 있습니다.',
+  autoNote:'현재 화면과 기기 정보가 함께 첨부됩니다.',
+  submit:'신고 접수하기',submitting:'접수 중…',cancel:'취소',
+  needTitle:'제목을 입력해 주세요.',needBody:'내용을 입력해 주세요.',needName:'닉네임을 입력해 주세요.',
+  board:'신고 게시판',boardSub:'접수된 건의와 버그를 확인하고 처리 상태를 관리합니다. 이 화면은 관리자 계정만 볼 수 있습니다.',
+  myTitle:'내 신고',mySub:'접수하신 신고의 처리 상태와 운영자 답변을 확인할 수 있습니다.',
+  myEmpty:'아직 접수하신 신고가 없습니다. 불편한 점이 있으면 알려 주세요.',
+  boardEmpty:'조건에 맞는 신고가 없습니다.',
+  guestEmpty:'로그인하시면 접수하신 신고의 처리 상태를 확인하실 수 있습니다. 게스트 신고도 아래에서 바로 남기실 수 있습니다.',
+  writeBtn:'새 신고 작성',loginBtn:'로그인하기',
+  statuses:{received:'접수',reviewing:'확인 중',resolved:'처리 완료',rejected:'반려'},
+  all:'전체',searchPh:'제목·내용·작성자 검색',
+  author:'작성자',guest:'게스트',reply:'운영자 답변',replyPh:'신고자에게 남길 답변을 입력해 주세요',
+  save:'저장하기',saving:'저장 중…',del:'삭제',
+  delConfirm:t=>`“${t}” 신고를 삭제하시겠습니까? 되돌릴 수 없습니다.`,
+  saved:'저장했습니다. 신고자에게 알림이 갑니다.',deleted:'신고를 삭제했습니다.',
+  loadFail:'신고 목록을 불러오지 못했습니다.',retry:'다시 불러오기',loading:'신고 목록을 불러오는 중…',
+  more:'더 보기',ctx:'자동 첨부 정보',adminOnly:'관리자 전용',
+  count:(a,b)=>`${a} / ${b}건 표시 중`},
+ en:{btn:'Feedback · Bug report',title:'Feedback · Bug report',
+  sub:'Tell us what is broken or what you wish for. Only the operator can read reports.',
+  cats:{bug:'Bug',suggestion:'Suggestion',other:'Other'},
+  catSubs:{bug:'Something broke',suggestion:'Improvement idea',other:'Anything else'},
+  guestName:'Nickname',guestNamePh:'Enter a display nickname',
+  guestNote:'Guest reports cannot receive status notifications. Log in to track your reports.',
+  titleLabel:'Title',titlePh:'Summarize in one line',
+  bodyLabel:'Details',bodyPh:'Which screen, what you did, and what happened helps us check faster.',
+  autoNote:'Your current screen and device info are attached automatically.',
+  submit:'Submit report',submitting:'Submitting…',cancel:'Cancel',
+  needTitle:'Please enter a title.',needBody:'Please enter details.',needName:'Please enter a nickname.',
+  board:'Report board',boardSub:'Review feedback and bug reports and manage their status. Admin accounts only.',
+  myTitle:'My reports',mySub:'Track the status of your reports and read operator replies.',
+  myEmpty:'No reports yet. Let us know if anything feels off.',
+  boardEmpty:'No reports match these filters.',
+  guestEmpty:'Log in to track your reports. You can still leave a guest report below.',
+  writeBtn:'Write a report',loginBtn:'Log in',
+  statuses:{received:'Received',reviewing:'Reviewing',resolved:'Resolved',rejected:'Declined'},
+  all:'All',searchPh:'Search title, details, author',
+  author:'Author',guest:'Guest',reply:'Operator reply',replyPh:'Write a reply for the reporter',
+  save:'Save',saving:'Saving…',del:'Delete',
+  delConfirm:t=>`Delete the report “${t}”? This cannot be undone.`,
+  saved:'Saved. The reporter has been notified.',deleted:'Report deleted.',
+  loadFail:'Could not load reports.',retry:'Retry',loading:'Loading reports…',
+  more:'Load more',ctx:'Attached info',adminOnly:'Admin only',
+  count:(a,b)=>`Showing ${a} of ${b}`}};
+const reportT=()=>REPORT_T[S.lang]||REPORT_T.ko;
+S.board=null;
+function reportContext(){
+ return{route:S.route,hash:location.hash,url:location.href.split('#')[0],
+  lang:S.lang,user_agent:navigator.userAgent,platform:navigator.platform||'',
+  timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'',
+  viewport_w:innerWidth,viewport_h:innerHeight,
+  screen_w:screen.width,screen_h:screen.height,
+  touch:matchMedia('(pointer: coarse)').matches};
+}
+function openReportModal(){
+ const rt=reportT(),back=ensureHelpModal();
+ helpReturnFocus=document.activeElement;
+ let category='bug';
+ back.innerHTML=`<div class="help-modal">
+  <div class="help-head"><span class="help-btn lg" aria-hidden="true">⚑</span>
+   <div><h2 id="helpTitle">${esc(rt.title)}</h2><p>${esc(rt.sub)}</p></div>
+   <button type="button" class="help-close" aria-label="${S.lang==='ko'?'닫기':'Close'}">×</button></div>
+  <div class="help-body"><form class="report-form" id="reportForm" novalidate>
+   <div><label>${esc(S.lang==='ko'?'분류':'Category')}</label>
+    <div class="report-cats" role="group" aria-label="${esc(S.lang==='ko'?'분류':'Category')}">
+    ${['bug','suggestion','other'].map(c=>`<button type="button" class="report-cat"
+      data-report-cat="${c}" aria-pressed="${c===category}">${esc(rt.cats[c])}<small>${esc(rt.catSubs[c])}</small></button>`).join('')}
+    </div></div>
+   ${S.user?'':`<div><label for="reportName">${esc(rt.guestName)}</label>
+    <input type="text" id="reportName" maxlength="24" autocomplete="nickname"
+     placeholder="${esc(rt.guestNamePh)}">
+    <p class="report-meta" style="margin-top:6px">${esc(rt.guestNote)}</p></div>`}
+   <div><label for="reportTitle">${esc(rt.titleLabel)}</label>
+    <input type="text" id="reportTitle" maxlength="120" placeholder="${esc(rt.titlePh)}"></div>
+   <div><label for="reportBody">${esc(rt.bodyLabel)}</label>
+    <textarea id="reportBody" maxlength="4000" placeholder="${esc(rt.bodyPh)}"></textarea>
+    <div class="report-count"><span id="reportCount">0</span> / 4000</div></div>
+   <p class="report-meta">${esc(rt.autoNote)} · ${esc(S.route)} · ${innerWidth}×${innerHeight}</p>
+   <div class="report-msg" id="reportMsg" role="status"></div>
+   <div class="actions" style="display:flex;gap:9px;flex-wrap:wrap">
+    <button type="submit" class="btn gold" id="reportSubmit">${esc(rt.submit)}</button>
+    <button type="button" class="btn" id="reportCancel">${esc(rt.cancel)}</button>
+    ${S.user?`<button type="button" class="btn" id="reportMine">${esc(rt.myTitle)}</button>`:''}
+   </div>
+  </form></div></div>`;
+ back.classList.add('on');
+ back.querySelector('.help-close').onclick=closeHelp;
+ back.querySelector('#reportCancel').onclick=closeHelp;
+ const mine=back.querySelector('#reportMine');
+ if(mine)mine.onclick=()=>{closeHelp();location.hash='#/board'};
+ back.querySelectorAll('[data-report-cat]').forEach(b=>b.onclick=()=>{
+  category=b.dataset.reportCat;
+  back.querySelectorAll('[data-report-cat]').forEach(x=>
+   x.setAttribute('aria-pressed',String(x===b)));
+ });
+ const bodyEl=back.querySelector('#reportBody');
+ bodyEl.oninput=()=>{back.querySelector('#reportCount').textContent=String([...bodyEl.value].length)};
+ back.querySelector('#reportForm').onsubmit=async e=>{
+  e.preventDefault();
+  const msg=back.querySelector('#reportMsg'),submit=back.querySelector('#reportSubmit');
+  const title=back.querySelector('#reportTitle').value.trim();
+  const body=bodyEl.value.trim();
+  const guestName=S.user?null:back.querySelector('#reportName').value.trim();
+  msg.classList.remove('ok');
+  if(!S.user&&!guestName){msg.textContent=rt.needName;return}
+  if(!title){msg.textContent=rt.needTitle;return}
+  if(!body){msg.textContent=rt.needBody;return}
+  submit.disabled=true;submit.textContent=rt.submitting;msg.textContent='';
+  try{
+   const d=await api('/api/reports',{method:'POST',body:JSON.stringify({
+    category,title,body,guest_name:guestName,context:reportContext()})});
+   msg.classList.add('ok');msg.textContent=d.message||'';
+   notice(d.message||rt.submit);
+   setTimeout(()=>{closeHelp();if(S.route==='board')enterBoard()},900);
+  }catch(err){
+   msg.textContent=err.message||rt.loadFail;
+   submit.disabled=false;submit.textContent=rt.submit;
+  }
+ };
+ requestAnimationFrame(()=>back.querySelector('#reportTitle')?.focus());
+}
+$('reportBtn').onclick=openReportModal;
+
+/* 게시판 화면: 관리자는 전체 목록, 일반 유저는 본인 신고만 */
+async function enterBoard(){
+ showView('board');
+ const el=$('view-board'),rt=reportT();
+ el.innerHTML=`<div class="list-page fade"><h1>${esc(S.user?.is_admin?rt.board:rt.myTitle)}</h1>
+  <p class="desc">${esc(rt.loading)}</p></div>`;
+ if(!S.user){
+  S.board={rows:[],total:0,hasMore:false,admin:false,guest:true};
+  renderBoard();return;
+ }
+ const prev=S.board||{};
+ S.board={rows:[],total:0,hasMore:false,admin:!!S.user.is_admin,
+  status:prev.status||'',category:prev.category||'',q:prev.q||'',
+  openId:prev.openId||null,busy:false,counts:null,error:null};
+ await loadBoard(false);
+}
+async function loadBoard(more){
+ const b=S.board;if(!b||b.busy)return;
+ b.busy=true;if(more)renderBoard();
+ try{
+  const offset=more?b.rows.length:0;
+  const qs=new URLSearchParams({limit:'20',offset:String(offset)});
+  let d;
+  if(b.admin){
+   if(b.status)qs.set('status',b.status);
+   if(b.category)qs.set('category',b.category);
+   if(b.q)qs.set('q',b.q);
+   d=await api('/api/reports?'+qs);
+   b.counts=d.status_counts||null;
+  }else{
+   d=await api('/api/reports/mine?'+qs);
+   if(d.is_admin&&!b.admin){b.admin=true;await loadBoard(false);return}
+  }
+  const rows=d.reports||[];
+  b.rows=more?[...b.rows,...rows.filter(r=>!b.rows.some(x=>x.id===r.id))]:rows;
+  b.total=d.total??b.rows.length;b.hasMore=!!d.has_more;b.error=null;
+ }catch(e){b.error=e}
+ b.busy=false;
+ if(S.route==='board')renderBoard();
+}
+function reportCardHTML(r){
+ const rt=reportT(),b=S.board,open=b.openId===r.id;
+ const when=r.created_at?dateTimeText(new Date(r.created_at).getTime()):'';
+ let detail='';
+ if(open){
+  const author=b.admin?`<p class="report-author">${esc(rt.author)} — ${
+    r.is_guest?esc(rt.guest)+' · '+esc(r.guest_name||'—')
+    :esc(r.author_name||'—')+(r.author_email?' · '+esc(r.author_email):'')}</p>`:'';
+  const ctx=b.admin&&r.context&&Object.keys(r.context).length
+   ?`<div class="report-ctx"><b>${esc(rt.ctx)}</b><br>${
+     Object.entries(r.context).map(([k,v])=>`${esc(k)}: ${esc(String(v))}`).join('<br>')}</div>`:'';
+  const reply=r.admin_reply?`<div class="report-reply"><h4>${esc(rt.reply)}</h4>
+    <p>${esc(r.admin_reply)}</p></div>`:'';
+  const adminTools=b.admin?`<div class="report-admin">
+    <div class="report-admin-row" role="group" aria-label="${esc(S.lang==='ko'?'처리 상태':'Status')}">
+     ${['received','reviewing','resolved','rejected'].map(s=>
+      `<button type="button" class="toggle" data-report-status="${s}"
+        aria-pressed="${r.status===s}">${esc(rt.statuses[s])}</button>`).join('')}
+    </div>
+    <textarea id="reply-${esc(r.id)}" maxlength="2000"
+     placeholder="${esc(rt.replyPh)}">${esc(r.admin_reply||'')}</textarea>
+    <div class="report-admin-row">
+     <button type="button" class="btn gold" data-report-save="${esc(r.id)}">${esc(rt.save)}</button>
+     <button type="button" class="btn danger" data-report-delete="${esc(r.id)}">${esc(rt.del)}</button>
+    </div></div>`:'';
+  detail=`<div class="report-body">${esc(r.body)}</div>${author}${ctx}${reply}${adminTools}`;
+ }
+ return`<article class="report-card${open?' open':''}">
+  <button type="button" class="report-head" data-report-open="${esc(r.id)}"
+   aria-expanded="${open}">
+   <span class="report-cat-badge ${esc(r.category)}">${esc(rt.cats[r.category]||r.category)}</span>
+   <span class="report-title">${esc(r.title)}</span>
+   <span class="report-status ${esc(r.status)}">${esc(rt.statuses[r.status]||r.status)}</span>
+   <span class="report-when">${esc(when)}</span>
+  </button>${detail}</article>`;
+}
+function renderBoard(){
+ const el=$('view-board'),rt=reportT(),b=S.board;if(!b)return;
+ const title=b.admin?rt.board:rt.myTitle;
+ const sub=b.admin?rt.boardSub:(b.guest?rt.guestEmpty:rt.mySub);
+ let tools='';
+ if(b.admin){
+  const cnt=s=>b.counts?` (${b.counts[s]||0})`:'';
+  tools=`<div class="board-tools${S.filterOpen.board?' open':''}">
+   <div class="board-search"><input type="search" id="boardSearch" value="${esc(b.q)}"
+     placeholder="${esc(rt.searchPh)}" aria-label="${esc(rt.searchPh)}"></div>
+   ${filterExpandBtn('board',(!!b.status)+(!!b.category))}
+   <div class="filter-more">
+   <div class="cat-tabs" role="tablist" aria-label="${esc(S.lang==='ko'?'처리 상태':'Status')}">
+    <button data-board-status="" aria-selected="${!b.status}">${esc(rt.all)}</button>
+    ${['received','reviewing','resolved','rejected'].map(s=>
+     `<button data-board-status="${s}" aria-selected="${b.status===s}">${esc(rt.statuses[s])}${cnt(s)}</button>`).join('')}
+   </div>
+   <div class="cat-tabs" role="tablist" aria-label="${esc(S.lang==='ko'?'분류':'Category')}">
+    <button data-board-cat="" aria-selected="${!b.category}">${esc(rt.all)}</button>
+    ${['bug','suggestion','other'].map(c=>
+     `<button data-board-cat="${c}" aria-selected="${b.category===c}">${esc(rt.cats[c])}</button>`).join('')}
+   </div>
+   </div>
+  </div>`;
+ }
+ const empty=b.guest?'':`<div class="empty"><p>${esc(b.admin?rt.boardEmpty:rt.myEmpty)}</p></div>`;
+ el.innerHTML=`<div class="list-page fade">
+  <div class="kicker">${esc(b.admin?rt.adminOnly:'FIRST LIGHT')}</div>
+  <h1>${esc(title)}</h1>
+  <p class="desc">${esc(sub)}</p>
+  <div class="actions" style="display:flex;gap:9px;flex-wrap:wrap;margin-top:16px">
+   <button type="button" class="btn gold" id="boardWrite">${esc(rt.writeBtn)}</button>
+   ${b.guest?`<button type="button" class="btn" id="boardLogin">${esc(rt.loginBtn)}</button>`:''}
+  </div>
+  ${tools}
+  ${b.error?`<div class="empty"><p>${esc(rt.loadFail)} — ${esc(b.error.message||'')}</p>
+    <div class="actions"><button type="button" class="btn" id="boardRetry">${esc(rt.retry)}</button></div></div>`
+   :b.rows.length?`<p class="report-meta" style="margin:4px 0 10px">${esc(rt.count(b.rows.length,b.total))}</p>
+    <div class="board-list">${b.rows.map(reportCardHTML).join('')}</div>
+    ${b.hasMore?`<div class="actions" style="margin-top:14px">
+      <button type="button" class="btn" id="boardMore" ${b.busy?'disabled':''}>
+      ${b.busy?esc(rt.loading):esc(rt.more)+' ('+b.rows.length+' / '+b.total+')'}</button></div>`:''}`
+   :empty}
+ </div>`;
+ $('boardWrite').onclick=openReportModal;
+ const login=$('boardLogin');if(login)login.onclick=openAuth;
+ const retry=$('boardRetry');if(retry)retry.onclick=()=>loadBoard(false);
+ const more=$('boardMore');if(more)more.onclick=()=>loadBoard(true);
+ el.querySelectorAll('[data-board-status]').forEach(x=>x.onclick=()=>{
+  b.status=x.dataset.boardStatus;b.openId=null;loadBoard(false)});
+ el.querySelectorAll('[data-board-cat]').forEach(x=>x.onclick=()=>{
+  b.category=x.dataset.boardCat;b.openId=null;loadBoard(false)});
+ const search=$('boardSearch');
+ if(search){
+  let timer=null;
+  search.oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{
+   b.q=search.value.trim();b.openId=null;loadBoard(false)},350)};
+ }
+ el.querySelectorAll('[data-report-open]').forEach(x=>x.onclick=()=>{
+  b.openId=b.openId===x.dataset.reportOpen?null:x.dataset.reportOpen;
+  renderBoard();
+ });
+ el.querySelectorAll('[data-report-status]').forEach(x=>x.onclick=()=>{
+  const card=x.closest('.report-card');
+  card.querySelectorAll('[data-report-status]').forEach(y=>
+   y.setAttribute('aria-pressed',String(y===x)));
+  card.dataset.pendingStatus=x.dataset.reportStatus;
+ });
+ el.querySelectorAll('[data-report-save]').forEach(x=>x.onclick=async()=>{
+  const id=x.dataset.reportSave,card=x.closest('.report-card');
+  const status=card.dataset.pendingStatus
+   ||card.querySelector('[data-report-status][aria-pressed="true"]')?.dataset.reportStatus;
+  const reply=card.querySelector('textarea')?.value??'';
+  x.disabled=true;x.textContent=rt.saving;
+  try{
+   await api('/api/reports/'+encodeURIComponent(id),
+    {method:'POST',body:JSON.stringify({status,reply})});
+   notice(rt.saved);await loadBoard(false);
+  }catch(e){notice(e.message);x.disabled=false;x.textContent=rt.save}
+ });
+ el.querySelectorAll('[data-report-delete]').forEach(x=>x.onclick=async()=>{
+  const id=x.dataset.reportDelete;
+  const row=b.rows.find(r=>r.id===id);
+  if(!await confirmDialog(rt.del,rt.delConfirm(row?.title||''),rt.del))return;
+  try{
+   await api('/api/reports/'+encodeURIComponent(id),{method:'DELETE'});
+   notice(rt.deleted);b.openId=null;await loadBoard(false);
+  }catch(e){notice(e.message)}
+ });
+}
+
 /* 메뉴 스와이프: 화면 본문을 좌우로 스와이프하면 탭 이동.
    조준경 패닝·입력·모달·가로 스크롤 영역에서는 제외하고,
    세로 스크롤과 충돌하지 않게 방향을 판정한다. */
@@ -6678,7 +7285,7 @@ function catalogTelescopeCard(x){
   <div class="tele-maker">${esc(S.lang==='ko'?x.maker_ko:x.maker_en)}</div>
   <div class="tele-stats">
    <span>${esc(t().teleMaxSector(x.max_sector))}</span><span>${esc(t().teleSignals(x.signal_bonus))}</span>
-   <span>${esc(t().teleZoom(x.zoom_max))}</span><span>${esc(t().teleClue(x.clue_level))}</span>
+   <span>${esc(t().teleZoom(effectiveZoom(x)))}</span><span>${esc(t().teleClue(x.clue_level))}</span>
    <span>${esc(t().teleGradeBias(x.grade_bias))}</span>
    ${S.user&&!x.owned&&(shortC||shortS)?`<span style="color:#ffb27a">−${fmtNum(shortC)} · −${fmtNum(shortS)}</span>`:'<span></span>'}
   </div>${action}</article>`;
@@ -6710,10 +7317,12 @@ function renderCatalog(){
    <button data-cat-tab="telescopes" aria-selected="${c.tab==='telescopes'}">${esc(catT().telescopes)} 30</button>
    <button data-cat-tab="items" aria-selected="${c.tab==='items'}">${esc(catT().items)} 101</button>
   </div>
-  <div class="filter-bar" role="search">
+  <div class="filter-bar${S.filterOpen.catalog?' open':''}" role="search">
    <div class="filter-row">
     ${filterField('catSearch',filterT().search,
       `<input id="catSearch" type="search" placeholder="${esc(catT().search)}" value="${esc(c.q)}">`,'grow')}
+    ${filterExpandBtn('catalog',(!!c.tier)+(!!c.category)+(!!c.rarity)+(c.sort!=='default')+(!!c.ownedOnly))}
+    <div class="filter-more">
     ${c.tab==='items'
       ?filterField('catCategory',filterT().category,selectHTML('catCategory',catOpts,c.category),'half')
       :filterField('catTier',filterT().tier,selectHTML('catTier',tierOpts,String(c.tier)),'half')}
@@ -6721,6 +7330,7 @@ function renderCatalog(){
     ${filterField('catSort',filterT().sort,selectHTML('catSort',sortOpts,c.sort),'half')}
     <label class="filter-toggle"><input id="catOwned" type="checkbox" ${c.ownedOnly?'checked':''}> ${esc(catT().ownedOnly)}</label>
     <button type="button" class="btn filter-reset" id="catReset">${esc(filterT().reset)}</button>
+    </div>
    </div>
    <div class="filter-meta"><span>${filterT().result(fmtNum(list.length),fmtNum(total))}</span>
     ${helpBtn('filter',filterT().search)}</div>
@@ -6940,7 +7550,7 @@ const ROAD_T={
    rival:'경쟁',rival_launch:'경쟁',competition:'경쟁',race:'경쟁',trade:'거래',market:'거래',
    planet_sold:'탐사권 판매',planet_bought:'탐사권 구매',planet_royalty:'로열티',planet_offer:'가격 제안',
    planet_offer_accepted:'제안 수락',offer:'가격 제안',season:'시즌',season_reward:'시즌 보상',
-   guestbook:'방명록',follow:'팔로우',discovery:'발견',system:'안내'},
+   guestbook:'방명록',follow:'팔로우',discovery:'발견',report_status:'신고 처리',system:'안내'},
   notifDefault:{arrival:'로켓이 도착했습니다.',rival:'경쟁 로켓이 항행을 시작했습니다.',trade:'거래 소식이 있습니다.',
    offer:'가격 제안 소식이 있습니다.',season:'시즌 소식이 있습니다.',guestbook:'방명록이 도착했습니다.',
    follow:'새 팔로워가 생겼습니다.',discovery:'새 발견 기록이 있습니다.',system:'새 소식이 있습니다.'},
@@ -7004,7 +7614,7 @@ const ROAD_T={
    rival:'Race',rival_launch:'Race',competition:'Race',race:'Race',trade:'Trade',market:'Trade',
    planet_sold:'Claim sold',planet_bought:'Claim bought',planet_royalty:'Royalty',planet_offer:'Offer',
    planet_offer_accepted:'Offer accepted',offer:'Offer',season:'Season',season_reward:'Season reward',
-   guestbook:'Guestbook',follow:'Follow',discovery:'Discovery',system:'Notice'},
+   guestbook:'Guestbook',follow:'Follow',discovery:'Discovery',report_status:'Report update',system:'Notice'},
   notifDefault:{arrival:'Your rocket has arrived.',rival:'A rival rocket has launched.',trade:'Trade update.',
    offer:'Offer update.',season:'Season update.',guestbook:'New guestbook entry.',
    follow:'You have a new follower.',discovery:'New discovery record.',system:'New update.'},
@@ -7171,12 +7781,14 @@ function planetMarketHTML(){
  const sortOpts=[['recent',rt.pmSortRecent],['priceLow',ft.sortPriceLow],['priceHigh',ft.sortPriceHigh],
   ['grade',ft.sortGrade],['name',ft.sortName]]
   .map(([v,label])=>`<option value="${v}">${esc(label)}</option>`).join('');
- const filterBar=`<div class="filter-bar" role="search"><div class="filter-row">
+ const filterBar=`<div class="filter-bar${S.filterOpen.pm?' open':''}" role="search"><div class="filter-row">
    ${filterField('pmSearch',ft.search,`<input id="pmSearch" type="search" placeholder="${esc(rt.pmSearchPh)}" value="${esc(f.q)}">`,'grow')}
+   ${filterExpandBtn('pm',(!!f.rarity)+(!!f.origin)+(f.sort!=='recent'))}
+   <div class="filter-more">
    ${filterField('pmRarity',ft.rarity,selectHTML('pmRarity',rarityOptions(),f.rarity),'half')}
    ${filterField('pmOrigin',ft.origin,selectHTML('pmOrigin',originOpts,f.origin),'half')}
    ${filterField('pmSort',ft.sort,selectHTML('pmSort',sortOpts,f.sort),'half')}
-   <button type="button" class="btn filter-reset" id="pmReset">${esc(ft.reset)}</button></div>
+   <button type="button" class="btn filter-reset" id="pmReset">${esc(ft.reset)}</button></div></div>
   <div class="filter-meta"><span>${ft.result(fmtNum(Math.min(shown,list.length)),fmtNum(list.length))}</span></div></div>`;
  let body;
  if(!S.pmLoaded)body=`<div class="empty"><p>${esc(rt.pmLoading)}</p></div>`;
@@ -7584,7 +8196,7 @@ function notifIcon(type){
   rival:'rocket',rival_launch:'rocket',competition:'rocket',race:'rocket',
   trade:'credits',market:'credits',offer:'credits',planet_sold:'credits',planet_bought:'credits',
   planet_royalty:'credits',planet_offer:'credits',planet_offer_accepted:'credits',
-  season:'flag',season_reward:'flag',guestbook:'item',
+  season:'flag',season_reward:'flag',guestbook:'item',report_status:'flag',
   follow:'planet',discovery:'planet'}[type]||'item';
  return curIcon(kind);
 }
@@ -7660,6 +8272,11 @@ async function openNotif(id){
   openProfile(n.actor_id||n.ref_id);return;
  }
  if(n.type==='season'||n.type==='season_reward'){S.rankPeriod='week';location.hash='#/ranking';return}
+ if(n.type==='report_status'){
+  if(S.board)S.board.openId=n.ref_id||null;
+  if(location.hash==='#/board')enterBoard();else location.hash='#/board';
+  return;
+ }
  if(['trade','market','offer','planet_offer','planet_offer_accepted'].includes(n.type)){
   S.mineFilter={...S.mineFilter,kind:'planetMarket'};
   if(location.hash==='#/mine')enterMine();else location.hash='#/mine';
@@ -7985,7 +8602,7 @@ async function onGoogleCredential(resp){
  }
 }
 async function afterLogin(user,isSignup){
- S.user={id:user.id,name:user.name||user.email?.split('@')[0]||'captain',email:user.email};
+ S.user={id:user.id,name:user.name||user.email?.split('@')[0]||'captain',email:user.email,is_admin:!!user.is_admin};
  if(user.wallet){S.wallet=user.wallet;S.teleportCores=user.wallet.teleport_cores??0;if(user.wallet.energy)S.energy=user.wallet.energy}
  S.huntDirty=true;S.mineCache=null;
  S.eventState=null;S.eventOdds=null;S.eventGradeOdds=null;S.eventPity=null;
@@ -8077,7 +8694,7 @@ function renderNav(){
 }
 function showView(route){
  S.route=route;
- for(const r of['hunt','planet','mine','ranking','event','catalog'])
+ for(const r of['hunt','planet','mine','ranking','event','catalog','board'])
   $('view-'+r).classList.toggle('on',r===route);
  if(route!=='event')hideEventFx();
  document.body.dataset.view=route;
@@ -8099,6 +8716,7 @@ function routeFromHash(){
  if(h==='event'){enterEvent();return}
  if(h==='ranking'){enterRanking();return}
  if(h==='catalog'){enterCatalog();return}
+ if(h==='board'){enterBoard();return}
  enterHunt(false);
 }
 addEventListener('hashchange',routeFromHash);
@@ -8116,6 +8734,9 @@ $('langBtn').onclick=()=>{
  else if(S.route==='event')S.user&&!S.eventState?enterEvent():renderEvent();
  else if(S.route==='ranking')enterRanking();
  else if(S.route==='catalog')renderCatalog();
+ else if(S.route==='board')renderBoard();
+ const rb=$('reportBtn');
+ if(rb){rb.setAttribute('aria-label',reportT().btn);rb.title=reportT().btn}
 };
 /* ════════════════ 메인 루프 + 부팅 ════════════════ */
 let lastFrame=performance.now();
@@ -8145,7 +8766,7 @@ window.__FL={S,scope,enterHunt,openPlanet,captureSignal,enterEvent,drawEvent,ren
  try{
   const me=await api('/api/auth/me');
   if(me&&(me.name||me.email)){
-   S.user={id:me.id,name:me.name||me.email.split('@')[0],email:me.email};
+   S.user={id:me.id,name:me.name||me.email.split('@')[0],email:me.email,is_admin:!!me.is_admin};
    S.title=me.title||null;syncSettingsFromAccount();
    S.wallet=me.wallet||null;
    updateAuthUI();

@@ -752,6 +752,127 @@ export function validateGuestbookMessage(raw) {
   return { ok: true, message };
 }
 
+// ───────────────────────── 건의·버그 신고 게시판 (순수 로직) ─────────────────────────
+//
+// 신고 전체 목록·상세는 관리자만 본다. 일반 유저는 본인 신고 상태만 확인한다.
+// 관리자 계정은 환경변수 ADMIN_EMAILS(쉼표 구분)로 지정하고, 미설정 시
+// 기본값은 서비스 운영자 계정 하나뿐이다. 탐사대장명 devsunset도 관리자로 본다
+// (이메일이 바뀌어도 운영자 본인이 잠기지 않게 하는 안전장치).
+
+export const REPORT_CATEGORIES = ['bug', 'suggestion', 'other'];
+export const REPORT_STATUSES = ['received', 'reviewing', 'resolved', 'rejected'];
+export const REPORT_TITLE_MAX = 120;
+export const REPORT_BODY_MAX = 4000;
+export const REPORT_REPLY_MAX = 2000;
+export const REPORT_GUEST_NAME_MAX = 24;
+export const DEFAULT_ADMIN_EMAILS = ['devsunset@gmail.com'];
+export const ADMIN_USERNAMES = ['devsunset'];
+
+/** 관리자 이메일 목록: ADMIN_EMAILS 환경변수(쉼표 구분)가 있으면 그것, 없으면 기본값 */
+export function adminEmails(env = {}) {
+  const raw = String(env.ADMIN_EMAILS || '').trim();
+  if (!raw) return [...DEFAULT_ADMIN_EMAILS];
+  return raw.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+}
+
+/** 관리자 판정: 이메일(ADMIN_EMAILS) 또는 탐사대장명(devsunset) 중 하나라도 맞으면 관리자 */
+export function isAdminUser(user, env = {}) {
+  if (!user) return false;
+  const email = String(user.email || '').trim().toLowerCase();
+  if (email && adminEmails(env).includes(email)) return true;
+  const name = String(user.name || '').trim().toLowerCase();
+  return ADMIN_USERNAMES.includes(name);
+}
+
+const cleanReportText = raw => String(raw ?? '')
+  .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
+  .trim();
+
+/**
+ * 신고 작성 검증. 분류·제목·내용 길이와 게스트 닉네임을 검사한다.
+ * 반환: { ok:true, category, title, body, guest_name } 또는 { ok:false, error }
+ */
+export function validateReportInput(raw = {}, { guest = false } = {}) {
+  const category = String(raw.category || '').trim().toLowerCase();
+  if (!REPORT_CATEGORIES.includes(category)) {
+    return { ok: false, error: '분류는 버그·건의·기타 중에서 골라 주세요.' };
+  }
+  const title = cleanReportText(raw.title).replace(/\s+/g, ' ');
+  if (!title) return { ok: false, error: '제목을 입력해 주세요.' };
+  if ([...title].length > REPORT_TITLE_MAX) {
+    return { ok: false, error: `제목은 ${REPORT_TITLE_MAX}자까지 입력하실 수 있습니다.` };
+  }
+  const body = cleanReportText(raw.body);
+  if (!body) return { ok: false, error: '내용을 입력해 주세요.' };
+  if ([...body].length > REPORT_BODY_MAX) {
+    return { ok: false, error: `내용은 ${REPORT_BODY_MAX}자까지 입력하실 수 있습니다.` };
+  }
+  let guestName = null;
+  if (guest) {
+    guestName = cleanReportText(raw.guest_name ?? raw.guestName).replace(/\s+/g, ' ');
+    if (!guestName) return { ok: false, error: '닉네임을 입력해 주세요. 로그인하시면 자동으로 기록됩니다.' };
+    if ([...guestName].length > REPORT_GUEST_NAME_MAX) {
+      return { ok: false, error: `닉네임은 ${REPORT_GUEST_NAME_MAX}자까지 입력하실 수 있습니다.` };
+    }
+    if (/[<>&"'`\\/]/.test(guestName)) {
+      return { ok: false, error: '닉네임에 사용할 수 없는 문자가 있습니다.' };
+    }
+  }
+  return { ok: true, category, title, body, guest_name: guestName };
+}
+
+/** 자동 첨부 정보 정리: 허용 키만, 문자열 길이 제한. 이상한 값은 버린다. */
+export function sanitizeReportContext(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out = {};
+  const str = (key, max) => {
+    const v = raw[key];
+    if (typeof v === 'string' && v.trim()) out[key] = v.trim().slice(0, max);
+  };
+  str('route', 80);
+  str('hash', 200);
+  str('url', 300);
+  str('lang', 10);
+  str('user_agent', 300);
+  str('platform', 60);
+  str('timezone', 60);
+  for (const key of ['viewport_w', 'viewport_h', 'screen_w', 'screen_h']) {
+    const v = Number(raw[key]);
+    if (Number.isFinite(v) && v > 0 && v < 100000) out[key] = Math.trunc(v);
+  }
+  if (typeof raw.touch === 'boolean') out.touch = raw.touch;
+  return out;
+}
+
+/** 관리자 상태·답변 검증. status/reply 둘 다 없으면 오류. reply ''는 답변 삭제. */
+export function validateReportUpdate(raw = {}) {
+  const hasStatus = raw.status !== undefined && raw.status !== null && raw.status !== '';
+  const hasReply = raw.reply !== undefined && raw.reply !== null;
+  if (!hasStatus && !hasReply) {
+    return { ok: false, error: '변경하실 상태나 답변을 입력해 주세요.' };
+  }
+  let status = null;
+  if (hasStatus) {
+    status = String(raw.status).trim().toLowerCase();
+    if (!REPORT_STATUSES.includes(status)) {
+      return { ok: false, error: '상태는 접수·확인 중·처리 완료·반려 중에서 골라 주세요.' };
+    }
+  }
+  let reply;
+  if (hasReply) {
+    reply = cleanReportText(raw.reply);
+    if ([...reply].length > REPORT_REPLY_MAX) {
+      return { ok: false, error: `답변은 ${REPORT_REPLY_MAX}자까지 입력하실 수 있습니다.` };
+    }
+    if (!reply) reply = null; // 빈 답변 = 삭제
+  }
+  return { ok: true, status, reply, has_reply: hasReply };
+}
+
+export const REPORT_STATUS_LABELS = {
+  received: '접수', reviewing: '확인 중', resolved: '처리 완료', rejected: '반려',
+};
+
 // ───────────────────────── 키셋 커서 페이지네이션 (순수 로직) ─────────────────────────
 //
 // 커서 = base64url(JSON {ts, id}). ts는 DB가 준 ISO 문자열(마이크로초 포함)을 그대로
@@ -1276,6 +1397,8 @@ async function handleMe(request, env) {
     event_free_available: !es?.last_free_date
       || String(es.last_free_date).slice(0, 10) < new Date().toISOString().slice(0, 10),
     season_rewards_paid: seasonPaid,
+    is_admin: isAdminUser(
+      { email: profiles[0].email, name: profiles[0].name }, env),
     notifications_unread: await unreadNotificationCount(env, user.id),
   });
 }
@@ -1550,7 +1673,7 @@ async function handleEventDraw(request, env) {
 export const NOTIFICATION_KINDS = [
   'arrival_won', 'arrival_lost', 'arrival_overtaken', 'rival_launch',
   'planet_sold', 'planet_bought', 'planet_royalty', 'planet_offer',
-  'planet_offer_accepted', 'season_reward', 'guestbook', 'follow',
+  'planet_offer_accepted', 'season_reward', 'guestbook', 'follow', 'report_status',
 ];
 
 async function notify(env, { userId, kind, title, body = '', refId = null, dedupeKey = null }) {
@@ -4803,6 +4926,234 @@ async function handleNotificationsRead(request, env) {
   });
 }
 
+// ───────────────────────── 건의·버그 신고 게시판 ─────────────────────────
+//
+// 작성은 로그인 유저와 게스트(닉네임 입력) 모두 가능하다.
+// 전체 목록·상세·상태 변경·답변·삭제는 관리자 계정만 허용한다.
+// 일반 유저는 본인 신고 목록·상세(상태와 관리자 답변)만 확인할 수 있고,
+// 남의 신고는 존재 여부조차 알 수 없게 404로 응답한다.
+
+async function requireAdmin(request, env) {
+  const user = await requireUser(request, env);
+  if (!isAdminUser(user, env)) {
+    throw new HttpError(403, 'admin_only', '관리자 계정만 확인할 수 있는 게시판입니다.');
+  }
+  return user;
+}
+
+function reportOut(r, { admin = false } = {}) {
+  return {
+    id: r.id,
+    category: r.category,
+    title: r.title,
+    body: r.body,
+    status: r.status,
+    admin_reply: r.admin_reply || null,
+    replied_at: r.replied_at || null,
+    status_changed_at: r.status_changed_at || null,
+    created_at: r.created_at,
+    updated_at: r.updated_at,
+    is_mine: !!r.is_mine,
+    // 작성자·자동 첨부 정보는 관리자에게만 보여준다
+    ...(admin ? {
+      user_id: r.user_id || null,
+      author_name: r.author_name || r.guest_name || null,
+      author_email: r.author_email || null,
+      guest_name: r.guest_name || null,
+      is_guest: !r.user_id,
+      context: r.context || {},
+    } : {}),
+  };
+}
+
+const REPORT_SELECT = `
+  SELECT fr.id, fr.user_id, fr.guest_name, fr.category, fr.title, fr.body,
+         fr.context, fr.status, fr.admin_reply, fr.replied_at,
+         fr.status_changed_at, fr.created_at, fr.updated_at,
+         p.name AS author_name, p.email AS author_email
+  FROM feedback_reports fr
+  LEFT JOIN profiles p ON p.id = fr.user_id`;
+
+/** POST /api/reports — 신고 작성 (로그인·게스트 공용) */
+async function handleReportCreate(request, env) {
+  const user = await currentUser(request, env);
+  const ip = request.headers.get('CF-Connecting-IP') || 'local';
+  rateLimit('report-ip:' + ip, 10, 3600_000);
+  if (user) rateLimit('report:' + user.id, 10, 3600_000);
+  const body = await readJson(request);
+  const v = validateReportInput(body, { guest: !user });
+  if (!v.ok) throw new HttpError(400, 'bad_report', v.error);
+  const context = sanitizeReportContext(body.context);
+  if (!context.user_agent) {
+    const ua = request.headers.get('User-Agent');
+    if (ua) context.user_agent = ua.slice(0, 300);
+  }
+  const rows = await sql(env,
+    `INSERT INTO feedback_reports (user_id, guest_name, category, title, body, context)
+     VALUES ($1,$2,$3,$4,$5,$6::jsonb)
+     RETURNING id, category, title, body, status, admin_reply, replied_at,
+               status_changed_at, created_at, updated_at`,
+    [user?.id || null, v.guest_name, v.category, v.title, v.body,
+     JSON.stringify(context)]);
+  return json({
+    ok: true,
+    report: reportOut({ ...rows[0], is_mine: !!user }),
+    message: user
+      ? '신고가 접수됐습니다. 처리 상태는 내 신고 목록과 알림에서 확인하실 수 있습니다.'
+      : '신고가 접수됐습니다. 로그인하시면 처리 상태를 알림으로 받아 보실 수 있습니다.',
+  }, 201);
+}
+
+/** GET /api/reports/mine — 본인 신고 목록 (로그인 필요) */
+async function handleMyReports(request, env, url) {
+  const user = await requireUser(request, env);
+  const { limit, offset } = parseLimitOffset(url.searchParams,
+    { defaultLimit: 20, maxLimit: 50 });
+  const [rows, counts] = await sqlBatch(env, [
+    { query: `${REPORT_SELECT}
+              WHERE fr.user_id = $1
+              ORDER BY fr.created_at DESC, fr.id DESC
+              LIMIT $2 OFFSET $3`,
+      params: [user.id, limit + 1, offset] },
+    { query: `SELECT count(*)::int AS n FROM feedback_reports WHERE user_id = $1`,
+      params: [user.id] },
+  ]);
+  const page = rows.slice(0, limit);
+  return json({
+    reports: page.map(r => reportOut({ ...r, is_mine: true })),
+    total: counts[0]?.n ?? 0,
+    offset, limit,
+    has_more: rows.length > limit,
+    is_admin: isAdminUser(user, env),
+    server_time: new Date().toISOString(),
+  });
+}
+
+/**
+ * GET /api/reports — 관리자 게시판 목록.
+ * ?status=received|reviewing|resolved|rejected &category=bug|suggestion|other
+ * &q=검색어(제목·내용·작성자) &limit=&offset=
+ */
+async function handleAdminReports(request, env, url) {
+  await requireAdmin(request, env);
+  const { limit, offset } = parseLimitOffset(url.searchParams,
+    { defaultLimit: 20, maxLimit: 50 });
+  const status = url.searchParams.get('status') || '';
+  if (status && !REPORT_STATUSES.includes(status)) {
+    throw new HttpError(400, 'bad_status', '상태 조건이 올바르지 않습니다.');
+  }
+  const category = url.searchParams.get('category') || '';
+  if (category && !REPORT_CATEGORIES.includes(category)) {
+    throw new HttpError(400, 'bad_category', '분류 조건이 올바르지 않습니다.');
+  }
+  const q = String(url.searchParams.get('q') || '').trim().slice(0, 100);
+  const like = q ? `%${q.replace(/[%_\\]/g, '\\$&')}%` : null;
+  const [rows, counts, byStatus] = await sqlBatch(env, [
+    { query: `${REPORT_SELECT}
+              WHERE ($1 = '' OR fr.status = $1)
+                AND ($2 = '' OR fr.category = $2)
+                AND ($3::text IS NULL OR fr.title ILIKE $3 OR fr.body ILIKE $3
+                     OR p.name ILIKE $3 OR p.email ILIKE $3 OR fr.guest_name ILIKE $3)
+              ORDER BY (fr.status = 'received') DESC,
+                       fr.created_at DESC, fr.id DESC
+              LIMIT $4 OFFSET $5`,
+      params: [status, category, like, limit + 1, offset] },
+    { query: `SELECT count(*)::int AS n
+              FROM feedback_reports fr
+              LEFT JOIN profiles p ON p.id = fr.user_id
+              WHERE ($1 = '' OR fr.status = $1)
+                AND ($2 = '' OR fr.category = $2)
+                AND ($3::text IS NULL OR fr.title ILIKE $3 OR fr.body ILIKE $3
+                     OR p.name ILIKE $3 OR p.email ILIKE $3 OR fr.guest_name ILIKE $3)`,
+      params: [status, category, like] },
+    { query: `SELECT status, count(*)::int AS n FROM feedback_reports GROUP BY status`,
+      params: [] },
+  ]);
+  const page = rows.slice(0, limit);
+  const statusCounts = Object.fromEntries(REPORT_STATUSES.map(s => [s, 0]));
+  for (const r of byStatus) statusCounts[r.status] = r.n;
+  return json({
+    reports: page.map(r => reportOut(r, { admin: true })),
+    total: counts[0]?.n ?? 0,
+    status_counts: statusCounts,
+    offset, limit,
+    has_more: rows.length > limit,
+    server_time: new Date().toISOString(),
+  });
+}
+
+/** GET /api/reports/:id — 관리자 또는 본인만. 남의 신고는 404. */
+async function handleReportDetail(request, env, reportId) {
+  const user = await requireUser(request, env);
+  const admin = isAdminUser(user, env);
+  const rows = await sql(env, `${REPORT_SELECT} WHERE fr.id = $1`, [reportId]);
+  if (!rows.length || (!admin && rows[0].user_id !== user.id)) {
+    throw new HttpError(404, 'report_not_found', '신고를 찾을 수 없습니다.');
+  }
+  return json({
+    report: reportOut({ ...rows[0], is_mine: rows[0].user_id === user.id },
+      { admin }),
+    is_admin: admin,
+  });
+}
+
+/** POST /api/reports/:id — 관리자 상태 변경·답변. 신고자에게 알림. */
+async function handleReportUpdate(request, env, reportId) {
+  await requireAdmin(request, env);
+  const body = await readJson(request);
+  const v = validateReportUpdate(body);
+  if (!v.ok) throw new HttpError(400, 'bad_report_update', v.error);
+  const before = await sql(env,
+    `SELECT id, user_id, title, status, admin_reply FROM feedback_reports WHERE id = $1`,
+    [reportId]);
+  if (!before.length) throw new HttpError(404, 'report_not_found', '신고를 찾을 수 없습니다.');
+  const prev = before[0];
+  const rows = await sql(env,
+    `UPDATE feedback_reports SET
+       status = COALESCE($2, status),
+       status_changed_at = CASE WHEN $2 IS NOT NULL AND $2 <> status
+                                THEN now() ELSE status_changed_at END,
+       admin_reply = CASE WHEN $3 THEN $4 ELSE admin_reply END,
+       replied_at = CASE WHEN $3 AND $4 IS NOT NULL THEN now()
+                         WHEN $3 THEN NULL ELSE replied_at END,
+       updated_at = now()
+     WHERE id = $1
+     RETURNING id`,
+    [reportId, v.status, v.has_reply, v.has_reply ? v.reply : null]);
+  if (!rows.length) throw new HttpError(404, 'report_not_found', '신고를 찾을 수 없습니다.');
+  const statusChanged = !!v.status && v.status !== prev.status;
+  const replyChanged = v.has_reply && (v.reply || null) !== (prev.admin_reply || null);
+  if (prev.user_id && (statusChanged || replyChanged)) {
+    const label = REPORT_STATUS_LABELS[v.status || prev.status];
+    await notify(env, {
+      userId: prev.user_id,
+      kind: 'report_status',
+      title: statusChanged
+        ? `신고 처리 상태가 '${label}'(으)로 바뀌었습니다`
+        : '신고에 관리자 답변이 달렸습니다',
+      body: `“${prev.title}” 신고를 확인해 보세요.`,
+      refId: reportId,
+      dedupeKey: `report:${reportId}:${v.status || prev.status}:${Date.now()}`,
+    });
+  }
+  const after = await sql(env, `${REPORT_SELECT} WHERE fr.id = $1`, [reportId]);
+  return json({
+    ok: true,
+    report: reportOut(after[0], { admin: true }),
+    status_changed: statusChanged,
+    reply_changed: replyChanged,
+  });
+}
+
+/** DELETE /api/reports/:id — 관리자만 삭제 */
+async function handleReportDelete(request, env, reportId) {
+  await requireAdmin(request, env);
+  const rows = await sql(env,
+    `DELETE FROM feedback_reports WHERE id = $1 RETURNING id`, [reportId]);
+  if (!rows.length) throw new HttpError(404, 'report_not_found', '신고를 찾을 수 없습니다.');
+  return json({ ok: true, id: reportId });
+}
+
 // ───────────────────────── 라우터 ─────────────────────────
 
 async function handleApi(request, env, url) {
@@ -4869,6 +5220,14 @@ async function handleApi(request, env, url) {
   if (method === 'DELETE' && guestbookMatch) return handleGuestbookDelete(request, env, guestbookMatch[1]);
   if (method === 'GET' && path === '/api/notifications') return handleNotifications(request, env, url);
   if (method === 'POST' && path === '/api/notifications/read') return handleNotificationsRead(request, env);
+  // 건의·버그 신고 게시판 (전체 조회·관리는 관리자 계정만)
+  if (method === 'POST' && path === '/api/reports') return handleReportCreate(request, env);
+  if (method === 'GET' && path === '/api/reports') return handleAdminReports(request, env, url);
+  if (method === 'GET' && path === '/api/reports/mine') return handleMyReports(request, env, url);
+  const reportMatch = path.match(/^\/api\/reports\/([0-9a-f-]{36})$/i);
+  if (method === 'GET' && reportMatch) return handleReportDetail(request, env, reportMatch[1]);
+  if (method === 'POST' && reportMatch) return handleReportUpdate(request, env, reportMatch[1]);
+  if (method === 'DELETE' && reportMatch) return handleReportDelete(request, env, reportMatch[1]);
   if (method === 'POST' && path === '/api/launch') return handleLaunch(request, env);
   if (method === 'GET' && path === '/api/missions') return handleMissions(request, env, url);
   if (method === 'GET' && path === '/api/my/summary') return handleMySummary(request, env);

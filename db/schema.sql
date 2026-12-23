@@ -897,18 +897,18 @@ CREATE UNIQUE INDEX IF NOT EXISTS user_telescopes_one_equipped_idx
   ON user_telescopes (user_id) WHERE equipped;
 INSERT INTO telescope_defs
   (id,tier,name_ko,name_en,maker_ko,maker_en,max_sector,signal_bonus,grade_bias,zoom_max,clue_level,craft_credits,craft_shards,sort) VALUES
-  ('scope_eye',1,'육안 · 쌍안경','Eyes · Binoculars','퍼스트라이트 광학','First Light Optics',1,0,1,2.0,1,0,0,1),
-  ('scope_eye_pro',1,'프로 쌍안경 12×50','Pro Binoculars 12×50','퍼스트라이트 광학','First Light Optics',1,0,1.5,2.2,1,300,30,2),
-  ('scope_refractor',2,'굴절망원경 102ED','Refractor 102ED','갈릴레오 공방','Galileo Works',2,0,2,2.5,2,800,80,3),
-  ('scope_refractor_pro',2,'아포크로매틱 굴절 130','Apochromatic Refractor 130','갈릴레오 공방','Galileo Works',2,1,2.5,2.8,2,1600,160,4),
-  ('scope_reflector',3,'반사망원경 300 돕소니안','Reflector 300 Dobsonian','뉴턴 헤리티지','Newton Heritage',3,1,2.5,3.0,2,2500,300,5),
-  ('scope_reflector_pro',3,'리치-크레티앙 400','Ritchey-Chrétien 400','뉴턴 헤리티지','Newton Heritage',3,1,3,3.2,3,4500,540,6),
-  ('scope_radio',4,'전파망원경 12m','Radio Telescope 12m','헤르츠 어레이','Hertz Array',4,1,3,3.5,3,7000,800,7),
-  ('scope_radio_pro',4,'전파 간섭 어레이','Radio Interferometer Array','헤르츠 어레이','Hertz Array',5,2,3.5,4.0,3,12000,1400,8),
-  ('scope_space',5,'우주망원경 허블급','Space Telescope Hubble-class','오비탈 옵틱스','Orbital Optics',6,2,3.5,4.5,3,16000,1800,9),
-  ('scope_space_pro',5,'적외선 우주망원경 웹급','Infrared Space Telescope Webb-class','오비탈 옵틱스','Orbital Optics',8,2,4,5.0,3,26000,2900,10),
-  ('scope_interfero',6,'광학 간섭계 배열','Optical Interferometer Array','퍼스트라이트 심우주','First Light Deep Space',99,3,4,6.0,3,40000,4000,11),
-  ('scope_interfero_pro',6,'행성 간섭계 퍼스트라이트','Planetary Interferometer First Light','퍼스트라이트 심우주','First Light Deep Space',99,3,5,7.0,3,70000,7000,12)
+  ('scope_eye',1,'육안 · 쌍안경','Eyes · Binoculars','퍼스트라이트 광학','First Light Optics',1,0,1,8,1,0,0,1),
+  ('scope_eye_pro',1,'프로 쌍안경 12×50','Pro Binoculars 12×50','퍼스트라이트 광학','First Light Optics',1,0,1.5,10,1,300,30,2),
+  ('scope_refractor',2,'굴절망원경 102ED','Refractor 102ED','갈릴레오 공방','Galileo Works',2,0,2,16,2,800,80,3),
+  ('scope_refractor_pro',2,'아포크로매틱 굴절 130','Apochromatic Refractor 130','갈릴레오 공방','Galileo Works',2,1,2.5,20,2,1600,160,4),
+  ('scope_reflector',3,'반사망원경 300 돕소니안','Reflector 300 Dobsonian','뉴턴 헤리티지','Newton Heritage',3,1,2.5,24,2,2500,300,5),
+  ('scope_reflector_pro',3,'리치-크레티앙 400','Ritchey-Chrétien 400','뉴턴 헤리티지','Newton Heritage',3,1,3,28,3,4500,540,6),
+  ('scope_radio',4,'전파망원경 12m','Radio Telescope 12m','헤르츠 어레이','Hertz Array',4,1,3,32,3,7000,800,7),
+  ('scope_radio_pro',4,'전파 간섭 어레이','Radio Interferometer Array','헤르츠 어레이','Hertz Array',5,2,3.5,38,3,12000,1400,8),
+  ('scope_space',5,'우주망원경 허블급','Space Telescope Hubble-class','오비탈 옵틱스','Orbital Optics',6,2,3.5,42,3,16000,1800,9),
+  ('scope_space_pro',5,'적외선 우주망원경 웹급','Infrared Space Telescope Webb-class','오비탈 옵틱스','Orbital Optics',8,2,4,48,3,26000,2900,10),
+  ('scope_interfero',6,'광학 간섭계 배열','Optical Interferometer Array','퍼스트라이트 심우주','First Light Deep Space',99,3,4,50,3,40000,4000,11),
+  ('scope_interfero_pro',6,'행성 간섭계 퍼스트라이트','Planetary Interferometer First Light','퍼스트라이트 심우주','First Light Deep Space',99,3,5,56,3,70000,7000,12)
 ON CONFLICT (id) DO UPDATE SET tier=EXCLUDED.tier, name_ko=EXCLUDED.name_ko, name_en=EXCLUDED.name_en,
   maker_ko=EXCLUDED.maker_ko, maker_en=EXCLUDED.maker_en, max_sector=EXCLUDED.max_sector,
   signal_bonus=EXCLUDED.signal_bonus, grade_bias=EXCLUDED.grade_bias, zoom_max=EXCLUDED.zoom_max,
@@ -917,24 +917,24 @@ ON CONFLICT (id) DO UPDATE SET tier=EXCLUDED.tier, name_ko=EXCLUDED.name_ko, nam
 -- 망원경 30종 확장 (등급 6 × 5변형)
 INSERT INTO telescope_defs
   (id,tier,name_ko,name_en,maker_ko,maker_en,max_sector,signal_bonus,grade_bias,zoom_max,clue_level,craft_credits,craft_shards,sort) VALUES
-  ('scope_eye_ultra',1,'울트라 쌍안경 15×70','Ultra Binoculars 15x70','퍼스트라이트 광학','First Light Optics',1,0,1.8,2.4,1,600,60,13),
-  ('scope_monocular',1,'단안경 나이트호크','NightHawk Monocular','헤르츠 어레이','Hertz Array',1,0,1.3,2.1,1,180,18,14),
-  ('scope_smart',1,'스마트 망원경 eVscope급','Smart Telescope eVscope-class','오비탈 옵틱스','Orbital Optics',1,1,2.0,2.6,2,1200,120,15),
-  ('scope_refractor_80',2,'굴절망원경 80ED','Refractor 80ED','갈릴레오 공방','Galileo Works',2,0,1.8,2.4,2,600,60,16),
-  ('scope_refractor_150',2,'아포크로매틱 굴절 150','Apochromatic Refractor 150','갈릴레오 공방','Galileo Works',3,1,2.8,3.0,2,2400,240,17),
-  ('scope_maksutov',2,'막스토프-카세그레인 127','Maksutov-Cassegrain 127','뉴턴 헤리티지','Newton Heritage',2,0,2.2,2.7,2,1100,110,18),
-  ('scope_reflector_200',3,'반사망원경 200 뉴턴','Reflector 200 Newtonian','뉴턴 헤리티지','Newton Heritage',3,0,2.3,2.9,2,1800,210,19),
-  ('scope_schmidt',3,'슈미트-카세그레인 280','Schmidt-Cassegrain 280','갈릴레오 공방','Galileo Works',3,1,2.7,3.1,3,3600,430,20),
-  ('scope_reflector_500',3,'반사망원경 500 옵세션','Reflector 500 Obsession','뉴턴 헤리티지','Newton Heritage',4,1,3.2,3.4,3,6500,780,21),
-  ('scope_radio_6',4,'전파망원경 6m','Radio Telescope 6m','헤르츠 어레이','Hertz Array',4,1,2.8,3.3,3,5200,600,22),
-  ('scope_radio_25',4,'전파망원경 25m','Radio Telescope 25m','헤르츠 어레이','Hertz Array',5,2,3.4,3.8,3,9500,1100,23),
-  ('scope_millimeter',4,'밀리미터파 어레이','Millimeter Array','퍼스트라이트 심우주','First Light Deep Space',6,2,3.8,4.2,3,15000,1750,24),
-  ('scope_space_uv',5,'자외선 우주망원경','Ultraviolet Space Telescope','오비탈 옵틱스','Orbital Optics',6,2,3.3,4.3,3,13500,1500,25),
-  ('scope_space_xray',5,'X선 우주망원경','X-ray Space Telescope','오비탈 옵틱스','Orbital Optics',7,2,3.7,4.7,3,20000,2250,26),
-  ('scope_space_roman',5,'광시야 우주망원경 로만급','Wide-field Space Telescope Roman-class','오비탈 옵틱스','Orbital Optics',9,3,4.3,5.4,3,34000,3800,27),
-  ('scope_interfero_vlti',6,'초대형 간섭계 VLTI급','Very Large Interferometer VLTI-class','퍼스트라이트 심우주','First Light Deep Space',99,3,4.2,6.4,3,48000,4800,28),
-  ('scope_lunar',6,'달 뒷면 전파 어레이','Lunar Far-side Radio Array','헤르츠 어레이','Hertz Array',99,3,4.6,6.8,3,58000,5800,29),
-  ('scope_event_horizon',6,'사건의 지평선 어레이','Event Horizon Array','퍼스트라이트 심우주','First Light Deep Space',99,3,5.5,7.5,3,90000,9000,30)
+  ('scope_eye_ultra',1,'울트라 쌍안경 15×70','Ultra Binoculars 15x70','퍼스트라이트 광학','First Light Optics',1,0,1.8,12,1,600,60,13),
+  ('scope_monocular',1,'단안경 나이트호크','NightHawk Monocular','헤르츠 어레이','Hertz Array',1,0,1.3,9,1,180,18,14),
+  ('scope_smart',1,'스마트 망원경 eVscope급','Smart Telescope eVscope-class','오비탈 옵틱스','Orbital Optics',1,1,2.0,14,2,1200,120,15),
+  ('scope_refractor_80',2,'굴절망원경 80ED','Refractor 80ED','갈릴레오 공방','Galileo Works',2,0,1.8,15,2,600,60,16),
+  ('scope_refractor_150',2,'아포크로매틱 굴절 150','Apochromatic Refractor 150','갈릴레오 공방','Galileo Works',3,1,2.8,22,2,2400,240,17),
+  ('scope_maksutov',2,'막스토프-카세그레인 127','Maksutov-Cassegrain 127','뉴턴 헤리티지','Newton Heritage',2,0,2.2,18,2,1100,110,18),
+  ('scope_reflector_200',3,'반사망원경 200 뉴턴','Reflector 200 Newtonian','뉴턴 헤리티지','Newton Heritage',3,0,2.3,22,2,1800,210,19),
+  ('scope_schmidt',3,'슈미트-카세그레인 280','Schmidt-Cassegrain 280','갈릴레오 공방','Galileo Works',3,1,2.7,26,3,3600,430,20),
+  ('scope_reflector_500',3,'반사망원경 500 옵세션','Reflector 500 Obsession','뉴턴 헤리티지','Newton Heritage',4,1,3.2,30,3,6500,780,21),
+  ('scope_radio_6',4,'전파망원경 6m','Radio Telescope 6m','헤르츠 어레이','Hertz Array',4,1,2.8,30,3,5200,600,22),
+  ('scope_radio_25',4,'전파망원경 25m','Radio Telescope 25m','헤르츠 어레이','Hertz Array',5,2,3.4,36,3,9500,1100,23),
+  ('scope_millimeter',4,'밀리미터파 어레이','Millimeter Array','퍼스트라이트 심우주','First Light Deep Space',6,2,3.8,40,3,15000,1750,24),
+  ('scope_space_uv',5,'자외선 우주망원경','Ultraviolet Space Telescope','오비탈 옵틱스','Orbital Optics',6,2,3.3,40,3,13500,1500,25),
+  ('scope_space_xray',5,'X선 우주망원경','X-ray Space Telescope','오비탈 옵틱스','Orbital Optics',7,2,3.7,45,3,20000,2250,26),
+  ('scope_space_roman',5,'광시야 우주망원경 로만급','Wide-field Space Telescope Roman-class','오비탈 옵틱스','Orbital Optics',9,3,4.3,52,3,34000,3800,27),
+  ('scope_interfero_vlti',6,'초대형 간섭계 VLTI급','Very Large Interferometer VLTI-class','퍼스트라이트 심우주','First Light Deep Space',99,3,4.2,55,3,48000,4800,28),
+  ('scope_lunar',6,'달 뒷면 전파 어레이','Lunar Far-side Radio Array','헤르츠 어레이','Hertz Array',99,3,4.6,58,3,58000,5800,29),
+  ('scope_event_horizon',6,'사건의 지평선 어레이','Event Horizon Array','퍼스트라이트 심우주','First Light Deep Space',99,3,5.5,60,3,90000,9000,30)
 ON CONFLICT (id) DO UPDATE SET tier=EXCLUDED.tier, name_ko=EXCLUDED.name_ko, name_en=EXCLUDED.name_en,
   maker_ko=EXCLUDED.maker_ko, maker_en=EXCLUDED.maker_en, max_sector=EXCLUDED.max_sector,
   signal_bonus=EXCLUDED.signal_bonus, grade_bias=EXCLUDED.grade_bias, zoom_max=EXCLUDED.zoom_max,
@@ -1363,3 +1363,31 @@ CREATE TABLE IF NOT EXISTS season_settlements (
   paid_count  integer NOT NULL DEFAULT 0,
   settled_at  timestamptz NOT NULL DEFAULT now()
 );
+
+-- ───────────────────────── 건의·버그 신고 게시판 ─────────────────────────
+-- 신고 내용은 관리자만 전체를 볼 수 있다. 일반 유저는 본인 신고만 조회한다.
+-- 관리자 판정은 앱(api/worker.js isAdminUser): ADMIN_EMAILS 환경변수
+-- (기본 devsunset@gmail.com) 또는 탐사대장명 devsunset 인 계정만 허용한다.
+CREATE TABLE IF NOT EXISTS feedback_reports (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id       uuid REFERENCES profiles(id),   -- 게스트 신고면 NULL
+  guest_name    text,                            -- 게스트 닉네임 (게스트 신고일 때 필수)
+  category      text NOT NULL CHECK (category IN ('bug','suggestion','other')),
+  title         text NOT NULL CHECK (char_length(title) BETWEEN 1 AND 120),
+  body          text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 4000),
+  context       jsonb NOT NULL DEFAULT '{}'::jsonb, -- 화면·기기·언어 등 자동 첨부 정보
+  status        text NOT NULL DEFAULT 'received'
+                CHECK (status IN ('received','reviewing','resolved','rejected')),
+  admin_reply   text CHECK (admin_reply IS NULL OR char_length(admin_reply) <= 2000),
+  replied_at    timestamptz,
+  status_changed_at timestamptz,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  updated_at    timestamptz NOT NULL DEFAULT now(),
+  CHECK (user_id IS NOT NULL OR guest_name IS NOT NULL)
+);
+CREATE INDEX IF NOT EXISTS feedback_reports_status_created_idx
+  ON feedback_reports (status, created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS feedback_reports_user_created_idx
+  ON feedback_reports (user_id, created_at DESC, id DESC) WHERE user_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS feedback_reports_created_idx
+  ON feedback_reports (created_at DESC, id DESC);
