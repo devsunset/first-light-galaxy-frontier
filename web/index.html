@@ -3708,6 +3708,14 @@ html[lang="ko"] .today-banner .tb-kicker,html[lang="ko"] .title-chip{letter-spac
 .boot-title{font-family:Georgia,"Times New Roman",serif}
 .boot-sub{font-family:ui-monospace,Menlo,Consolas,monospace}
 .boot-bar i{width:46%;transform:none;box-shadow:none;will-change:auto}
+
+/* 포착 홀드: 터치 스크롤/콜아웃이 pointercancel을 일으키지 않게 */
+.capture-btn{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.capture-btn .cap-label{pointer-events:none}
+/* 로딩바: 실제 진행률 scaleX (위치 애니메이션 없음) */
+#bootSkeleton{transition:opacity .3s ease!important}
+#bootSkeleton .boot-bar i{width:100%;transform-origin:left center;transform:scaleX(.08);
+ transition:transform .35s ease!important;animation:none!important;box-shadow:none;will-change:transform}
 </style>
 </head>
 <body data-view="hunt">
@@ -5189,25 +5197,32 @@ function updateCaptureBtn(){
  });
 }
 /* 포착: 700ms 길게 누르기 */
-let holdStart=0,holdRaf=null;
+let holdStart=0,holdRaf=null,holdDoneAt=0;
 function holdBegin(){
  if(scope.locked<0||scope.capturing||holdRaf)return;
  holdStart=performance.now();
  const step=()=>{
   scope.captureHold=(performance.now()-holdStart)/700;
   if(Math.random()<.25)haptic(6);
-  const cb=$('captureBtn');if(cb)cb.style.transform=`scale(${1+clamp(scope.captureHold,0,1)*.05})`;
+  const cb=$('captureBtn');
+  if(cb){cb.style.transform=`scale(${1+clamp(scope.captureHold,0,1)*.05})`;
+   const arc=cb.querySelector('.arc circle');
+   if(arc)arc.style.strokeDashoffset=String(176*(1-clamp(scope.captureHold,0,1)))}
   if(scope.locked<0){holdCancel();return}
-  if(scope.captureHold>=1){scope.captureHold=0;holdRaf=null;captureSignal(scope.locked);return}
+  if(scope.captureHold>=1){scope.captureHold=0;holdRaf=null;holdDoneAt=performance.now();
+   const cb2=$('captureBtn');if(cb2)cb2.style.transform='';
+   captureSignal(scope.locked);return}
   holdRaf=requestAnimationFrame(step);
  };
  holdRaf=requestAnimationFrame(step);
 }
-function holdCancel(){
+function holdCancel(shortTap){
+ const wasHolding=!!holdRaf,held=wasHolding?performance.now()-holdStart:0;
  if(holdRaf)cancelAnimationFrame(holdRaf);
  holdRaf=null;scope.captureHold=0;
  const cb=$('captureBtn');if(cb)cb.style.transform='';
  updateCaptureBtn();
+ if(shortTap&&wasHolding&&held<350&&performance.now()-holdDoneAt>400)notice(t().captureHelp);
 }
 
 function captureRate(grade,tier,failCount=0){
@@ -5923,10 +5938,12 @@ function bindScopeInput(){
  });
  c.addEventListener('blur',()=>{scope.keys.clear();holdCancel()});
  const btn=$('captureBtn');
- btn.addEventListener('pointerdown',e=>{e.preventDefault();holdBegin()});
- btn.addEventListener('pointerup',holdCancel);
- btn.addEventListener('pointerleave',holdCancel);
- btn.addEventListener('pointercancel',holdCancel);
+ btn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
+  try{btn.setPointerCapture(e.pointerId)}catch(err){}
+  if(typeof B5!=='undefined'&&B5.captureToggle)return;
+  holdBegin()});
+ btn.addEventListener('pointerup',e=>{e.preventDefault();holdCancel(true)});
+ btn.addEventListener('pointercancel',()=>holdCancel(false));
  btn.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)holdBegin()}});
  btn.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();holdCancel()}});
  btn.addEventListener('contextmenu',e=>e.preventDefault());
@@ -12273,8 +12290,10 @@ document.addEventListener('click',e=>{
  const b=e.target.closest?.('button');
  if(b&&!b.disabled&&!b.closest('#tourRoot'))sfx('click');
 },{passive:true});
+function setBootProgress(p){const i=document.querySelector('#bootSkeleton .boot-bar i');
+ if(i)i.style.transform=`scaleX(${clamp(p,0,1)})`}
 (async function boot(){
- document.body.classList.add('booting');
+ document.body.classList.add('booting');setBootProgress(.12);
  document.documentElement.lang=S.lang;
  $('langBtn').textContent=S.lang==='ko'?'EN':'한국어';
  applySettings();updateAuthUI();renderNav();
@@ -12287,7 +12306,7 @@ document.addEventListener('click',e=>{
  if(storedRefCode()&&!S.user)setTimeout(()=>notice(commT().refWelcome('FIRST LIGHT')),1200);
  try{
   const d=await fetch('data/planets.json').then(r=>r.json());
-  S.guestPool=d.planets;
+  S.guestPool=d.planets;setBootProgress(.45);
  }catch(e){
   $('view-hunt').innerHTML=`<div class="hunt-grid"><div class="hunt-panel">
    <p class="desc">data/planets.json load failed — serve over HTTP.</p></div></div>`;
@@ -12310,13 +12329,16 @@ document.addEventListener('click',e=>{
    startPolling();
   }
  }catch(e){/* 게스트 */}
+ setBootProgress(.72);
  if(!S.user)restoreGuestMission();
- routeFromHash();
+ routeFromHash();setBootProgress(.9);
  requestAnimationFrame(loop);
  /* 부팅 스켈레톤 종료 + 첫 방문 튜토리얼 */
  try{await Promise.race([document.fonts?.ready, new Promise(r=>setTimeout(r,600))])}catch(e){}
+ setBootProgress(1);
  const skel=$('bootSkeleton');
- if(skel){skel.classList.add('done');setTimeout(()=>{skel.remove();document.body.classList.remove('booting')},380)}
+ if(skel){setTimeout(()=>{skel.classList.add('done');
+  setTimeout(()=>{skel.remove();document.body.classList.remove('booting')},320)},360)}
  else document.body.classList.remove('booting');
  loadWeeklyEvent().then(()=>{if(S.route==='hunt')renderHunt()}).catch(()=>{});
  if(S.user)loadDaily().then(()=>{if(S.route==='hunt')renderHunt()}).catch(()=>{});
@@ -12436,7 +12458,7 @@ setTimeout(b5InjectPanels,1200);
 /* 더블탭 줌 단계 토글 */
 let b5LastTap=0;
 document.addEventListener('pointerdown',e=>{
- if(!e.target.closest('.scope-wrap'))return;const now=Date.now();
+ if(!e.target.closest('.scope-wrap')||e.target.closest('button'))return;const now=Date.now();
  if(now-b5LastTap<320){const max=typeof scopeZoomMax==='function'?scopeZoomMax():24;
   scope.zoomTarget=scope.zoomTarget>max/2?1:Math.min(max,scope.zoomTarget*3);
   if(typeof haptic==='function')haptic(12);}
