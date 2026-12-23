@@ -9861,6 +9861,21 @@ function renderTourStep(){
 function positionTour(){
  if(tourStep<0)return;
  const spot=$('tourSpot'),card=$('tourCard');if(!spot||!card)return;
+ /* 마지막 단계들은 전체 안내라 대상을 찾지 않고 즉시 화면 중앙에 둔다.
+    상단 내비게이션을 대상으로 삼으면 스크롤 판정에 걸려 카드가
+    좌표 없이 좌측 상단에 남는 버그가 있었다. */
+ if(tourStep>=3){
+  const vw=innerWidth,vh=innerHeight;
+  const dim=document.querySelector('.tour-dim');
+  if(dim)dim.style.background='rgba(2,4,8,.72)';
+  spot.style.opacity='0';spot.style.width='0';spot.style.height='0';
+  const cardW=Math.min(vw*.92,400);
+  card.style.width=cardW+'px';
+  const cardH=card.offsetHeight||240;
+  card.style.left=((vw-cardW)/2)+'px';
+  card.style.top=clamp((vh-cardH)/2,16,Math.max(16,vh-cardH-16))+'px';
+  return;
+ }
  const el=tourTargetEl(tourStep);
  /* 대상이 화면 밖에 있으면 먼저 보이게 스크롤한 뒤 다시 잰다 */
  if(el){
