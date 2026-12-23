@@ -3760,6 +3760,45 @@ html[lang="ko"] .today-banner .tb-kicker,html[lang="ko"] .title-chip{letter-spac
 /* 정거장 궤도: 회전 자체가 서브픽셀 떨림으로 보여 완전 정지 (정적 궤도+고정 위성) */
 .station-orbit{animation:none!important;transform:none!important;will-change:auto}
 .station-orbit::after{transform:translateX(-50%)!important}
+
+/* 입력 박스 전 화면 다크 테마 통일 (흰색 기본 스타일 제거) */
+:root{color-scheme:dark}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+select,textarea{
+ box-sizing:border-box;max-width:100%;
+ background-color:rgba(8,12,20,.92);
+ background-image:linear-gradient(180deg,rgba(34,47,68,.5),rgba(4,6,10,.25));
+ border:1px solid rgba(var(--accent-rgb),.38);border-radius:13px;
+ color:var(--ink);caret-color:var(--accent-bright);
+ font-family:var(--sans);font-size:16px;font-weight:600;
+ padding:0 15px;outline:none;
+ box-shadow:inset 0 2px 8px rgba(0,0,0,.6),inset 0 -1px 0 rgba(255,255,255,.07),0 8px 20px rgba(0,0,0,.3);
+ transition:border-color .18s ease,box-shadow .18s ease}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+select{height:48px;min-height:48px}
+textarea{min-height:52px;padding:13px 15px;line-height:1.6;resize:vertical}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+select:focus,textarea:focus{
+ border-color:rgba(var(--accent-rgb),.92);
+ box-shadow:inset 0 2px 8px rgba(0,0,0,.6),0 0 0 3px rgba(var(--accent-rgb),.24),0 0 24px rgba(var(--accent-rgb),.18)}
+input::placeholder,textarea::placeholder{color:rgba(167,179,196,.72);font-weight:500;opacity:1}
+input:disabled,select:disabled,textarea:disabled{opacity:.48;cursor:not-allowed}
+select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:40px;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23e8c97a' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"),
+  linear-gradient(180deg,rgba(34,47,68,.5),rgba(4,6,10,.25));
+ background-repeat:no-repeat;background-position:right 15px center,0 0}
+select option{background:#0b1018;color:#f2f6fc}
+input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;
+ width:16px;height:16px;cursor:pointer;opacity:.65;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 3l10 10M13 3L3 13' stroke='%23ccd5e2' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,
+textarea:-webkit-autofill,select:-webkit-autofill{
+ -webkit-text-fill-color:#f0f3f8;caret-color:var(--accent-bright);
+ -webkit-box-shadow:inset 0 0 0 1000px #0a0e16,0 0 0 3px rgba(var(--accent-rgb),.18);
+ box-shadow:inset 0 0 0 1000px #0a0e16,0 0 0 3px rgba(var(--accent-rgb),.18);
+ transition:background-color 9999s ease-in-out 0s}
+input[type="checkbox"],input[type="radio"]{accent-color:var(--accent)}
+input[type="range"]{accent-color:var(--accent);background:transparent;border:none;box-shadow:none}
 </style>
 </head>
 <body data-view="hunt">
