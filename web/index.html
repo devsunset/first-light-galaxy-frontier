@@ -30,6 +30,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#040508">
+<script>try{var _s=JSON.parse(localStorage.getItem('fl-settings')||'{}');if(_s.theme)document.documentElement.dataset.theme=_s.theme;if(_s.font)document.documentElement.dataset.font=_s.font;document.documentElement.lang=localStorage.getItem('fl-lang')||'ko'}catch(e){}</script>
 <title>FIRST LIGHT: GALAXY FRONTIER</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -3363,6 +3364,37 @@ body:has(#installBanner.on) main{scroll-padding-bottom:230px}
  .capture-row{left:calc(50% - 26px);max-width:calc(100% - 112px)}
  .help-table th,.help-table td{padding:7px 7px}
 }
+
+/* LAYOUT-FIX 5차: 사용자 모바일 스크린샷 결함 (2026-12-24) */
+/* 숨김 배너가 display:flex에 덮여 화면 가장자리에 잘린 채 남던 문제 */
+[hidden]{display:none!important}
+#offlineBanner:not(.on),#installBanner:not(.on){visibility:hidden;pointer-events:none}
+#notice:not(.on){visibility:hidden;pointer-events:none}
+#notice{top:calc(env(safe-area-inset-top,0px) + 92px)}
+/* 첫 로딩 떨림: 부팅 중 화면 진입 애니메이션 끄고, 조준경 크기는 URL바 변화에 흔들리지 않게 svh 고정 */
+body.booting .view,body.booting .card-grid>*{animation:none!important}
+#bootSkeleton{transition:opacity .3s ease}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* 도움말 칩: 들쭉날쭉 flex-wrap → 균일 그리드 */
+.help-nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:8px;mask-image:none}
+.help-nav button{width:100%;min-height:44px;height:100%;display:flex;align-items:center;justify-content:center;
+ text-align:center;white-space:normal;line-height:1.3;padding:8px 10px;border-radius:14px}
+body:has(.help-back.on,.modal-back.on,.detail-back.on,.reg-back.on,.profile-back.on,.confirm-back.on,#tourRoot.on) #installBanner{display:none!important}
+@media (max-width:760px){
+ header{min-height:58px}
+ #notice{top:calc(env(safe-area-inset-top,0px) + 74px)}
+ #offlineBanner{top:calc(env(safe-area-inset-top,0px) + 74px)}
+ body:has(#offlineBanner.on) #notice{top:calc(env(safe-area-inset-top,0px) + 156px)}
+ .scope-wrap{width:min(82vw,40svh)}
+ /* 판독값: 작고 반투명하게 상단 가장자리로 */
+ .readout{top:6px;max-width:min(58%,calc(100% - 112px));font-size:8.5px;gap:0 7px;padding:4px 8px;
+  background:rgba(3,5,9,.42);border-color:rgba(200,216,238,.18);backdrop-filter:blur(3px);opacity:.94}
+ /* 포착 바: 하단 가장자리, 반투명, 눈금 덜 가리게 */
+ .capture-row{bottom:6px;background:rgba(3,5,9,.5);border-color:rgba(200,216,238,.2);padding:5px;backdrop-filter:blur(4px)}
+ .capture-btn{padding:10px 16px;font-size:12.5px}
+ .help-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:10px 14px 9px}
+ .help-nav button{min-height:42px;font-size:12px;padding:7px 8px}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -3974,18 +4006,28 @@ const ROUTE_EXPECTED={safe:1,gravity:1.045,solar:1.062}; /* 기대 속도배율 
 function announce(msg){$('live').textContent=msg}
 let noticeTimer=null;
 const noticeQueue=[];let noticeShowing=false;
-function notice(msg){
+let noticeCurrent=null,noticeShowNext=null;
+function notice(msg,opts={}){
+ if(!msg)return;
+ if(opts.replace){noticeQueue.length=0;clearTimeout(noticeTimer);noticeShowing=false;noticeCurrent=null}
+ if(msg===noticeCurrent||noticeQueue.includes(msg))return;
  noticeQueue.push(msg);announce(msg);
+ while(noticeQueue.length>2)noticeQueue.shift();
  if(noticeShowing)return;
  const showNext=()=>{
   const next=noticeQueue.shift();
-  if(next==null){noticeShowing=false;$('notice').classList.remove('on');return}
-  noticeShowing=true;
+  if(next==null){noticeShowing=false;noticeCurrent=null;$('notice').classList.remove('on');return}
+  noticeShowing=true;noticeCurrent=next;
   const n=$('notice');n.textContent=next;n.classList.add('on');
   clearTimeout(noticeTimer);
-  noticeTimer=setTimeout(showNext,noticeQueue.length?2600:5200);
+  noticeTimer=setTimeout(showNext,opts.ms||(noticeQueue.length?2200:3400));
  };
+ noticeShowNext=showNext;
  showNext();
+}
+function dismissNotice(match){
+ for(let i=noticeQueue.length-1;i>=0;i--)if(String(noticeQueue[i]).includes(match))noticeQueue.splice(i,1);
+ if(noticeCurrent&&String(noticeCurrent).includes(match)){clearTimeout(noticeTimer);noticeCurrent=null;noticeShowing=false;$('notice').classList.remove('on');if(noticeQueue.length&&noticeShowNext)noticeShowNext()}
 }
 async function api(path,opts={}){
  const method=(opts.method||'GET').toUpperCase();
@@ -11892,6 +11934,7 @@ document.addEventListener('click',e=>{
  if(b&&!b.disabled&&!b.closest('#tourRoot'))sfx('click');
 },{passive:true});
 (async function boot(){
+ document.body.classList.add('booting');
  document.documentElement.lang=S.lang;
  $('langBtn').textContent=S.lang==='ko'?'EN':'한국어';
  applySettings();updateAuthUI();renderNav();
@@ -11931,8 +11974,10 @@ document.addEventListener('click',e=>{
  routeFromHash();
  requestAnimationFrame(loop);
  /* 부팅 스켈레톤 종료 + 첫 방문 튜토리얼 */
+ try{await Promise.race([document.fonts?.ready, new Promise(r=>setTimeout(r,600))])}catch(e){}
  const skel=$('bootSkeleton');
- if(skel){skel.classList.add('done');setTimeout(()=>skel.remove(),650)}
+ if(skel){skel.classList.add('done');setTimeout(()=>{skel.remove();document.body.classList.remove('booting')},380)}
+ else document.body.classList.remove('booting');
  loadWeeklyEvent().then(()=>{if(S.route==='hunt')renderHunt()}).catch(()=>{});
  if(S.user)loadDaily().then(()=>{if(S.route==='hunt')renderHunt()}).catch(()=>{});
  setTimeout(()=>{if(S.route==='hunt')startTour(false)},900);
@@ -11984,7 +12029,8 @@ let b5PullY=null;
 addEventListener('touchstart',e=>{if(scrollY<=0)b5PullY=e.touches[0].clientY},{passive:true});
 addEventListener('touchend',e=>{if(b5PullY==null)return;
  const dy=e.changedTouches[0].clientY-b5PullY;b5PullY=null;
- if(dy>110&&scrollY<=0){notice(b5t('새로고침 중…','Refreshing…'));routeFromHash&&routeFromHash();}},{passive:true});
+ if(dy>110&&scrollY<=0){notice(b5t('새로고침 중…','Refreshing…'),{replace:true,ms:1600});
+  try{routeFromHash&&routeFromHash()}finally{setTimeout(()=>{dismissNotice('새로고침');dismissNotice('Refreshing')},900)}}} ,{passive:true});
 /* 바텀시트 드래그 닫기 */
 document.addEventListener('pointerdown',e=>{
  const card=e.target.closest('.detail-card,.modal-card');if(!card||innerWidth>760)return;
