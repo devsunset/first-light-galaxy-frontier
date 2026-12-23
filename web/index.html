@@ -3939,6 +3939,24 @@ input[type="range"]{accent-color:var(--accent);background:transparent;border:non
   border:1px solid rgba(var(--accent-rgb),.28);border-radius:18px;
   background:linear-gradient(160deg,rgba(var(--accent-rgb),.08),rgba(5,7,11,.55))}
 }
+
+/* 23차: 반복 애니메이션 떨림 전면 제거 — 장식용 무한 펄스/점멸/샤인/부유는 모두 정지.
+   남기는 반복은 작업 중 스피너(기능 표시)뿐이며, 포착 버튼은 완전히 정적이다. */
+.capture-btn,.capture-btn.gold,.capture-btn:active:not(:disabled){
+ animation:none!important;transition:none!important;transform:none!important;opacity:1}
+.capture-btn.is-waiting{opacity:.88}
+.sector-badge .dot,.season-count .sc-dot,.banner-row .b-label::before,
+.sig-orb::after,.ach-card.claimable,.badge.ready,.window-urgent,
+.note-bottle,.gcard.rar-legendary::before,.gcard.rar-legendary .gc-art::after,
+.skel,.skeleton,.grain,.reg-planet,.station-orbit{
+ animation:none!important}
+.sector-badge .dot,.season-count .sc-dot,.banner-row .b-label::before,
+.ach-card.claimable,.badge.ready,.window-urgent{opacity:1}
+.sig-orb::after{transform:none;opacity:.55}
+.note-bottle{transform:none;will-change:auto}
+.skel,.skeleton{background-position:50% 0}
+#eventFx.charging .ev-fx-core{animation:none;opacity:.55;transform:translate(-50%,-50%)}
+.btn[aria-busy="true"]::after{animation-duration:1.4s}
 </style>
 </head>
 <body data-view="hunt">
@@ -5431,7 +5449,6 @@ let holdStart=0,holdTimer=null,holdTick=null,holdDoneAt=0,holdIndex=-1;
 const HOLD_MS=700;
 function holdPaint(){
  const cb=$('captureBtn');if(!cb)return;
- cb.style.transform=`scale(${1+clamp(scope.captureHold,0,1)*.05})`;
  const arc=cb.querySelector('.arc circle');
  if(arc)arc.style.strokeDashoffset=String(176*(1-clamp(scope.captureHold,0,1)));
 }
@@ -5445,7 +5462,6 @@ function holdClear(){
  if(holdTimer)clearTimeout(holdTimer);
  if(holdTick)clearInterval(holdTick);
  holdTimer=null;holdTick=null;holdIndex=-1;scope.captureHold=0;
- const cb=$('captureBtn');if(cb)cb.style.transform='';
 }
 function holdBegin(){
  if(scope.capturing||holdTimer)return;
@@ -7183,18 +7199,7 @@ document.addEventListener('error',e=>{
  if(e.target.tagName==='IMG')e.target.classList.add('img-ready')},true);
 setInterval(()=>document.querySelectorAll('img:not(.img-ready)').forEach(im=>{
  if(im.complete)im.classList.add('img-ready')}),900);
-if(matchMedia('(pointer:fine)').matches&&!REDUCED){
- document.addEventListener('pointermove',e=>{
-  const card=e.target.closest?.('.gcard');if(!card)return;
-  const r=card.getBoundingClientRect();
-  const dx=(e.clientX-r.left)/r.width-.5,dy=(e.clientY-r.top)/r.height-.5;
-  card.style.transform=`perspective(900px) rotateY(${dx*5}deg) rotateX(${-dy*5}deg) translateY(-4px)`;
- });
- document.addEventListener('pointerout',e=>{
-  const card=e.target.closest?.('.gcard');
-  if(card&&!card.contains(e.relatedTarget))card.style.transform='';
- });
-}
+/* 카드 틸트 제거: 포인터 이동마다 transform을 갱신해 떨림으로 보였다 */
 window.addEventListener('offline',()=>notice(S.lang==='ko'
  ?'통신이 끊겼습니다. 게스트 탐사는 계속할 수 있습니다.':'Connection lost. Guest exploration still works.'));
 window.addEventListener('online',()=>notice(S.lang==='ko'
