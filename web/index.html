@@ -3995,6 +3995,93 @@ input[type="range"]{accent-color:var(--accent);background:transparent;border:non
  .pth-arrival{font-size:15px}
  .pth-race-row{grid-template-columns:46px minmax(0,1fr) auto;gap:8px;padding-inline:6px}
 }
+
+/* 26차: 행성 화면 전면 개편 — 데스크톱 한 화면에 핵심 전부, 긴 기록은 접기 */
+.planet-more{margin-top:12px;border:1px solid rgba(200,216,238,.22);border-radius:14px;
+ background:rgba(5,8,13,.55)}
+.planet-more>summary{cursor:pointer;list-style:none;padding:12px 16px;min-height:44px;
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ font-size:13.5px;font-weight:800;color:#dbe7f5}
+.planet-more>summary::-webkit-details-marker{display:none}
+.planet-more>summary::after{content:"▾";color:var(--accent-text);font-size:15px}
+.planet-more[open]>summary::after{content:"▴"}
+.planet-more-body{max-height:min(46dvh,430px);overflow-y:auto;padding:0 16px 16px;
+ scrollbar-width:thin;scrollbar-color:rgba(var(--accent-rgb),.5) transparent}
+.planet-more .planet-road{margin-top:6px}
+.planet-more .b5-compare{margin:0 0 14px}
+@media(min-width:1025px){
+ #view-planet{overflow:hidden}
+ body[data-view="planet"] #planetWrap{right:-7vmin;top:54%;width:92vmin;height:92vmin}
+ #view-planet .planet-scroll{height:100%;min-height:0;display:grid;
+  grid-template-rows:minmax(0,1fr) auto;gap:10px;
+  padding:8px clamp(20px,3vw,44px) 14px}
+ .planet-stage{width:min(640px,46vw);max-width:640px;min-height:0;margin:0;
+  padding:16px 22px 14px;display:flex;flex-direction:column;overflow:hidden}
+ .planet-transit-hud{margin-bottom:12px;padding:13px 16px;border-radius:16px;flex:none}
+ .pth-eta{font-size:clamp(30px,3.4vw,42px);margin-top:4px}
+ .pth-arrival{font-size:14.5px;margin-top:3px}
+ .pth-meta{margin-top:4px;font-size:12.5px}
+ .pth-progress{margin-top:10px;height:8px}
+ .pth-race{margin-top:10px;padding-top:9px;max-height:148px;overflow-y:auto;scrollbar-width:thin}
+ .pth-race-row{min-height:30px;padding:3px 8px;font-size:13px}
+ .planet-stage .kicker{margin-bottom:2px}
+ .planet-stage h1{font-size:clamp(38px,4.2vw,56px);line-height:1.08}
+ .planet-stage h1.long{font-size:clamp(32px,3.4vw,44px)}
+ .planet-stage h1.xlong{font-size:clamp(27px,2.8vw,36px)}
+ .nickname-line{margin:2px 0;font-size:15px}
+ .nickname-edit{margin:6px 0;flex-wrap:nowrap}
+ .nickname-edit input{min-width:0;flex:1}
+ .nickname-edit .hint{display:none}
+ .planet-stage .desc{margin-top:8px;font-size:14.5px;line-height:1.55;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .real-story{margin-top:10px;padding:11px 14px}
+ .real-story p{font-size:13px;line-height:1.55;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+ .real-story .src{margin-top:5px;font-size:11px}
+ .planet-stage .note{margin-top:7px;font-size:12.5px;line-height:1.5}
+ .discoverer{margin:8px 0 0;font-size:13.5px;line-height:1.55}
+ .planet-outpost{max-height:150px;overflow-y:auto;margin-top:8px;scrollbar-width:thin}
+ .share-actions{margin-top:10px;gap:8px;flex:none}
+ .share-actions .btn{min-height:42px;padding:9px 16px;font-size:13.5px}
+ .planet-stage>*{flex:none}
+ #rareGuide:not(:empty){margin-top:10px;max-height:190px;overflow-y:auto;scrollbar-width:thin}
+ #launchZone{margin-top:10px;min-height:0;flex:1 1 auto;display:flex;flex-direction:column}
+ #launchZone .actions{margin-top:0;flex:none}
+ #launchZone .btn{min-height:46px}
+ .launch-picker{margin-top:0;padding:13px 15px;min-height:0;display:flex;flex-direction:column}
+ .lp-head{margin-bottom:9px}
+ .lp-sub{display:none}
+ .launch-picker .rocket-list{max-height:none;flex:1;min-height:86px}
+ .rocket-list .rocket-opt{padding:8px 12px;margin-bottom:7px}
+ .rocket-opt .rk-thumb{width:44px;height:44px}
+ .confirm{margin-top:0;padding:14px 16px;min-height:0;overflow-y:auto;scrollbar-width:thin}
+ .confirm h2{font-size:22px}
+ .confirm .c-label{margin-top:12px}
+ .status{margin-top:10px;padding:10px 14px;font-size:13.5px;flex:none}
+ .planet-warp{flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .planet-more{flex:none;margin-top:10px}
+ .planet-more[open]{position:absolute;left:22px;right:22px;bottom:14px;z-index:8;
+  background:rgba(6,9,15,.97);box-shadow:0 26px 70px rgba(0,0,0,.66)}
+ .planet-more-body{max-height:min(52dvh,480px)}
+ footer.data{padding:0;gap:10px;background:none}
+ footer.data>div{padding:11px 16px;border-radius:14px}
+ footer.data label{margin-bottom:4px;font-size:11px}
+ footer.data output{font-size:clamp(16px,1.5vw,21px)}
+}
+@media(max-width:1024px){
+ #view-planet .planet-scroll{padding:6px 14px 0}
+ .planet-stage{max-width:100%;margin:8px 0 14px;padding:18px 16px}
+ .planet-stage h1{font-size:clamp(34px,9vw,48px);line-height:1.12}
+ .planet-stage .desc{font-size:14.5px;line-height:1.6}
+ .share-actions .btn{flex:1;min-height:46px}
+ #launchZone .actions{flex-wrap:wrap}
+ #launchZone .actions .btn{flex:1 1 42%}
+ footer.data{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+  padding:0 0 calc(84px + env(safe-area-inset-bottom))}
+ footer.data>div{padding:11px 12px}
+ footer.data output{font-size:16px;white-space:normal;overflow-wrap:anywhere}
+ .planet-more-body{max-height:60dvh}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -4090,7 +4177,7 @@ pick:n=>`신호 ${n}개 발견 · 마음에 드는 신호를 중심에 맞춰 �
 aim:"조준",list:"목록",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
 clueHead:"신호 단서",clueWait:"거리·온도·발견 방식 단서는 처음부터 공개됩니다. 단서를 보고 신호를 골라 조준하세요. 화면을 드래그해 이동하고, 휠이나 두 손가락으로 확대할 수 있습니다.",
 clueNear:"신호가 강해지고 있습니다…",locked:"조준 고정 완료 — 지금 포착할 수 있습니다",sigSearch:"탐색 중",sigNear:"접근 중",sigLocked:"조준 고정",sigTapAim:"카드를 누르면 그 신호로 조준이 이동합니다.",
-capture:"길게 눌러 포착",captureRate:r=>`발견 성공률 ${r}% · 에너지 1`,
+capture:"포착하기",captureRate:r=>`발견 성공률 ${r}% · 에너지 1`,
 energyLabel:(e,m)=>`관측 에너지 ${e}/${m}`,energyShort:e=>`에너지 ${e}`,
 captureDone:"신호 포착 완료 — 아직 발견이 아닙니다. 발견 시도를 눌러야 기록됩니다.",
 attemptTitle:"발견을 시도하시겠습니까?",
@@ -4098,7 +4185,7 @@ attemptDesc:(r,e)=>`성공 확률 ${r}% · 관측 에너지 1개를 사용합니
 attemptGo:"발견 시도",attemptCancel:"신호 놓아주기",
 attemptFail:r=>`발견 실패 — 신호가 약해졌습니다. 분석이 쌓여 다음 성공률이 ${r}%로 오릅니다.`,
 noEnergy:"관측 에너지가 부족합니다. 30분마다 1씩 재생됩니다.",
-successRateLabel:r=>`성공률 ${r}%`,captureWait:"신호를 중심에 맞춰 주세요",captureHelp:"버튼을 길게 누르기 · Space 키 길게 누르기",
+successRateLabel:r=>`성공률 ${r}%`,captureWait:"신호를 중심에 맞춰 주세요",captureHelp:"버튼을 클릭하거나 Space 키를 한 번 누르세요",
 hintDir:(d)=>`힌트 — 가장 강한 신호는 ${d} 방향에 있습니다.`,
 dirs:["북","북동","동","남동","남","남서","서","북서"],
 scanning:"신호 스캔 중…",rescan:"다시 스캔",noSignals:"이 섹터에 남은 신호가 없습니다. 다시 스캔해 보세요.",
@@ -4218,7 +4305,7 @@ rankKicker:"GALAXY FRONTIER · 명예의 전당",rankCaptains:"탐사대장",ran
 rankChampion:"챔피언",rankPlace:n=>`${n}위`,rankPodium:"상위 탐사대장",rankRest:"전체 순위",rankRestCount:(n,total)=>total!=null&&total>n?`${n} / ${total}명의 탐사대장`:`${n}명의 탐사대장`,rankMyPlace:"내 순위",
 rankOpenSeat:"빈 자리",rankOpenSeatSub:"다음 탐사대장의 이름이 이곳에 새겨집니다.",
 loadFail:"불러오지 못했습니다.",retry:"다시 시도",loading:"불러오는 중…",
-scopeLabel:"망원경 조준경입니다. 방향키로 이동하고, +/- 키로 확대하세요. 신호를 중심에 맞춘 뒤 Space 키를 길게 눌러 포착합니다.",
+scopeLabel:"망원경 조준경입니다. 방향키로 이동하고, +/- 키로 확대하세요. 신호를 중심에 맞춘 뒤 Space 키를 한 번 눌러 포착합니다.",
 evKicker:"DEEP SPACE EVENT",evTitle:"심우주 이벤트",
 evSub:"깊은 우주에서 닿은 신호를 관측해 보상을 얻습니다. 현금 뽑기가 아니라, 탐사로 얻은 기회만 사용합니다.",
 evTickets:"이벤트 티켓",evTicketCount:n=>`티켓 <b>${n}</b>장`,evFreeToday:"오늘의 무료 기회",
@@ -4276,7 +4363,7 @@ pick:n=>`${n} signals found · center one you like.`,gradeLabel:g=>`Signal grade
 aim:"AIM",list:"LIST",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
 clueHead:"SIGNAL CLUES",clueWait:"Science clues (distance band, temperature band, method) are open from the start. Compare and aim. Drag to pan, wheel or pinch to zoom.",
 clueNear:"The signal is strengthening…",locked:"LOCKED ON — ready to capture",sigSearch:"SEARCHING",sigNear:"CLOSING IN",sigLocked:"LOCKED",sigTapAim:"Tap a card to swing the telescope to that signal.",
-capture:"HOLD TO CAPTURE",captureRate:r=>`Discovery chance ${r}% · 1 energy`,
+capture:"CAPTURE",captureRate:r=>`Discovery chance ${r}% · 1 energy`,
 energyLabel:(e,m)=>`Observation energy ${e}/${m}`,energyShort:e=>`Energy ${e}`,
 captureDone:"Signal captured — not yet a discovery",
 attemptTitle:"Attempt discovery?",
@@ -4284,7 +4371,7 @@ attemptDesc:(r,e)=>`${r}% success chance · costs 1 observation energy (${e} hel
 attemptGo:"Attempt discovery",attemptCancel:"Release signal",
 attemptFail:r=>`Discovery failed — the signal weakened. Analysis raises the next chance to ${r}%.`,
 noEnergy:"Not enough observation energy. It regenerates 1 per 30 minutes.",
-successRateLabel:r=>`${r}% chance`,captureWait:"CENTER THE SIGNAL",captureHelp:"HOLD 700ms · SPACE",
+successRateLabel:r=>`${r}% chance`,captureWait:"CENTER THE SIGNAL",captureHelp:"CLICK OR PRESS SPACE",
 hintDir:(d)=>`Hint — the strongest signal lies to the ${d}.`,
 dirs:["north","northeast","east","southeast","south","southwest","west","northwest"],
 scanning:"Scanning signals…",rescan:"RESCAN",noSignals:"No signals remain in this sector.",
@@ -4404,7 +4491,7 @@ rankKicker:"GALAXY FRONTIER · HALL OF FAME",rankCaptains:"CAPTAINS",rankTotalHe
 rankChampion:"CHAMPION",rankPlace:n=>`NO. ${n}`,rankPodium:"TOP CAPTAINS",rankRest:"FULL RANKING",rankRestCount:(n,total)=>total!=null&&total>n?`${n} / ${total} CAPTAINS`:`${n} CAPTAINS`,rankMyPlace:"MY RANK",
 rankOpenSeat:"OPEN SEAT",rankOpenSeatSub:"The next captain's name will be carved here.",
 loadFail:"Could not load.",retry:"RETRY",loading:"Loading…",
-scopeLabel:"Telescope scope. Arrow keys to pan, +/- to zoom, hold Space to capture when locked on.",
+scopeLabel:"Telescope scope. Arrow keys to pan, +/- to zoom, press Space once to capture when locked on.",
 evKicker:"DEEP SPACE EVENT",evTitle:"Deep Space Event",
 evSub:"Observe signals from deep space and claim their rewards. This is not a cash draw — only chances earned by exploring are used.",
 evTickets:"EVENT TICKETS",evTicketCount:n=>`TICKETS <b>${n}</b>`,evFreeToday:"TODAY'S FREE CHANCE",
@@ -5010,7 +5097,7 @@ function scopeStep(dt){
  const lockIn=clamp(64/Math.sqrt(scope.zoom),30,64),lockOut=lockIn*1.45;
  if(scope.locked>=0){
   /* 포착 홀드 중에는 표류로 고정이 풀려 홀드가 취소되지 않게 유지 */
-  if(S.signals[scope.locked]._d>lockOut&&!holdTimer)scope.locked=-1;
+  if(S.signals[scope.locked]._d>lockOut&&!scope.capturing)scope.locked=-1;
  }else if(bestD<=lockIn)scope.locked=best;
  if(scope.locked!==prevLocked)onLockChange();
  scope.stage=scope.locked>=0?3:bestD<=150?2:bestD<=300?1:0;
@@ -5466,7 +5553,7 @@ function updateCaptureBtn(){
  const span=btn.querySelector('.cap-label');
  if(span&&span.textContent!==label)span.textContent=label;
  /* 비활성 버튼은 포인터 이벤트를 삼켜 홀드 시작 자체가 막힌다.
-    항상 눌리게 두고, 고정 안 된 상태의 안내는 holdBegin이 한다. */
+    항상 눌리게 두고, 고정 안 된 상태의 안내는 captureNow가 한다. */
  btn.disabled=false;
  btn.setAttribute('aria-disabled',String(!locked||scope.capturing));
  btn.classList.toggle('is-waiting',!locked);
@@ -5480,55 +5567,21 @@ function updateCaptureBtn(){
   bar.style.width=(scope.locked===i?100:clamp(100-d/4.2,3,96))+'%';
  });
 }
-/* 포착: 700ms 길게 누르기 — 타이머 기반 상태머신.
-   rAF 스로틀/조준 고정 풀림/버튼 비활성화에 흔들리지 않게
-   시작 시점의 신호를 고정하고, 완료 판정은 타이머와 릴리스 양쪽에서 한다. */
-let holdStart=0,holdTimer=null,holdTick=null,holdDoneAt=0,holdIndex=-1;
-const HOLD_MS=700;
-function holdPaint(){
- const cb=$('captureBtn');if(!cb)return;
- const arc=cb.querySelector('.arc circle');
- if(arc)arc.style.strokeDashoffset=String(176*(1-clamp(scope.captureHold,0,1)));
-}
-function holdFinish(){
- if(holdIndex<0)return;
- const idx=holdIndex;
- holdClear();holdDoneAt=performance.now();
- captureSignal(idx);
-}
-function holdClear(){
- if(holdTimer)clearTimeout(holdTimer);
- if(holdTick)clearInterval(holdTick);
- holdTimer=null;holdTick=null;holdIndex=-1;scope.captureHold=0;
-}
-function holdBegin(){
+/* 포착: 클릭/탭 한 번으로 즉시 발견 모달을 연다.
+   길게 누르기·토글 설정과 무관하게 항상 같은 경로로 동작한다. */
+let holdTimer=null;
+function holdClear(){holdTimer=null;scope.captureHold=0}
+function captureNow(){
  /* 로그인 상태에서는 항행 폴링·일일 과제 로드 등으로 탐사 화면이 다시
-    그려지며 scope.capturing이 true로 남은 채 포착이 영원히 막힐 수 있다.
+    그려지며 scope.capturing이 true로 남은 채 포착이 막힐 수 있다.
     발견 모달이 열려 있지 않은 오래된 capturing은 멈춘 상태로 보고 복구한다. */
  if(scope.capturing&&!$('attemptBox')?.classList.contains('on')
    &&performance.now()-(scope.captureStartedAt||0)>3000)scope.capturing=false;
- if(scope.capturing||holdTimer)return;
+ if(scope.capturing)return;
  if(scope.locked<0||!S.signals[scope.locked]){notice(t().captureWait);return}
- holdIndex=scope.locked;
- holdStart=performance.now();
- scope.vx=0;scope.vy=0;scope.fly=null; /* 홀드 중 표류로 고정이 풀리지 않게 */
- scope.captureHold=0;holdPaint();
- holdTick=setInterval(()=>{
-  scope.captureHold=clamp((performance.now()-holdStart)/HOLD_MS,0,1);
-  if(Math.random()<.2)haptic(6);
-  holdPaint();
- },40);
- holdTimer=setTimeout(()=>{scope.captureHold=1;holdPaint();holdFinish()},HOLD_MS);
+ scope.vx=0;scope.vy=0;scope.fly=null;
+ captureSignal(scope.locked);
 }
-function holdCancel(shortTap){
- const wasHolding=!!holdTimer,held=wasHolding?performance.now()-holdStart:0;
- /* 타이머가 늦게 돌았어도 700ms 이상 눌렀으면 릴리스 시점에 완료 */
- if(wasHolding&&held>=HOLD_MS){holdFinish();return}
- holdClear();
- updateCaptureBtn();
- if(shortTap&&wasHolding&&held<350&&performance.now()-holdDoneAt>400)notice(t().captureHelp);
-}
-
 function captureRate(grade,tier,failCount=0){
  const base=0.95-(Math.min(10,Math.max(1,grade||1))-1)*(0.60/9);
  return Math.min(0.98,Math.max(0.10,base+(Math.min(6,Math.max(1,tier||1))-1)*0.04+failCount*0.12));
@@ -6240,34 +6293,22 @@ function bindScopeInput(){
   if(e.key.startsWith('Arrow')){e.preventDefault();scope.keys.add(e.key);scope.vx=scope.vy=0}
   else if(e.key==='+'||e.key==='='){e.preventDefault();scope.zoomTarget=clamp(scope.zoomTarget*1.3,.5,scopeZoomMax())}
   else if(e.key==='-'||e.key==='_'){e.preventDefault();scope.zoomTarget=clamp(scope.zoomTarget/1.3,.5,scopeZoomMax())}
-  else if(e.key===' '){e.preventDefault();if(!e.repeat)holdBegin()}
+  else if(e.key===' '){e.preventDefault();if(!e.repeat)captureNow()}
  });
  c.addEventListener('keyup',e=>{
   scope.keys.delete(e.key);
-  if(e.key===' '){e.preventDefault();holdCancel()}
+  if(e.key===' ')e.preventDefault();
  });
- c.addEventListener('blur',()=>{scope.keys.clear();holdCancel()});
+ c.addEventListener('blur',()=>{scope.keys.clear()});
  const btn=$('captureBtn');
- /* 포착 입력은 아래 문서 위임 핸들러가 단독으로 처리한다. 버튼 직접
-    핸들러와 겹치면 토글 방식에서 시작 직후 취소되는 문제가 생긴다. */
- btn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
-  try{btn.setPointerCapture(e.pointerId)}catch(err){}});
- btn.addEventListener('pointerup',e=>e.preventDefault());
- btn.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)holdBegin()}});
- btn.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();holdCancel()}});
+ /* 포착은 클릭 한 번. 버튼 요소가 재렌더로 교체돼도 동작하게
+    문서 위임 click 핸들러가 단독으로 처리한다. */
  btn.addEventListener('contextmenu',e=>e.preventDefault());
- /* 위임 폴백: 항행 배너·폴링 재렌더로 버튼 요소가 교체돼도, 문서 레벨에서
-    포착 버튼 입력을 받아 홀드 상태머신을 시작/완료한다. holdBegin의
-    holdTimer 가드가 중복 시작을 막는다. */
  if(!document._captureDelegated){document._captureDelegated=true;
-  document.addEventListener('pointerdown',e=>{
+  document.addEventListener('click',e=>{
    if(!e.target.closest?.('#captureBtn'))return;
-   if(typeof B5!=='undefined'&&B5.captureToggle){if(holdTimer)holdCancel(false);else holdBegin()}
-   else holdBegin();
+   e.preventDefault();captureNow();
   },true);
-  const release=()=>{if(typeof B5!=='undefined'&&B5.captureToggle)return;holdCancel(true)};
-  addEventListener('pointerup',release,true);
-  addEventListener('pointercancel',()=>holdCancel(false),true);
  }
 }
 /* ════════════════ 궤적 (항행) ════════════════ */
@@ -6674,7 +6715,7 @@ function renderPlanet(){
     ${S.detail?.discovery?.discoverer_title?titleChipHTML(S.detail.discovery.discoverer_title):''}
     ${S.detail?.claim?.owner_title&&S.detail.claim.owner_id!==S.detail?.discovery?.discoverer_id?titleChipHTML(S.detail.claim.owner_title):''}
     ${helpBtn('origin',p.name)}</div>
-   ${S.detail?.claim?.is_owner&&S.detail.claim.outpost?`<div style="max-width:560px">${outpostHTML({id:p.id,outpost:S.detail.claim.outpost})}</div>`:''}
+   ${S.detail?.claim?.is_owner&&S.detail.claim.outpost?`<div class="planet-outpost">${outpostHTML({id:p.id,outpost:S.detail.claim.outpost})}</div>`:''}
    <div class="share-actions">
     <button class="btn" id="shareCopyBtn">${esc(t().shareCopy)}</button>
     <button class="btn" id="shareImageBtn">${esc(t().shareImage)}</button>
@@ -6682,8 +6723,14 @@ function renderPlanet(){
    <div id="rareGuide"></div>
    <div id="launchZone"></div>
    <div class="status" id="planetStatus" role="status"></div>
-   <p class="note">${t().warp}</p>
-   <div class="planet-road" id="planetRoad"></div>
+   <p class="note planet-warp">${t().warp}</p>
+   <details class="planet-more">
+    <summary>${S.lang==='ko'?'기록 · 시세 · 지구와 비교':'History · prices · Earth comparison'}</summary>
+    <div class="planet-more-body">
+     <div id="planetCompareSlot"></div>
+     <div class="planet-road" id="planetRoad"></div>
+    </div>
+   </details>
   </div>
   <footer class="data">${dataBarHTML(p)}</footer>
  </div>`;
@@ -6693,6 +6740,7 @@ function renderPlanet(){
  bindNicknameEdit();
  bindShareCard();
  renderPlanetRoad();
+ if(typeof b5PlanetCompare==='function')b5PlanetCompare();
  tickPlanetStatus();
 }
 /* 발견 직후 유도: 희귀 등급이면 윈도우 카운트다운 + 빠른 로켓/제작/텔레포트 안내.
@@ -11277,7 +11325,7 @@ const COMM_T={
   tour:[
    {title:'신호를 골라 보세요',body:'망원경이 실제 외계행성의 신호를 잡았습니다. 등급이 높을수록 귀하고 보상도 큽니다. 마음에 드는 신호 카드를 눌러 보세요.'},
    {title:'망원경으로 조준하세요',body:'화면을 드래그해 하늘을 둘러보고, 신호를 조준경 중심에 맞추면 조준이 고정됩니다. 휠이나 두 손가락으로 확대할 수도 있습니다.'},
-   {title:'포착은 발견이 아닙니다',body:'조준이 고정되면 포착 버튼을 길게 누르세요. 그다음 발견 시도를 선택해야 최초 발견자로 기록됩니다. 성공 확률과 에너지 비용이 먼저 표시됩니다.'},
+   {title:'포착은 발견이 아닙니다',body:'조준이 고정되면 포착 버튼을 클릭하세요. 그다음 발견 시도를 선택해야 최초 발견자로 기록됩니다. 성공 확률과 에너지 비용이 먼저 표시됩니다.'},
    {title:'발사해서 선착하세요',body:'발견한 행성은 로켓이 먼저 도착한 탐사대가 탐사권을 가집니다. 발견자에게는 먼저 발사할 수 있는 우선 기간이 주어집니다.'},
    {title:'매일 돌아올 이유',body:'출석·일일 과제·주간 리그·심우주 이벤트로 크레딧과 부품을 모아 더 좋은 망원경과 로켓을 만드세요. 도움말(?)에서 언제든 이 안내를 다시 볼 수 있습니다.'}],
   legalTerms:'이용약관',legalPrivacy:'개인정보처리방침',
@@ -11315,7 +11363,7 @@ const COMM_T={
   tour:[
    {title:'Pick a signal',body:'Your telescope caught signals from real exoplanets. Higher grades are rarer and pay more. Tap a signal card you like.'},
    {title:'Aim the telescope',body:'Drag to sweep the sky and center a signal to lock on. Scroll or pinch to zoom.'},
-   {title:'Capture is not discovery',body:'Once locked, hold the capture button. Then choose to attempt discovery to be recorded as first discoverer. Odds and energy cost are shown first.'},
+   {title:'Capture is not discovery',body:'Once locked, click the capture button. Then choose to attempt discovery to be recorded as first discoverer. Odds and energy cost are shown first.'},
    {title:'Launch and arrive first',body:'The claim goes to the first rocket to arrive. As discoverer, you get a priority launch window.'},
    {title:'Reasons to return daily',body:'Attendance, daily quests, the weekly league, and deep-space events fund better telescopes and rockets. Replay this guide anytime from Help (?).'}],
   legalTerms:'Terms of Service',legalPrivacy:'Privacy Policy',
@@ -12850,7 +12898,7 @@ document.addEventListener('pointerdown',e=>{
 setInterval(()=>{if(!B5.compassVoice||S.route!=='hunt')return;
  try{const locked=scope.locked;announce(locked>=0?b5t('신호에 고정됐습니다','Signal locked')
   :b5t('신호를 탐색 중입니다','Searching for signals'))}catch(e){}},6000);
-/* 포착 토글 방식은 버튼 pointerdown에서 직접 처리한다 (bindScopeInput) */
+/* 포착은 클릭 한 번으로 동작한다 (bindScopeInput) */
 /* 행성 드래그 회전 */
 document.addEventListener('pointerdown',e=>{
  const wrap=e.target.closest('.planet-wrap,.planet-stage,#planetCanvas');if(!wrap||S.route!=='planet')return;
@@ -12877,7 +12925,6 @@ function b5SettingsInject(){
   +row('colorblind','색약 보조 표시','Colorblind assist')
   +row('largeText','큰 글자','Large text')
   +row('reduceFx','연출 줄이기','Reduce effects')
-  +row('captureToggle','포착 토글 방식','Capture toggle mode')
   +row('launchHold','발사 길게 누르기','Hold to launch')
   +row('compassVoice','음성 나침반 안내','Voice compass')
   +`<p class="b5-search-hint"><span class="b5-kbd">/</span> ${b5t('검색','Search')} · <span class="b5-kbd">g</span> ${b5t('탐사단','Guild')} · <span class="b5-kbd">n</span> ${b5t('편지','Notes')} · <span class="b5-kbd">e</span> ${b5t('이벤트','Event')}</p>`;
@@ -13112,7 +13159,8 @@ new MutationObserver(()=>{clearTimeout(window.__b5glo);window.__b5glo=setTimeout
 /* 행성-지구 비교 패널 */
 function b5PlanetCompare(){
  if(S.route!=='planet'||!S.current)return;const view=$('view-planet');
- if(!view||view.querySelector('.b5-compare'))return;
+ const slot=$('planetCompareSlot');
+ if(!view||!slot||view.querySelector('.b5-compare'))return;
  const p=S.current;const box=document.createElement('section');box.className='b5-panel b5-compare';
  const row=(label,val,earth)=>`<div class="b5-stat"><b>${val}</b>${label} · ${b5t('지구','Earth')} ${earth}</div>`;
  box.innerHTML=`<h3>🌍 ${b5t('지구와 비교','Compared with Earth')}</h3><div class="b5-grid">`
@@ -13123,7 +13171,7 @@ function b5PlanetCompare(){
   +row(b5t('거리','Distance'),p.distance_ly?p.distance_ly.toFixed(1)+' ly':'—','—')
   +row(b5t('빛 출발','Light left'),p.distance_ly?Math.round(new Date().getFullYear()-p.distance_ly)+b5t('년',''):'—','—')
   +`</div>`;
- view.appendChild(box);
+ slot.appendChild(box);
 }
 new MutationObserver(()=>{clearTimeout(window.__b5cmp);window.__b5cmp=setTimeout(b5PlanetCompare,500)})
  .observe(document.body,{childList:true,subtree:true});
