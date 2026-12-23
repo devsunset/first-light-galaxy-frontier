@@ -26,6 +26,9 @@ import {
   validateReportInput, validateReportUpdate, sanitizeReportContext,
   COSMETICS, COSMETIC_KINDS, cosmeticDef, PASS_TIERS, passTierForPoints,
   INVITE_REWARD, makeInviteCode, normalizeInviteCode,
+  normalizeJsonBody, parseJsonObject, validIdempotencyKey,
+  validateCredentials, pbkdf2Iterations, sanitizeCaptainName,
+  COSMETIC_THEME_MAP,
 } from './worker.js';
 import { readFileSync } from 'node:fs';
 
@@ -846,7 +849,7 @@ check('시즌 보상표: 상위 10명, 기존 예고 금액과 일치', () => {
 check('시즌 순위 쿼리: 지난 주 구간 + 등급 가중 점수 + 상위 10명', () => {
   const q = seasonRankingQuery('2026-12-14T00:00:00.000Z', '2026-12-21T00:00:00.000Z');
   assert.deepEqual(q.params, ['2026-12-14T00:00:00.000Z', '2026-12-21T00:00:00.000Z']);
-  assert.match(q.query, /c\.claimed_at >= \$1 AND c\.claimed_at < \$2/);
+  assert.match(q.query, /m\.arrived_at >= \$1/); // 거래로 점수 이전 불가
   assert.match(q.query, /WHERE score > 0/);
   assert.match(q.query, /LIMIT 10/);
 });
@@ -933,10 +936,11 @@ check('라우트: 로드맵 API 계약 경로가 모두 연결됨', () => {
 }
 
 // ── 건의·버그 신고 게시판 ──
-check('신고: 관리자 판정은 기본 이메일·탐사대장명만 허용', () => {
+check('신고: 관리자 판정은 이메일만 (탐사대장명 사칭 불가)', () => {
   assert.equal(isAdminUser({ email: 'devsunset@gmail.com', name: '누구' }, {}), true);
   assert.equal(isAdminUser({ email: 'DevSunset@Gmail.com', name: '누구' }, {}), true);
-  assert.equal(isAdminUser({ email: 'other@example.com', name: 'devsunset' }, {}), true);
+  // 가입 시 이름을 devsunset으로 정해도 관리자가 되지 않는다
+  assert.equal(isAdminUser({ email: 'other@example.com', name: 'devsunset' }, {}), false);
   assert.equal(isAdminUser({ email: 'other@example.com', name: 'sunset' }, {}), false);
   assert.equal(isAdminUser({ email: 'captain-test@firstlight.dev', name: 'sunset' }, {}), false);
   assert.equal(isAdminUser(null, {}), false);
@@ -946,9 +950,9 @@ check('신고: ADMIN_EMAILS 환경변수가 기본값을 대체', () => {
   const env = { ADMIN_EMAILS: ' Boss@Example.com , second@example.com ' };
   assert.deepEqual(adminEmails(env), ['boss@example.com', 'second@example.com']);
   assert.equal(isAdminUser({ email: 'boss@example.com', name: 'x' }, env), true);
-  // 환경변수를 지정하면 기본 이메일은 빠지지만 탐사대장명 안전장치는 유지된다
+  // 환경변수를 지정하면 기본 이메일은 빠진다
   assert.equal(isAdminUser({ email: 'devsunset@gmail.com', name: 'x' }, env), false);
-  assert.equal(isAdminUser({ email: 'x@example.com', name: 'devsunset' }, env), true);
+  assert.equal(isAdminUser({ email: 'x@example.com', name: 'devsunset' }, env), false);
   assert.deepEqual(adminEmails({}), ['devsunset@gmail.com']);
   assert.deepEqual(adminEmails({ ADMIN_EMAILS: '  ' }), ['devsunset@gmail.com']);
 });
@@ -1062,6 +1066,116 @@ check('상점·초대 스키마 멱등', () => {
   assert.match(schema, /ADD COLUMN IF NOT EXISTS cosmetics_equipped/);
   assert.match(schema, /ADD COLUMN IF NOT EXISTS invite_code/);
   assert.match(schema, /CREATE TABLE IF NOT EXISTS invite_rewards/);
+});
+
+// ── 버그 전수 조사 회귀 (2026-12-23) ──
+check('사진 판정: 이전 배치 승자가 있으면 오탐하지 않는다', () => {
+  const plan = decideArrivals([M('a', 60), M('b', 120)], 'owner-1', 1);
+  assert.equal(plan[0].rank, 2);
+  assert.equal(plan[0].photoFinish, false);
+});
+check('offset 거대 입력은 400 (Postgres bigint 오버플로 방지)', () => {
+  assert.throws(
+    () => parseLimitOffset(new URLSearchParams('offset=' + '9'.repeat(30))),
+    e => e.status === 400);
+  assert.equal(parseLimitOffset(new URLSearchParams('offset=1000000')).offset, 1000000);
+});
+check('가격 검증: 타입 혼동 입력 거부', () => {
+  assert.equal(validatePlanetPrice(true), null);
+  assert.equal(validatePlanetPrice([100]), null);
+  assert.equal(validatePlanetPrice('0x64'), null);
+  assert.equal(validatePlanetPrice(' 5000 '), 5000);
+});
+check('JSON 본문 정규화: null/배열/문자열은 {} (500 방지)', () => {
+  assert.deepEqual(normalizeJsonBody(null), {});
+  assert.deepEqual(normalizeJsonBody([1, 2]), {});
+  assert.deepEqual(normalizeJsonBody('x'), {});
+  assert.deepEqual(normalizeJsonBody({ a: 1 }), { a: 1 });
+  assert.deepEqual(parseJsonObject('{broken'), {});
+  assert.deepEqual(parseJsonObject('{"a":1}'), { a: 1 });
+  assert.deepEqual(parseJsonObject(null), {});
+});
+check('멱등키 검증: 잘라내지 않고 길이 제한', () => {
+  assert.equal(validIdempotencyKey('abc'), true);
+  assert.equal(validIdempotencyKey(''), false);
+  assert.equal(validIdempotencyKey('x'.repeat(129)), false);
+  assert.equal(validIdempotencyKey(123), false);
+  assert.equal(validIdempotencyKey(null), false);
+});
+check('자격 증명 검증: 타입/길이 제한', () => {
+  assert.deepEqual(validateCredentials({ email: ' A@B.com ', password: 'password1' }),
+    { email: 'a@b.com', password: 'password1' });
+  assert.throws(() => validateCredentials({ email: 'a@b.com', password: 12345678 }),
+    e => e.status === 400);
+  assert.throws(() => validateCredentials({ email: 'a@b.com', password: 'x'.repeat(129) }),
+    e => e.status === 400);
+  assert.throws(() => validateCredentials({ email: 'a'.repeat(250) + '@b.com', password: 'password1' }),
+    e => e.status === 400);
+});
+check('PBKDF2 반복 횟수 clamp', () => {
+  assert.equal(pbkdf2Iterations({}), 100000);
+  assert.equal(pbkdf2Iterations({ PBKDF2_ITERATIONS: '1' }), 100000);
+  assert.equal(pbkdf2Iterations({ PBKDF2_ITERATIONS: '999999999' }), 1000000);
+  assert.equal(pbkdf2Iterations({ PBKDF2_ITERATIONS: '200000' }), 200000);
+});
+check('탐사대장명: 예약명 사칭 방지, 관리자 이메일만 허용', () => {
+  assert.equal(sanitizeCaptainName('devsunset', 'evil@example.com', {}), null);
+  assert.equal(sanitizeCaptainName('운영자', 'evil@example.com', {}), null);
+  assert.equal(sanitizeCaptainName('devsunset', 'devsunset@gmail.com', {}), 'devsunset');
+  assert.equal(sanitizeCaptainName('  푸른   탐사대 ', 'a@b.com', {}), '푸른 탐사대');
+  assert.equal(sanitizeCaptainName('<script>', 'a@b.com', {}), null);
+  assert.equal(sanitizeCaptainName('가'.repeat(41), 'a@b.com', {}), null);
+  assert.equal(sanitizeCaptainName(42, 'a@b.com', {}), null);
+});
+check('변형 제작 비용: 음수/결측 카탈로그는 제작 불가', () => {
+  assert.equal(variantCraftCost({ obtain: 'craft', craft_credits: -100, craft_shards: 0 }), null);
+  assert.equal(variantCraftCost({ obtain: 'craft', craft_credits: null, craft_shards: 0 }), null);
+  assert.deepEqual(discountedCost({ credits: 0, data_shards: 0 }, 0.25),
+    { credits: 0, data_shards: 0 });
+});
+check('에너지 재생: 이상 입력 clamp', () => {
+  const t0 = 1_000_000_000_000;
+  assert.equal(regeneratedEnergy(99, t0, t0), ENERGY_MAX);
+  assert.equal(regeneratedEnergy(-5, t0, t0), 0);
+  assert.equal(regeneratedEnergy(null, NaN, t0), 0);
+  assert.equal(regeneratedEnergy(5, t0 + 3600_000, t0), 5); // 시계 역행
+});
+check('전초기지 수집품 보너스 실제 적용', () => {
+  const t0 = 1_700_000_000_000;
+  const base = outpostAccrued(3, t0, t0 + 6 * 3600_000, 0);
+  const boosted = outpostAccrued(3, t0, t0 + 6 * 3600_000, 16);
+  assert.ok(boosted.credits > base.credits);
+  assert.equal(boosted.credits, Math.floor(38 * 6 * 1.16));
+  assert.equal(outpostAccrued(99, t0, t0 + 3600_000).credits,
+    outpostAccrued(5, t0, t0 + 3600_000).credits); // 단계 clamp
+});
+check('코스메틱 테마 매핑은 유효한 전초기지 테마만 가리킨다', () => {
+  for (const theme of COSMETICS.filter(c => c.kind === 'planet_theme')) {
+    assert.ok(OUTPOST_THEMES.includes(COSMETIC_THEME_MAP[theme.id]), theme.id);
+  }
+});
+check('스키마: 세션 버전 + 동시 항행 유일 인덱스 멱등', () => {
+  const schema = readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8');
+  assert.match(schema, /ADD COLUMN IF NOT EXISTS session_version/);
+  assert.match(schema, /missions_one_enroute_per_user_body_idx/);
+  assert.match(schema, /claims_outpost_level_check/);
+});
+check('워커: 원자 처리 가드(캐스트 예외 롤백)가 핵심 경로에 있다', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  for (const marker of ['launch_failed', 'craft_failed', 'buy_failed',
+                        'collect_failed', 'upgrade_failed', 'attempt_failed',
+                        'teleport_failed']) {
+    assert.ok(worker.includes(marker), marker);
+  }
+  // 이벤트 보너스는 실제 추첨 등급 기준
+  assert.ok(worker.includes('eventRocketChance(actualGrade)'));
+  // CAST('x' AS integer) 상수는 계획 단계 상수 폴딩으로 조건과 무관하게
+  // 항상 예외가 난다 (PGlite 실측: 발견 전면 차단 회귀). 가드는 fl_fail()만 쓴다.
+  assert.ok(!/CAST\('[a-z_]+'/.test(worker),
+    'CAST constant guard would always throw 22P02');
+  assert.ok((worker.match(/fl_fail\('[a-z_]+'\)/g) || []).length >= 8);
+  const schema = readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8');
+  assert.match(schema, /CREATE OR REPLACE FUNCTION fl_fail/);
 });
 
 console.log(`\n${passed} checks passed`);

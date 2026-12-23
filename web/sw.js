@@ -4,7 +4,7 @@
    - 정적 자산(assets/icons/data/폰트): 캐시 우선 + 백그라운드 갱신(stale-while-revalidate)
    - /api/* : 캐시하지 않음 (게임 상태는 항상 서버 기준)
    배포 시 VERSION을 올리면 옛 캐시가 정리된다. */
-const VERSION = 'fl-v1';
+const VERSION = 'fl-v2';
 const SHELL = [
   '/',
   '/index.html',
@@ -20,7 +20,7 @@ const SHELL = [
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(VERSION)
-      .then((c) => c.addAll(SHELL))
+      .then((c) => Promise.allSettled(SHELL.map((u) => c.add(u))))
       .then(() => self.skipWaiting())
       .catch(() => self.skipWaiting())
   );
@@ -48,7 +48,7 @@ self.addEventListener('fetch', (e) => {
           caches.open(VERSION).then((c) => c.put('/index.html', copy));
           return res;
         })
-        .catch(() => caches.match('/index.html'))
+        .catch(async () => (await caches.match('/index.html')) || Response.error())
     );
     return;
   }

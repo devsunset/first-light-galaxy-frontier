@@ -1367,7 +1367,7 @@ CREATE TABLE IF NOT EXISTS season_settlements (
 -- ───────────────────────── 건의·버그 신고 게시판 ─────────────────────────
 -- 신고 내용은 관리자만 전체를 볼 수 있다. 일반 유저는 본인 신고만 조회한다.
 -- 관리자 판정은 앱(api/worker.js isAdminUser): ADMIN_EMAILS 환경변수
--- (기본 devsunset@gmail.com) 또는 탐사대장명 devsunset 인 계정만 허용한다.
+-- (기본 devsunset@gmail.com) 이메일만 허용한다. 탐사대장명은 사칭 가능해 제외.
 CREATE TABLE IF NOT EXISTS feedback_reports (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id       uuid REFERENCES profiles(id),   -- 게스트 신고면 NULL
@@ -1416,3 +1416,47 @@ CREATE TABLE IF NOT EXISTS invite_rewards (
 );
 CREATE INDEX IF NOT EXISTS invite_rewards_inviter_idx
   ON invite_rewards (inviter_id, rewarded_at DESC);
+
+-- ───────────────────────── 버그 수정 (2026-12-23 전수 조사) ─────────────────────────
+-- 세션 무효화: 비밀번호 변경/찾기·Google 연결 시 session_version을 올려
+-- 옛 JWT(sv 클레임 불일치)를 거부한다.
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS session_version integer NOT NULL DEFAULT 0;
+
+-- 같은 행성으로 본인 로켓 2대 동시 항행 금지 (자기 경쟁 보상 파밍 방지).
+-- 기존 중복 행이 있으면 인덱스 생성을 건너뛰어 스키마 재실행이 실패하지 않게 한다.
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM missions
+    WHERE status = 'enroute'
+    GROUP BY user_id, body_id HAVING count(*) > 1
+  ) THEN
+    CREATE UNIQUE INDEX IF NOT EXISTS missions_one_enroute_per_user_body_idx
+      ON missions (user_id, body_id) WHERE status = 'enroute';
+  END IF;
+END $$;
+
+-- 전초기지 단계 범위 보장 (기존 이상값이 있으면 건너뜀)
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                 WHERE conname = 'claims_outpost_level_check')
+     AND NOT EXISTS (SELECT 1 FROM claims
+                     WHERE outpost_level < 0 OR outpost_level > 5) THEN
+    ALTER TABLE claims ADD CONSTRAINT claims_outpost_level_check
+      CHECK (outpost_level BETWEEN 0 AND 5);
+  END IF;
+END $$;
+
+-- 스캔 세션 만료 정리/조회용
+CREATE INDEX IF NOT EXISTS scan_sessions_expires_idx
+  ON scan_sessions (expires_at);
+
+-- 원자 처리 가드: 단일 CTE 문장에서 조건 실패 시 예외로 전체 롤백시킨다.
+-- CAST('x' AS integer) 상수는 계획 단계 상수 폴딩으로 조건과 무관하게
+-- 항상 예외가 나므로(실측 확인) 반드시 이 함수를 써야 한다.
+CREATE OR REPLACE FUNCTION fl_fail(msg text) RETURNS integer
+LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION '%', msg USING ERRCODE = '22P02';
+END $$;
