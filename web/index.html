@@ -127,6 +127,37 @@ h1.xlong{font-size:clamp(30px,4.2vw,56px)}
 .route-opt .r-desc{grid-column:1;grid-row:2;font-size:13px;color:var(--muted);line-height:1.7}
 .route-opt .r-eta{grid-column:2;grid-row:1/3;text-align:right;font-family:var(--mono);font-size:13px;line-height:1.9;color:#dde5f0;white-space:nowrap}
 .route-opt .r-eta b{color:var(--ink);font-weight:500}
+.confirm .c-label{margin-top:20px;font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:var(--faint);text-transform:uppercase}
+.rocket-list{margin-top:8px;border-top:1px solid var(--line)}
+.rocket-opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 18px;width:100%;background:none;border:none;border-bottom:1px solid var(--line);color:var(--ink);text-align:left;padding:14px 10px;cursor:pointer;min-height:56px;align-items:center}
+.rocket-opt:hover:not(:disabled){background:rgba(230,233,238,.05)}
+.rocket-opt[aria-checked="true"]{background:linear-gradient(90deg,rgba(220,189,133,.13),transparent)}
+.rocket-opt:disabled{opacity:.42;cursor:default}
+.rocket-opt .rk-name{grid-column:1;grid-row:1;font-size:16px;letter-spacing:.02em}
+.rocket-opt .rk-name .tier{font-family:var(--mono);font-size:12px;letter-spacing:.2em;color:var(--faint);margin-right:12px}
+.rocket-opt[aria-checked="true"] .rk-name{color:var(--gold)}
+.rocket-opt[aria-checked="true"] .rk-name .tier{color:var(--gold)}
+.rocket-opt .rk-desc{grid-column:1;grid-row:2;font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.05em;line-height:1.8}
+.rocket-opt .rk-eta{grid-column:2;grid-row:1/3;text-align:right;font-family:var(--mono);font-size:13px;line-height:1.9;color:#dde5f0;white-space:nowrap}
+.rocket-opt .rk-eta b{color:var(--ink);font-weight:500}
+.rocket-opt .rk-eta .faster{color:var(--cyan)}
+/* ── 격납고 ── */
+.hangar-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 22px;align-items:center;padding:20px 8px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(8,11,17,.72),rgba(8,11,17,.25) 82%,transparent);text-shadow:0 1px 10px rgba(0,0,0,.8)}
+.hangar-row .h-name{font-family:var(--serif);font-size:clamp(22px,2.6vw,29px);line-height:1.25}
+.hangar-row .h-name .tier{font-family:var(--mono);font-size:12px;letter-spacing:.2em;color:var(--faint);margin-right:12px;vertical-align:middle}
+.hangar-row.owned .h-name{color:var(--gold)}
+.hangar-row.owned .h-name .tier{color:var(--gold)}
+.hangar-row .h-meta{margin-top:7px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--muted);line-height:1.95}
+.hangar-row .h-meta .unit{white-space:nowrap}
+.hangar-row .h-meta .short{color:var(--gold)}
+.hangar-row .h-cta{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.hangar-row .h-cta .btn{padding:13px 18px;min-height:48px;white-space:nowrap}
+.market-form{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-top:26px;border-top:1px solid var(--line);padding-top:22px}
+.market-form label{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--faint);text-transform:uppercase;margin-bottom:8px}
+.market-form select,.market-form input{background:rgba(8,11,17,.72);border:1px solid rgba(230,233,238,.4);color:var(--ink);font-family:var(--mono);font-size:14px;padding:13px 14px;border-radius:2px;min-height:50px;max-width:100%}
+.market-form select{min-width:min(320px,86vw)}
+.market-form input{width:170px}
+.market-price{font-family:var(--mono);font-size:16px;color:var(--gold);white-space:nowrap}
 .confirm-meta{margin-top:18px;font-family:var(--mono);font-size:13px;line-height:2.1;color:#dde5f0;letter-spacing:.04em}
 .confirm-meta .unit{white-space:nowrap}
 .confirm-meta .warn{color:var(--gold)}
@@ -238,6 +269,8 @@ h1.xlong{font-size:clamp(30px,4.2vw,56px)}
   .row .thumb{width:58px;height:58px}
   .row .r-cta{grid-column:2;flex-direction:row;align-items:center;justify-content:space-between}
   .row .r-when{text-align:left}
+  .hangar-row{grid-template-columns:minmax(0,1fr)}
+  .hangar-row .h-cta{flex-direction:row;align-items:center;justify-content:space-between}
   .rank-row{grid-template-columns:44px minmax(0,1fr);gap:12px}
   .rank-row .nums{grid-column:2;text-align:left}
   .list-page{padding-bottom:110px}
@@ -345,6 +378,31 @@ ownedByOther:n=>`이미 ${n} 탐사대장이 탐사권을 확보한 행성이다
 lost:"간발의 차이였다. 항행 기록과 위로 보상이 지급됐다.",
 noRocket:"준비된 로켓이 없다 (항행 중이거나 쿨다운).",
 rocketReady:(n,f)=>`${n} · 속도 ×${f}`,accel:"데모 가속 ×3600",
+chooseRocket:"로켓 선택 — 빠를수록 먼저 도착한다",speedFactor:f=>`속도 ×${f}`,
+fasterBy:d=>`${d} 단축`,durability:n=>`내구도 ${n}%`,
+rocketEnroute:"항행 중",rocketCooldown:d=>`쿨다운·정비 중 — ${d} 이후 가능`,rocketReadyState:"준비 완료",
+guestRocketNote:"게스트 데모 — 전 등급 체험 가능. 로그인하면 제작해 보유할 수 있다.",
+toHangar:"격납고에서 로켓 제작",
+hangar:"격납고",hangarSub:"로켓은 크레딧과 데이터 조각으로 제작한다. 현금으로 팔지 않는다 — 탐사로 번다.",
+hangarWallet:(c,s,p)=>`<span class="unit">크레딧 <b>${c}</b></span> · <span class="unit">데이터 조각 <b>${s}</b></span> · <span class="unit">추진제 <b>${p}</b></span>`,
+ownedCount:n=>`보유 ${n}대`,notOwned:"미보유",
+craftCost:(c,s)=>`제작 — 크레딧 ${c} · 조각 ${s}`,
+craftShort:(c,s)=>`부족 — 크레딧 ${c} · 조각 ${s}`,
+craftNeedsTier:n=>`${n}등급 보유 후 제작 가능`,
+craft:"제작",crafting:"제작 중…",craftDone:n=>`${n} 제작 완료 — 격납고에 입고됐다.`,
+craftFail:"제작에 실패했다",demoTier:"데모 체험 가능",
+rocketStats:(l,w,rate,dist)=>`발사 ${l}회 · 선착 ${w}회${rate!=null?` · 승률 ${rate}%`:''} · 총 ${dist}광년`,
+craftedBy:n=>`최초 제작 — ${n}`,prevOwners:n=>`이전 소유자 ${n}명`,
+listedAt:p=>`거래소 등록 중 — ${p}크레딧`,
+market:"로켓 거래소",marketSub:"탐사대끼리 로켓을 사고판다. 수수료 5%는 소각된다. 이력과 통계는 로켓에 남는다.",
+marketEmpty:"등록된 로켓이 없다. 첫 판매자가 되어보라.",
+sellerIs:n=>`판매자 — ${n} 탐사대장`,priceCredits:p=>`${p} 크레딧`,
+buy:"구매",buying:"구매 중…",cancelListing:"등록 취소",myListing:"내 등록",
+shortCredits:p=>`크레딧 ${p} 부족`,
+listRocket:"내 로켓 판매 등록",listPrice:"가격 (크레딧)",listBtn:"등록",listing:"등록 중…",
+listDone:"거래소에 등록했다.",buyDone:n=>`${n} 구매 완료 — 격납고에 입고됐다.`,
+cancelDone:"등록을 취소했다.",marketFail:"거래에 실패했다",
+noListable:"등록 가능한 로켓이 없다 (준비 완료·미등록 로켓만 가능).",
 warp:"실제 거리와 빛 도달 시간은 관측 데이터입니다. 게임 항행은 가상의 워프 항행으로 시간을 압축합니다.",
 labels:["거리","반지름","질량","공전 주기","평형 온도"],hour:"시간",min:"분",sec:"초",day:"일",ly:"광년",
 impression:"데이터 기반 상상도",discovered:"발견",
@@ -355,7 +413,7 @@ authSub:"탐사 기록과 탐사권을 계정에 보관합니다. 로그인 없�
 toSignup:"계정이 없나요? 회원가입",toLogin:"이미 계정이 있나요? 로그인",
 authPending:"백엔드 연결 준비 중입니다. 지금은 게스트 탐사로 계속할 수 있습니다.",
 authWorking:"연결 중…",captainSuffix:" 탐사대장",guest:"게스트",
-walletLine:(p,s)=>`추진제 <b>${p}</b> · 조각 <b>${s}</b>`,
+walletLine:(c,p,s)=>`크레딧 <b>${c}</b> · 추진제 <b>${p}</b> · 조각 <b>${s}</b>`,
 enrouteCount:n=>`항행 <span class="enroute-n">${n}건</span>`,
 attendance:(streak)=>`출석 보상 수령 — 추진제 +150 · 조각 +10 · 크레딧 +100 (연속 ${streak}일)`,
 signupBonus:"가입 완료 — 추진제 1,000 · 크레딧 500 지급, 1등급 로켓 준비 완료.",
@@ -411,6 +469,31 @@ ownedByOther:n=>`${n} already holds the claim on this world.`,
 lost:"So close. Your voyage record and consolation rewards have been granted.",
 noRocket:"No rocket ready (in transit or cooling down).",
 rocketReady:(n,f)=>`${n} · speed ×${f}`,accel:"DEMO ACCEL ×3600",
+chooseRocket:"CHOOSE ROCKET — FASTER ARRIVES FIRST",speedFactor:f=>`speed ×${f}`,
+fasterBy:d=>`${d} faster`,durability:n=>`hull ${n}%`,
+rocketEnroute:"IN TRANSIT",rocketCooldown:d=>`COOLDOWN / REFIT — ready after ${d}`,rocketReadyState:"READY",
+guestRocketNote:"Guest demo — try every tier. Log in to craft and own them.",
+toHangar:"CRAFT ROCKETS IN THE HANGAR",
+hangar:"Hangar",hangarSub:"Rockets are crafted with credits and data shards. Never sold for cash — earned by exploring.",
+hangarWallet:(c,s,p)=>`<span class="unit">CREDITS <b>${c}</b></span> · <span class="unit">SHARDS <b>${s}</b></span> · <span class="unit">PROPELLANT <b>${p}</b></span>`,
+ownedCount:n=>`${n} OWNED`,notOwned:"NOT OWNED",
+craftCost:(c,s)=>`CRAFT — ${c} CREDITS · ${s} SHARDS`,
+craftShort:(c,s)=>`SHORT — ${c} CREDITS · ${s} SHARDS`,
+craftNeedsTier:n=>`OWN TIER ${n} FIRST`,
+craft:"CRAFT",crafting:"CRAFTING…",craftDone:n=>`${n} crafted — now in your hangar.`,
+craftFail:"Crafting failed",demoTier:"DEMO — TRY IT",
+rocketStats:(l,w,rate,dist)=>`${l} launches · ${w} first arrivals${rate!=null?` · ${rate}% win rate`:''} · ${dist} ly total`,
+craftedBy:n=>`First crafted by ${n}`,prevOwners:n=>`${n} previous owner${n>1?'s':''}`,
+listedAt:p=>`LISTED — ${p} credits`,
+market:"Rocket market",marketSub:"Captains trade rockets here. A 5% fee is burned. History and stats stay with the rocket.",
+marketEmpty:"No rockets listed. Be the first seller.",
+sellerIs:n=>`Seller — ${n}`,priceCredits:p=>`${p} CREDITS`,
+buy:"BUY",buying:"BUYING…",cancelListing:"CANCEL LISTING",myListing:"YOUR LISTING",
+shortCredits:p=>`${p} credits short`,
+listRocket:"List a rocket for sale",listPrice:"PRICE (CREDITS)",listBtn:"LIST",listing:"LISTING…",
+listDone:"Listed on the market.",buyDone:n=>`${n} purchased — now in your hangar.`,
+cancelDone:"Listing cancelled.",marketFail:"Trade failed",
+noListable:"No listable rocket (must be ready and unlisted).",
 warp:"Distance and light-travel time are real observations. In-game transit compresses time via fictional warp travel.",
 labels:["DISTANCE","RADIUS","MASS","PERIOD","EQ. TEMP"],hour:"h",min:"m",sec:"s",day:"d",ly:"ly",
 impression:"Artist's impression from data",discovered:"DISCOVERED",
@@ -421,7 +504,7 @@ authSub:"Keep your expedition record and claims in your account. You can also ke
 toSignup:"No account yet? Sign up",toLogin:"Already have an account? Log in",
 authPending:"Backend connection is being prepared. You can keep exploring as a guest for now.",
 authWorking:"Connecting…",captainSuffix:" · Captain",guest:"GUEST",
-walletLine:(p,s)=>`PROPELLANT <b>${p}</b> · SHARDS <b>${s}</b>`,
+walletLine:(c,p,s)=>`CREDITS <b>${c}</b> · PROPELLANT <b>${p}</b> · SHARDS <b>${s}</b>`,
 enrouteCount:n=>`<span class="enroute-n">${n} IN TRANSIT</span>`,
 attendance:(streak)=>`Attendance reward — propellant +150 · shards +10 · credits +100 (${streak}-day streak)`,
 signupBonus:"Welcome aboard — propellant 1,000 · credits 500 granted, tier-1 rocket ready.",
@@ -449,8 +532,18 @@ const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const S={lang:'ko',user:null,wallet:null,summary:null,enroute:[],clockOffset:0,
  route:'hunt',huntMode:'aim',huntDirty:true,signals:[],scanId:null,guestPool:[],
  current:null,detail:null,launchState:'idle',myMission:null,rivals:[],rivalsCount:0,
- rockets:[],rocketId:null,routeChoice:'safe',accel:true,transit:null,pollTimer:null,
+ rockets:[],rocketDefs:[],rocketId:null,guestRocketTier:1,craftBusy:null,
+ listings:[],marketBusy:null,
+ routeChoice:'safe',accel:true,transit:null,pollTimer:null,
  mineCache:null,authMode:'login'};
+/* 게스트 데모 로켓: 전 등급 가상 보유 (서버 rocket_defs 미러) */
+const GUEST_ROCKETS=[
+ {tier:1,name_ko:'화학 로켓',name_en:'Chemical Rocket',race_speed_factor:1.00},
+ {tier:2,name_ko:'이온 추진 로켓',name_en:'Ion Drive',race_speed_factor:1.10},
+ {tier:3,name_ko:'핵열 로켓',name_en:'Nuclear Thermal',race_speed_factor:1.19},
+ {tier:4,name_ko:'핵융합 로켓',name_en:'Fusion Drive',race_speed_factor:1.29},
+ {tier:5,name_ko:'반물질 로켓',name_en:'Antimatter Drive',race_speed_factor:1.40},
+ {tier:6,name_ko:'워프 프로토타입',name_en:'Warp Prototype',race_speed_factor:1.52}];
 const t=()=>I18N[S.lang];
 const nowMs=()=>Date.now()+S.clockOffset;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1242,20 +1335,38 @@ function dataBarHTML(p){
   f(p.orbital_period_days,'d',3),f(p.eq_temp_k,'K',1)];
  return L.map((l,i)=>`<div><label>${l}</label><output>${vals[i]}</output></div>`).join('');
 }
-function baseFactor(){
- /* 로켓 속도 × 발견자 보너스 (서버 공식 미러) */
- let f=1;
- const rocket=S.rockets.find(r=>r.id===S.rocketId)||S.rockets.find(r=>r.status==='ready');
- if(S.user&&rocket)f*=rocket.race_speed_factor||1;
- const d=S.detail?.discovery;
- if(d&&d.is_discoverer&&new Date(d.window_ends_at).getTime()>nowMs())f*=1.05;
- return f;
+function rocketAvailable(r){
+ return r.status==='ready'&&!r.listing
+  &&(!r.cooldown_until||new Date(r.cooldown_until).getTime()<=nowMs());
 }
-function routeEstimate(route){
- const hours=durationHours(S.current.distance_ly,baseFactor()*ROUTE_EXPECTED[route]);
+function rocketStatsText(r){
+ const s=r.stats;
+ if(!s)return'';
+ return t().rocketStats(s.launches??0,s.wins??0,s.win_rate??null,fmtNum(s.total_distance_ly??0));
+}
+function selectedRocket(){
+ if(!S.user)return GUEST_ROCKETS.find(r=>r.tier===S.guestRocketTier)||GUEST_ROCKETS[0];
+ return S.rockets.find(r=>r.id===S.rocketId&&rocketAvailable(r))
+  ||S.rockets.filter(rocketAvailable).sort((a,b)=>b.tier-a.tier)[0]||null;
+}
+function discovererBonus(){
+ const d=S.detail?.discovery;
+ return d&&d.is_discoverer&&new Date(d.window_ends_at).getTime()>nowMs()?1.05:1;
+}
+function baseFactor(){
+ /* 선택한 로켓 속도 × 발견자 보너스 (서버 공식 미러) */
+ const rocket=selectedRocket();
+ return (rocket?.race_speed_factor||1)*discovererBonus();
+}
+function estimateFor(rocketFactor,route){
+ const hours=durationHours(S.current.distance_ly,
+  rocketFactor*discovererBonus()*ROUTE_EXPECTED[route]);
  const accel=S.user?1:(S.accel?3600:1);
  const sec=hours*3600/accel;
  return{sec,arrival:nowMs()+sec*1000};
+}
+function routeEstimate(route){
+ return estimateFor(selectedRocket()?.race_speed_factor||1,route);
 }
 function launchBlocker(){
  /* 발사 불가 사유 판정: {kind, html} 또는 null */
@@ -1347,8 +1458,12 @@ async function enterConfirm(){
    const [rd]=await Promise.all([api('/api/rockets'),
     S.current.id?refreshPlanetDetail(S.current.id):Promise.resolve()]);
    S.rockets=rd.rockets||[];
-   const ready=S.rockets.find(r=>r.status==='ready'&&(!r.cooldown_until||new Date(r.cooldown_until).getTime()<=nowMs()));
-   S.rocketId=ready?ready.id:null;
+   S.rocketDefs=rd.defs||[];
+   if(rd.wallet){S.wallet=rd.wallet;updateHeader()}
+   /* 기존 선택이 여전히 준비 상태면 유지, 아니면 가장 빠른 준비 로켓 */
+   const keep=S.rockets.find(r=>r.id===S.rocketId&&rocketAvailable(r));
+   const fastest=S.rockets.filter(rocketAvailable).sort((a,b)=>b.tier-a.tier)[0];
+   S.rocketId=(keep||fastest)?.id||null;
   }catch(e){notice(e.message)}
  }
  if(S.route==='planet')renderLaunchZone();
@@ -1356,13 +1471,41 @@ async function enterConfirm(){
  if(box&&view)view.scrollTo({top:Math.max(0,box.offsetTop-70),behavior:REDUCED?'auto':'smooth'});
  const c=$('confirmLaunchBtn');if(c)c.focus({preventScroll:true});
 }
+function rocketStatusText(r){
+ if(r.listing)return t().listedAt(fmtNum(r.listing.price_credits));
+ if(r.status==='enroute')return t().rocketEnroute;
+ if(r.cooldown_until&&new Date(r.cooldown_until).getTime()>nowMs())
+  return t().rocketCooldown(dateTimeText(new Date(r.cooldown_until).getTime()));
+ return t().rocketReadyState;
+}
+function rocketOptionsHTML(launching){
+ /* 보유 로켓(게스트는 전 등급 데모)을 등급 내림차순으로, 로켓별 도착 예상 표시 */
+ const list=S.user
+  ?[...S.rockets].sort((a,b)=>b.tier-a.tier||String(a.id).localeCompare(String(b.id)))
+  :[...GUEST_ROCKETS].sort((a,b)=>b.tier-a.tier);
+ const sel=selectedRocket();
+ const slowestSec=estimateFor(1,S.routeChoice).sec;
+ return list.map(r=>{
+  const avail=S.user?rocketAvailable(r):true;
+  const checked=S.user?(sel&&r.id===sel.id):r.tier===S.guestRocketTier;
+  const est=estimateFor(r.race_speed_factor||1,S.routeChoice);
+  const saved=slowestSec-est.sec;
+  const desc=S.user
+   ?`${t().speedFactor((r.race_speed_factor||1).toFixed(2))} · ${rocketStatusText(r)}`+
+    (r.durability!=null?` · ${t().durability(r.durability)}`:'')+
+    (rocketStatsText(r)?` · ${rocketStatsText(r)}`:'')
+   :`${t().speedFactor((r.race_speed_factor||1).toFixed(2))} · ${t().demoTier}`;
+  return`<button class="rocket-opt" role="radio" aria-checked="${!!checked}"
+    data-rocket="${S.user?r.id:r.tier}" ${launching||!avail?'disabled':''}>
+   <span class="rk-name"><span class="tier">T${r.tier}</span>${esc(rocketName(r))}</span>
+   <span class="rk-eta">${t().expectedArrival}<br><b>${dateTimeText(est.arrival)}</b> · ${etaText(est.sec)}`+
+   (saved>60?`<br><span class="faster">${esc(t().fasterBy(etaText(saved)))}</span>`:'')+`</span>
+   <span class="rk-desc">${esc(desc)}</span></button>`;
+ }).join('');
+}
 function confirmHTML(launching){
  const p=S.current,cost=propellantCost(p.rarity_tier);
- const rocket=S.rockets.find(r=>r.id===S.rocketId);
- const rocketLine=S.user
-  ?(rocket?esc(t().rocketReady(rocketName(rocket),(rocket.race_speed_factor||1).toFixed(2)))
-           :`<span class="warn">${t().noRocket}</span>`)
-  :esc(t().rocketReady(lang2RocketName(),(1).toFixed(2)));
+ const rocket=selectedRocket();
  const routes=['safe','gravity','solar'].map(r=>{
   const est=routeEstimate(r);
   return`<button class="route-opt" role="radio" aria-checked="${S.routeChoice===r}" data-route="${r}" ${launching?'disabled':''}>
@@ -1375,7 +1518,11 @@ function confirmHTML(launching){
  return`<div class="confirm" id="confirmBox">
   <h2>${t().confirmTitle}</h2>
   <p class="c-sub">${t().confirmSub}</p>
-  <div class="confirm-meta"><span class="unit">${t().rocket} — ${rocketLine}</span></div>
+  <div class="c-label">${t().chooseRocket}</div>
+  <div class="rocket-list" role="radiogroup" aria-label="${t().rocket}">${rocketOptionsHTML(launching)}</div>
+  ${S.user&&!rocket?`<div class="confirm-meta"><span class="unit warn">${t().noRocket}</span></div>`:''}
+  ${S.user?'':`<p class="note">${t().guestRocketNote}</p>`}
+  <div class="c-label">${t().route}</div>
   <div class="route-list" role="radiogroup" aria-label="${t().route}">${routes}</div>
   <div class="confirm-meta">
    <span class="unit">${esc(costLine)}</span><br>
@@ -1386,17 +1533,26 @@ function confirmHTML(launching){
   <div class="actions">
    <button class="btn gold" id="confirmLaunchBtn" ${launching||(S.user&&!rocket)?'disabled':''} aria-busy="${launching}">${launching?t().launching:t().confirmLaunch}</button>
    <button class="btn" id="cancelLaunchBtn" ${launching?'disabled':''}>${t().cancel}</button>
+   ${S.user?`<button class="btn" id="hangarBtn" ${launching?'disabled':''}>${t().toHangar}</button>`:''}
   </div>
  </div>`;
 }
 function rocketName(r){return S.lang==='ko'?(r.name_ko||r.name_en||'로켓'):(r.name_en||r.name_ko||'ROCKET')}
-function lang2RocketName(){return S.lang==='ko'?'탐사 로켓 1등급':'EXPEDITION ROCKET TIER 1'}
 function bindConfirm(){
+ document.querySelectorAll('.rocket-opt').forEach(b=>{
+  b.onclick=()=>{
+   if(S.user)S.rocketId=b.dataset.rocket;
+   else S.guestRocketTier=Number(b.dataset.rocket);
+   renderLaunchZone();
+  };
+ });
  document.querySelectorAll('.route-opt').forEach(b=>{
   b.onclick=()=>{S.routeChoice=b.dataset.route;renderLaunchZone()};
  });
  const acc=$('accelChk');
  if(acc)acc.onchange=()=>{S.accel=acc.checked;renderLaunchZone()};
+ const hangar=$('hangarBtn');
+ if(hangar)hangar.onclick=()=>{location.hash='#/mine'};
  $('cancelLaunchBtn').onclick=()=>{S.launchState='idle';renderLaunchZone();setStatus('')};
  $('confirmLaunchBtn').onclick=doLaunch;
 }
@@ -1409,7 +1565,7 @@ async function doLaunch(){
   if(S.user){
    S.detail._idem=S.detail._idem||crypto.randomUUID();
    const d=await api('/api/launch',{method:'POST',body:JSON.stringify({
-    body_id:S.current.id,rocket_id:S.rocketId,
+    body_id:S.current.id,rocket_id:selectedRocket()?.id||S.rocketId,
     idempotency_key:S.detail._idem,route:S.routeChoice})});
    mission=d.mission;rank=d.rank??null;rivalsCount=d.rivals_enroute??rivalsCount;
    mission.rank=rank;
@@ -1441,7 +1597,8 @@ function guestLaunch(){
  const p=S.current;
  const factor={safe:1,gravity:Math.random()<.5?1.06:1.03,
   solar:Math.random()<.25?.96:1.10}[S.routeChoice];
- const hours=durationHours(p.distance_ly,factor*1.05);
+ const rocketFactor=selectedRocket()?.race_speed_factor||1;
+ const hours=durationHours(p.distance_ly,factor*rocketFactor*1.05);
  const accel=S.accel?3600:1;
  const totalSec=hours*3600/accel;
  const launched=Date.now(),eta=launched+totalSec*1000;
@@ -1597,6 +1754,152 @@ function sectionHTML(title,items,kind,emptyText,cursor){
      <div class="actions"><button class="btn" data-goto-hunt>${t().emptyCta}</button></div></div>`;
  return`<div class="section-head"><h2>${title}</h2><span class="count">${items.length}</span></div>${body}`;
 }
+function hangarHTML(guest=false){
+ /* 격납고: 전 등급 표시 — 보유 수/상태, 제작 비용, 부족 자원, 전제 등급 */
+ const defs=guest?GUEST_ROCKETS:(S.rocketDefs.length?S.rocketDefs:GUEST_ROCKETS);
+ const ownedTiers=S.rockets.map(r=>r.tier);
+ const w=S.wallet||{credits:0,data_shards:0,propellant:0};
+ const rows=[...defs].sort((a,b)=>a.tier-b.tier).map(d=>{
+  const mine=S.rockets.filter(r=>r.tier===d.tier);
+  const cost=d.craft_cost;
+  const needsTier=!guest&&d.tier>1&&!ownedTiers.includes(d.tier-1)?d.tier-1:null;
+  const shortC=cost?Math.max(0,cost.credits-(w.credits||0)):0;
+  const shortS=cost?Math.max(0,cost.data_shards-(w.data_shards||0)):0;
+  const canCraftNow=!guest&&cost&&!needsTier&&shortC===0&&shortS===0&&S.craftBusy!==d.tier;
+  const statusLine=mine.length
+   ?mine.map(r=>rocketStatusText(r)).join(' · ')
+   :(guest?t().demoTier:t().notOwned);
+  const meta=[
+   `<span class="unit">${esc(t().speedFactor((d.race_speed_factor||1).toFixed(2)))}</span>`,
+   `<span class="unit">${esc(mine.length?t().ownedCount(mine.length):t().notOwned)}</span>`,
+   `<span class="unit">${esc(statusLine)}</span>`,
+  ];
+  if(!guest&&cost){
+   meta.push(`<span class="unit">${esc(t().craftCost(fmtNum(cost.credits),fmtNum(cost.data_shards)))}</span>`);
+   if(needsTier)meta.push(`<span class="unit short">${esc(t().craftNeedsTier(needsTier))}</span>`);
+   else if(shortC||shortS)meta.push(`<span class="unit short">${esc(t().craftShort(fmtNum(shortC),fmtNum(shortS)))}</span>`);
+  }
+  /* 보유 로켓별 이력: 통계는 소유자가 바뀌어도 로켓에 남는다 */
+  const history=mine.map(r=>{
+   const parts=[rocketStatsText(r)];
+   if(r.crafted_by_name)parts.push(t().craftedBy(r.crafted_by_name));
+   if(r.prev_owners)parts.push(t().prevOwners(r.prev_owners));
+   return parts.filter(Boolean).join(' · ');
+  }).filter(Boolean);
+  return`<div class="hangar-row ${mine.length?'owned':''}">
+   <div>
+    <div class="h-name"><span class="tier">T${d.tier}</span>${esc(rocketName(d))}</div>
+    <div class="h-meta">${meta.join(' · ')}${history.length?'<br>'+history.map(esc).join('<br>'):''}</div>
+   </div>
+   <div class="h-cta">${guest?''
+     :`<button class="btn ${canCraftNow?'gold':''}" data-craft="${d.tier}" ${canCraftNow?'':'disabled'} aria-busy="${S.craftBusy===d.tier}">${S.craftBusy===d.tier?t().crafting:t().craft}</button>`}
+   </div>
+  </div>`;
+ }).join('');
+ return`<div class="section-head"><h2>${t().hangar}</h2><span class="count">${guest?'':S.rockets.length}</span></div>
+  <p class="note" style="margin:0 0 8px">${t().hangarSub}</p>
+  ${guest?'':`<div class="summary-line" style="margin-top:6px">${t().hangarWallet(fmtNum(w.credits||0),fmtNum(w.data_shards||0),fmtNum(w.propellant||0))}</div>`}
+  <div class="rows" style="margin-top:14px">${rows}</div>`;
+}
+async function craftRocket(tier){
+ if(S.craftBusy)return;
+ S.craftBusy=tier;renderMine();
+ try{
+  const d=await api('/api/rockets/craft',{method:'POST',body:JSON.stringify({
+   tier,idempotency_key:crypto.randomUUID()})});
+  if(d.wallet)S.wallet=d.wallet;
+  const rd=await api('/api/rockets').catch(()=>null);
+  if(rd){S.rockets=rd.rockets||S.rockets;S.rocketDefs=rd.defs||S.rocketDefs;
+   if(rd.wallet)S.wallet=rd.wallet}
+  S.craftBusy=null;
+  notice(t().craftDone(rocketName(d.rocket)));
+  updateHeader();
+  if(S.route==='mine')renderMine();
+ }catch(e){
+  S.craftBusy=null;
+  notice(t().craftFail+' — '+e.message);
+  if(S.route==='mine')renderMine();
+ }
+}
+function marketHTML(){
+ const w=S.wallet||{credits:0};
+ const rows=S.listings.map(l=>{
+  const r=l.rocket;
+  const short=Math.max(0,l.price_credits-(w.credits||0));
+  const busy=S.marketBusy===l.id;
+  const meta=[
+   `<span class="unit">${esc(t().speedFactor((r.race_speed_factor||1).toFixed(2)))}</span>`,
+   `<span class="unit">${esc(l.is_mine?t().myListing:t().sellerIs(l.seller_name||'—'))}</span>`,
+  ];
+  if(rocketStatsText(r))meta.push(`<span class="unit">${esc(rocketStatsText(r))}</span>`);
+  if(r.crafted_by_name)meta.push(`<span class="unit">${esc(t().craftedBy(r.crafted_by_name))}</span>`);
+  if(r.prev_owners)meta.push(`<span class="unit">${esc(t().prevOwners(r.prev_owners))}</span>`);
+  if(!l.is_mine&&short)meta.push(`<span class="unit short">${esc(t().shortCredits(fmtNum(short)))}</span>`);
+  const cta=l.is_mine
+   ?`<button class="btn" data-cancel-listing="${l.id}" ${busy?'disabled':''}>${t().cancelListing}</button>`
+   :`<button class="btn ${short?'':'gold'}" data-buy-listing="${l.id}" ${busy||short?'disabled':''} aria-busy="${busy}">${busy?t().buying:t().buy}</button>`;
+  return`<div class="hangar-row">
+   <div>
+    <div class="h-name"><span class="tier">T${r.tier}</span>${esc(rocketName(r))}</div>
+    <div class="h-meta">${meta.join(' · ')}</div>
+   </div>
+   <div class="h-cta"><span class="market-price">${esc(t().priceCredits(fmtNum(l.price_credits)))}</span>${cta}</div>
+  </div>`;
+ }).join('');
+ const listable=S.rockets.filter(rocketAvailable);
+ const form=listable.length?`<form class="market-form" id="listForm">
+   <div><label for="listRocketSel">${t().listRocket}</label>
+    <select id="listRocketSel">${listable.map(r=>
+     `<option value="${r.id}">T${r.tier} ${esc(rocketName(r))} · ${esc(rocketStatsText(r))}</option>`).join('')}
+    </select></div>
+   <div><label for="listPrice">${t().listPrice}</label>
+    <input id="listPrice" type="number" min="10" max="10000000" step="10" value="1000" required></div>
+   <button class="btn gold" type="submit" ${S.marketBusy==='list'?'disabled':''}>${S.marketBusy==='list'?t().listing:t().listBtn}</button>
+  </form>`:`<p class="note">${t().noListable}</p>`;
+ return`<div class="section-head"><h2>${t().market}</h2><span class="count">${S.listings.length}</span></div>
+  <p class="note" style="margin:0 0 8px">${t().marketSub}</p>
+  ${S.listings.length?`<div class="rows" style="margin-top:14px">${rows}</div>`
+    :`<div class="empty"><p>${t().marketEmpty}</p></div>`}
+  ${form}`;
+}
+async function refreshMarketData(){
+ const [rd,md]=await Promise.all([
+  api('/api/rockets').catch(()=>null),
+  api('/api/market/rockets').catch(()=>null)]);
+ if(rd){S.rockets=rd.rockets||S.rockets;S.rocketDefs=rd.defs||S.rocketDefs;
+  if(rd.wallet)S.wallet=rd.wallet}
+ if(md){S.listings=md.listings||[];if(md.wallet)S.wallet=md.wallet}
+ updateHeader();
+}
+async function marketAction(kind,id){
+ if(S.marketBusy)return;
+ S.marketBusy=id||'list';renderMine();
+ try{
+  if(kind==='buy'){
+   const l=S.listings.find(x=>x.id===id);
+   const d=await api(`/api/market/rockets/${id}/buy`,{method:'POST',body:'{}'});
+   if(d.wallet)S.wallet=d.wallet;
+   await refreshMarketData();
+   notice(t().buyDone(l?rocketName(l.rocket):''));
+  }else if(kind==='cancel'){
+   await api(`/api/market/rockets/${id}`,{method:'DELETE'});
+   await refreshMarketData();
+   notice(t().cancelDone);
+  }else if(kind==='list'){
+   const rocketId=$('listRocketSel')?.value;
+   const price=Number($('listPrice')?.value);
+   await api('/api/market/rockets',{method:'POST',
+    body:JSON.stringify({rocket_id:rocketId,price_credits:price})});
+   await refreshMarketData();
+   notice(t().listDone);
+  }
+ }catch(e){
+  notice(t().marketFail+' — '+e.message);
+  await refreshMarketData().catch(()=>{});
+ }
+ S.marketBusy=null;
+ if(S.route==='mine')renderMine();
+}
 async function enterMine(){
  showView('mine');
  const el=$('view-mine');
@@ -1605,19 +1908,28 @@ async function enterMine(){
    <div class="kicker">FIRST LIGHT</div><h1>${t().mineTitle}</h1>
    <p class="desc">${t().guestMine}</p>
    <div class="actions"><button class="btn gold" id="mineLogin">${t().login}</button>
-   <button class="btn" data-goto-hunt>${t().emptyCta}</button></div></div>`;
+   <button class="btn" data-goto-hunt>${t().emptyCta}</button></div>
+   ${hangarHTML(true)}</div>`;
   $('mineLogin').onclick=openAuth;
   bindGotoHunt(el);return;
  }
  el.innerHTML=`<div class="list-page fade"><div class="kicker">FIRST LIGHT</div>
   <h1>${t().mineTitle}</h1><p class="desc">${t().loading}</p></div>`;
  try{
-  const [summary,enroute,claims,disc]=await Promise.all([
+  const [summary,enroute,claims,disc,rocketData,marketData]=await Promise.all([
    api('/api/my/summary').catch(()=>null),
    api('/api/my/missions?status=enroute'),
    api('/api/my/claims'),
-   api('/api/my/discoveries')]);
+   api('/api/my/discoveries'),
+   api('/api/rockets').catch(()=>null),
+   api('/api/market/rockets').catch(()=>null)]);
   if(summary)applySummary(summary);
+  if(rocketData){
+   S.rockets=rocketData.rockets||[];
+   S.rocketDefs=rocketData.defs||[];
+   if(rocketData.wallet)S.wallet=rocketData.wallet;
+  }
+  if(marketData)S.listings=marketData.listings||[];
   S.mineCache={
    enroute:(enroute.items||enroute.missions||[]).map(normItem),
    claims:(claims.items||[]).map(normItem),
@@ -1649,6 +1961,8 @@ function renderMine(){
   <h1>${t().mineTitle}</h1>
   <p class="desc">${t().mineSub}</p>
   ${sum?`<div class="summary-line">${t().summaryLine(sum.discoveries,sum.claims,sum.enroute)}</div>`:''}
+  ${hangarHTML(false)}
+  ${marketHTML()}
   ${sectionHTML(t().secEnroute,c.enroute,'enroute',t().emptyEnroute)}
   ${sectionHTML(t().secClaims,c.claims,'claims',t().emptyClaims,c.cursors.claims)}
   ${sectionHTML(t().secDiscoveries,c.discoveries,'discoveries',t().emptyDiscoveries,c.cursors.discoveries)}
@@ -1661,6 +1975,17 @@ function renderMine(){
  el.querySelectorAll('[data-more]').forEach(b=>{
   b.onclick=()=>loadMoreMine(b.dataset.more,b);
  });
+ el.querySelectorAll('[data-craft]').forEach(b=>{
+  b.onclick=()=>craftRocket(Number(b.dataset.craft));
+ });
+ el.querySelectorAll('[data-buy-listing]').forEach(b=>{
+  b.onclick=()=>marketAction('buy',b.dataset.buyListing);
+ });
+ el.querySelectorAll('[data-cancel-listing]').forEach(b=>{
+  b.onclick=()=>marketAction('cancel',b.dataset.cancelListing);
+ });
+ const listForm=$('listForm');
+ if(listForm)listForm.onsubmit=e=>{e.preventDefault();marketAction('list')};
  bindGotoHunt(el);tickCountdowns();
 }
 async function loadMoreMine(kind,btn){
@@ -1722,7 +2047,7 @@ function updateHeader(){
   cap.hidden=false;cap.textContent=S.user.name+t().captainSuffix;
   w.hidden=false;
   const en=S.enroute.length;
-  w.innerHTML=t().walletLine(fmtNum(S.wallet?.propellant??0),fmtNum(S.wallet?.data_shards??0))+
+  w.innerHTML=t().walletLine(fmtNum(S.wallet?.credits??0),fmtNum(S.wallet?.propellant??0),fmtNum(S.wallet?.data_shards??0))+
    (en?`<br>${t().enrouteCount(en)}`:'');
  }else{
   cap.hidden=true;
@@ -1837,6 +2162,7 @@ $('authBtn').onclick=async()=>{
  if(S.user){
   try{await fetch('/api/auth/logout',{method:'POST'})}catch(e){}
   S.user=null;S.wallet=null;S.summary=null;S.enroute=[];S.mineCache=null;
+  S.rockets=[];S.rocketDefs=[];S.rocketId=null;S.listings=[];
   S.huntDirty=true;updateAuthUI();renderBanner();
   location.hash='#/hunt';enterHunt(true);
   return;

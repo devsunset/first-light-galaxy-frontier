@@ -137,6 +137,114 @@ CREATE TABLE IF NOT EXISTS user_rockets (
   created_at    timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS user_rockets_user_idx ON user_rockets (user_id, status);
+-- 최초 제작자 (거래로 소유자가 바뀌어도 로켓 연대기에 남는다. 기존 행은 NULL=미상)
+ALTER TABLE user_rockets ADD COLUMN IF NOT EXISTS crafted_by uuid REFERENCES profiles(id);
+
+-- 로켓 제작 기록: 멱등키 중복 제작(더블클릭/재시도) 방지.
+-- 제작 비용은 api/worker.js ROCKET_CRAFT_COSTS가 단일 출처 (크레딧+데이터 조각,
+-- 현금 판매 금지 원칙). 차감+로켓 생성+이 기록+원장은 단일 SQL 문장으로 원자 처리.
+CREATE TABLE IF NOT EXISTS rocket_crafts (
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id         uuid NOT NULL REFERENCES profiles(id),
+  user_rocket_id  uuid NOT NULL REFERENCES user_rockets(id),
+  tier            integer NOT NULL REFERENCES rocket_defs(tier),
+  credits_cost    bigint NOT NULL,
+  shards_cost     bigint NOT NULL,
+  idempotency_key text NOT NULL,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, idempotency_key)
+);
+
+-- ───────────────────────── 로켓 거래소 (고정가 매매) ─────────────────────────
+-- 통계(발사/선착/승률/총거리)는 missions 집계로 계산한다 — 소유자가 바뀌어도
+-- 이력은 로켓(user_rocket_id)에 남는다. 거래 수수료 5%는 소각.
+CREATE TABLE IF NOT EXISTS rocket_listings (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_rocket_id uuid NOT NULL REFERENCES user_rockets(id),
+  seller_id      uuid NOT NULL REFERENCES profiles(id),
+  price_credits  bigint NOT NULL CHECK (price_credits > 0),
+  status         text NOT NULL DEFAULT 'active'
+                 CHECK (status IN ('active','sold','cancelled')),
+  buyer_id       uuid REFERENCES profiles(id),
+  fee_credits    bigint,
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  sold_at        timestamptz,
+  cancelled_at   timestamptz
+);
+-- 로켓당 활성 등록은 최대 1건 (이중 등록 방지)
+CREATE UNIQUE INDEX IF NOT EXISTS rocket_listings_active_rocket_key
+  ON rocket_listings (user_rocket_id) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS rocket_listings_active_created_idx
+  ON rocket_listings (created_at DESC) WHERE status = 'active';
+
+-- 소유권 이전 연대기 (이전 소유자 수/이력 표시용)
+CREATE TABLE IF NOT EXISTS rocket_transfers (
+  id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_rocket_id uuid NOT NULL REFERENCES user_rockets(id),
+  from_user_id   uuid NOT NULL REFERENCES profiles(id),
+  to_user_id     uuid NOT NULL REFERENCES profiles(id),
+  price_credits  bigint NOT NULL,
+  fee_credits    bigint NOT NULL,
+  listing_id     uuid REFERENCES rocket_listings(id),
+  created_at     timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS rocket_transfers_rocket_idx
+  ON rocket_transfers (user_rocket_id, created_at);
+
+-- 구매 원자 처리: 행 잠금 순서(등록→로켓→지갑 user_id 순)로 동시 구매 경합과
+-- 교착을 방지한다. 실패 시 예외로 전체 롤백. 수수료 5% 소각(판매자 수령액에서 차감).
+CREATE OR REPLACE FUNCTION buy_rocket_listing(p_listing_id uuid, p_buyer_id uuid)
+RETURNS TABLE (rocket_id uuid, seller_id uuid, price_credits bigint, fee_credits bigint)
+LANGUAGE plpgsql AS $$
+DECLARE
+  v_listing rocket_listings%ROWTYPE;
+  v_rocket  user_rockets%ROWTYPE;
+  v_fee     bigint;
+  v_buyer_credits bigint;
+BEGIN
+  SELECT * INTO v_listing FROM rocket_listings WHERE id = p_listing_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'listing_not_found' USING ERRCODE = 'P0001'; END IF;
+  IF v_listing.status <> 'active' THEN RAISE EXCEPTION 'listing_not_active' USING ERRCODE = 'P0001'; END IF;
+  IF v_listing.seller_id = p_buyer_id THEN RAISE EXCEPTION 'own_listing' USING ERRCODE = 'P0001'; END IF;
+
+  SELECT * INTO v_rocket FROM user_rockets WHERE id = v_listing.user_rocket_id FOR UPDATE;
+  IF v_rocket.user_id <> v_listing.seller_id THEN
+    RAISE EXCEPTION 'rocket_not_owned_by_seller' USING ERRCODE = 'P0001';
+  END IF;
+  IF v_rocket.status <> 'ready'
+     OR (v_rocket.cooldown_until IS NOT NULL AND v_rocket.cooldown_until > now()) THEN
+    RAISE EXCEPTION 'rocket_unavailable' USING ERRCODE = 'P0001';
+  END IF;
+
+  -- 지갑 잠금 (user_id 순서 고정으로 교착 방지)
+  PERFORM 1 FROM wallets WHERE user_id IN (p_buyer_id, v_listing.seller_id)
+    ORDER BY user_id FOR UPDATE;
+  SELECT credits INTO v_buyer_credits FROM wallets WHERE user_id = p_buyer_id;
+  IF v_buyer_credits IS NULL OR v_buyer_credits < v_listing.price_credits THEN
+    RAISE EXCEPTION 'insufficient_credits' USING ERRCODE = 'P0001';
+  END IF;
+
+  v_fee := floor(v_listing.price_credits * 0.05)::bigint;
+
+  UPDATE wallets SET credits = credits - v_listing.price_credits, updated_at = now()
+    WHERE user_id = p_buyer_id;
+  INSERT INTO wallets (user_id) VALUES (v_listing.seller_id) ON CONFLICT DO NOTHING;
+  UPDATE wallets SET credits = credits + (v_listing.price_credits - v_fee), updated_at = now()
+    WHERE user_id = v_listing.seller_id;
+  UPDATE user_rockets SET user_id = p_buyer_id WHERE id = v_rocket.id;
+  UPDATE rocket_listings
+    SET status = 'sold', buyer_id = p_buyer_id, fee_credits = v_fee, sold_at = now()
+    WHERE id = v_listing.id;
+  INSERT INTO rocket_transfers (user_rocket_id, from_user_id, to_user_id, price_credits, fee_credits, listing_id)
+    VALUES (v_rocket.id, v_listing.seller_id, p_buyer_id, v_listing.price_credits, v_fee, v_listing.id);
+  INSERT INTO ledger (user_id, currency, delta, reason, ref_id) VALUES
+    (p_buyer_id, 'credits', -v_listing.price_credits, 'rocket_buy', v_listing.id::text),
+    (v_listing.seller_id, 'credits', v_listing.price_credits, 'rocket_sell', v_listing.id::text),
+    (v_listing.seller_id, 'credits', -v_fee, 'rocket_trade_fee', v_listing.id::text);
+
+  RETURN QUERY SELECT v_rocket.id, v_listing.seller_id, v_listing.price_credits, v_fee;
+END;
+$$;
 
 -- ───────────────────────── 항행 미션 ─────────────────────────
 CREATE TABLE IF NOT EXISTS missions (

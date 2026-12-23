@@ -5,6 +5,7 @@ import {
   decideArrivals, rewardFor, hashPassword, verifyPassword, signJwt, verifyJwt,
   chartCoords, CHART_RANGE_DEG, CHART_MIN_SEP_DEG,
   encodeCursor, decodeCursor, parsePageParams, parseMissionStatusParam,
+  ROCKET_CRAFT_COSTS, craftCost, canCraft,
 } from './worker.js';
 
 let passed = 0;
@@ -175,6 +176,53 @@ check('차트 좌표 범위 + 최소 이격 (500개 seed 스윕)', () => {
       }
     }
   }
+});
+
+// 로켓 제작 비용/조건
+check('제작 비용: 1~6등급 전부 정의, 등급 오를수록 비싸짐', () => {
+  for (let tier = 1; tier <= 6; tier++) {
+    const c = craftCost(tier);
+    assert.ok(c && c.credits > 0 && c.data_shards > 0, `tier ${tier}`);
+    if (tier > 1) {
+      assert.ok(c.credits > craftCost(tier - 1).credits);
+      assert.ok(c.data_shards > craftCost(tier - 1).data_shards);
+    }
+  }
+  assert.equal(craftCost(0), null);
+  assert.equal(craftCost(7), null);
+  assert.equal(Object.keys(ROCKET_CRAFT_COSTS).length, 6);
+});
+check('2등급은 신규 유저 며칠 내 도달 가능 (가입500+출석1일=600, 발견2회=60조각)', () => {
+  const c = craftCost(2);
+  assert.ok(c.credits <= 500 + 100, '가입 보상 + 출석 1일 이내');
+  assert.ok(c.data_shards <= 30 * 2, '발견 2회 이내');
+  const r = canCraft({ tier: 2, ownedTiers: [1], wallet: { credits: 600, data_shards: 60 } });
+  assert.equal(r.ok, true);
+});
+check('canCraft: 잔액 부족 시 부족분 계산', () => {
+  const r = canCraft({ tier: 2, ownedTiers: [1], wallet: { credits: 500, data_shards: 30 } });
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.missing, { credits: 100, data_shards: 30 });
+  assert.equal(r.needsTier, null);
+});
+check('canCraft: 직전 등급 미보유 시 건너뛰기 불가', () => {
+  const r = canCraft({ tier: 4, ownedTiers: [1, 2], wallet: { credits: 99999, data_shards: 99999 } });
+  assert.equal(r.ok, false);
+  assert.equal(r.needsTier, 3);
+  // 같은 등급 추가 제작(함대 확장)은 허용
+  assert.equal(canCraft({ tier: 2, ownedTiers: [1, 2], wallet: { credits: 600, data_shards: 60 } }).ok, true);
+  // 1등급은 전제 없음
+  assert.equal(canCraft({ tier: 1, ownedTiers: [], wallet: { credits: 400, data_shards: 20 } }).ok, true);
+});
+check('등급별 ETA 차이: 같은 행성, 등급 오를수록 빠름 (경주 배율 1.00~1.52)', () => {
+  const factors = [1.00, 1.10, 1.19, 1.29, 1.40, 1.52];
+  const hours = factors.map(f => durationHours(40.5, f)); // TRAPPIST-1 e
+  for (let i = 1; i < hours.length; i++) assert.ok(hours[i] < hours[i - 1]);
+  // 6등급은 1등급보다 4시간 이상 빠름 (14.8h → 약 10.2h)
+  assert.ok(hours[0] - hours[5] > 4, `${hours[0]} vs ${hours[5]}`);
+  // 가까운 행성에서도 순서 유지
+  const near = factors.map(f => durationHours(4.24, f));
+  for (let i = 1; i < near.length; i++) assert.ok(near[i] < near[i - 1]);
 });
 
 console.log(`\n${passed} checks passed`);

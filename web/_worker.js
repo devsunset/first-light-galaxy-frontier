@@ -46,6 +46,49 @@ export function propellantCost(rarityTier) {
   return { common: 100, rare: 200, epic: 400, legendary: 800 }[rarityTier] ?? 100;
 }
 
+/**
+ * 로켓 제작 비용 (크레딧 + 데이터 조각). 성능 장비 현금 판매 금지 원칙에 따라
+ * 게임 내 재화로만 제작한다. 가격은 현재 수입 구조 기준:
+ *  - 가입 보상 500크레딧, 출석 100크레딧+10조각/일, 발견 30조각,
+ *    도착 승리(common) 200크레딧+50조각, 패배(2~3위) 40조각.
+ *  - 2등급(600/60): 가입 500 + 출석 1일(100) = 600크레딧,
+ *    발견 2회(60조각) 또는 발견 1회+출석 3일 → 신규 유저 며칠 내 도달.
+ *  - 이후 등급은 대략 2.3~2.5배씩 증가해, 활발한 탐사(일 수 회 발견/항행)
+ *    기준으로 3등급 ~1주, 4등급 ~2~3주, 5등급 ~1~2개월, 6등급은 시즌 목표.
+ *  - 제작 조건: 직전 등급 보유 (순차 성장, 건너뛰기 방지).
+ *    같은 등급 추가 제작(함대 확장, 동시 항행용)도 허용한다.
+ */
+export const ROCKET_CRAFT_COSTS = {
+  1: { credits: 400, data_shards: 20 },
+  2: { credits: 600, data_shards: 60 },
+  3: { credits: 1500, data_shards: 180 },
+  4: { credits: 3500, data_shards: 400 },
+  5: { credits: 8000, data_shards: 900 },
+  6: { credits: 18000, data_shards: 2000 },
+};
+
+export function craftCost(tier) {
+  return ROCKET_CRAFT_COSTS[tier] ?? null;
+}
+
+/**
+ * 제작 가능 여부 (순수 로직, 프론트 표시와 서버 판정 공용 규칙).
+ * 반환: {ok, cost, missing:{credits,data_shards}, needsTier}
+ */
+export function canCraft({ tier, ownedTiers = [], wallet = {} }) {
+  const cost = craftCost(tier);
+  if (!cost) return { ok: false, cost: null, missing: { credits: 0, data_shards: 0 }, needsTier: null };
+  const needsTier = tier > 1 && !ownedTiers.includes(tier - 1) ? tier - 1 : null;
+  const missing = {
+    credits: Math.max(0, cost.credits - (Number(wallet.credits) || 0)),
+    data_shards: Math.max(0, cost.data_shards - (Number(wallet.data_shards) || 0)),
+  };
+  return {
+    ok: !needsTier && missing.credits === 0 && missing.data_shards === 0,
+    cost, missing, needsTier,
+  };
+}
+
 function seedHash(str) {
   let h = 2166136261 >>> 0;
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -415,7 +458,7 @@ async function handleSignup(request, env) {
   // 지갑 + 시작 로켓(1등급) + 가입 보상
   await sqlBatch(env, [
     { query: `INSERT INTO wallets (user_id) VALUES ($1) ON CONFLICT DO NOTHING`, params: [profile.id] },
-    { query: `INSERT INTO user_rockets (user_id, tier) VALUES ($1, 1)`, params: [profile.id] },
+    { query: `INSERT INTO user_rockets (user_id, tier, crafted_by) VALUES ($1, 1, $1)`, params: [profile.id] },
   ]);
   await applyGrant(env, {
     userId: profile.id, source: 'signup_bonus',
@@ -795,27 +838,311 @@ async function handleDiscover(request, env) {
 
 // ───────────────────────── 로켓 / 발사 / 미션 ─────────────────────────
 
+function rocketStatsOut(r) {
+  const launches = int(r.launches) ?? 0;
+  const wins = int(r.wins) ?? 0;
+  const finished = wins + (int(r.losses) ?? 0);
+  return {
+    launches, wins, losses: int(r.losses) ?? 0,
+    win_rate: finished ? Math.round((wins / finished) * 1000) / 10 : null,
+    total_distance_ly: Math.round((num(r.total_distance_ly) ?? 0) * 10) / 10,
+  };
+}
+
+function rocketOut(r) {
+  return {
+    id: r.id, tier: int(r.tier), status: r.status,
+    cooldown_until: r.cooldown_until, durability: int(r.durability),
+    name_ko: r.name_ko, name_en: r.name_en, race_speed_factor: num(r.race_speed_factor),
+    stats: rocketStatsOut(r),
+    crafted_by_name: r.crafted_by_name ?? null,
+    prev_owners: int(r.prev_owners) ?? 0,
+    listing: r.listing_id ? {
+      id: r.listing_id, price_credits: int(r.listing_price),
+    } : null,
+  };
+}
+
+/** 로켓 통계/연대기 집계 SQL 조각 (missions 기준, 소유자 변경과 무관하게 로켓에 남음) */
+const ROCKET_STATS_SQL = `
+  (SELECT count(*)::int FROM missions m WHERE m.user_rocket_id = ur.id) AS launches,
+  (SELECT count(*)::int FROM missions m WHERE m.user_rocket_id = ur.id AND m.status = 'arrived_won') AS wins,
+  (SELECT count(*)::int FROM missions m WHERE m.user_rocket_id = ur.id AND m.status = 'arrived_lost') AS losses,
+  (SELECT COALESCE(sum(m.distance_ly_snapshot), 0) FROM missions m WHERE m.user_rocket_id = ur.id) AS total_distance_ly,
+  (SELECT count(*)::int FROM rocket_transfers rt WHERE rt.user_rocket_id = ur.id) AS prev_owners`;
+
 async function handleRockets(request, env) {
   const user = await requireUser(request, env);
-  const [defs, mine] = await sqlBatch(env, [
+  const [defs, mine, wallets] = await sqlBatch(env, [
     { query: `SELECT tier, name_ko, name_en, nominal_factor, race_speed_factor
               FROM rocket_defs ORDER BY tier` },
     { query: `SELECT ur.id, ur.tier, ur.status, ur.cooldown_until, ur.durability,
-                     rd.name_ko, rd.name_en, rd.race_speed_factor
+                     rd.name_ko, rd.name_en, rd.race_speed_factor,
+                     cp.name AS crafted_by_name,
+                     rl.id AS listing_id, rl.price_credits AS listing_price,
+                     ${ROCKET_STATS_SQL}
               FROM user_rockets ur JOIN rocket_defs rd ON rd.tier = ur.tier
-              WHERE ur.user_id = $1 ORDER BY ur.created_at`, params: [user.id] },
+              LEFT JOIN profiles cp ON cp.id = ur.crafted_by
+              LEFT JOIN rocket_listings rl
+                ON rl.user_rocket_id = ur.id AND rl.status = 'active'
+              WHERE ur.user_id = $1 ORDER BY ur.tier DESC, ur.created_at`, params: [user.id] },
+    { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`,
+      params: [user.id] },
   ]);
+  const w = wallets[0] || { credits: 0, data_shards: 0, propellant: 0 };
   return json({
     defs: defs.map(d => ({
       tier: int(d.tier), name_ko: d.name_ko, name_en: d.name_en,
       nominal_factor: num(d.nominal_factor), race_speed_factor: num(d.race_speed_factor),
+      craft_cost: craftCost(int(d.tier)),
     })),
-    rockets: mine.map(r => ({
-      id: r.id, tier: int(r.tier), status: r.status,
-      cooldown_until: r.cooldown_until, durability: int(r.durability),
-      name_ko: r.name_ko, name_en: r.name_en, race_speed_factor: num(r.race_speed_factor),
-    })),
+    rockets: mine.map(rocketOut),
+    wallet: { credits: int(w.credits), data_shards: int(w.data_shards), propellant: int(w.propellant) },
+    server_time: new Date().toISOString(),
   });
+}
+
+/**
+ * POST /api/rockets/craft {tier, idempotency_key}
+ * 잔액 검증 + 차감 + 로켓 생성 + 제작 기록 + 원장을 단일 SQL 문장(CTE)으로
+ * 원자 처리한다. 어느 단계든 실패하면 전체가 롤백되어 부분 차감이 없다.
+ * 같은 idempotency_key 재시도는 기존 제작 결과를 반환한다.
+ */
+async function handleCraftRocket(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('craft:' + user.id, 30, 3600_000);
+  const body = await readJson(request);
+  const tier = Number(body.tier);
+  const idempotencyKey = String(body.idempotency_key || '');
+  const cost = craftCost(tier);
+  if (!cost || !Number.isInteger(tier)) {
+    throw new HttpError(400, 'bad_tier', 'tier는 1~6 정수여야 합니다.');
+  }
+  if (!idempotencyKey) {
+    throw new HttpError(400, 'bad_request', 'idempotency_key가 필요합니다.');
+  }
+
+  const existing = await sql(env,
+    `SELECT ur.id, ur.tier, ur.status, ur.cooldown_until, ur.durability,
+            rd.name_ko, rd.name_en, rd.race_speed_factor,
+            rc.credits_cost, rc.shards_cost
+     FROM rocket_crafts rc
+     JOIN user_rockets ur ON ur.id = rc.user_rocket_id
+     JOIN rocket_defs rd ON rd.tier = ur.tier
+     WHERE rc.user_id = $1 AND rc.idempotency_key = $2`, [user.id, idempotencyKey]);
+  if (existing.length) {
+    return json({
+      rocket: rocketOut(existing[0]),
+      cost: { credits: int(existing[0].credits_cost), data_shards: int(existing[0].shards_cost) },
+      deduplicated: true,
+    });
+  }
+
+  let rows;
+  try {
+    rows = await sql(env,
+      `WITH paid AS (
+         UPDATE wallets
+         SET credits = credits - $3, data_shards = data_shards - $4, updated_at = now()
+         WHERE user_id = $1 AND credits >= $3 AND data_shards >= $4
+           AND ($2 = 1 OR EXISTS (SELECT 1 FROM user_rockets
+                                  WHERE user_id = $1 AND tier = $2 - 1))
+         RETURNING credits, data_shards, propellant
+       ), rocket AS (
+         INSERT INTO user_rockets (user_id, tier, crafted_by)
+         SELECT $1, $2, $1 FROM paid RETURNING id, tier, status, cooldown_until, durability
+       ), craft AS (
+         INSERT INTO rocket_crafts (user_id, user_rocket_id, tier, credits_cost, shards_cost, idempotency_key)
+         SELECT $1, id, $2, $3, $4, $5 FROM rocket RETURNING id
+       ), led AS (
+         INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+         SELECT $1, 'credits', -$3, 'rocket_craft', id::text FROM craft
+         UNION ALL
+         SELECT $1, 'data_shards', -$4, 'rocket_craft', id::text FROM craft
+         RETURNING id
+       )
+       SELECT r.id, r.tier, r.status, r.cooldown_until, r.durability,
+              rd.name_ko, rd.name_en, rd.race_speed_factor,
+              p.credits, p.data_shards, p.propellant
+       FROM rocket r
+       JOIN rocket_defs rd ON rd.tier = r.tier
+       CROSS JOIN paid p`,
+      [user.id, tier, cost.credits, cost.data_shards, idempotencyKey]);
+  } catch (e) {
+    // 동시 재시도로 멱등키 충돌: 문장 전체 롤백(차감 없음) 후 기존 결과 반환
+    if (e.pgCode === '23505') {
+      const dup = await sql(env,
+        `SELECT ur.id, ur.tier, ur.status, ur.cooldown_until, ur.durability,
+                rd.name_ko, rd.name_en, rd.race_speed_factor
+         FROM rocket_crafts rc
+         JOIN user_rockets ur ON ur.id = rc.user_rocket_id
+         JOIN rocket_defs rd ON rd.tier = ur.tier
+         WHERE rc.user_id = $1 AND rc.idempotency_key = $2`, [user.id, idempotencyKey]);
+      if (dup.length) return json({ rocket: rocketOut(dup[0]), cost, deduplicated: true });
+    }
+    throw e;
+  }
+
+  if (!rows.length) {
+    // 실패 사유 구분: 직전 등급 미보유 vs 잔액 부족
+    const [wallets, owned] = await sqlBatch(env, [
+      { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`,
+        params: [user.id] },
+      { query: `SELECT DISTINCT tier FROM user_rockets WHERE user_id = $1`, params: [user.id] },
+    ]);
+    const w = wallets[0] || { credits: 0, data_shards: 0, propellant: 0 };
+    const check = canCraft({
+      tier,
+      ownedTiers: owned.map(r => int(r.tier)),
+      wallet: { credits: int(w.credits), data_shards: int(w.data_shards) },
+    });
+    if (check.needsTier) {
+      throw new HttpError(403, 'prerequisite_tier',
+        `${check.needsTier}등급 로켓을 먼저 보유해야 합니다.`);
+    }
+    throw new HttpError(402, 'insufficient_resources',
+      `자원이 부족합니다. 필요: 크레딧 ${cost.credits} · 데이터 조각 ${cost.data_shards}` +
+      ` (부족: 크레딧 ${check.missing.credits} · 조각 ${check.missing.data_shards})`);
+  }
+
+  const r = rows[0];
+  return json({
+    rocket: rocketOut(r),
+    cost,
+    wallet: { credits: int(r.credits), data_shards: int(r.data_shards), propellant: int(r.propellant) },
+  }, 201);
+}
+
+// ───────────────────────── 로켓 거래소 (고정가 매매) ─────────────────────────
+
+export const ROCKET_TRADE_FEE_RATE = 0.05;
+export const ROCKET_PRICE_MIN = 10;
+export const ROCKET_PRICE_MAX = 10_000_000;
+
+function listingOut(r, viewerId) {
+  return {
+    id: r.listing_id,
+    price_credits: int(r.price_credits),
+    seller_id: r.seller_id, seller_name: r.seller_name,
+    is_mine: r.seller_id === viewerId,
+    created_at: r.listing_created_at,
+    rocket: rocketOut(r),
+  };
+}
+
+async function handleMarketList(request, env) {
+  const user = await requireUser(request, env);
+  const [rows, wallets] = await sqlBatch(env, [
+    { query: `SELECT rl.id AS listing_id, rl.price_credits, rl.seller_id,
+                     rl.created_at AS listing_created_at, sp.name AS seller_name,
+                     ur.id, ur.tier, ur.status, ur.cooldown_until, ur.durability,
+                     rd.name_ko, rd.name_en, rd.race_speed_factor,
+                     cp.name AS crafted_by_name,
+                     ${ROCKET_STATS_SQL}
+              FROM rocket_listings rl
+              JOIN user_rockets ur ON ur.id = rl.user_rocket_id
+              JOIN rocket_defs rd ON rd.tier = ur.tier
+              JOIN profiles sp ON sp.id = rl.seller_id
+              LEFT JOIN profiles cp ON cp.id = ur.crafted_by
+              WHERE rl.status = 'active'
+              ORDER BY rl.created_at DESC LIMIT 100` },
+    { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`,
+      params: [user.id] },
+  ]);
+  const w = wallets[0] || { credits: 0, data_shards: 0, propellant: 0 };
+  return json({
+    listings: rows.map(r => listingOut(r, user.id)),
+    wallet: { credits: int(w.credits), data_shards: int(w.data_shards), propellant: int(w.propellant) },
+    fee_rate: ROCKET_TRADE_FEE_RATE,
+    server_time: new Date().toISOString(),
+  });
+}
+
+async function handleMarketCreate(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('market-list:' + user.id, 30, 3600_000);
+  const body = await readJson(request);
+  const rocketId = String(body.rocket_id || '');
+  const price = Number(body.price_credits);
+  if (!rocketId || !Number.isInteger(price) || price < ROCKET_PRICE_MIN || price > ROCKET_PRICE_MAX) {
+    throw new HttpError(400, 'bad_price',
+      `가격은 크레딧 ${ROCKET_PRICE_MIN}~${ROCKET_PRICE_MAX} 정수여야 합니다.`);
+  }
+  let rows;
+  try {
+    rows = await sql(env,
+      `INSERT INTO rocket_listings (user_rocket_id, seller_id, price_credits)
+       SELECT ur.id, $2, $3 FROM user_rockets ur
+       WHERE ur.id = $1 AND ur.user_id = $2 AND ur.status = 'ready'
+         AND (ur.cooldown_until IS NULL OR ur.cooldown_until <= now())
+       RETURNING id, price_credits, created_at`,
+      [rocketId, user.id, price]);
+  } catch (e) {
+    if (e.pgCode === '23505') {
+      throw new HttpError(409, 'already_listed', '이미 거래소에 등록된 로켓입니다.');
+    }
+    throw e;
+  }
+  if (!rows.length) {
+    const mine = await sql(env,
+      `SELECT status, cooldown_until FROM user_rockets WHERE id = $1 AND user_id = $2`,
+      [rocketId, user.id]);
+    if (!mine.length) throw new HttpError(404, 'rocket_not_found', '로켓을 찾을 수 없습니다.');
+    throw new HttpError(409, 'rocket_unavailable',
+      '항행 중이거나 쿨다운 중인 로켓은 등록할 수 없습니다.');
+  }
+  return json({
+    listing: {
+      id: rows[0].id, rocket_id: rocketId,
+      price_credits: int(rows[0].price_credits), created_at: rows[0].created_at,
+    },
+  }, 201);
+}
+
+const BUY_ERRORS = {
+  listing_not_found: [404, '등록을 찾을 수 없습니다.'],
+  listing_not_active: [409, '이미 판매됐거나 취소된 등록입니다.'],
+  own_listing: [409, '자기 로켓은 구매할 수 없습니다.'],
+  rocket_not_owned_by_seller: [409, '판매자가 더 이상 이 로켓을 보유하지 않습니다.'],
+  rocket_unavailable: [409, '로켓이 항행 중이거나 쿨다운 중입니다.'],
+  insufficient_credits: [402, '크레딧이 부족합니다.'],
+};
+
+async function handleMarketBuy(request, env, listingId) {
+  const user = await requireUser(request, env);
+  rateLimit('market-buy:' + user.id, 30, 3600_000);
+  let rows;
+  try {
+    rows = await sql(env,
+      `SELECT rocket_id, seller_id, price_credits, fee_credits
+       FROM buy_rocket_listing($1, $2)`, [listingId, user.id]);
+  } catch (e) {
+    const mapped = BUY_ERRORS[String(e.message || '').trim()];
+    if (mapped) throw new HttpError(mapped[0], String(e.message).trim(), mapped[1]);
+    throw e;
+  }
+  const wallets = await sql(env,
+    `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`, [user.id]);
+  const w = wallets[0] || { credits: 0, data_shards: 0, propellant: 0 };
+  return json({
+    rocket_id: rows[0].rocket_id,
+    seller_id: rows[0].seller_id,
+    price_credits: int(rows[0].price_credits),
+    fee_credits: int(rows[0].fee_credits),
+    wallet: { credits: int(w.credits), data_shards: int(w.data_shards), propellant: int(w.propellant) },
+  });
+}
+
+async function handleMarketCancel(request, env, listingId) {
+  const user = await requireUser(request, env);
+  const rows = await sql(env,
+    `UPDATE rocket_listings SET status = 'cancelled', cancelled_at = now()
+     WHERE id = $1 AND seller_id = $2 AND status = 'active'
+     RETURNING id`, [listingId, user.id]);
+  if (!rows.length) {
+    throw new HttpError(404, 'listing_not_found', '취소할 수 있는 등록이 없습니다.');
+  }
+  return json({ ok: true, id: rows[0].id });
 }
 
 async function handleLaunch(request, env) {
@@ -885,13 +1212,15 @@ async function handleLaunch(request, env) {
   const durationSec = durationHours(num(planet.distance_ly), speedFactor) * 3600;
   const eta = new Date(now.getTime() + durationSec * 1000).toISOString();
 
-  // 로켓 잠금 (ready + 쿨다운 종료일 때만)
+  // 로켓 잠금 (ready + 쿨다운 종료 + 거래소 미등록일 때만)
   const locked = await sql(env,
     `UPDATE user_rockets SET status = 'enroute'
      WHERE id = $1 AND user_id = $2 AND status = 'ready'
        AND (cooldown_until IS NULL OR cooldown_until <= now())
+       AND NOT EXISTS (SELECT 1 FROM rocket_listings
+                       WHERE user_rocket_id = $1 AND status = 'active')
      RETURNING id`, [rocketId, user.id]);
-  if (!locked.length) throw new HttpError(409, 'rocket_unavailable', '로켓이 준비되지 않았습니다 (항행 중이거나 쿨다운).');
+  if (!locked.length) throw new HttpError(409, 'rocket_unavailable', '로켓이 준비되지 않았습니다 (항행 중이거나 쿨다운/거래소 등록 중).');
 
   const revertRocket = () => sql(env,
     `UPDATE user_rockets SET status = 'ready' WHERE id = $1 AND status = 'enroute'`, [rocketId]);
@@ -1291,6 +1620,13 @@ async function handleApi(request, env, url) {
   if (method === 'POST' && path === '/api/scan') return handleScan(request, env);
   if (method === 'POST' && path === '/api/discover') return handleDiscover(request, env);
   if (method === 'GET' && path === '/api/rockets') return handleRockets(request, env);
+  if (method === 'POST' && path === '/api/rockets/craft') return handleCraftRocket(request, env);
+  if (method === 'GET' && path === '/api/market/rockets') return handleMarketList(request, env);
+  if (method === 'POST' && path === '/api/market/rockets') return handleMarketCreate(request, env);
+  const marketBuyMatch = path.match(/^\/api\/market\/rockets\/([0-9a-f-]{36})\/buy$/i);
+  if (method === 'POST' && marketBuyMatch) return handleMarketBuy(request, env, marketBuyMatch[1]);
+  const marketMatch = path.match(/^\/api\/market\/rockets\/([0-9a-f-]{36})$/i);
+  if (method === 'DELETE' && marketMatch) return handleMarketCancel(request, env, marketMatch[1]);
   if (method === 'POST' && path === '/api/launch') return handleLaunch(request, env);
   if (method === 'GET' && path === '/api/missions') return handleMissions(request, env, url);
   if (method === 'GET' && path === '/api/my/summary') return handleMySummary(request, env);
