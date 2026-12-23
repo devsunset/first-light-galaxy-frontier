@@ -3,6 +3,8 @@ import assert from 'node:assert';
 import {
   durationHours, softCapHours, windowHours, propellantCost, routeFactor,
   decideArrivals, rewardFor, hashPassword, verifyPassword, signJwt, verifyJwt,
+  chartCoords, CHART_RANGE_DEG, CHART_MIN_SEP_DEG,
+  encodeCursor, decodeCursor, parsePageParams, parseMissionStatusParam,
 } from './worker.js';
 
 let passed = 0;
@@ -103,5 +105,76 @@ assert.equal(await verifyJwt(token + 'x', 'test-secret'), null);
 const expired = await signJwt({ sub: 'u1', exp: Math.floor(Date.now() / 1000) - 10 }, 'test-secret');
 assert.equal(await verifyJwt(expired, 'test-secret'), null);
 passed++; console.log('ok - JWT 서명/검증/만료');
+
+// 키셋 커서 인코딩/디코딩
+check('커서 왕복 (마이크로초 보존, 불투명 base64url)', () => {
+  const cursor = { ts: '2026-12-23T05:00:00.123456Z', id: '123e4567-e89b-12d3-a456-426614174000' };
+  const encoded = encodeCursor(cursor);
+  assert.match(encoded, /^[A-Za-z0-9_-]+$/);
+  assert.ok(!encoded.includes(cursor.id));
+  assert.deepEqual(decodeCursor(encoded), cursor);
+});
+check('잘못된 커서는 null', () => {
+  assert.equal(decodeCursor('!!!not-base64!!!'), null);
+  assert.equal(decodeCursor(encodeCursor({ ts: 'not-a-date', id: '123e4567-e89b-12d3-a456-426614174000' })), null);
+  assert.equal(decodeCursor(encodeCursor({ ts: '2026-12-23T05:00:00Z', id: 'not-a-uuid' })), null);
+  assert.equal(decodeCursor(btoa(JSON.stringify({ ts: '2026-12-23T05:00:00Z' }))), null);
+  assert.equal(decodeCursor(''), null);
+});
+
+// 페이지네이션 파라미터
+const throws400 = fn => assert.throws(fn, e => e.status === 400);
+check('limit 기본 20 / 상한 50 clamp', () => {
+  assert.equal(parsePageParams(new URLSearchParams('')).limit, 20);
+  assert.equal(parsePageParams(new URLSearchParams('limit=5')).limit, 5);
+  assert.equal(parsePageParams(new URLSearchParams('limit=999')).limit, 50);
+  assert.equal(parsePageParams(new URLSearchParams(''), { defaultLimit: 50 }).limit, 50);
+});
+check('limit 비정상 값 400', () => {
+  for (const q of ['limit=0', 'limit=-1', 'limit=abc', 'limit=1.5', 'limit=']) {
+    throws400(() => parsePageParams(new URLSearchParams(q)));
+  }
+});
+check('cursor 파라미터 검증', () => {
+  assert.equal(parsePageParams(new URLSearchParams('')).cursor, null);
+  throws400(() => parsePageParams(new URLSearchParams('cursor=garbage!!')));
+  const encoded = encodeCursor({ ts: '2026-12-23T05:00:00.000001Z', id: '123e4567-e89b-12d3-a456-426614174000' });
+  assert.equal(parsePageParams(new URLSearchParams(`cursor=${encoded}`)).cursor.id,
+    '123e4567-e89b-12d3-a456-426614174000');
+});
+check('status 열거 검증', () => {
+  assert.equal(parseMissionStatusParam(new URLSearchParams('')), null);
+  assert.deepEqual(parseMissionStatusParam(new URLSearchParams('status=enroute')), ['enroute']);
+  assert.deepEqual(
+    parseMissionStatusParam(new URLSearchParams('status=arrived_won,arrived_lost')),
+    ['arrived_won', 'arrived_lost']);
+  throws400(() => parseMissionStatusParam(new URLSearchParams('status=flying')));
+  throws400(() => parseMissionStatusParam(new URLSearchParams('status=enroute,bogus')));
+});
+
+// 차트 좌표: 결정성 + 범위 + 최소 이격
+check('차트 좌표 결정성 (같은 seed = 같은 좌표, 게스트 seed 포함)', () => {
+  const a = chartCoords('scan-uuid-1', 3);
+  assert.deepEqual(a, chartCoords('scan-uuid-1', 3));
+  assert.deepEqual(chartCoords('guest:2026-12-23', 3), chartCoords('guest:2026-12-23', 3));
+  assert.notDeepEqual(a, chartCoords('scan-uuid-2', 3));
+  assert.deepEqual(chartCoords('x', 0), []);
+  assert.equal(chartCoords('x', 1).length, 1);
+});
+check('차트 좌표 범위 + 최소 이격 (500개 seed 스윕)', () => {
+  for (let s = 0; s < 500; s++) {
+    const pts = chartCoords(`seed-${s}`, 3);
+    for (const p of pts) {
+      assert.ok(Math.abs(p.chart_x) <= CHART_RANGE_DEG, `x 범위 ${p.chart_x}`);
+      assert.ok(Math.abs(p.chart_y) <= CHART_RANGE_DEG, `y 범위 ${p.chart_y}`);
+    }
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < pts.length; j++) {
+        const d = Math.hypot(pts[i].chart_x - pts[j].chart_x, pts[i].chart_y - pts[j].chart_y);
+        assert.ok(d >= CHART_MIN_SEP_DEG, `seed-${s} 이격 ${d} < ${CHART_MIN_SEP_DEG}`);
+      }
+    }
+  }
+});
 
 console.log(`\n${passed} checks passed`);

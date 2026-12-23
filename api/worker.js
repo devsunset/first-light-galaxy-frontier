@@ -99,6 +99,108 @@ export function rewardFor({ rank, rarityTier, isDiscoverer, photoFinish, propell
   };
 }
 
+// ───────────────────────── 차트 좌표 (조준 모드, 순수 로직) ─────────────────────────
+//
+// 스캔 신호의 차트 좌표. 정체/실좌표(RA/DEC)는 숨긴 채 조준경 월드 좌표만 준다.
+// 게스트 모드(서버 스캔 없음)에서도 프론트가 같은 로직을 복제해 쓸 수 있도록
+// 알고리즘을 고정한다: seed 문자열 → FNV-1a32(seedHash, 'chart:' 접두) → mulberry32 PRNG →
+// 후보 (x,y) = -range+2·range·rng() 를 소수 3자리로 반올림해 순서대로 뽑고,
+// 기존 신호와 최소 이격(minSep, 도 단위) 이상일 때만 채택한다 (거절 샘플링, 최대 256회/점).
+// 256회 안에 못 찾으면 최소 거리가 가장 큰 후보를 쓴다 (신호 3개·60°×60°에서는 사실상 도달 불가).
+export const CHART_RANGE_DEG = 30;   // chart_x/chart_y ∈ [-30, 30] (도)
+export const CHART_MIN_SEP_DEG = 12; // 신호 간 최소 이격 (도)
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** 결정적 차트 좌표. 같은 seed+count면 항상 같은 배열. 반환: [{chart_x, chart_y}] */
+export function chartCoords(seed, count, { range = CHART_RANGE_DEG, minSep = CHART_MIN_SEP_DEG } = {}) {
+  if (!Number.isInteger(count) || count < 0) throw new RangeError('count must be a non-negative integer');
+  const rng = mulberry32(seedHash(`chart:${String(seed)}`));
+  const round3 = v => Math.round(v * 1000) / 1000 + 0; // -0 방지
+  const pts = [];
+  for (let i = 0; i < count; i++) {
+    let best = null, bestMinDist = -1;
+    for (let attempt = 0; attempt < 256; attempt++) {
+      const cand = {
+        chart_x: round3(-range + 2 * range * rng()),
+        chart_y: round3(-range + 2 * range * rng()),
+      };
+      const minDist = pts.length
+        ? Math.min(...pts.map(p => Math.hypot(p.chart_x - cand.chart_x, p.chart_y - cand.chart_y)))
+        : Infinity;
+      if (minDist >= minSep) { best = cand; break; }
+      if (minDist > bestMinDist) { best = cand; bestMinDist = minDist; }
+    }
+    pts.push(best);
+  }
+  return pts;
+}
+
+// ───────────────────────── 키셋 커서 페이지네이션 (순수 로직) ─────────────────────────
+//
+// 커서 = base64url(JSON {ts, id}). ts는 DB가 준 ISO 문자열(마이크로초 포함)을 그대로
+// 보존한다 (JS Date로 변환하면 ms로 잘려 같은 ms 행을 건너뛸 수 있다).
+// 정렬은 항상 (ts DESC, id DESC), 다음 페이지는 (ts, id) < (cursor.ts, cursor.id).
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CURSOR_TS_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:?\d{2})$/;
+
+export function encodeCursor({ ts, id }) {
+  return b64url(new TextEncoder().encode(JSON.stringify({ ts, id })));
+}
+
+/** 유효하지 않으면 null. */
+export function decodeCursor(str) {
+  try {
+    const obj = JSON.parse(new TextDecoder().decode(fromB64url(String(str))));
+    if (!obj || typeof obj.ts !== 'string' || typeof obj.id !== 'string') return null;
+    if (!CURSOR_TS_RE.test(obj.ts) || Number.isNaN(Date.parse(obj.ts))) return null;
+    if (!UUID_RE.test(obj.id)) return null;
+    return { ts: obj.ts, id: obj.id };
+  } catch { return null; }
+}
+
+/** ?limit=&cursor= 파싱. limit 기본 20, 상한 50(clamp), 비정상 값/커서는 400. */
+export function parsePageParams(searchParams, { defaultLimit = 20, maxLimit = 50 } = {}) {
+  let limit = defaultLimit;
+  const limitRaw = searchParams.get('limit');
+  if (limitRaw !== null) {
+    if (!/^\d+$/.test(limitRaw) || Number(limitRaw) < 1) {
+      throw new HttpError(400, 'bad_pagination', 'limit은 1 이상의 정수여야 합니다.');
+    }
+    limit = Math.min(Number(limitRaw), maxLimit);
+  }
+  const cursorRaw = searchParams.get('cursor');
+  let cursor = null;
+  if (cursorRaw !== null && cursorRaw !== '') {
+    cursor = decodeCursor(cursorRaw);
+    if (!cursor) throw new HttpError(400, 'bad_cursor', 'cursor가 올바르지 않습니다.');
+  }
+  return { limit, cursor };
+}
+
+export const MISSION_STATUSES = ['enroute', 'arrived_won', 'arrived_lost', 'recalled', 'failed'];
+
+/** ?status=enroute 또는 ?status=arrived_won,arrived_lost. 없으면 null(전체), 열거 외 값은 400. */
+export function parseMissionStatusParam(searchParams) {
+  const raw = searchParams.get('status');
+  if (raw === null || raw === '') return null;
+  const statuses = [...new Set(raw.split(',').map(s => s.trim()).filter(Boolean))];
+  if (!statuses.length || statuses.some(s => !MISSION_STATUSES.includes(s))) {
+    throw new HttpError(400, 'bad_status', `status는 ${MISSION_STATUSES.join('|')} 중 하나여야 합니다.`);
+  }
+  return statuses;
+}
+
 // ───────────────────────── 암호 (WebCrypto) ─────────────────────────
 
 const enc = new TextEncoder();
@@ -563,12 +665,18 @@ async function handleScan(request, env) {
      VALUES ($1,$2,$3::uuid[]) RETURNING id, expires_at`,
     [user.id, sector, `{${rows.map(r => r.id).join(',')}}`]);
 
+  // 차트 좌표는 scan_id 시드로 결정적 생성 (정체/실좌표는 계속 숨김)
+  const coords = chartCoords(session[0].id, rows.length);
   return json({
     scan_id: session[0].id,
     sector_id: sector,
     expires_at: session[0].expires_at,
+    chart_range_deg: CHART_RANGE_DEG,
+    chart_min_sep_deg: CHART_MIN_SEP_DEG,
     signals: rows.map((r, i) => ({
       index: i,
+      chart_x: coords[i].chart_x,
+      chart_y: coords[i].chart_y,
       distance_band: distanceBand(num(r.distance_ly)),
       temp_band: tempBand(num(r.eq_temp_k)),
       discovery_method: r.discovery_method,
@@ -852,30 +960,242 @@ async function handleLaunch(request, env) {
   }, 201);
 }
 
-async function handleMissions(request, env) {
-  const user = await requireUser(request, env);
-  // 내 미션이 걸린 행성부터 lazy settlement
+// ───────────────────────── 내 행성 (my/*) ─────────────────────────
+//
+// 전부 requireUser(JWT)의 user.id만 쓴다. user_id 파라미터는 받지 않는다.
+// 쿼리 빌더는 순수 함수로 분리해 PGlite 등에서 실제 SQL을 그대로 검증할 수 있게 한다.
+// 커서용 _cursor_ts는 마이크로초까지 보존한 ISO 문자열 (응답에는 포함하지 않는다).
+const CURSOR_TS = col =>
+  `to_char(${col} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+
+/** 내 미션이 걸린 행성부터 lazy settlement (오프라인 도착 반영) */
+async function settleMyDueBodies(env, userId) {
   const dueBodies = await sql(env,
     `SELECT DISTINCT body_id FROM missions
      WHERE status = 'enroute' AND eta_at <= now()
-       AND body_id IN (SELECT body_id FROM missions WHERE user_id = $1)`, [user.id]);
+       AND body_id IN (SELECT body_id FROM missions WHERE user_id = $1)`, [userId]);
   for (const b of dueBodies) await settleBody(env, b.body_id);
+}
+
+/** limit+1행을 받아 {page, next_cursor}로 자른다. idOf는 커서 id 추출 함수. */
+function paginate(rows, limit, idOf) {
+  const page = rows.slice(0, limit);
+  const next_cursor = rows.length > limit && page.length
+    ? encodeCursor({ ts: page[page.length - 1]._cursor_ts, id: idOf(page[page.length - 1]) })
+    : null;
+  return { page, next_cursor };
+}
+
+export function mySummaryQueries(userId) {
+  return [
+    { query: `SELECT
+                (SELECT count(*)::int FROM discoveries WHERE discoverer_id = $1) AS discoveries_count,
+                (SELECT count(*)::int FROM claims WHERE owner_id = $1) AS claims_count,
+                (SELECT count(*)::int FROM missions WHERE user_id = $1 AND status = 'enroute') AS enroute_count,
+                (SELECT count(*)::int FROM missions WHERE user_id = $1 AND status = 'arrived_won') AS arrived_won_count,
+                (SELECT count(*)::int FROM discoveries d
+                  LEFT JOIN claims c ON c.body_id = d.body_id
+                  WHERE d.discoverer_id = $1 AND c.owner_id IS NULL
+                    AND NOT EXISTS (SELECT 1 FROM missions m
+                                    WHERE m.body_id = d.body_id AND m.user_id = $1
+                                      AND m.status = 'enroute')) AS unclaimed_discoveries_count,
+                now() AS server_time`,
+      params: [userId] },
+    { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`,
+      params: [userId] },
+  ];
+}
+
+async function handleMySummary(request, env) {
+  const user = await requireUser(request, env);
+  // sqlBatch 1회 왕복 (lazy settlement는 my/missions·my/discoveries·my/claims가 수행)
+  const [counts, wallets] = await sqlBatch(env, mySummaryQueries(user.id));
+  const c = counts[0] || {};
+  const w = wallets[0] || { credits: 0, data_shards: 0, propellant: 0 };
+  return json({
+    discoveries_count: int(c.discoveries_count) ?? 0,
+    claims_count: int(c.claims_count) ?? 0,
+    enroute_count: int(c.enroute_count) ?? 0,
+    arrived_won_count: int(c.arrived_won_count) ?? 0,
+    unclaimed_discoveries_count: int(c.unclaimed_discoveries_count) ?? 0,
+    wallet: { credits: int(w.credits), data_shards: int(w.data_shards), propellant: int(w.propellant) },
+    server_time: c.server_time,
+  });
+}
+
+export function myDiscoveriesQuery(userId, { cursor = null, limit = 21 } = {}) {
+  return {
+    query: `SELECT b.*, d.discovered_at, d.window_ends_at, d.method,
+              ${CURSOR_TS('d.discovered_at')} AS _cursor_ts,
+              c.owner_id, c.claimed_at, c.status AS claim_status, c.nickname,
+              op.name AS owner_name,
+              mm.id AS my_mission_id, mm.status AS my_mission_status,
+              mm.launched_at AS my_mission_launched_at, mm.eta_at AS my_mission_eta_at,
+              mm.route AS my_mission_route,
+              (SELECT count(*)::int FROM missions r
+               WHERE r.body_id = d.body_id AND r.status = 'enroute') AS enroute_count
+            FROM discoveries d
+            JOIN celestial_bodies b ON b.id = d.body_id
+            LEFT JOIN claims c ON c.body_id = d.body_id
+            LEFT JOIN profiles op ON op.id = c.owner_id
+            LEFT JOIN LATERAL (
+              SELECT id, status, launched_at, eta_at, route FROM missions
+              WHERE body_id = d.body_id AND user_id = $1
+              ORDER BY (status = 'enroute') DESC, launched_at DESC, id DESC LIMIT 1
+            ) mm ON true
+            WHERE d.discoverer_id = $1
+              AND ($2::timestamptz IS NULL OR (d.discovered_at, d.body_id) < ($2::timestamptz, $3::uuid))
+            ORDER BY d.discovered_at DESC, d.body_id DESC
+            LIMIT $4`,
+    params: [userId, cursor?.ts ?? null, cursor?.id ?? null, limit],
+  };
+}
+
+async function handleMyDiscoveries(request, env, url) {
+  const user = await requireUser(request, env);
+  const { limit, cursor } = parsePageParams(url.searchParams);
+  await settleMyDueBodies(env, user.id);
+  const q = myDiscoveriesQuery(user.id, { cursor, limit: limit + 1 });
+  const rows = await sql(env, q.query, q.params);
+  const { page, next_cursor } = paginate(rows, limit, r => r.id);
+  const serverTime = new Date().toISOString();
+  return json({
+    items: page.map(r => ({
+      planet: planetOut(r),
+      discovered_at: r.discovered_at,
+      window_ends_at: r.window_ends_at,
+      window_open: new Date(r.window_ends_at) > new Date(serverTime),
+      method: r.method,
+      claim_status: r.claim_status || 'discovered_unclaimed',
+      owner_id: r.owner_id, owner_name: r.owner_name,
+      is_owner: !!r.owner_id && r.owner_id === user.id,
+      claimed_at: r.claimed_at, nickname: r.nickname,
+      enroute_count: int(r.enroute_count),
+      my_mission: r.my_mission_id ? {
+        id: r.my_mission_id, status: r.my_mission_status, route: r.my_mission_route,
+        launched_at: r.my_mission_launched_at, eta_at: r.my_mission_eta_at,
+      } : null,
+      my_mission_status: r.my_mission_status || null,
+    })),
+    next_cursor,
+    server_time: serverTime,
+  });
+}
+
+export function myClaimsQuery(userId, { cursor = null, limit = 21 } = {}) {
+  return {
+    query: `SELECT b.*, c.claimed_at, c.nickname, c.maintenance_due_at,
+              c.status AS claim_status, c.outpost_level,
+              ${CURSOR_TS('c.claimed_at')} AS _cursor_ts,
+              d.discoverer_id, d.discovered_at, dp.name AS discoverer_name,
+              fp.name AS first_arrival_name
+            FROM claims c
+            JOIN celestial_bodies b ON b.id = c.body_id
+            LEFT JOIN discoveries d ON d.body_id = c.body_id
+            LEFT JOIN profiles dp ON dp.id = d.discoverer_id
+            LEFT JOIN profiles fp ON fp.id = c.first_arrival_id
+            WHERE c.owner_id = $1
+              AND ($2::timestamptz IS NULL OR (c.claimed_at, c.body_id) < ($2::timestamptz, $3::uuid))
+            ORDER BY c.claimed_at DESC, c.body_id DESC
+            LIMIT $4`,
+    params: [userId, cursor?.ts ?? null, cursor?.id ?? null, limit],
+  };
+}
+
+async function handleMyClaims(request, env, url) {
+  const user = await requireUser(request, env);
+  const { limit, cursor } = parsePageParams(url.searchParams);
+  await settleMyDueBodies(env, user.id);
+  const q = myClaimsQuery(user.id, { cursor, limit: limit + 1 });
+  const rows = await sql(env, q.query, q.params);
+  const { page, next_cursor } = paginate(rows, limit, r => r.id);
+  return json({
+    items: page.map(r => ({
+      planet: planetOut(r),
+      discoverer_id: r.discoverer_id, discoverer_name: r.discoverer_name,
+      is_discoverer: !!r.discoverer_id && r.discoverer_id === user.id,
+      discovered_at: r.discovered_at,
+      first_arrival_name: r.first_arrival_name,
+      claimed_at: r.claimed_at,
+      nickname: r.nickname,
+      maintenance_due_at: r.maintenance_due_at,
+      claim_status: r.claim_status,
+      outpost_level: int(r.outpost_level),
+    })),
+    next_cursor,
+    server_time: new Date().toISOString(),
+  });
+}
+
+export function myMissionsQuery(userId, { statuses = null, cursor = null, limit = 21 } = {}) {
+  return {
+    query: `SELECT m.*, b.name AS body_name, b.host_name, b.ra, b.dec,
+              b.visual_seed, b.rarity_tier,
+              ${CURSOR_TS('m.launched_at')} AS _cursor_ts,
+              ur.tier AS rocket_tier, rd.name_ko AS rocket_name_ko, rd.name_en AS rocket_name_en,
+              d.discoverer_id, dp.name AS discoverer_name,
+              c.owner_id, c.status AS claim_status, op.name AS owner_name,
+              (SELECT count(*)::int FROM missions r
+               WHERE r.body_id = m.body_id AND r.status = 'enroute' AND r.eta_at < m.eta_at) AS ahead,
+              (SELECT count(*)::int FROM missions r
+               WHERE r.body_id = m.body_id AND r.status = 'enroute' AND r.id <> m.id) AS rivals
+            FROM missions m
+            JOIN celestial_bodies b ON b.id = m.body_id
+            JOIN user_rockets ur ON ur.id = m.user_rocket_id
+            JOIN rocket_defs rd ON rd.tier = ur.tier
+            LEFT JOIN discoveries d ON d.body_id = m.body_id
+            LEFT JOIN profiles dp ON dp.id = d.discoverer_id
+            LEFT JOIN claims c ON c.body_id = m.body_id
+            LEFT JOIN profiles op ON op.id = c.owner_id
+            WHERE m.user_id = $1
+              AND ($2::text[] IS NULL OR m.status = ANY($2::text[]))
+              AND ($3::timestamptz IS NULL OR (m.launched_at, m.id) < ($3::timestamptz, $4::uuid))
+            ORDER BY m.launched_at DESC, m.id DESC
+            LIMIT $5`,
+    // statuses는 열거 검증된 값만 오므로 배열 리터럴 문자열로 안전하게 전달 (Neon HTTP 파라미터 호환)
+    params: [userId, statuses ? `{${statuses.join(',')}}` : null,
+             cursor?.ts ?? null, cursor?.id ?? null, limit],
+  };
+}
+
+function missionItemOut(r, userId) {
+  return {
+    ...missionOut(r),
+    host_name: r.host_name, ra: num(r.ra), dec: num(r.dec),
+    visual_seed: int(r.visual_seed), rarity_tier: r.rarity_tier,
+    rocket_tier: int(r.rocket_tier),
+    rocket_name_ko: r.rocket_name_ko, rocket_name_en: r.rocket_name_en,
+    rank: r.status === 'enroute' ? int(r.ahead) + 1 : null,
+    rivals_enroute: int(r.rivals),
+    is_discoverer: !!r.discoverer_id && r.discoverer_id === userId,
+    discoverer_name: r.discoverer_name,
+    claim_status: r.claim_status || null,
+    owner_id: r.owner_id, owner_name: r.owner_name,
+  };
+}
+
+/**
+ * GET /api/my/missions (paginated, limit 기본 20) 와
+ * GET /api/missions (레거시, limit 기본 50) 공용. 둘 다 ?status=&limit=&cursor= 지원.
+ * 응답은 {items, missions(같은 배열, 레거시 호환), next_cursor, server_time}.
+ */
+async function handleMissions(request, env, url, { paginated = false } = {}) {
+  const user = await requireUser(request, env);
+  const { limit, cursor } = parsePageParams(url.searchParams,
+    { defaultLimit: paginated ? 20 : 50 });
+  const statuses = parseMissionStatusParam(url.searchParams);
+  await settleMyDueBodies(env, user.id);
   await reconcileGrants(env, 20);
 
-  const rows = await sql(env,
-    `SELECT m.*, b.name AS body_name,
-            (SELECT count(*)::int FROM missions r
-             WHERE r.body_id = m.body_id AND r.status = 'enroute' AND r.eta_at < m.eta_at) AS ahead,
-            (SELECT count(*)::int FROM missions r
-             WHERE r.body_id = m.body_id AND r.status = 'enroute' AND r.id <> m.id) AS rivals
-     FROM missions m JOIN celestial_bodies b ON b.id = m.body_id
-     WHERE m.user_id = $1 ORDER BY m.launched_at DESC LIMIT 50`, [user.id]);
+  const q = myMissionsQuery(user.id, { statuses, cursor, limit: limit + 1 });
+  const rows = await sql(env, q.query, q.params);
+  const { page, next_cursor } = paginate(rows, limit, r => r.id);
+  const items = page.map(r => missionItemOut(r, user.id));
   return json({
-    missions: rows.map(r => ({
-      ...missionOut(r),
-      rank: r.status === 'enroute' ? int(r.ahead) + 1 : null,
-      rivals_enroute: int(r.rivals),
-    })),
+    items,
+    missions: items,
+    next_cursor,
+    server_time: new Date().toISOString(),
   });
 }
 
@@ -972,7 +1292,11 @@ async function handleApi(request, env, url) {
   if (method === 'POST' && path === '/api/discover') return handleDiscover(request, env);
   if (method === 'GET' && path === '/api/rockets') return handleRockets(request, env);
   if (method === 'POST' && path === '/api/launch') return handleLaunch(request, env);
-  if (method === 'GET' && path === '/api/missions') return handleMissions(request, env);
+  if (method === 'GET' && path === '/api/missions') return handleMissions(request, env, url);
+  if (method === 'GET' && path === '/api/my/summary') return handleMySummary(request, env);
+  if (method === 'GET' && path === '/api/my/discoveries') return handleMyDiscoveries(request, env, url);
+  if (method === 'GET' && path === '/api/my/claims') return handleMyClaims(request, env, url);
+  if (method === 'GET' && path === '/api/my/missions') return handleMissions(request, env, url, { paginated: true });
   if (method === 'GET' && planetMatch) return handlePlanet(request, env, planetMatch[1]);
   if (method === 'GET' && path === '/api/leaderboard') return handleLeaderboard(request, env);
   if (method === 'POST' && path === '/api/attendance') return handleAttendance(request, env);

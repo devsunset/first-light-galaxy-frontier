@@ -69,8 +69,10 @@ CREATE TABLE IF NOT EXISTS discoveries (
   window_ends_at timestamptz NOT NULL,     -- 발견자 전용 발사 윈도우 종료
   signal_trace   jsonb                     -- 스캔 세션/단서 스냅샷
 );
-CREATE INDEX IF NOT EXISTS discoveries_discoverer_idx
-  ON discoveries (discoverer_id, discovered_at DESC);
+-- 내 발견 목록 키셋 페이지네이션: (discoverer_id, discovered_at DESC, body_id DESC)
+DROP INDEX IF EXISTS discoveries_discoverer_idx;
+CREATE INDEX IF NOT EXISTS discoveries_discoverer_cursor_idx
+  ON discoveries (discoverer_id, discovered_at DESC, body_id DESC);
 
 -- append-only 강제: UPDATE/DELETE 차단
 CREATE OR REPLACE FUNCTION forbid_discovery_mutation() RETURNS trigger AS $$
@@ -98,7 +100,10 @@ CREATE TABLE IF NOT EXISTS claims (
   maintenance_due_at timestamptz,
   updated_at         timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS claims_owner_idx ON claims (owner_id)
+-- 내 보유 목록 키셋 페이지네이션 + 소유 수 집계 (부분 인덱스: 미확보 행 제외)
+DROP INDEX IF EXISTS claims_owner_idx;
+CREATE INDEX IF NOT EXISTS claims_owner_claimed_idx
+  ON claims (owner_id, claimed_at DESC, body_id DESC)
   WHERE owner_id IS NOT NULL;
 
 -- ───────────────────────── 로켓 ─────────────────────────
@@ -162,8 +167,15 @@ CREATE INDEX IF NOT EXISTS missions_eta_enroute_idx
   ON missions (eta_at) WHERE status = 'enroute';
 CREATE INDEX IF NOT EXISTS missions_body_eta_idx
   ON missions (body_id, eta_at);
-CREATE INDEX IF NOT EXISTS missions_user_idx
-  ON missions (user_id, launched_at DESC);
+-- 순위/경쟁 수 서브쿼리: 행성별 항행 중 미션만
+CREATE INDEX IF NOT EXISTS missions_body_enroute_eta_idx
+  ON missions (body_id, eta_at) WHERE status = 'enroute';
+-- 내 미션 목록 키셋 페이지네이션 (전체 / status 필터)
+DROP INDEX IF EXISTS missions_user_idx;
+CREATE INDEX IF NOT EXISTS missions_user_cursor_idx
+  ON missions (user_id, launched_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS missions_user_status_cursor_idx
+  ON missions (user_id, status, launched_at DESC, id DESC);
 
 CREATE TABLE IF NOT EXISTS mission_events (
   id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

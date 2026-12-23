@@ -11,108 +11,295 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=IBM+Plex+Mono:wght@300;400;500&family=Noto+Serif+KR:wght@300;400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#040508;--ink:#f0f3f8;--muted:#ccd5e2;--faint:#a7b3c4;--line:rgba(230,233,238,.22);--gold:#dcbd85;--cyan:#9fe3f2}
+:root{--bg:#040508;--ink:#f0f3f8;--muted:#ccd5e2;--faint:#a7b3c4;--line:rgba(230,233,238,.22);--gold:#dcbd85;--cyan:#9fe3f2;--serif:"Cormorant Garamond","Noto Serif KR",serif;--mono:"IBM Plex Mono",monospace}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,sans-serif;font-weight:400;overflow:hidden}
-#stars{position:fixed;inset:0;width:100%;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,sans-serif;font-weight:400;overflow:hidden;word-break:keep-all}
+button{font-family:inherit;color:inherit}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:1px solid var(--cyan);outline-offset:3px}
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:0}
 #planetWrap{position:fixed;right:-12vmin;top:50%;transform:translateY(-52%);width:96vmin;height:96vmin;pointer-events:none;z-index:1;transition:right 1.15s cubic-bezier(.22,.8,.24,1),top 1.15s cubic-bezier(.22,.8,.24,1),width 1.15s cubic-bezier(.22,.8,.24,1),height 1.15s cubic-bezier(.22,.8,.24,1),transform 1.15s cubic-bezier(.22,.8,.24,1),opacity .8s ease;will-change:right,top,width,height,transform}
-/* 신호 사냥: 우하단 모서리에서 솟아오르는 큰 지구형 행성 (텍스트·마커보다 뒤) */
-body[data-view="hunt"] #planetWrap{right:-25vmin;top:calc(100dvh - 62vmin);transform:none;width:88vmin;height:88vmin;opacity:.97}
+body[data-view="hunt"] #planetWrap{right:-34vmin;top:calc(100dvh - 58vmin);transform:none;width:82vmin;height:82vmin;opacity:.5}
+body[data-view="mine"] #planetWrap,body[data-view="ranking"] #planetWrap{opacity:0}
 #planet{width:100%;height:100%}
-#traj{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
-.scrim{position:fixed;inset:0;z-index:2;background:linear-gradient(90deg,rgba(4,5,8,.88) 0%,rgba(4,5,8,.55) 42%,rgba(4,5,8,0) 68%);pointer-events:none}
-main{position:relative;z-index:3;height:100dvh;display:flex;flex-direction:column;padding:clamp(20px,4vw,54px)}
-header{display:flex;justify-content:space-between;align-items:flex-start}
-.brand{font-family:"Cormorant Garamond",serif;font-size:clamp(15px,1.6vw,21px);letter-spacing:.42em;font-weight:400;white-space:nowrap}
-.brand small{display:block;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.34em;color:var(--muted);margin-top:7px}
-.lang{background:rgba(8,11,17,.55);border:1px solid rgba(230,233,238,.34);color:var(--ink);font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.22em;padding:11px 16px;cursor:pointer;border-radius:2px}
-.lang:hover{color:var(--ink);border-color:rgba(230,233,238,.45)}
-.stage{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:min(680px,92vw);container-type:inline-size}
-.kicker{font-family:"IBM Plex Mono",monospace;font-size:13px;letter-spacing:.3em;color:#d7e0ec;text-transform:uppercase;margin-bottom:20px}
-h1{font-family:"Cormorant Garamond","Noto Serif KR",serif;font-weight:500;font-size:clamp(46px,9.5cqw,104px);line-height:1.08;white-space:nowrap;letter-spacing:.01em;text-shadow:0 2px 30px rgba(0,0,0,.75)}
-.desc{margin-top:24px;font-size:clamp(16px,2.4cqw,19px);line-height:1.85;color:#dde4ee;max-width:34em;text-shadow:0 1px 14px rgba(0,0,0,.8)}
-.discoverer{margin-top:20px;font-family:"Cormorant Garamond","Noto Serif KR",serif;font-style:italic;font-size:clamp(17px,2.6cqw,22px);color:#d3dbe7}
-.stamp{display:inline-block;margin-top:18px;border:1px solid var(--gold);color:var(--gold);font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.3em;padding:10px 15px 10px 18px;opacity:0;transform:scale(1.25) rotate(-2deg);transition:opacity .35s,transform .35s}
-.stamp.on{opacity:1;transform:scale(1) rotate(-2deg)}
-.signals{margin-top:34px;border-top:1px solid var(--line)}
-.signal{display:flex;justify-content:space-between;align-items:center;gap:18px;width:100%;background:linear-gradient(90deg,rgba(10,14,22,.55),rgba(10,14,22,0));border:none;border-bottom:1px solid var(--line);color:var(--ink);padding:22px 10px;cursor:pointer;text-align:left;font-family:inherit;min-height:64px;transition:background .25s,padding-left .25s}
-.signal:hover,.signal:focus-visible{background:linear-gradient(90deg,rgba(143,216,232,.13),rgba(143,216,232,0));padding-left:18px;outline:none}
-.signal:hover .sig-name{color:var(--cyan)}
-.sig-name{font-family:"IBM Plex Mono",monospace;font-size:15px;letter-spacing:.28em;font-weight:500}
-.sig-meta{font-family:"IBM Plex Mono",monospace;font-size:14px;color:#dde5f0;letter-spacing:.05em;white-space:nowrap}
-.actions{margin-top:30px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
-.btn{background:rgba(8,11,17,.55);border:1px solid rgba(230,233,238,.55);color:var(--ink);font-family:"IBM Plex Mono",monospace;font-size:13px;letter-spacing:.26em;padding:16px 24px 16px 27px;cursor:pointer;border-radius:2px;text-transform:uppercase}
-.btn:hover{background:rgba(230,233,238,.08)}
-.btn.gold{border-color:var(--gold);color:var(--gold)}
-.btn:disabled{opacity:.35;cursor:default}
-.toggle{display:flex;align-items:center;gap:9px;font-family:"IBM Plex Mono",monospace;font-size:13px;letter-spacing:.16em;color:#dde5f0;cursor:pointer;user-select:none}
-.toggle input{accent-color:var(--gold)}
-.status{margin-top:22px;font-size:17px;color:var(--gold);min-height:1.5em}
-.note{margin-top:10px;font-size:14px;color:#c3cddc;line-height:1.75;max-width:36em}
-.data{border-top:1px solid var(--line);padding-top:18px;display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
-.data div+div{border-left:1px solid var(--line);padding-left:14px}
-.data label{display:block;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.2em;color:#c2cddd;text-transform:uppercase;margin-bottom:9px;white-space:nowrap}
-.data output{font-family:"IBM Plex Mono",monospace;font-size:clamp(16px,2vw,22px);color:#f2f5f9;white-space:nowrap}
-.data-hint{grid-column:1/-1;font-size:14px;color:#c3cddc;letter-spacing:.05em;padding:4px 0 6px}
-#scanline{position:fixed;left:0;right:0;height:1px;background:var(--cyan);box-shadow:0 0 18px var(--cyan);opacity:0;z-index:5;pointer-events:none}
-#beam{position:fixed;left:16vw;bottom:0;width:2px;height:0;background:linear-gradient(to top,transparent,#fff);box-shadow:0 0 22px #fff;opacity:0;z-index:4;pointer-events:none}
-.fade{animation:fade .9s ease both}
-@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@media (max-width:760px){
-  #planetWrap{right:-38vmin;top:30%;width:105vmin;height:105vmin;opacity:.92}
-  /* 모바일 사냥: 우상단에서 크게 잘리는 행성, 텍스트는 하단 스크림 위에 */
-  body[data-view="hunt"] #planetWrap{right:-56vmin;top:4dvh;width:118vmin;height:118vmin;opacity:.9}
-  .scrim{background:linear-gradient(180deg,rgba(4,5,8,.25),rgba(4,5,8,.82) 58%)}
-  .stage{justify-content:flex-end;padding-bottom:18px}
-  .data{grid-template-columns:repeat(3,1fr)}
-  .data div+div{border-left:none;padding-left:0}
-  h1{font-size:clamp(38px,11cqw,64px)}
-  .signal{flex-direction:column;align-items:flex-start;gap:7px;padding:18px 8px}
-  .sig-name{white-space:nowrap}
-  .sig-meta{white-space:normal;font-size:13px;line-height:1.6}
-}
-.header-actions{display:flex;gap:10px;align-items:center}
-.captain{font-family:"IBM Plex Mono",monospace;font-size:13px;letter-spacing:.16em;color:var(--gold);white-space:nowrap}
-.modal-back{position:fixed;inset:0;background:rgba(2,3,5,.72);backdrop-filter:blur(3px);z-index:20;display:none;align-items:center;justify-content:center;padding:20px}
-.modal-back.on{display:flex}
-.modal{width:min(420px,94vw);border:1px solid rgba(230,233,238,.28);background:rgba(6,8,12,.96);padding:38px 36px 32px;border-radius:2px;position:relative}
-.modal h2{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:34px;margin:10px 0 6px}
-.modal .sub{font-size:14px;color:var(--muted);line-height:1.75;margin-bottom:26px}
-.modal label{display:block;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.22em;color:#c2cddd;text-transform:uppercase;margin:18px 0 8px}
-.modal input{width:100%;background:none;border:none;border-bottom:1px solid rgba(230,233,238,.35);color:var(--ink);font-size:16px;padding:10px 2px;outline:none;font-family:inherit}
-.modal input:focus{border-bottom-color:var(--gold)}
-.modal .btn{width:100%;margin-top:30px}
-.modal-msg{margin-top:18px;font-size:14px;line-height:1.7;color:var(--gold);min-height:1.4em}
-.modal-switch{margin-top:14px;background:none;border:none;color:var(--muted);font-size:14px;cursor:pointer;padding:6px 0;font-family:inherit}
-.modal-switch:hover{color:var(--ink)}
-.modal-close{position:absolute;top:12px;right:14px;background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:8px;line-height:1}
+#traj{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.scrim{position:fixed;inset:0;z-index:2;background:linear-gradient(90deg,rgba(4,5,8,.88) 0%,rgba(4,5,8,.55) 42%,rgba(4,5,8,0) 68%);pointer-events:none;transition:opacity .6s}
+body[data-view="hunt"] .scrim,body[data-view="mine"] .scrim,body[data-view="ranking"] .scrim{opacity:.35}
+.scrim-top{position:fixed;left:0;right:0;top:0;height:132px;z-index:3;pointer-events:none;background:linear-gradient(180deg,rgba(4,5,8,.92),rgba(4,5,8,.55) 55%,rgba(4,5,8,0))}
+.scrim-bottom{position:fixed;left:0;right:0;bottom:0;height:150px;z-index:3;pointer-events:none;background:linear-gradient(0deg,rgba(4,5,8,.92),rgba(4,5,8,.5) 55%,rgba(4,5,8,0))}
 .vignette{position:fixed;inset:0;pointer-events:none;z-index:6;background:radial-gradient(ellipse 90% 80% at 50% 46%,transparent 58%,rgba(0,0,0,.5) 100%)}
 .grain{position:fixed;inset:-40px;pointer-events:none;z-index:6;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.9'/%3E%3C/svg%3E");animation:grain 1.2s steps(3) infinite}
 @keyframes grain{0%{transform:translate(0,0)}33%{transform:translate(-14px,9px)}66%{transform:translate(11px,-13px)}100%{transform:translate(0,0)}}
-@media (prefers-reduced-motion:reduce){.fade{animation:none}.stamp{transition:none}.grain{animation:none}#planetWrap{transition:none}}
+#app{position:relative;z-index:4;height:100dvh;display:flex;flex-direction:column}
+/* ── 헤더 ── */
+header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:16px;padding:clamp(18px,3vw,34px) clamp(20px,4vw,54px) 10px}
+.brand{font-family:var(--serif);font-size:clamp(15px,1.6vw,21px);letter-spacing:.42em;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.brand small{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.34em;color:var(--muted);margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav.main-nav{display:flex;gap:clamp(18px,3vw,40px);padding-top:4px}
+nav.main-nav button{background:none;border:none;border-bottom:1px solid transparent;font-family:var(--mono);font-size:13px;letter-spacing:.3em;color:var(--faint);cursor:pointer;padding:10px 2px 12px;min-height:44px;text-transform:uppercase;white-space:nowrap}
+nav.main-nav button:hover{color:var(--ink)}
+nav.main-nav button[aria-current="page"]{color:var(--ink);border-bottom-color:var(--gold)}
+.header-actions{display:flex;gap:10px;align-items:center;justify-content:flex-end;min-width:0}
+.wallet{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--muted);white-space:nowrap;text-align:right;line-height:1.7}
+.wallet b{color:var(--ink);font-weight:500}
+.wallet .enroute-n{color:var(--cyan)}
+.captain{font-family:var(--mono);font-size:13px;letter-spacing:.14em;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22vw}
+.lang{background:rgba(8,11,17,.55);border:1px solid rgba(230,233,238,.34);color:var(--ink);font-family:var(--mono);font-size:12px;letter-spacing:.2em;padding:11px 15px;cursor:pointer;border-radius:2px;min-height:44px;white-space:nowrap}
+.lang:hover{border-color:rgba(230,233,238,.5)}
+/* ── 알림 / 항행 배너 ── */
+#notice{margin:2px clamp(20px,4vw,54px) 0;font-size:14px;color:var(--gold);letter-spacing:.02em;min-height:0;opacity:0;transition:opacity .5s}
+#notice.on{opacity:1;padding:6px 0 2px}
+#banner{margin:0 clamp(20px,4vw,54px)}
+.banner-row{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;background:linear-gradient(90deg,rgba(10,18,26,.62),rgba(10,18,26,0));border:none;border-top:1px solid rgba(159,227,242,.35);border-bottom:1px solid var(--line);color:var(--ink);padding:11px 10px;cursor:pointer;text-align:left;min-height:44px;font-size:14px}
+.banner-row:hover{background:linear-gradient(90deg,rgba(159,227,242,.12),rgba(159,227,242,0))}
+.banner-row .b-name{font-family:var(--serif);font-size:19px;letter-spacing:.02em}
+.banner-row .b-meta{font-family:var(--mono);font-size:12px;color:var(--cyan);letter-spacing:.06em;white-space:nowrap}
+.banner-row .b-label{font-family:var(--mono);font-size:11px;letter-spacing:.28em;color:var(--cyan);margin-right:14px;white-space:nowrap}
+/* ── 뷰 공통 ── */
+main{flex:1;min-height:0;position:relative}
+.view{display:none;height:100%;overflow-y:auto;overscroll-behavior:contain}
+.view.on{display:block}
+.kicker{font-family:var(--mono);font-size:13px;letter-spacing:.28em;color:#d7e0ec;text-transform:uppercase;margin-bottom:20px;line-height:2}
+.kicker .unit{white-space:nowrap}
+.kicker .sep{color:var(--faint);margin:0 .55em}
+h1{font-family:var(--serif);font-weight:500;font-size:clamp(44px,7.2vw,96px);line-height:1.1;letter-spacing:.01em;text-shadow:0 2px 30px rgba(0,0,0,.75);overflow-wrap:break-word}
+h1.long{font-size:clamp(36px,5.4vw,72px)}
+h1.xlong{font-size:clamp(30px,4.2vw,56px)}
+.desc{margin-top:22px;font-size:clamp(16px,1.6vw,19px);line-height:1.85;color:#dde4ee;max-width:34em;text-shadow:0 1px 14px rgba(0,0,0,.8)}
+.discoverer{margin-top:20px;font-family:var(--serif);font-style:italic;font-size:clamp(17px,2vw,22px);color:#d3dbe7;line-height:1.6}
+.stamp{display:inline-block;border:1px solid var(--gold);color:var(--gold);font-family:var(--mono);font-size:11px;letter-spacing:.3em;padding:10px 15px 10px 18px;transform:rotate(-2deg)}
+.btn{background:rgba(8,11,17,.55);border:1px solid rgba(230,233,238,.55);color:var(--ink);font-family:var(--mono);font-size:13px;letter-spacing:.22em;padding:16px 24px;cursor:pointer;border-radius:2px;text-transform:uppercase;min-height:52px;line-height:1.5}
+.btn:hover{background:rgba(230,233,238,.08)}
+.btn.gold{border-color:var(--gold);color:var(--gold)}
+.btn:disabled{opacity:.38;cursor:default}
+.btn[aria-busy="true"]{opacity:.75}
+.actions{margin-top:30px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.status{margin-top:22px;font-size:17px;color:var(--gold);min-height:1.5em;line-height:1.7}
+.status .sub{display:block;font-family:var(--mono);font-size:13px;color:var(--muted);letter-spacing:.05em;margin-top:6px}
+.note{margin-top:12px;font-size:14px;color:#c3cddc;line-height:1.75;max-width:38em}
+.fade{animation:fade .65s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* ── 탐사: 조준 모드 ── */
+#view-hunt{overflow:hidden}
+.hunt-grid{height:100%;display:grid;grid-template-columns:minmax(300px,440px) minmax(0,1fr);gap:clamp(16px,3vw,48px);padding:6px clamp(20px,4vw,54px) clamp(16px,3vh,34px);align-items:center}
+.hunt-panel{min-width:0;position:relative;z-index:2;text-shadow:0 1px 14px rgba(0,0,0,.85)}
+.hunt-panel h1{font-size:clamp(40px,4.6vw,68px)}
+.mode-toggle{margin-top:26px;display:flex;gap:26px}
+.mode-toggle button{background:none;border:none;border-bottom:1px solid transparent;font-family:var(--mono);font-size:12px;letter-spacing:.26em;color:var(--faint);cursor:pointer;padding:12px 2px;min-height:44px;text-transform:uppercase}
+.mode-toggle button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--cyan)}
+.clue-box{margin-top:24px;border-top:1px solid var(--line);padding-top:18px;min-height:104px}
+.clue-head{font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:var(--faint);text-transform:uppercase;margin-bottom:12px}
+.clue-line{font-family:var(--mono);font-size:14px;letter-spacing:.06em;color:#dde5f0;line-height:2;opacity:0;transition:opacity .6s}
+.clue-line .unit{white-space:nowrap}
+.clue-hint{font-size:14px;color:var(--muted);line-height:1.8}
+.scope-side{display:flex;flex-direction:column;align-items:center;gap:16px;min-width:0;min-height:0}
+.scope-wrap{position:relative;width:min(92vmin,880px,100%,calc(100dvh - 272px));aspect-ratio:1;margin-inline:auto}
+.scope-wrap::before{content:"";position:absolute;inset:-7%;border-radius:50%;background:radial-gradient(circle,transparent 56%,rgba(2,3,5,.72) 76%);pointer-events:none;z-index:2}
+#scope{width:100%;height:100%;display:block;border-radius:50%;cursor:grab;touch-action:none;box-shadow:0 0 0 1px rgba(200,216,238,.28),0 0 90px rgba(20,40,70,.55) inset,0 30px 90px rgba(0,0,0,.7)}
+#scope:active{cursor:grabbing}
+.readout{position:absolute;top:7.5%;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:clamp(12px,2.4vw,30px);font-family:var(--mono);font-size:clamp(10px,1.25vw,13px);letter-spacing:.14em;color:#c9d6e8;white-space:nowrap;text-shadow:0 1px 10px #000;pointer-events:none}
+.readout b{color:var(--ink);font-weight:500}
+.readout .snr b{color:var(--cyan)}
+.readout.locked .snr{color:var(--cyan)}
+.capture-row{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center}
+.capture-btn{position:relative;min-width:230px}
+.capture-btn .arc{position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none}
+.capture-btn .arc circle{fill:none;stroke:var(--cyan);stroke-width:2;stroke-dasharray:176;stroke-dashoffset:176}
+.capture-help{font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--faint);text-transform:uppercase}
+.signals{margin-top:30px;border-top:1px solid var(--line)}
+.signal{display:flex;justify-content:space-between;align-items:center;gap:18px;width:100%;background:linear-gradient(90deg,rgba(10,14,22,.55),rgba(10,14,22,0));border:none;border-bottom:1px solid var(--line);color:var(--ink);padding:20px 10px;cursor:pointer;text-align:left;min-height:64px;transition:background .25s,padding-left .25s}
+.signal:hover,.signal:focus-visible{background:linear-gradient(90deg,rgba(143,216,232,.13),rgba(143,216,232,0));padding-left:18px;outline:none}
+.sig-name{font-family:var(--mono);font-size:15px;letter-spacing:.28em;font-weight:500;white-space:nowrap}
+.sig-meta{font-family:var(--mono);font-size:13px;color:#dde5f0;letter-spacing:.04em;line-height:1.9;text-align:right}
+.sig-meta .unit{white-space:nowrap}
+/* ── 행성 / 발사 ── */
+#view-planet .planet-scroll{min-height:100%;display:flex;flex-direction:column;padding:6px clamp(20px,4vw,54px) 0}
+.planet-stage{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:min(680px,92vw);padding:24px 0 96px}
+.confirm{margin-top:28px;border-top:1px solid var(--gold);border-bottom:1px solid var(--line);padding:22px 4px 24px;background:linear-gradient(90deg,rgba(8,10,14,.86),rgba(8,10,14,.55) 72%,rgba(8,10,14,.12));position:relative;z-index:2}
+.confirm h2{font-family:var(--serif);font-weight:400;font-size:28px;margin-bottom:6px}
+.confirm .c-sub{font-size:14px;color:var(--muted);line-height:1.8}
+.route-list{margin-top:16px;border-top:1px solid var(--line)}
+.route-opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 18px;width:100%;background:none;border:none;border-bottom:1px solid var(--line);color:var(--ink);text-align:left;padding:16px 10px;cursor:pointer;min-height:56px;align-items:center}
+.route-opt:hover{background:rgba(230,233,238,.05)}
+.route-opt[aria-checked="true"]{background:linear-gradient(90deg,rgba(220,189,133,.13),transparent)}
+.route-opt .r-name{grid-column:1;grid-row:1;font-family:var(--mono);font-size:14px;letter-spacing:.2em}
+.route-opt[aria-checked="true"] .r-name{color:var(--gold)}
+.route-opt .r-desc{grid-column:1;grid-row:2;font-size:13px;color:var(--muted);line-height:1.7}
+.route-opt .r-eta{grid-column:2;grid-row:1/3;text-align:right;font-family:var(--mono);font-size:13px;line-height:1.9;color:#dde5f0;white-space:nowrap}
+.route-opt .r-eta b{color:var(--ink);font-weight:500}
+.confirm-meta{margin-top:18px;font-family:var(--mono);font-size:13px;line-height:2.1;color:#dde5f0;letter-spacing:.04em}
+.confirm-meta .unit{white-space:nowrap}
+.confirm-meta .warn{color:var(--gold)}
+.toggle{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:13px;letter-spacing:.14em;color:#dde5f0;cursor:pointer;user-select:none;min-height:44px}
+.toggle input{accent-color:var(--gold);width:18px;height:18px}
+.data{position:sticky;bottom:0;border-top:1px solid var(--line);padding:16px 0 calc(16px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;background:linear-gradient(0deg,rgba(4,5,8,.94),rgba(4,5,8,.72) 70%,rgba(4,5,8,0))}
+.data div+div{border-left:1px solid var(--line);padding-left:14px;min-width:0}
+.data label{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:#c2cddd;text-transform:uppercase;margin-bottom:8px;line-height:1.6}
+.data output{font-family:var(--mono);font-size:clamp(15px,1.8vw,21px);color:#f2f5f9;white-space:nowrap}
+/* ── 내 행성 / 랭킹 ── */
+.list-page{max-width:920px;margin:0 auto;padding:clamp(14px,3vh,36px) clamp(20px,4vw,54px) 90px}
+.list-page h1{font-size:clamp(38px,5vw,64px)}
+.summary-line{margin-top:18px;font-family:var(--mono);font-size:13px;letter-spacing:.1em;color:var(--muted);line-height:2}
+.summary-line .unit{white-space:nowrap}
+.summary-line b{color:var(--ink);font-weight:500}
+.section-head{margin:44px 0 6px;display:flex;align-items:baseline;gap:16px}
+.section-head h2{font-family:var(--serif);font-weight:400;font-size:30px}
+.section-head .count{font-family:var(--mono);font-size:12px;letter-spacing:.24em;color:var(--faint)}
+.rows{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:20px;align-items:center;width:100%;background:linear-gradient(90deg,rgba(8,11,17,.72),rgba(8,11,17,.25) 82%,transparent);text-shadow:0 1px 10px rgba(0,0,0,.8);border:none;border-bottom:1px solid var(--line);color:var(--ink);padding:18px 8px;text-align:left}
+.row .thumb{width:76px;height:76px;display:block}
+.row .r-main{min-width:0}
+.row .r-name{font-family:var(--serif);font-size:clamp(24px,3vw,32px);line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .r-meta{margin-top:7px;font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--muted);line-height:1.9}
+.row .r-meta .unit{white-space:nowrap}
+.row .r-role{margin-top:9px;font-size:14px;line-height:1.6}
+.role-discoverer{font-family:var(--serif);font-style:italic;color:#d3dbe7;font-size:17px}
+.role-owner{color:var(--gold)}
+.role-owner .stamp{padding:6px 11px 6px 14px}
+.role-enroute{color:var(--cyan);font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+.row .r-cta{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.row .r-cta .btn{padding:13px 18px;min-height:48px}
+.row .r-when{font-family:var(--mono);font-size:12px;color:var(--cyan);letter-spacing:.05em;text-align:right;line-height:1.8;white-space:nowrap}
+.empty{border-top:1px solid var(--line);padding:30px 4px 8px}
+.empty p{font-size:16px;color:var(--muted);line-height:1.85;max-width:32em}
+.rank-row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:20px;align-items:baseline;padding:20px 8px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(8,11,17,.72),rgba(8,11,17,.25) 82%,transparent);text-shadow:0 1px 10px rgba(0,0,0,.8)}
+.rank-row .rk{font-family:var(--serif);font-size:34px;color:var(--faint)}
+.rank-row.me .rk{color:var(--gold)}
+.rank-row .who{font-family:var(--serif);font-size:clamp(23px,3vw,30px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank-row.me .who{color:var(--gold)}
+.rank-row .nums{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--muted);line-height:1.9;text-align:right}
+.rank-row .nums .unit{white-space:nowrap}
+.rank-row .nums b{color:var(--ink);font-weight:500}
+/* ── 연출 오버레이 ── */
+#shutter{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:30}
+#flare{position:fixed;inset:0;pointer-events:none;z-index:30;opacity:0;background:radial-gradient(circle at 50% 46%,rgba(255,255,255,.95),rgba(190,228,250,.45) 26%,transparent 62%)}
+#beam{position:fixed;left:16vw;bottom:0;width:2px;height:0;background:linear-gradient(to top,transparent,#fff);box-shadow:0 0 22px #fff;opacity:0;z-index:29;pointer-events:none}
+#cine{position:fixed;inset:0;z-index:31;display:none;align-items:center;pointer-events:none}
+#cine.on{display:flex}
+#cine .cine-text{padding-left:clamp(20px,6vw,90px);max-width:min(680px,92vw)}
+#cine .cine-kicker{font-family:var(--mono);font-size:12px;letter-spacing:.34em;color:var(--cyan);text-transform:uppercase;margin-bottom:18px}
+#cine .cine-eta{font-family:var(--serif);font-size:clamp(36px,5.4vw,68px);line-height:1.25;opacity:0;transform:translateY(14px);transition:opacity .9s ease,transform .9s ease}
+#cine .cine-eta.on{opacity:1;transform:none}
+#cine .cine-sub{margin-top:16px;font-family:var(--mono);font-size:13px;letter-spacing:.1em;color:var(--muted);opacity:0;transition:opacity .9s ease .25s}
+#cine .cine-sub.on{opacity:1}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ── 인증 모달 ── */
+.modal-back{position:fixed;inset:0;background:rgba(2,3,5,.72);backdrop-filter:blur(3px);z-index:40;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-back.on{display:flex}
+.modal{width:min(420px,94vw);max-height:92dvh;overflow-y:auto;border:1px solid rgba(230,233,238,.28);background:rgba(6,8,12,.97);padding:38px 36px 32px;border-radius:2px;position:relative}
+.modal h2{font-family:var(--serif);font-weight:400;font-size:34px;margin:10px 0 6px}
+.modal .sub{font-size:14px;color:var(--muted);line-height:1.75;margin-bottom:22px}
+.modal label{display:block;font-family:var(--mono);font-size:12px;letter-spacing:.22em;color:#c2cddd;text-transform:uppercase;margin:18px 0 8px}
+.modal input{width:100%;background:none;border:none;border-bottom:1px solid rgba(230,233,238,.35);color:var(--ink);font-size:16px;padding:12px 2px;outline:none;font-family:inherit;min-height:48px}
+.modal input:focus{border-bottom-color:var(--gold)}
+.modal .btn{width:100%;margin-top:30px}
+.modal-msg{margin-top:18px;font-size:14px;line-height:1.7;color:var(--gold);min-height:1.4em}
+.modal-switch{margin-top:10px;background:none;border:none;color:var(--muted);font-size:14px;cursor:pointer;padding:12px 0;min-height:44px;font-family:inherit}
+.modal-switch:hover{color:var(--ink)}
+.modal-close{position:absolute;top:8px;right:10px;background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;padding:10px;line-height:1;min-width:44px;min-height:44px}
+/* ── 모바일 하단 탭 바 ── */
+#tabbar{display:none}
+@media (max-width:900px){
+  .hunt-grid{grid-template-columns:minmax(240px,340px) minmax(0,1fr)}
+  .hunt-panel .desc{display:none}
+}
+@media (max-width:760px){
+  header{grid-template-columns:minmax(0,1fr) auto;padding:16px 20px 6px}
+  nav.main-nav{display:none}
+  .brand{font-size:15px;letter-spacing:.3em}
+  .brand small{display:none}
+  .captain{display:none}
+  .brand{font-size:13px;letter-spacing:.16em}
+  header{gap:8px}
+  .lang{padding:10px 11px;letter-spacing:.12em}
+  .header-actions{flex-wrap:wrap;justify-content:flex-end;row-gap:4px}
+  .wallet{font-size:11px;order:3;flex-basis:100%}
+  #planetWrap{right:-38vmin;top:26%;width:105vmin;height:105vmin;opacity:.92}
+  body[data-view="hunt"] #planetWrap{right:-58vmin;top:2dvh;width:112vmin;height:112vmin;opacity:.35}
+  .scrim{background:linear-gradient(180deg,rgba(4,5,8,.2),rgba(4,5,8,.84) 56%)}
+  #view-hunt{overflow-y:auto}
+  .hunt-grid{display:flex;flex-direction:column;align-items:stretch;gap:10px;height:auto;min-height:100%;padding:4px 20px 18px}
+  .hunt-panel h1{font-size:30px;line-height:1.15}
+  .hunt-panel .kicker{margin-bottom:8px;font-size:11px}
+  .mode-toggle{margin-top:6px}
+  .clue-box{margin-top:6px;min-height:0;padding-top:10px}
+  .clue-line{line-height:1.8}
+  .scope-side{gap:10px}
+  .scope-wrap{width:min(92vw,40dvh)}
+  .readout{top:6%;font-size:10px;gap:12px}
+  .capture-btn{flex:1;min-width:0;white-space:nowrap}
+  .capture-help{display:none}
+  .planet-stage{justify-content:flex-start;padding-top:30dvh}
+  .data{position:static}
+  h1{font-size:clamp(38px,11vw,58px)}
+  .data{grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .data div+div{border-left:none;padding-left:0}
+  .row{grid-template-columns:58px minmax(0,1fr);gap:14px}
+  .row .thumb{width:58px;height:58px}
+  .row .r-cta{grid-column:2;flex-direction:row;align-items:center;justify-content:space-between}
+  .row .r-when{text-align:left}
+  .rank-row{grid-template-columns:44px minmax(0,1fr);gap:12px}
+  .rank-row .nums{grid-column:2;text-align:left}
+  .list-page{padding-bottom:110px}
+  .banner-row .b-name{white-space:nowrap}
+  .banner-row .b-meta{white-space:normal;text-align:right;font-size:11px}
+  #tabbar{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:linear-gradient(0deg,rgba(4,5,8,.97) 72%,rgba(4,5,8,.82));border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  #tabbar button{background:none;border:none;border-top:1px solid transparent;font-family:var(--mono);font-size:12px;letter-spacing:.3em;color:var(--faint);cursor:pointer;min-height:60px;text-transform:uppercase;padding-left:.3em}
+  #tabbar button[aria-current="page"]{color:var(--ink);border-top-color:var(--gold)}
+  main{padding-bottom:60px}
+  body[data-view="planet"] main{padding-bottom:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .fade{animation:none}.grain{animation:none}#planetWrap{transition:none}
+  #cine .cine-eta,#cine .cine-sub{transition:none}
+  .clue-line{transition:none}
+}
 </style>
 </head>
 <body data-view="hunt">
 <canvas id="stars"></canvas>
 <div id="planetWrap"><canvas id="planet" width="900" height="900"></canvas></div>
 <canvas id="traj"></canvas>
-<div class="scrim"></div><div class="vignette"></div><div class="grain"></div>
-<div id="scanline"></div><div id="beam"></div>
-<main>
+<div class="scrim"></div><div class="scrim-top"></div><div class="scrim-bottom"></div>
+<div class="vignette"></div><div class="grain"></div>
+<div id="beam"></div><div id="shutter"></div><div id="flare"></div>
+<div id="cine" aria-hidden="true"><div class="cine-text">
+  <div class="cine-kicker" id="cineKicker"></div>
+  <div class="cine-eta" id="cineEta"></div>
+  <div class="cine-sub" id="cineSub"></div>
+</div></div>
+<div id="app">
   <header>
     <div class="brand">FIRST LIGHT<small>GALAXY FRONTIER</small></div>
-    <div class="header-actions"><span class="captain" id="captain" hidden></span><button class="lang" id="authBtn">로그인</button><button class="lang" id="langBtn">EN</button></div>
+    <nav class="main-nav" id="mainNav" aria-label="Primary"></nav>
+    <div class="header-actions">
+      <div class="wallet" id="wallet" hidden></div>
+      <span class="captain" id="captain" hidden></span>
+      <button class="lang" id="authBtn">로그인</button>
+      <button class="lang" id="langBtn">EN</button>
+    </div>
   </header>
-  <section class="stage" id="stage"></section>
-  <footer class="data" id="dataBar"></footer>
-</main>
-<div class="modal-back" id="authModal" role="dialog" aria-modal="true">
+  <div id="notice" role="status"></div>
+  <div id="banner"></div>
+  <main id="main">
+    <section class="view" id="view-hunt"></section>
+    <section class="view" id="view-planet"></section>
+    <section class="view" id="view-mine"></section>
+    <section class="view" id="view-ranking"></section>
+  </main>
+</div>
+<nav id="tabbar" aria-label="Primary"></nav>
+<div class="sr-only" id="live" aria-live="polite"></div>
+<div class="modal-back" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
   <form class="modal" id="authForm">
     <button type="button" class="modal-close" id="authClose" aria-label="Close">×</button>
-    <div class="kicker" id="authKicker">FIRST LIGHT</div>
+    <div class="kicker" style="margin-bottom:4px">FIRST LIGHT</div>
     <h2 id="authTitle">로그인</h2>
     <p class="sub" id="authSub"></p>
+    <div id="authNameRow" hidden>
+      <label for="authName" id="authNameLabel">탐사대장 이름</label>
+      <input id="authName" type="text" autocomplete="nickname" maxlength="40">
+    </div>
     <label for="authEmail" id="authEmailLabel">이메일</label>
     <input id="authEmail" type="email" autocomplete="email" required>
     <label for="authPassword" id="authPasswordLabel">비밀번호</label>
@@ -123,546 +310,1646 @@ h1{font-family:"Cormorant Garamond","Noto Serif KR",serif;font-weight:500;font-s
   </form>
 </div>
 <script>
+/* ════════════════ FIRST LIGHT — 조준 탐사 · 발사 상태 기계 · 내 행성 ════════════════ */
 const I18N={
-ko:{sector:"섹터 01 — 신호 사냥",pick:"신호 세 개가 잡혔다. 하나를 골라 추적해라.",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
+ko:{nav:{hunt:"탐사",mine:"내 행성",ranking:"랭킹"},sector:"섹터 01",huntTitle:"신호를<br>추적하라",
+pick:"신호 세 개가 잡혔다. 망원경을 움직여 하나를 중심에 맞춰라.",
+aim:"조준",list:"목록",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
+clueHead:"신호 단서",clueWait:"신호에 가까워지면 단서가 드러난다. 드래그로 패닝, 휠·핀치로 확대.",
+clueNear:"신호가 강해지고 있다…",locked:"락온 — 포착할 수 있다",
+capture:"길게 눌러 포착",captureWait:"신호를 중심에 맞춰라",captureHelp:"700ms 길게 누르기 · Space",
+hintDir:(d)=>`힌트 — 가장 강한 신호는 ${d} 방향에 있다.`,
+dirs:["북","북동","동","남동","남","남서","서","북서"],
+scanning:"신호 스캔 중…",rescan:"다시 스캔",noSignals:"이 섹터에 남은 신호가 없다.",
 desc:(p,y)=>`${p.host_name}를 도는 실제 행성. 이 세계의 빛은 ${y}년에 출발해, 지금 막 당신의 망원경에 닿았다.`,
-discoveredBy:"최초 발견 — sunset 탐사대장",launch:"로켓 발사",again:"다른 신호 사냥",confirm:"이 항행은 되돌릴 수 없습니다.",
+discoveredByName:(n,d)=>`최초 발견 — ${n} 탐사대장${d?" — "+d:""}`,
+discoveredByGuest:"최초 발견 — 당신 (게스트 탐사)",
+ownerName:n=>`탐사권 보유 — ${n}`,arrived:"ARRIVED — 탐사권 확보",
+launch:"로켓 발사",launchEta:d=>`로켓 발사 — 예상 항행 ${d}`,again:"다른 신호 사냥",toMine:"내 행성 보기",
+confirmTitle:"발사 확인",confirmSub:"항로를 고르고 도착 시각을 확인하라.",
+rocket:"로켓",route:"항로",propellant:"추진제",shards:"조각",credits:"크레딧",
+routes:{safe:["안전 항로","예정대로 항행한다. 변동 없음."],
+gravity:["중력 도움","행성 중력을 빌린다. 확실한 소폭 단축."],
+solar:["태양풍 항로","대개 빠르지만, 가끔 바람이 거슬러 지연된다."]},
+expectedArrival:"예상 도착",rivals:n=>`경쟁 로켓 ${n}개 항행 중`,noRivals:"경쟁 로켓 없음 — 지금이 기회다",
+costLine:(c,b)=>`추진제 ${c} 소모 (보유 ${b})`,costGuest:c=>`추진제 ${c} (게스트는 차감 없음)`,
+irreversible:"이 항행은 되돌릴 수 없습니다.",confirmLaunch:"발사 확정",cancel:"취소",
+launching:"발사 중…",launchFail:"발사에 실패했다",
+enrouteBtn:r=>`항행 중 — 현재 ${r}위`,enrouteBtnNoRank:"항행 중",
 transit:(r,eta,n)=>`현재 ${r}위 · 도착까지 ${eta} · 경쟁 로켓 ${n}개 항행 중`,
-arrived:"ARRIVED — 탐사권 확보",owner:"탐사권 보유 — sunset",accel:"데모 가속 ×3600",
+arrivalAt:d=>`도착 예정 ${d}`,elapsed:d=>`항행 경과 ${d}`,
+cineKicker:"발사 완료 — 항행 시작",cineEta:d=>`도착 예정<br>${d}`,
+windowUntil:d=>`발견자 전용 발사 윈도우 — ${d}까지 다른 탐사대는 발사할 수 없다.`,
+windowWait:d=>`발견자 전용 윈도우가 ${d}까지 남아 있다. 그 뒤에 발사할 수 있다.`,
+ownedByOther:n=>`이미 ${n} 탐사대장이 탐사권을 확보한 행성이다.`,
+lost:"간발의 차이였다. 항행 기록과 위로 보상이 지급됐다.",
+noRocket:"준비된 로켓이 없다 (항행 중이거나 쿨다운).",
+rocketReady:(n,f)=>`${n} · 속도 ×${f}`,accel:"데모 가속 ×3600",
 warp:"실제 거리와 빛 도달 시간은 관측 데이터입니다. 게임 항행은 가상의 워프 항행으로 시간을 압축합니다.",
-labels:["거리","반지름","질량","공전 주기","평형 온도"],hour:"시간",min:"분",sec:"초",ly:"광년",impression:"데이터 기반 상상도",
-dataHint:"신호를 선택하면 관측 데이터가 표시됩니다.",login:"로그인",signup:"회원가입",logout:"로그아웃",email:"이메일",password:"비밀번호",
+labels:["거리","반지름","질량","공전 주기","평형 온도"],hour:"시간",min:"분",sec:"초",day:"일",ly:"광년",
+impression:"데이터 기반 상상도",discovered:"발견",
+methods:{"Transit":"통과 · Transit","Radial Velocity":"시선속도 · Radial Velocity","Imaging":"직접촬영 · Imaging","Transit Timing Variations":"통과시각변동 · Transit Timing Variations"},
+rarity:{common:"일반",rare:"희귀",epic:"에픽",legendary:"전설"},
+login:"로그인",signup:"회원가입",logout:"로그아웃",email:"이메일",password:"비밀번호",captainName:"탐사대장 이름",
 authSub:"탐사 기록과 탐사권을 계정에 보관합니다. 로그인 없이 게스트 탐사도 계속할 수 있습니다.",
-toSignup:"계정이 없나요? 회원가입",toLogin:"이미 계정이 있나요? 로그인",authPending:"백엔드 연결 준비 중입니다. 지금은 게스트 탐사로 계속할 수 있습니다.",
-authWorking:"연결 중…",captainSuffix:" 탐사대장",
-discoveredByName:(n,d)=>`최초 발견 — ${n} 탐사대장 — ${d}`,ownerName:n=>`탐사권 보유 — ${n}`,
-windowUntil:d=>`발견자 전용 발사 윈도우: ${d}까지`,lost:"간발의 차이였습니다. 항행 기록과 위로 보상이 지급됐습니다.",
-noRocket:"준비된 로켓이 없습니다 (항행 중이거나 쿨다운).",scanning:"신호 스캔 중…"},
-en:{sector:"SECTOR 01 — SIGNAL HUNT",pick:"Three signals caught. Choose one to chase.",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
+toSignup:"계정이 없나요? 회원가입",toLogin:"이미 계정이 있나요? 로그인",
+authPending:"백엔드 연결 준비 중입니다. 지금은 게스트 탐사로 계속할 수 있습니다.",
+authWorking:"연결 중…",captainSuffix:" 탐사대장",guest:"게스트",
+walletLine:(p,s)=>`추진제 <b>${p}</b> · 조각 <b>${s}</b>`,
+enrouteCount:n=>`항행 <span class="enroute-n">${n}건</span>`,
+attendance:(streak)=>`출석 보상 수령 — 추진제 +150 · 조각 +10 · 크레딧 +100 (연속 ${streak}일)`,
+signupBonus:"가입 완료 — 추진제 1,000 · 크레딧 500 지급, 1등급 로켓 준비 완료.",
+bannerLabel:"항행 중",bannerMeta:(eta,at)=>`도착까지 ${eta} · ${at} 도착`,
+mineTitle:"내 행성",mineSub:"발견하고, 항행하고, 확보한 세계의 기록.",
+summaryLine:(d,c,e)=>`<span class="unit">발견 <b>${d}</b></span> · <span class="unit">보유 <b>${c}</b></span> · <span class="unit">항행 중 <b>${e}</b></span>`,
+secEnroute:"항행 중",secClaims:"보유 중",secDiscoveries:"발견 기록",secPast:"지난 항행",
+roleDiscoverer:"발견자 — 나",roleOwner:"보유자 — 나",roleEnroute:r=>`항행 중${r?` · 현재 ${r}위`:""}`,
+ownerIs:n=>`보유자 — ${n}`,discovererIs:n=>`발견자 — ${n}`,
+ctaLaunch:"지금 발사",ctaEnroute:"항행 보기",ctaView:"행성 보기",more:"더 보기",
+emptyEnroute:"항행 중인 로켓이 없다.",emptyClaims:"아직 확보한 행성이 없다. 먼저 도착한 탐사대가 탐사권을 가져간다.",
+emptyDiscoveries:"아직 발견 기록이 없다. 신호를 포착하면 여기에 남는다.",
+emptyCta:"신호 사냥하러 가기",
+guestMine:"내 행성 기록은 계정에 보관된다. 로그인하면 발견·항행·보유 기록이 여기에 모인다.",
+windowLeft:d=>`발사 윈도우 ${d} 남음`,windowClosed:"발사 윈도우 종료 — 누구나 발사 가능",
+claimedAt:d=>`${d} 확보`,discoveredAt:d=>`${d} 발견`,etaShort:d=>`${d} 도착`,
+rankTitle:"랭킹",rankSub:"탐사권 보유 순. 발견은 이름으로 남고, 소유는 도착으로 정해진다.",
+rankNums:(c,d,w)=>`<span class="unit">보유 <b>${c}</b></span> · <span class="unit">발견 <b>${d}</b></span> · <span class="unit">도착 승리 <b>${w}</b></span>`,
+rankEmpty:"아직 기록이 없다. 첫 발견자가 랭킹의 첫 줄이 된다.",
+loadFail:"불러오지 못했다.",retry:"다시 시도",loading:"불러오는 중…",
+scopeLabel:"망원경 조준경. 방향키로 이동, +/- 확대, 신호 락온 후 Space를 길게 눌러 포착.",
+arrivedNotice:n=>`${n} 도착 — 탐사권 확보!`,lostNotice:n=>`${n} 항행 종료 — 다른 탐사대가 먼저 도착했다.`},
+en:{nav:{hunt:"HUNT",mine:"MY WORLDS",ranking:"RANKING"},sector:"SECTOR 01",huntTitle:"Chase<br>the signal",
+pick:"Three signals caught. Move the telescope and center one.",
+aim:"AIM",list:"LIST",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
+clueHead:"SIGNAL CLUES",clueWait:"Clues surface as you close in. Drag to pan, wheel or pinch to zoom.",
+clueNear:"The signal is strengthening…",locked:"LOCKED ON — ready to capture",
+capture:"HOLD TO CAPTURE",captureWait:"CENTER THE SIGNAL",captureHelp:"HOLD 700ms · SPACE",
+hintDir:(d)=>`Hint — the strongest signal lies to the ${d}.`,
+dirs:["north","northeast","east","southeast","south","southwest","west","northwest"],
+scanning:"Scanning signals…",rescan:"RESCAN",noSignals:"No signals remain in this sector.",
 desc:(p,y)=>`A real planet orbiting ${p.host_name}. Its light left in ${y} and has only now reached your telescope.`,
-discoveredBy:"First discovered by sunset",launch:"LAUNCH ROCKET",again:"HUNT ANOTHER SIGNAL",confirm:"This voyage cannot be undone.",
+discoveredByName:(n,d)=>`First discovered by ${n}${d?" — "+d:""}`,
+discoveredByGuest:"First discovered by you (guest expedition)",
+ownerName:n=>`Claim held by ${n}`,arrived:"ARRIVED — CLAIM SECURED",
+launch:"LAUNCH ROCKET",launchEta:d=>`LAUNCH — EST. ${d}`,again:"HUNT ANOTHER SIGNAL",toMine:"MY WORLDS",
+confirmTitle:"Confirm launch",confirmSub:"Choose a route and check the arrival time.",
+rocket:"ROCKET",route:"ROUTE",propellant:"PROPELLANT",shards:"SHARDS",credits:"CREDITS",
+routes:{safe:["SAFE ROUTE","Flies as planned. No variance."],
+gravity:["GRAVITY ASSIST","Borrows planetary gravity. A sure, small shortcut."],
+solar:["SOLAR WIND","Usually faster — sometimes the wind turns against you."]},
+expectedArrival:"EXPECTED ARRIVAL",rivals:n=>`${n} rival rockets in transit`,noRivals:"No rivals in transit — this is your opening",
+costLine:(c,b)=>`Propellant ${c} (you hold ${b})`,costGuest:c=>`Propellant ${c} (not charged for guests)`,
+irreversible:"This voyage cannot be undone.",confirmLaunch:"CONFIRM LAUNCH",cancel:"CANCEL",
+launching:"LAUNCHING…",launchFail:"Launch failed",
+enrouteBtn:r=>`IN TRANSIT — RANK ${r}`,enrouteBtnNoRank:"IN TRANSIT",
 transit:(r,eta,n)=>`Rank ${r} · ETA ${eta} · ${n} rival rockets in transit`,
-arrived:"ARRIVED — CLAIM SECURED",owner:"Claim held by sunset",accel:"DEMO ACCEL ×3600",
+arrivalAt:d=>`Arrives ${d}`,elapsed:d=>`Elapsed ${d}`,
+cineKicker:"LAUNCHED — VOYAGE BEGUN",cineEta:d=>`Arrival<br>${d}`,
+windowUntil:d=>`Discoverer-only launch window — no rival can launch until ${d}.`,
+windowWait:d=>`The discoverer-only window runs until ${d}. You can launch after that.`,
+ownedByOther:n=>`${n} already holds the claim on this world.`,
+lost:"So close. Your voyage record and consolation rewards have been granted.",
+noRocket:"No rocket ready (in transit or cooling down).",
+rocketReady:(n,f)=>`${n} · speed ×${f}`,accel:"DEMO ACCEL ×3600",
 warp:"Distance and light-travel time are real observations. In-game transit compresses time via fictional warp travel.",
-labels:["DISTANCE","RADIUS","MASS","PERIOD","EQ. TEMP"],hour:"h",min:"m",sec:"s",ly:"ly",impression:"Artist's impression from data",
-dataHint:"Select a signal to reveal its observation data.",login:"LOG IN",signup:"SIGN UP",logout:"LOG OUT",email:"EMAIL",password:"PASSWORD",
+labels:["DISTANCE","RADIUS","MASS","PERIOD","EQ. TEMP"],hour:"h",min:"m",sec:"s",day:"d",ly:"ly",
+impression:"Artist's impression from data",discovered:"DISCOVERED",
+methods:{"Transit":"Transit","Radial Velocity":"Radial Velocity","Imaging":"Imaging","Transit Timing Variations":"Transit Timing Variations"},
+rarity:{common:"COMMON",rare:"RARE",epic:"EPIC",legendary:"LEGENDARY"},
+login:"LOG IN",signup:"SIGN UP",logout:"LOG OUT",email:"EMAIL",password:"PASSWORD",captainName:"CAPTAIN NAME",
 authSub:"Keep your expedition record and claims in your account. You can also keep exploring as a guest.",
-toSignup:"No account yet? Sign up",toLogin:"Already have an account? Log in",authPending:"Backend connection is being prepared. You can keep exploring as a guest for now.",
-authWorking:"Connecting…",captainSuffix:" · Captain",
-discoveredByName:(n,d)=>`First discovered by ${n} — ${d}`,ownerName:n=>`Claim held by ${n}`,
-windowUntil:d=>`Discoverer-only launch window until ${d}`,lost:"So close. Your voyage record and consolation rewards have been granted.",
-noRocket:"No rocket ready (in transit or cooling down).",scanning:"Scanning signals…"}};
-let lang='ko',planets=[],signals=[],current=null,state='hunt',transit=null,rot=0;
-let apiMode=false,scanId=null,serverSignals=null,currentDetail=null,pollTimer=null;
-const $=id=>document.getElementById(id),t=()=>I18N[lang];
-const fmt=(v,u,d=2)=>v==null?t().unknown:`${(+v).toFixed(d)} ${u}`;
-/* seeded rng + value noise */
+toSignup:"No account yet? Sign up",toLogin:"Already have an account? Log in",
+authPending:"Backend connection is being prepared. You can keep exploring as a guest for now.",
+authWorking:"Connecting…",captainSuffix:" · Captain",guest:"GUEST",
+walletLine:(p,s)=>`PROPELLANT <b>${p}</b> · SHARDS <b>${s}</b>`,
+enrouteCount:n=>`<span class="enroute-n">${n} IN TRANSIT</span>`,
+attendance:(streak)=>`Attendance reward — propellant +150 · shards +10 · credits +100 (${streak}-day streak)`,
+signupBonus:"Welcome aboard — propellant 1,000 · credits 500 granted, tier-1 rocket ready.",
+bannerLabel:"IN TRANSIT",bannerMeta:(eta,at)=>`ETA ${eta} · arrives ${at}`,
+mineTitle:"My worlds",mineSub:"Every world you found, chased, and claimed.",
+summaryLine:(d,c,e)=>`<span class="unit">DISCOVERED <b>${d}</b></span> · <span class="unit">HELD <b>${c}</b></span> · <span class="unit">IN TRANSIT <b>${e}</b></span>`,
+secEnroute:"In transit",secClaims:"Held",secDiscoveries:"Discovery record",secPast:"Past voyages",
+roleDiscoverer:"Discoverer — you",roleOwner:"HELD BY YOU",roleEnroute:r=>`IN TRANSIT${r?` · RANK ${r}`:""}`,
+ownerIs:n=>`Held by ${n}`,discovererIs:n=>`Discovered by ${n}`,
+ctaLaunch:"LAUNCH NOW",ctaEnroute:"VIEW VOYAGE",ctaView:"VIEW WORLD",more:"LOAD MORE",
+emptyEnroute:"No rockets in transit.",emptyClaims:"No worlds held yet. The first to arrive takes the claim.",
+emptyDiscoveries:"No discoveries yet. Capture a signal and it will be recorded here.",
+emptyCta:"HUNT A SIGNAL",
+guestMine:"Your record lives in your account. Log in and your discoveries, voyages, and claims gather here.",
+windowLeft:d=>`Launch window ${d} left`,windowClosed:"Launch window closed — open to all",
+claimedAt:d=>`Claimed ${d}`,discoveredAt:d=>`Discovered ${d}`,etaShort:d=>`Arrives ${d}`,
+rankTitle:"Ranking",rankSub:"Ordered by worlds held. Discovery leaves a name; arrival decides ownership.",
+rankNums:(c,d,w)=>`<span class="unit">HELD <b>${c}</b></span> · <span class="unit">FOUND <b>${d}</b></span> · <span class="unit">WON <b>${w}</b></span>`,
+rankEmpty:"No record yet. The first discoverer becomes the first line.",
+loadFail:"Could not load.",retry:"RETRY",loading:"Loading…",
+scopeLabel:"Telescope scope. Arrow keys to pan, +/- to zoom, hold Space to capture when locked on.",
+arrivedNotice:n=>`Arrived at ${n} — claim secured!`,lostNotice:n=>`Voyage to ${n} ended — a rival arrived first.`}};
+const $=id=>document.getElementById(id);
+const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const S={lang:'ko',user:null,wallet:null,summary:null,enroute:[],clockOffset:0,
+ route:'hunt',huntMode:'aim',huntDirty:true,signals:[],scanId:null,guestPool:[],
+ current:null,detail:null,launchState:'idle',myMission:null,rivals:[],rivalsCount:0,
+ rockets:[],rocketId:null,routeChoice:'safe',accel:true,transit:null,pollTimer:null,
+ mineCache:null,authMode:'login'};
+const t=()=>I18N[S.lang];
+const nowMs=()=>Date.now()+S.clockOffset;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
-function makeTexture(p){
-  const W=1024,H=512,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
-  const r=rng(p.visual_seed);
-  const octaves=[4,8,16,32,64,128].map(f=>{const g=[];for(let i=0;i<f*(f/2+1);i++)g.push(r());return{f,g}});
-  const sample=(o,u,v)=>{const fx=o.f,fy=o.f/2,gx=u*fx,gy=v*fy;
-    const x0=Math.floor(gx),y0=Math.min(fy-1,Math.floor(gy)),tx=gx-x0,ty=gy-Math.floor(gy);
-    const sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty);
-    const g=(a,b)=>o.g[Math.min(fy,b)*(fx)+(((a%fx)+fx)%fx)];
-    return g(x0,y0)*(1-sx)*(1-sy)+g(x0+1,y0)*sx*(1-sy)+g(x0,y0+1)*(1-sx)*sy+g(x0+1,y0+1)*sx*sy};
-  const fbm=(u,v)=>{let n=0,a=.5;for(const o of octaves){n+=a*sample(o,u,v);a*=.5}return n/.96875};
-  const temp=p.eq_temp_k??280,gas=(p.radius_earth??1)>4,earth=!!p.earth;
-  const pal=earth?[[8,38,88],[16,82,132],[48,106,70],[154,136,92]]
-    :gas?[[196,164,120],[222,196,152],[168,132,96],[236,218,182]]
-    :temp<230?[[20,44,74],[34,72,104],[110,132,146],[220,232,238]]
-    :temp>600?[[66,32,22],[114,54,32],[164,92,52],[226,176,126]]
-    :[[16,44,80],[24,70,100],[88,98,62],[146,134,92]];
-  const lerp=(a,b,t)=>a+(b-a)*t;
-  const img=x.createImageData(W,H);
-  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
-    const u=i/W,v=j/H;let n=fbm(u,v);
-    // 해안선 대비: 해수면 근처를 급격히 전이시켜 대륙 윤곽을 또렷하게
-    n=Math.max(0,Math.min(1,.5+Math.tanh((n-(earth?.55:.52))*4.2)*.52));
-    if(gas)n=.5+.5*Math.sin(v*46+n*7);
-    const pos=Math.max(0,Math.min(2.999,n*3)),idx=Math.floor(pos),fr=pos-idx;
-    let col=[0,1,2].map(k=>lerp(pal[idx][k],pal[idx+1][k],fr));
-    if(!gas){
-      // 지형 음영: 동쪽 표본과의 높이차로 산맥/해안 명암
-      const e=fbm((u+1.5/W)%1,v),shade=Math.max(-26,Math.min(30,(n-e)*900));
-      col=col.map(c=>c+shade);
-      // 얕은 바다: 해안선 바로 아래 청록빛
-      if(n<.5&&n>.44)col=[col[0]*.7+18,col[1]*.8+34,col[2]*.85+40];
-    }
-    // 구름 레이어 분리: 별도 노이즈, 가장자리만 부드럽게
-    const cn=fbm((u+.37)%1,Math.min(.999,v*1.15));
-    const cloud=Math.pow(Math.max(0,cn-(earth?.54:.58))/(earth?.46:.42),1.6)*(earth?225:185);
-    // 극관: 위도 + 노이즈로 자연스러운 경계
-    const pole=Math.min(v,1-v),iceEdge=.075+fbm((u+.71)%1,v)*.05;
-    const ice=gas?0:Math.max(0,(iceEdge-pole)/iceEdge)*95;
-    const k=(j*W+i)*4;
-    img.data[k]=Math.min(255,col[0]+cloud+ice);img.data[k+1]=Math.min(255,col[1]+cloud+ice);img.data[k+2]=Math.min(255,col[2]+cloud+ice);img.data[k+3]=255;
+function hashStr(str){let h=2166136261>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmtNum=v=>(v==null||isNaN(v))?'—':Number(v).toLocaleString(S.lang==='ko'?'ko-KR':'en-US');
+function etaText(sec){sec=Math.max(0,Math.round(sec));const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),s=sec%60;
+ if(d)return`${d}${t().day} ${h}${t().hour}`;if(h)return`${h}${t().hour} ${m}${t().min}`;if(m)return`${m}${t().min} ${s}${t().sec}`;return`${s}${t().sec}`}
+function dateTimeText(ms){const d=new Date(ms);
+ return d.toLocaleString(S.lang==='ko'?'ko-KR':'en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})}
+function dateText(v){if(!v)return'';const d=new Date(v);if(isNaN(d))return'';
+ return d.toLocaleDateString(S.lang==='ko'?'ko-KR':'en-US',{year:'numeric',month:'2-digit',day:'2-digit'}).replace(/\s/g,'')}
+function methodText(m){return m?(t().methods[m]||m):t().unknown}
+function rarityText(r){return r?(t().rarity[r]||r):''}
+/* 서버 공식 미러 (api/worker.js durationHours/propellantCost) */
+const softCap=(h,cap=168)=>cap*Math.tanh(h/cap);
+const durationHours=(ly,factor=1)=>softCap(1.6*Math.pow(Math.max(.01,ly||.01),.6)/Math.max(.1,factor));
+const propellantCost=r=>({common:100,rare:200,epic:400,legendary:800}[r]??100);
+const ROUTE_EXPECTED={safe:1,gravity:1.045,solar:1.062}; /* 기대 속도배율 */
+function announce(msg){$('live').textContent=msg}
+let noticeTimer=null;
+function notice(msg){const n=$('notice');n.textContent=msg;n.classList.add('on');announce(msg);
+ clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>n.classList.remove('on'),7000)}
+async function api(path,opts={}){
+ const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts});
+ const d=await r.json().catch(()=>({}));
+ if(d&&d.server_time)S.clockOffset=new Date(d.server_time).getTime()-Date.now();
+ if(!r.ok){const e=new Error(d.message||('HTTP '+r.status));e.status=r.status;e.code=d.code||d.error;throw e}
+ return d;
+}
+/* ── 행성 텍스처 (시드 결정적, 썸네일 재사용) ── */
+function makeTexture(p,W=1024,H=512){
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ const r=rng(p.visual_seed??12345);
+ const octaves=[4,8,16,32,64,128].map(f=>{const g=[];for(let i=0;i<f*(f/2+1);i++)g.push(r());return{f,g}});
+ const sample=(o,u,v)=>{const fx=o.f,fy=o.f/2,gx=u*fx,gy=v*fy;
+  const x0=Math.floor(gx),y0=Math.min(fy-1,Math.floor(gy)),tx=gx-x0,ty=gy-Math.floor(gy);
+  const sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty);
+  const g=(a,b)=>o.g[Math.min(fy,b)*fx+(((a%fx)+fx)%fx)];
+  return g(x0,y0)*(1-sx)*(1-sy)+g(x0+1,y0)*sx*(1-sy)+g(x0,y0+1)*(1-sx)*sy+g(x0+1,y0+1)*sx*sy};
+ const fbm=(u,v)=>{let n=0,a=.5;for(const o of octaves){n+=a*sample(o,u,v);a*=.5}return n/.96875};
+ const temp=p.eq_temp_k??280,gas=(p.radius_earth??1)>4,earth=!!p.earth;
+ const pal=earth?[[8,38,88],[16,82,132],[48,106,70],[154,136,92]]
+  :gas?[[196,164,120],[222,196,152],[168,132,96],[236,218,182]]
+  :temp<230?[[20,44,74],[34,72,104],[110,132,146],[220,232,238]]
+  :temp>600?[[66,32,22],[114,54,32],[164,92,52],[226,176,126]]
+  :[[16,44,80],[24,70,100],[88,98,62],[146,134,92]];
+ const lerp=(a,b,k)=>a+(b-a)*k;
+ const img=x.createImageData(W,H);
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+  const u=i/W,v=j/H;let n=fbm(u,v);
+  n=clamp(.5+Math.tanh((n-(earth?.55:.52))*4.2)*.52,0,1);
+  if(gas)n=.5+.5*Math.sin(v*46+n*7);
+  const pos=clamp(n*3,0,2.999),idx=Math.floor(pos),fr=pos-idx;
+  let col=[0,1,2].map(k=>lerp(pal[idx][k],pal[idx+1][k],fr));
+  if(!gas){
+   const e=fbm((u+1.5/W)%1,v),shade=clamp((n-e)*900,-26,30);
+   col=col.map(cc=>cc+shade);
+   if(n<.5&&n>.44)col=[col[0]*.7+18,col[1]*.8+34,col[2]*.85+40];
   }
-  x.putImageData(img,0,0);return c;
+  const cn=fbm((u+.37)%1,Math.min(.999,v*1.15));
+  const cloud=Math.pow(Math.max(0,cn-(earth?.54:.58))/(earth?.46:.42),1.6)*(earth?225:185);
+  const pole=Math.min(v,1-v),iceEdge=.075+fbm((u+.71)%1,v)*.05;
+  const ice=gas?0:Math.max(0,(iceEdge-pole)/iceEdge)*95;
+  const k=(j*W+i)*4;
+  img.data[k]=Math.min(255,col[0]+cloud+ice);img.data[k+1]=Math.min(255,col[1]+cloud+ice);
+  img.data[k+2]=Math.min(255,col[2]+cloud+ice);img.data[k+3]=255;
+ }
+ x.putImageData(img,0,0);return c;
 }
-let texture=null;
+let texture=null,rot=0,earthTexture=null;
+function getEarthTexture(){if(!earthTexture)earthTexture=makeTexture({visual_seed:20261223,eq_temp_k:288,radius_earth:1,earth:true});return earthTexture}
 function drawPlanet(){
-  const c=$('planet'),x=c.getContext('2d'),S=c.width,cx=S/2,cy=S/2,R=S*.47;
-  x.clearRect(0,0,S,S);if(!texture)return;
-  x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();
-  const off=(rot%1)*R*2;
-  for(const dx of[-R*2,0,R*2])x.drawImage(texture,cx-R-off+dx,cy-R,R*2,R*2);
-  let g=x.createRadialGradient(cx-R*.45,cy-R*.4,R*.2,cx,cy,R*1.25);
-  g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.62,'rgba(0,0,0,.08)');g.addColorStop(.88,'rgba(0,0,0,.72)');g.addColorStop(1,'rgba(0,0,0,.94)');
-  x.fillStyle=g;x.fillRect(cx-R,cy-R,R*2,R*2);x.restore();
-  x.beginPath();x.arc(cx,cy,R,0,7);x.strokeStyle='rgba(185,225,250,.75)';x.lineWidth=2.5;
-  x.shadowColor='rgba(140,205,245,.95)';x.shadowBlur=42;x.stroke();x.shadowBlur=0;
+ const c=$('planet'),x=c.getContext('2d'),Sz=c.width,cx=Sz/2,cy=Sz/2,R=Sz*.47;
+ x.clearRect(0,0,Sz,Sz);if(!texture)return;
+ x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();
+ const off=(rot%1)*R*2;
+ for(const dx of[-R*2,0,R*2])x.drawImage(texture,cx-R-off+dx,cy-R,R*2,R*2);
+ const g=x.createRadialGradient(cx-R*.45,cy-R*.4,R*.2,cx,cy,R*1.25);
+ g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.62,'rgba(0,0,0,.08)');
+ g.addColorStop(.88,'rgba(0,0,0,.72)');g.addColorStop(1,'rgba(0,0,0,.94)');
+ x.fillStyle=g;x.fillRect(cx-R,cy-R,R*2,R*2);x.restore();
+ x.beginPath();x.arc(cx,cy,R,0,7);x.strokeStyle='rgba(185,225,250,.75)';x.lineWidth=2.5;
+ x.shadowColor='rgba(140,205,245,.95)';x.shadowBlur=42;x.stroke();x.shadowBlur=0;
 }
-/* 신호 사냥 배경용 지구형 행성: 기존 렌더러 + 고정 시드, 한 번만 생성해 재사용 */
-let earthTexture=null;
-function getEarthTexture(){
-  if(!earthTexture)earthTexture=makeTexture({visual_seed:20261223,eq_temp_k:288,radius_earth:1,earth:true});
-  return earthTexture;
+const thumbCache=new Map();
+function drawThumb(canvas,p){
+ const key=p.visual_seed??p.name;
+ if(!thumbCache.has(key))thumbCache.set(key,makeTexture(p,256,128));
+ const tex=thumbCache.get(key),x=canvas.getContext('2d'),Sz=canvas.width,c=Sz/2,R=Sz*.46;
+ x.clearRect(0,0,Sz,Sz);
+ x.save();x.beginPath();x.arc(c,c,R,0,7);x.clip();
+ x.drawImage(tex,c-R,c-R,R*2,R*2);
+ const g=x.createRadialGradient(c-R*.45,c-R*.4,R*.15,c,c,R*1.25);
+ g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.7,'rgba(0,0,0,.25)');g.addColorStop(1,'rgba(0,0,0,.88)');
+ x.fillStyle=g;x.fillRect(c-R,c-R,R*2,R*2);x.restore();
+ x.beginPath();x.arc(c,c,R,0,7);x.strokeStyle='rgba(185,225,250,.55)';x.lineWidth=1.5;
+ x.shadowColor='rgba(140,205,245,.8)';x.shadowBlur=12;x.stroke();x.shadowBlur=0;
 }
-function setPlanetView(view,useEarth=false){
-  document.body.dataset.view=view;
-  if(useEarth)texture=getEarthTexture();
-}
-/* starfield — 은하수 띠 + 회절 스파이크 + 패럴랙스 */
-let mouseX=.5,mouseY=.5,parX=0,parY=0,hoverSignal=-1;
+/* ── 별하늘 ── */
+let mouseX=.5,mouseY=.5,parX=0,parY=0;
 addEventListener('pointermove',e=>{mouseX=e.clientX/innerWidth;mouseY=e.clientY/innerHeight});
 const starCols=['#eef3fb','#dfe9f7','#fff3dd','#cfe0f4','#f6e8d2'];
 function makeStars(n,seedBase,bandBias){
-  return Array.from({length:n},(_,i)=>{
-    const r=rng(i*7919+seedBase);
-    let x=r(),y=r();
-    if(bandBias&&r()<.62){ // 은하수 띠(좌하→우상 대각선) 근처로 응집
-      const t=r();x=t;y=1.08-t*.92+(r()+r()-1)*.16;
-      y=Math.max(.01,Math.min(.99,y));
-    }
-    const mag=Math.pow(r(),3.2); // 밝은 별은 소수
-    return{x,y,s:.35+mag*2.1,a:.3+mag*.7,tw:r()*7,col:starCols[Math.floor(r()*starCols.length)],bright:mag>.82};
-  });
+ return Array.from({length:n},(_,i)=>{
+  const r=rng(i*7919+seedBase);let x=r(),y=r();
+  if(bandBias&&r()<.62){const k=r();x=k;y=clamp(1.08-k*.92+(r()+r()-1)*.16,.01,.99)}
+  const mag=Math.pow(r(),3.2);
+  return{x,y,s:.35+mag*2.1,a:.3+mag*.7,tw:r()*7,col:starCols[Math.floor(r()*starCols.length)],bright:mag>.82};
+ });
 }
 const farStars=makeStars(1500,13,true),nearStars=makeStars(260,977,false);
 let skyCache=null,skyW=0,skyH=0;
 function buildSky(w,h){
-  skyCache=document.createElement('canvas');skyCache.width=w;skyCache.height=h;skyW=w;skyH=h;
-  const x=skyCache.getContext('2d');
-  x.fillStyle='#030408';x.fillRect(0,0,w,h);
-  // 은하수: 저채도 청회색 광도 띠 + 먼지 결 (보라 블롭 금지)
-  x.save();x.translate(w/2,h/2);x.rotate(-Math.atan2(h,w)*.92);
-  const diag=Math.hypot(w,h);
-  let g=x.createLinearGradient(0,-h*.34,0,h*.34);
-  g.addColorStop(0,'rgba(120,140,170,0)');
-  g.addColorStop(.38,'rgba(128,148,178,.10)');
-  g.addColorStop(.5,'rgba(168,186,212,.13)');
-  g.addColorStop(.62,'rgba(128,148,178,.10)');
-  g.addColorStop(1,'rgba(120,140,170,0)');
-  x.fillStyle=g;x.fillRect(-diag/2,-h*.34,diag,h*.68);
-  const r=rng(4242);
-  for(let i=0;i<260;i++){ // 먼지 구름 결: 어두운 얼룩으로 띠에 질감
-    const px=(r()-.5)*diag,py=(r()+r()-1)*h*.17,rad=30+r()*150;
-    const dg=x.createRadialGradient(px,py,0,px,py,rad);
-    const dark=r()<.55;
-    dg.addColorStop(0,dark?'rgba(6,8,13,.12)':'rgba(190,205,228,.04)');
-    dg.addColorStop(1,'rgba(0,0,0,0)');
-    x.fillStyle=dg;x.beginPath();x.arc(px,py,rad,0,7);x.fill();
-  }
-  x.restore();
-  for(const st of farStars){
-    x.globalAlpha=st.a;x.fillStyle=st.col;
-    x.beginPath();x.arc(st.x*w,st.y*h,st.s,0,7);x.fill();
-  }
-  x.globalAlpha=1;
+ skyCache=document.createElement('canvas');skyCache.width=w;skyCache.height=h;skyW=w;skyH=h;
+ const x=skyCache.getContext('2d');
+ x.fillStyle='#030408';x.fillRect(0,0,w,h);
+ x.save();x.translate(w/2,h/2);x.rotate(-Math.atan2(h,w)*.92);
+ const diag=Math.hypot(w,h);
+ const g=x.createLinearGradient(0,-h*.34,0,h*.34);
+ g.addColorStop(0,'rgba(120,140,170,0)');g.addColorStop(.38,'rgba(128,148,178,.10)');
+ g.addColorStop(.5,'rgba(168,186,212,.13)');g.addColorStop(.62,'rgba(128,148,178,.10)');
+ g.addColorStop(1,'rgba(120,140,170,0)');
+ x.fillStyle=g;x.fillRect(-diag/2,-h*.34,diag,h*.68);
+ const r=rng(4242);
+ for(let i=0;i<260;i++){
+  const px=(r()-.5)*diag,py=(r()+r()-1)*h*.17,rad=30+r()*150;
+  const dg=x.createRadialGradient(px,py,0,px,py,rad);
+  dg.addColorStop(0,r()<.55?'rgba(6,8,13,.12)':'rgba(190,205,228,.04)');
+  dg.addColorStop(1,'rgba(0,0,0,0)');
+  x.fillStyle=dg;x.beginPath();x.arc(px,py,rad,0,7);x.fill();
+ }
+ x.restore();
+ for(const st of farStars){x.globalAlpha=st.a;x.fillStyle=st.col;
+  x.beginPath();x.arc(st.x*w,st.y*h,st.s,0,7);x.fill()}
+ x.globalAlpha=1;
 }
 function drawStars(now){
-  const c=$('stars'),x=c.getContext('2d');
-  if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}
-  if(!skyCache||skyW!==c.width||skyH!==c.height)buildSky(c.width,c.height);
-  parX+=((mouseX-.5)-parX)*.045;parY+=((mouseY-.5)-parY)*.045;
-  x.fillStyle='#030408';x.fillRect(0,0,c.width,c.height);
-  x.drawImage(skyCache,-parX*7-4,-parY*7-4,c.width+8,c.height+8); // 원경 레이어
-  for(const st of nearStars){ // 근경: 패럴랙스 크게 + 반짝임 + 헤일로/스파이크
-    const px=st.x*c.width-parX*22,py=st.y*c.height-parY*22;
-    const tw=.78+.22*Math.sin(now/850+st.tw);
-    if(st.bright){
-      const halo=x.createRadialGradient(px,py,0,px,py,st.s*11);
-      halo.addColorStop(0,'rgba(220,234,252,.34)');halo.addColorStop(1,'rgba(220,234,252,0)');
-      x.globalAlpha=tw;x.fillStyle=halo;
-      x.beginPath();x.arc(px,py,st.s*11,0,7);x.fill();
-      x.strokeStyle='rgba(225,238,252,.5)';x.lineWidth=1;
-      const L=st.s*8;
-      x.beginPath();
-      x.moveTo(px-L,py);x.lineTo(px+L,py);x.moveTo(px,py-L);x.lineTo(px,py+L);
-      x.stroke();
-    }
-    x.globalAlpha=Math.min(1,st.a*tw+.18);x.fillStyle=st.col;
-    x.beginPath();x.arc(px,py,st.s,0,7);x.fill();
+ const c=$('stars'),x=c.getContext('2d');
+ if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}
+ if(!skyCache||skyW!==c.width||skyH!==c.height)buildSky(c.width,c.height);
+ parX+=((mouseX-.5)-parX)*.045;parY+=((mouseY-.5)-parY)*.045;
+ x.fillStyle='#030408';x.fillRect(0,0,c.width,c.height);
+ x.drawImage(skyCache,-parX*7-4,-parY*7-4,c.width+8,c.height+8);
+ for(const st of nearStars){
+  const px=st.x*c.width-parX*22,py=st.y*c.height-parY*22;
+  const tw=REDUCED?1:.78+.22*Math.sin(now/850+st.tw);
+  if(st.bright){
+   const halo=x.createRadialGradient(px,py,0,px,py,st.s*11);
+   halo.addColorStop(0,'rgba(220,234,252,.34)');halo.addColorStop(1,'rgba(220,234,252,0)');
+   x.globalAlpha=tw;x.fillStyle=halo;
+   x.beginPath();x.arc(px,py,st.s*11,0,7);x.fill();
+   x.strokeStyle='rgba(225,238,252,.5)';x.lineWidth=1;
+   const L=st.s*8;
+   x.beginPath();x.moveTo(px-L,py);x.lineTo(px+L,py);x.moveTo(px,py-L);x.lineTo(px,py+L);x.stroke();
+  }
+  x.globalAlpha=Math.min(1,st.a*tw+.18);x.fillStyle=st.col;
+  x.beginPath();x.arc(px,py,st.s,0,7);x.fill();
+ }
+ x.globalAlpha=1;
+}
+/* ════════════════ 망원경 조준 엔진 ════════════════
+   차트 좌표계: chart_x/chart_y 도(°) 단위 -30..30. 뷰 중심 (cx,cy) + 줌 1.0~3.5.
+   줌 1에서 조준경 반지름 = 34° 시야. 신호 단계는 중심까지의 픽셀 거리로 판정. */
+const scope={cx:0,cy:0,zoom:1,vx:0,vy:0,dragging:false,pointers:new Map(),pinchD:0,
+ nearest:-1,nearestD:1e9,locked:-1,snr:2,stage:0,startedAt:0,hinted:false,
+ captureHold:0,capturing:false,keys:new Set(),noise:[],stars:[]};
+function scopeInitWorld(seedStr){
+ const r=rng(hashStr(seedStr||'sector1'));
+ scope.noise=Array.from({length:46},()=>({x:(r()*2-1)*34,y:(r()*2-1)*34,ph:r()*7,s:.7+r()*1.3}));
+ scope.stars=Array.from({length:900},()=>{const m=Math.pow(r(),3);
+  return{x:(r()*2-1)*46,y:(r()*2-1)*46,s:.4+m*1.7,a:.25+m*.75,ph:r()*7,
+   col:starCols[Math.floor(r()*starCols.length)]}});
+ scope.cx=0;scope.cy=0;scope.zoom=1;scope.vx=scope.vy=0;scope.locked=-1;scope.nearest=-1;
+ scope.startedAt=performance.now();scope.hinted=false;scope.captureHold=0;
+}
+function chartCoords(seedStr,count=3){
+ /* 결정적 차트 좌표 생성 + 최소 이격 15° 보장 (서버 chart_x/y 없을 때 폴백) */
+ const r=rng(hashStr(seedStr)),pts=[];let guard=0;
+ while(pts.length<count&&guard++<400){
+  const p={x:(r()*2-1)*25,y:(r()*2-1)*25};
+  if(Math.hypot(p.x,p.y)<12)continue;
+  if(pts.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<15))continue;
+  pts.push(p);
+ }
+ while(pts.length<count)pts.push({x:-20+pts.length*18,y:14-pts.length*13});
+ return pts;
+}
+function scopeMetrics(){
+ const c=$('scope');if(!c)return null;
+ const rect=c.getBoundingClientRect();
+ const size=Math.max(200,rect.width),R=size/2;
+ return{c,size,R,ppd:R/34*scope.zoom}; /* px per degree */
+}
+function sigScreen(sig,m){
+ return[m.R+(sig.chart_x-scope.cx)*m.ppd, m.R-(sig.chart_y-scope.cy)*m.ppd];
+}
+function scopeStep(dt){
+ /* 관성 + 키보드 + 자석 보조 */
+ if(!scope.dragging){
+  scope.cx+=scope.vx*dt;scope.cy+=scope.vy*dt;
+  const decay=REDUCED?0:Math.pow(.06,dt); /* 강한 감쇠 */
+  scope.vx*=decay;scope.vy*=decay;
+  if(Math.abs(scope.vx)<.01)scope.vx=0;
+  if(Math.abs(scope.vy)<.01)scope.vy=0;
+ }
+ const ksp=16*dt/Math.max(1,scope.zoom*.8);
+ if(scope.keys.has('ArrowLeft'))scope.cx-=ksp;
+ if(scope.keys.has('ArrowRight'))scope.cx+=ksp;
+ if(scope.keys.has('ArrowUp'))scope.cy+=ksp;
+ if(scope.keys.has('ArrowDown'))scope.cy-=ksp;
+ scope.cx=clamp(scope.cx,-38,38);scope.cy=clamp(scope.cy,-38,38);
+ /* 최근접 신호 + 단계 + 히스테리시스 락온 */
+ const m=scopeMetrics();if(!m||!S.signals.length){scope.nearest=-1;scope.locked=-1;return}
+ let best=-1,bestD=1e9;
+ S.signals.forEach((sig,i)=>{const[px,py]=sigScreen(sig,m);
+  const d=Math.hypot(px-m.R,py-m.R);sig._d=d;sig._px=px;sig._py=py;
+  if(d<bestD){bestD=d;best=i}});
+ scope.nearest=best;scope.nearestD=bestD;
+ const prevLocked=scope.locked;
+ if(scope.locked>=0){
+  if(S.signals[scope.locked]._d>68)scope.locked=-1; /* 해제 임계 68px */
+ }else if(bestD<=48)scope.locked=best;               /* 진입 임계 48px */
+ if(scope.locked!==prevLocked)onLockChange();
+ scope.stage=scope.locked>=0?3:bestD<=150?2:bestD<=300?1:0;
+ /* SNR: 가까울수록 상승 + 미세 노이즈 */
+ const target=2.1+40*Math.exp(-bestD/170);
+ scope.snr+=(target-scope.snr)*Math.min(1,dt*7);
+ /* 자석 보조: 드래그/키 입력이 없을 때 96px 안쪽에서 중심 쪽으로 부드럽게 */
+ if(!scope.dragging&&scope.keys.size===0&&best>=0&&bestD<96&&bestD>2&&Math.abs(scope.vx)+Math.abs(scope.vy)<2){
+  const sig=S.signals[best],pull=dt*1.5*(1-bestD/96);
+  scope.cx+=(sig.chart_x-scope.cx)*pull;
+  scope.cy+=(sig.chart_y-scope.cy)*pull;
+ }
+ /* 30초 힌트 강화 */
+ if(!scope.hinted&&scope.locked<0&&performance.now()-scope.startedAt>30000){
+  scope.hinted=true;updateClueBox(true);
+ }
+ updateReadout();updateCaptureBtn();
+}
+function drawScope(now){
+ const m=scopeMetrics();if(!m)return;
+ const{c,size,R,ppd}=m;
+ const dpr=Math.min(2,devicePixelRatio||1);
+ if(c.width!==Math.round(size*dpr)){c.width=c.height=Math.round(size*dpr)}
+ const x=c.getContext('2d');
+ x.setTransform(dpr,0,0,dpr,0,0);
+ /* 배경: 근흑 + 은하수 띠 (월드 좌표) */
+ x.fillStyle='#04060a';x.fillRect(0,0,size,size);
+ x.save();x.beginPath();x.arc(R,R,R,0,7);x.clip();
+ const bx=R+(0-scope.cx)*ppd,by=R-(6-scope.cy)*ppd;
+ x.save();x.translate(bx,by);x.rotate(-.62);
+ const bw=90*ppd,bh=26*ppd;
+ const g=x.createLinearGradient(0,-bh,0,bh);
+ g.addColorStop(0,'rgba(120,140,170,0)');g.addColorStop(.5,'rgba(150,170,200,.10)');g.addColorStop(1,'rgba(120,140,170,0)');
+ x.fillStyle=g;x.fillRect(-bw/2,-bh,bw,bh*2);
+ x.restore();
+ /* 월드 별 */
+ for(const st of scope.stars){
+  const px=R+(st.x-scope.cx)*ppd,py=R-(st.y-scope.cy)*ppd;
+  if(px<-4||py<-4||px>size+4||py>size+4)continue;
+  const tw=REDUCED?1:.8+.2*Math.sin(now/900+st.ph);
+  x.globalAlpha=st.a*tw;x.fillStyle=st.col;
+  x.beginPath();x.arc(px,py,st.s*Math.sqrt(scope.zoom),0,7);x.fill();
+ }
+ x.globalAlpha=1;
+ /* 차트 그리드 10° */
+ x.strokeStyle='rgba(190,205,228,.08)';x.lineWidth=1;
+ x.fillStyle='rgba(190,205,228,.42)';x.font='10px "IBM Plex Mono",monospace';
+ for(let gx=-40;gx<=40;gx+=10){
+  const px=R+(gx-scope.cx)*ppd;if(px<0||px>size)continue;
+  x.beginPath();x.moveTo(px,0);x.lineTo(px,size);x.stroke();
+  x.fillText((gx>0?'+':'')+gx+'°',px+5,size-14);
+ }
+ for(let gy=-40;gy<=40;gy+=10){
+  const py=R-(gy-scope.cy)*ppd;if(py<0||py>size)continue;
+  x.beginPath();x.moveTo(0,py);x.lineTo(size,py);x.stroke();
+  x.fillText((gy>0?'+':'')+gy+'°',12,py-5);
+ }
+ /* 노이즈 점 (벌칙 없음, 신호와 혼합) */
+ for(const n of scope.noise){
+  const px=R+(n.x-scope.cx)*ppd,py=R-(n.y-scope.cy)*ppd;
+  if(px<0||py<0||px>size||py>size)continue;
+  const blink=REDUCED?.5:.35+.4*Math.abs(Math.sin(now/1400+n.ph));
+  x.globalAlpha=blink;x.fillStyle='#cfe0f2';
+  x.beginPath();x.arc(px,py,n.s,0,7);x.fill();
+ }
+ x.globalAlpha=1;
+ /* 신호 점: 단계별 표현 */
+ S.signals.forEach((sig,i)=>{
+  const px=sig._px,py=sig._py,d=sig._d;
+  if(px==null)return;
+  const isNear=i===scope.nearest,isLock=i===scope.locked;
+  const hintBoost=scope.hinted&&isNear;
+  if(px<-30||py<-30||px>size+30||py>size+30){
+   /* 가장자리 방향 틱 */
+   if(isNear){
+    const ang=Math.atan2(py-R,px-R);
+    const tx=R+Math.cos(ang)*(R-20),ty=R+Math.sin(ang)*(R-20);
+    const pulse=REDUCED?1:.65+.35*Math.sin(now/420);
+    x.save();x.translate(tx,ty);x.rotate(ang);
+    x.globalAlpha=pulse;x.strokeStyle=hintBoost?'#dcbd85':'#9fe3f2';x.lineWidth=2;
+    x.beginPath();x.moveTo(9,0);x.lineTo(-6,-7);x.lineTo(-6,7);x.closePath();x.stroke();
+    x.restore();x.globalAlpha=1;
+   }
+   return;
+  }
+  const blink=REDUCED?.85:.55+.45*Math.sin(now/700+i*2.3);
+  const strength=clamp(1-d/(R*1.15),0,1);
+  const core=isLock?4.2:isNear?2.6+strength*1.6:2.2;
+  /* 헤일로 */
+  const haloR=(isLock?46:16+strength*22)*(hintBoost?1.35:1);
+  const halo=x.createRadialGradient(px,py,0,px,py,haloR);
+  halo.addColorStop(0,isLock?'rgba(159,227,242,.40)':`rgba(170,205,238,${.06+strength*.16})`);
+  halo.addColorStop(1,'rgba(170,205,238,0)');
+  x.fillStyle=halo;x.beginPath();x.arc(px,py,haloR,0,7);x.fill();
+  /* 흔적 펄스 링 (1단계 이상) */
+  if(isNear&&d<=320){
+   const pr=REDUCED?30:18+((now/26+i*40)%64);
+   x.globalAlpha=REDUCED?.5:Math.max(0,.55-(pr-18)/64*.55);
+   x.strokeStyle=isLock?'#9fe3f2':'rgba(190,220,245,.9)';x.lineWidth=1.2;
+   x.beginPath();x.arc(px,py,pr,0,7);x.stroke();x.globalAlpha=1;
+  }
+  /* 코어 점 + 회절 스파이크 (접근 단계) */
+  x.globalAlpha=isNear?blink:.5*blink+.2;
+  x.fillStyle=isLock?'#ffffff':'#e6f2fd';
+  x.beginPath();x.arc(px,py,core,0,7);x.fill();
+  if(isNear&&d<=170){
+   const L=core*6.5;
+   x.strokeStyle='rgba(210,236,252,.75)';x.lineWidth=1;
+   x.beginPath();x.moveTo(px-L,py);x.lineTo(px+L,py);x.moveTo(px,py-L);x.lineTo(px,py+L);x.stroke();
   }
   x.globalAlpha=1;
-}
-/* 섹터 그리드 + 신호 마커 (traj 캔버스에 그림) */
-const SIGNAL_SLOTS=[[.60,.27],[.815,.47],[.65,.71]];
-function signalPos(i,seed){
-  const r=rng((seed||12345)+i*331);
-  const mobile=innerWidth<=760;
-  const jx=(r()-.5)*(mobile?.02:.05),jy=(r()-.5)*(mobile?.02:.06);
-  const slot=mobile?[[.25,.20],[.72,.17],[.46,.30]][i]:SIGNAL_SLOTS[i];
-  return[(slot[0]+jx)*innerWidth-parX*14,(slot[1]+jy)*innerHeight-parY*14];
-}
-function fmtCoord(p){
-  if(!p||p.ra==null)return'';
-  const raH=p.ra/15,h=Math.floor(raH),m=Math.floor((raH-h)*60);
-  const dec=p.dec,sign=dec<0?'−':'+',ad=Math.abs(dec),d=Math.floor(ad),dm=Math.floor((ad-d)*60);
-  return`RA ${String(h).padStart(2,'0')}h ${String(m).padStart(2,'0')}m · DEC ${sign}${String(d).padStart(2,'0')}° ${String(dm).padStart(2,'0')}′`;
-}
-function drawGrid(x,w,h){
-  x.strokeStyle='rgba(190,205,228,.07)';x.lineWidth=1;
-  x.fillStyle='rgba(190,205,228,.4)';x.font='10px "IBM Plex Mono",monospace';
-  for(let i=1;i<8;i++){const gx=w*i/8;x.beginPath();x.moveTo(gx,0);x.lineTo(gx,h);x.stroke()}
-  for(let i=1;i<5;i++){const gy=h*i/5;x.beginPath();x.moveTo(0,gy);x.lineTo(w,gy);x.stroke()}
-  // 눈금자 틱 (상단/우측 가장자리)
-  x.strokeStyle='rgba(190,205,228,.28)';
-  for(let px=0;px<=w;px+=46){const L=px%230===0?12:6;x.beginPath();x.moveTo(px,0);x.lineTo(px,L);x.stroke()}
-  for(let py=0;py<=h;py+=46){const L=py%230===0?12:6;x.beginPath();x.moveTo(w,py);x.lineTo(w-L,py);x.stroke()}
-  if(w>760)x.fillText('SECTOR 01 · RA/DEC GRID',w-196,26);
-}
-function drawMarkers(x,now){
-  const list=apiMode?(serverSignals||[]):signals;
-  if(state!=='hunt'||!list.length)return;
-  list.forEach((sg,i)=>{
-    const seed=apiMode?777:(sg.visual_seed||999);
-    const[px,py]=signalPos(i,seed);
-    const hot=hoverSignal===i;
-    const pulse=1+.16*Math.sin(now/620+i*2.1);
-    const R=(hot?30:21)*pulse;
-    // 십자선
-    x.strokeStyle=hot?'rgba(159,227,242,.95)':'rgba(190,215,238,.55)';x.lineWidth=1;
+  /* 락온 링 수축 */
+  if(isLock){
+   const rr=REDUCED?30:30+3*Math.sin(now/300);
+   x.strokeStyle='#9fe3f2';x.lineWidth=1.6;
+   x.beginPath();x.arc(px,py,rr,0,7);x.stroke();
+   for(let k=0;k<4;k++){const a=k*Math.PI/2+now/2400;
     x.beginPath();
-    x.moveTo(px-R-16,py);x.lineTo(px-R*.45,py);x.moveTo(px+R*.45,py);x.lineTo(px+R+16,py);
-    x.moveTo(px,py-R-16);x.lineTo(px,py-R*.45);x.moveTo(px,py+R*.45);x.lineTo(px,py+R+16);
-    x.stroke();
-    // 링 + 중심점 + 헤일로
-    const halo=x.createRadialGradient(px,py,0,px,py,R*2.1);
-    halo.addColorStop(0,hot?'rgba(159,227,242,.30)':'rgba(170,205,238,.16)');
-    halo.addColorStop(1,'rgba(170,205,238,0)');
-    x.fillStyle=halo;x.beginPath();x.arc(px,py,R*2.1,0,7);x.fill();
-    x.beginPath();x.arc(px,py,R,0,7);
-    x.strokeStyle=hot?'rgba(190,240,250,.95)':'rgba(190,215,238,.6)';x.stroke();
-    x.fillStyle=hot?'#eafaff':'#d7e6f5';
-    x.beginPath();x.arc(px,py,hot?3.4:2.6,0,7);x.fill();
-    // 라벨 (모바일은 마커 위 중앙 정렬로 겹침/잘림 방지)
-    const mobile=innerWidth<=760,flip=px>innerWidth*.62;
-    x.textAlign=mobile?'center':flip?'right':'left';
-    const lx=mobile?Math.max(92,Math.min(innerWidth-92,px)):flip?px-R-22:px+R+22;
-    const ly=mobile?py-R-26:py-4;
-    x.shadowColor='rgba(2,4,8,.9)';x.shadowBlur=7; // 행성 위에서도 라벨 가독성 유지
-    x.font='500 13px "IBM Plex Mono",monospace';
-    x.fillStyle=hot?'#c9f2fb':'rgba(215,228,244,.92)';
-    x.fillText(`${t().signal} ${'ABC'[i]}`,lx,ly);
-    const coord=apiMode?'':fmtCoord(sg);
-    if(coord){
-      x.font='11px "IBM Plex Mono",monospace';
-      x.fillStyle='rgba(180,196,218,.85)';
-      x.fillText(coord,lx,ly+18);
-    }
-    x.shadowBlur=0;
-    x.textAlign='left';
-  });
+    x.moveTo(px+Math.cos(a)*(rr+4),py+Math.sin(a)*(rr+4));
+    x.lineTo(px+Math.cos(a)*(rr+14),py+Math.sin(a)*(rr+14));x.stroke();}
+  }
+ });
+ x.restore();
+ /* ── 조준경 오버레이: 십자선 + 밀닷 + 눈금 링 ── */
+ x.save();x.beginPath();x.arc(R,R,R,0,7);x.clip();
+ const locked=scope.locked>=0;
+ x.strokeStyle=locked?'rgba(159,227,242,.85)':'rgba(205,220,240,.55)';x.lineWidth=1;
+ const gap=26;
+ x.beginPath();
+ x.moveTo(0,R);x.lineTo(R-gap,R);x.moveTo(R+gap,R);x.lineTo(size,R);
+ x.moveTo(R,0);x.lineTo(R,R-gap);x.moveTo(R,R+gap);x.lineTo(R,size);
+ x.stroke();
+ /* 밀닷 */
+ x.fillStyle=locked?'rgba(159,227,242,.9)':'rgba(205,220,240,.65)';
+ const step=R/6;
+ for(let k=1;k<=5;k++)for(const sgn of[-1,1]){
+  x.beginPath();x.arc(R+sgn*k*step,R,2,0,7);x.fill();
+  x.beginPath();x.arc(R,R+sgn*k*step,2,0,7);x.fill();
+ }
+ /* 중심 서클 */
+ x.strokeStyle=locked?'#9fe3f2':'rgba(205,220,240,.7)';
+ x.lineWidth=locked?1.8:1.2;
+ x.beginPath();x.arc(R,R,locked?17:20,0,7);x.stroke();
+ x.fillStyle=locked?'#9fe3f2':'rgba(230,240,252,.9)';
+ x.beginPath();x.arc(R,R,1.8,0,7);x.fill();
+ /* 눈금 링 */
+ for(let deg=0;deg<360;deg+=5){
+  const a=deg*Math.PI/180,major=deg%30===0;
+  const r1=R-(major?20:11),r2=R-3;
+  x.strokeStyle=major?'rgba(220,232,248,.75)':'rgba(200,216,238,.35)';
+  x.lineWidth=major?1.6:1;
+  x.beginPath();
+  x.moveTo(R+Math.cos(a)*r1,R+Math.sin(a)*r1);
+  x.lineTo(R+Math.cos(a)*r2,R+Math.sin(a)*r2);x.stroke();
+ }
+ x.fillStyle='rgba(200,216,238,.6)';x.font='10px "IBM Plex Mono",monospace';x.textAlign='center';
+ x.fillText('0',R,34);x.fillText('90',size-30,R+3);x.fillText('180',R,size-24);x.fillText('270',30,R+3);
+ x.textAlign='left';
+ /* 비네트 */
+ const vg=x.createRadialGradient(R,R,R*.62,R,R,R);
+ vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(.82,'rgba(0,0,0,.28)');vg.addColorStop(1,'rgba(0,0,0,.78)');
+ x.fillStyle=vg;x.fillRect(0,0,size,size);
+ x.restore();
+ /* 포착 진행 아크 (조준경 중심) */
+ if(scope.captureHold>0){
+  x.strokeStyle='#9fe3f2';x.lineWidth=3;x.lineCap='round';
+  x.beginPath();x.arc(R,R,34,-Math.PI/2,-Math.PI/2+Math.PI*2*clamp(scope.captureHold,0,1));x.stroke();
+ }
 }
-/* trajectories */
-function trajPoint(t,seedOff){
-  const w=innerWidth,h=innerHeight;
-  const x0=w*.08,y0=h*1.02,x1=w*.78,y1=h*.42;
-  const x=x0+(x1-x0)*t,y=y0+(y1-y0)*Math.pow(t,1.55)-Math.sin(t*Math.PI)*h*.07+seedOff;
-  return[x,y];
+function readoutText(){
+ const raDeg=((84+scope.cx)%360+360)%360,raH=raDeg/15;
+ const h=Math.floor(raH),m=Math.floor((raH-h)*60),s=Math.floor(((raH-h)*60-m)*60);
+ const dec=scope.cy,sign=dec<0?'−':'+',ad=Math.abs(dec);
+ const d=Math.floor(ad),dm=Math.floor((ad-d)*60);
+ const pad=n=>String(n).padStart(2,'0');
+ return{ra:`${pad(h)}h ${pad(m)}m ${pad(s)}s`,dec:`${sign}${pad(d)}° ${pad(dm)}′`,
+  mag:'×'+scope.zoom.toFixed(2),snr:(scope.snr+(REDUCED?0:Math.random()*.3)).toFixed(1)};
+}
+function updateReadout(){
+ const el=$('readout');if(!el)return;
+ const r=readoutText();
+ el.innerHTML=`<span>RA <b>${r.ra}</b></span><span>DEC <b>${r.dec}</b></span>`+
+  `<span>MAG <b>${r.mag}</b></span><span class="snr">SNR <b>${r.snr}</b></span>`;
+ el.classList.toggle('locked',scope.locked>=0);
+}
+let lastClueKey='';
+function updateClueBox(force){
+ const box=$('clueBox');if(!box)return;
+ const sig=S.signals[scope.nearest];
+ const key=scope.stage+'|'+scope.nearest+'|'+scope.hinted+'|'+S.lang;
+ if(!force&&key===lastClueKey)return;lastClueKey=key;
+ if(!sig){box.innerHTML=`<div class="clue-head">${t().clueHead}</div><p class="clue-hint">${t().clueWait}</p>`;return}
+ const letter='ABC'[scope.nearest];
+ let html=`<div class="clue-head">${t().clueHead} — ${t().signal} ${letter}</div>`;
+ if(scope.stage===0){
+  html+=`<p class="clue-hint">${scope.hinted?hintText():t().clueWait}</p>`;
+ }else if(scope.stage===1){
+  html+=`<p class="clue-hint">${t().clueNear}${scope.hinted?'<br>'+hintText():''}</p>`;
+ }else{
+  const op=scope.stage===3?1:.75;
+  html+=`<div class="clue-line" style="opacity:${op}">
+   <span class="unit">${t().dist} ${esc(sig.distBand)} ${t().ly}</span> ·
+   <span class="unit">${t().temp} ${esc(sig.tempBand)}</span><br>
+   <span class="unit">${t().method} ${esc(methodText(sig.method))}</span></div>
+   <p class="clue-hint" style="margin-top:8px">${scope.stage===3?t().locked:t().clueNear}</p>`;
+ }
+ box.innerHTML=html;
+}
+function hintText(){
+ const sig=S.signals[scope.nearest];if(!sig)return'';
+ const dx=sig.chart_x-scope.cx,dy=sig.chart_y-scope.cy;
+ const ang=(Math.atan2(dx,dy)*180/Math.PI+360)%360; /* 북=0 시계방향 */
+ return t().hintDir(t().dirs[Math.round(ang/45)%8]);
+}
+function onLockChange(){
+ updateClueBox(true);
+ if(scope.locked>=0)announce(t().locked+' — '+t().signal+' '+'ABC'[scope.locked]);
+}
+function updateCaptureBtn(){
+ const btn=$('captureBtn');if(!btn)return;
+ const locked=scope.locked>=0;
+ const label=locked?t().capture:t().captureWait;
+ const span=btn.querySelector('.cap-label');
+ if(span&&span.textContent!==label)span.textContent=label;
+ btn.disabled=!locked||scope.capturing;
+ btn.classList.toggle('gold',locked);
+ const arc=btn.querySelector('.arc circle');
+ if(arc)arc.style.strokeDashoffset=String(176*(1-clamp(scope.captureHold,0,1)));
+ if(scope.stage!==updateCaptureBtn._stage){updateCaptureBtn._stage=scope.stage;updateClueBox()}
+}
+/* 포착: 700ms 길게 누르기 */
+let holdStart=0,holdRaf=null;
+function holdBegin(){
+ if(scope.locked<0||scope.capturing||holdRaf)return;
+ holdStart=performance.now();
+ const step=()=>{
+  scope.captureHold=(performance.now()-holdStart)/700;
+  if(scope.locked<0){holdCancel();return}
+  if(scope.captureHold>=1){scope.captureHold=0;holdRaf=null;captureSignal(scope.locked);return}
+  holdRaf=requestAnimationFrame(step);
+ };
+ holdRaf=requestAnimationFrame(step);
+}
+function holdCancel(){
+ if(holdRaf)cancelAnimationFrame(holdRaf);
+ holdRaf=null;scope.captureHold=0;updateCaptureBtn();
+}
+async function captureSignal(index){
+ if(scope.capturing)return;scope.capturing=true;updateCaptureBtn();
+ const sig=S.signals[index];
+ /* 셔터 암전 → 플레어 → 줌 펀치 */
+ if(!REDUCED){
+  const sh=$('shutter'),fl=$('flare'),wrap=$('planetWrap');
+  await sh.animate([{opacity:0},{opacity:1,offset:.35},{opacity:1,offset:.6},{opacity:0}],
+   {duration:520,easing:'ease-in-out'}).finished.catch(()=>{});
+  fl.animate([{opacity:0},{opacity:.9,offset:.3},{opacity:0}],{duration:700,easing:'ease-out'});
+  wrap.animate([{transform:'translateY(-52%) scale(1)'},{transform:'translateY(-52%) scale(1.14)'}],
+   {duration:900,easing:'cubic-bezier(.22,.8,.24,1)',fill:'backwards'});
+ }
+ try{
+  if(S.user){
+   const d=await api('/api/discover',{method:'POST',
+    body:JSON.stringify({scan_id:S.scanId,signal_index:sig.index})});
+   S.huntDirty=true;
+   openPlanet(d.planet,d);
+  }else{
+   S.huntDirty=true;
+   openPlanet(sig.planet,guestDetail(sig.planet));
+  }
+ }catch(e){
+  notice(e.message);S.huntDirty=true;enterHunt(true);
+ }finally{scope.capturing=false}
+}
+function guestDetail(p){
+ return{planet:p,discovery:{discoverer_name:null,discovered_at:new Date().toISOString(),
+  window_ends_at:new Date(Date.now()+6*3600e3).toISOString(),is_discoverer:true,guest:true},
+  claim:{status:'discovered_unclaimed',owner_id:null,owner_name:null,is_owner:false},
+  enroute:[],enroute_count:2,is_first_discoverer:true};
+}
+/* ════════════════ 탐사 화면 ════════════════ */
+function bandOf(v,steps){if(v==null)return t().unknown;for(const[s,label]of steps)if(v<s)return label;return steps.at(-1)[1]}
+function normalizeGuestSignals(planets){
+ const pts=chartCoords('guest:'+planets.map(p=>p.visual_seed).join(','));
+ return planets.map((p,i)=>({index:i,chart_x:pts[i].x,chart_y:pts[i].y,planet:p,
+  distBand:bandOf(p.distance_ly,[[15,'<15'],[50,'15–50'],[1e9,'50+']]),
+  tempBand:bandOf(p.eq_temp_k,[[230,'<230K'],[320,'230–320K'],[1e9,'320K+']]),
+  method:p.discovery_method}));
+}
+function pickGuestSignals(){
+ const pool=S.guestPool.filter(p=>p.sector_id===1);
+ const r=rng(Date.now()%1000003);const picked=[];
+ const famous=pool.find(p=>p.name==='TRAPPIST-1 e');if(famous)picked.push(famous);
+ while(picked.length<3&&pool.length){const p=pool[Math.floor(r()*pool.length)];if(!picked.includes(p))picked.push(p)}
+ S.signals=normalizeGuestSignals(picked);
+ scopeInitWorld('guest:'+picked.map(p=>p.visual_seed).join(','));
+}
+async function loadSignals(){
+ if(S.user){
+  const d=await api('/api/scan',{method:'POST',body:JSON.stringify({sector_id:1})});
+  S.scanId=d.scan_id;
+  const fallback=chartCoords('scan:'+d.scan_id);
+  S.signals=(d.signals||[]).map((sg,i)=>({index:sg.index??i,
+   chart_x:typeof sg.chart_x==='number'?sg.chart_x:fallback[i].x,
+   chart_y:typeof sg.chart_y==='number'?sg.chart_y:fallback[i].y,
+   distBand:sg.distance_band??t().unknown,tempBand:sg.temp_band??t().unknown,
+   method:sg.discovery_method,raw:sg}));
+  scopeInitWorld('scan:'+d.scan_id);
+ }else pickGuestSignals();
+ S.huntDirty=false;
+}
+let huntLoading=null;
+async function enterHunt(force){
+ showView('hunt');
+ if(!force&&!S.huntDirty&&S.signals.length){renderHunt();return}
+ if(huntLoading)return huntLoading;
+ renderHuntLoading();
+ huntLoading=(async()=>{
+  try{await loadSignals();if(S.route==='hunt')renderHunt()}
+  catch(e){if(S.route==='hunt')renderHuntError(e)}
+  finally{huntLoading=null}
+ })();
+ return huntLoading;
+}
+function huntShell(inner){
+ return`<div class="hunt-grid fade">
+  <div class="hunt-panel">
+   <div class="kicker"><span class="unit">${t().sector}</span><span class="sep">—</span><span class="unit">${S.huntMode==='aim'?t().aim:t().list}</span></div>
+   <h1>${t().huntTitle}</h1>
+   <p class="desc">${t().pick}</p>
+   <div class="mode-toggle" role="group" aria-label="mode">
+    <button id="modeAim" aria-pressed="${S.huntMode==='aim'}">${t().aim}</button>
+    <button id="modeList" aria-pressed="${S.huntMode==='list'}">${t().list}</button>
+   </div>
+   ${inner}
+  </div>
+  <div class="scope-side" id="scopeSide"></div>
+ </div>`;
+}
+function bindModeToggle(){
+ const a=$('modeAim'),l=$('modeList');
+ if(a)a.onclick=()=>{if(S.huntMode!=='aim'){S.huntMode='aim';renderHunt()}};
+ if(l)l.onclick=()=>{if(S.huntMode!=='list'){S.huntMode='list';renderHunt()}};
+}
+function renderHuntLoading(){
+ $('view-hunt').innerHTML=huntShell(`<p class="desc" style="margin-top:28px">${t().scanning}</p>`);
+ bindModeToggle();
+}
+function renderHuntError(e){
+ $('view-hunt').innerHTML=huntShell(`<p class="desc" style="margin-top:28px">${esc(e.message||t().loadFail)}</p>
+  <div class="actions"><button class="btn" id="retryScan">${t().rescan}</button></div>`);
+ bindModeToggle();
+ $('retryScan').onclick=()=>enterHunt(true);
+}
+function renderHunt(){
+ document.body.dataset.view='hunt';texture=getEarthTexture();
+ lastClueKey='';
+ if(S.huntMode==='list'){
+  $('view-hunt').innerHTML=huntShell(`
+   <div class="signals">${S.signals.map((sg,i)=>`
+    <button class="signal" data-i="${i}">
+     <span class="sig-name">${t().signal} ${'ABC'[i]}</span>
+     <span class="sig-meta"><span class="unit">${t().dist} ${esc(sg.distBand)} ${t().ly}</span> ·
+      <span class="unit">${t().temp} ${esc(sg.tempBand)}</span><br>
+      <span class="unit">${esc(methodText(sg.method))}</span></span>
+    </button>`).join('')}</div>`);
+  bindModeToggle();
+  document.querySelectorAll('.signal').forEach(b=>{
+   b.onclick=()=>{scope.locked=+b.dataset.i;captureSignal(+b.dataset.i)};
+  });
+  return;
+ }
+ $('view-hunt').innerHTML=huntShell(`<div class="clue-box" id="clueBox"></div>`);
+ $('scopeSide').innerHTML=`
+  <div class="scope-wrap">
+   <canvas id="scope" tabindex="0" role="application" aria-label="${esc(t().scopeLabel)}"></canvas>
+   <div class="readout" id="readout" aria-hidden="true"></div>
+  </div>
+  <div class="capture-row">
+   <button class="btn capture-btn" id="captureBtn" disabled>
+    <svg class="arc" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"></circle></svg>
+    <span class="cap-label">${t().captureWait}</span>
+   </button>
+   <span class="capture-help">${t().captureHelp}</span>
+  </div>`;
+ bindModeToggle();bindScopeInput();updateClueBox(true);updateReadout();updateCaptureBtn();
+}
+function bindScopeInput(){
+ const c=$('scope');if(!c)return;
+ let lastX=0,lastY=0,lastT=0;
+ c.addEventListener('pointerdown',e=>{
+  c.setPointerCapture(e.pointerId);
+  scope.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  scope.dragging=true;scope.vx=scope.vy=0;
+  lastX=e.clientX;lastY=e.clientY;lastT=performance.now();
+  if(scope.pointers.size===2){
+   const pts=[...scope.pointers.values()];
+   scope.pinchD=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+  }
+ });
+ c.addEventListener('pointermove',e=>{
+  if(!scope.pointers.has(e.pointerId))return;
+  scope.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const m=scopeMetrics();if(!m)return;
+  if(scope.pointers.size===2){
+   const pts=[...scope.pointers.values()];
+   const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+   if(scope.pinchD>0)scope.zoom=clamp(scope.zoom*d/scope.pinchD,1,3.5);
+   scope.pinchD=d;return;
+  }
+  const dx=e.clientX-lastX,dy=e.clientY-lastY;
+  const now=performance.now(),dt=Math.max(1,now-lastT)/1000;
+  scope.cx-=dx/m.ppd;scope.cy+=dy/m.ppd;
+  scope.cx=clamp(scope.cx,-38,38);scope.cy=clamp(scope.cy,-38,38);
+  scope.vx=-dx/m.ppd/dt;scope.vy=dy/m.ppd/dt;
+  lastX=e.clientX;lastY=e.clientY;lastT=now;
+ });
+ const release=e=>{
+  scope.pointers.delete(e.pointerId);
+  if(scope.pointers.size===0){
+   scope.dragging=false;
+   if(REDUCED)scope.vx=scope.vy=0;
+   /* 관성 상한 */
+   scope.vx=clamp(scope.vx,-26,26);scope.vy=clamp(scope.vy,-26,26);
+  }else{
+   const p=[...scope.pointers.values()][0];lastX=p.x;lastY=p.y;
+  }
+ };
+ c.addEventListener('pointerup',release);
+ c.addEventListener('pointercancel',release);
+ c.addEventListener('wheel',e=>{
+  e.preventDefault();
+  scope.zoom=clamp(scope.zoom*(e.deltaY<0?1.12:1/1.12),1,3.5);
+ },{passive:false});
+ c.addEventListener('keydown',e=>{
+  if(e.key.startsWith('Arrow')){e.preventDefault();scope.keys.add(e.key);scope.vx=scope.vy=0}
+  else if(e.key==='+'||e.key==='='){e.preventDefault();scope.zoom=clamp(scope.zoom*1.18,1,3.5)}
+  else if(e.key==='-'||e.key==='_'){e.preventDefault();scope.zoom=clamp(scope.zoom/1.18,1,3.5)}
+  else if(e.key===' '){e.preventDefault();if(!e.repeat)holdBegin()}
+ });
+ c.addEventListener('keyup',e=>{
+  scope.keys.delete(e.key);
+  if(e.key===' '){e.preventDefault();holdCancel()}
+ });
+ c.addEventListener('blur',()=>{scope.keys.clear();holdCancel()});
+ const btn=$('captureBtn');
+ btn.addEventListener('pointerdown',e=>{e.preventDefault();holdBegin()});
+ btn.addEventListener('pointerup',holdCancel);
+ btn.addEventListener('pointerleave',holdCancel);
+ btn.addEventListener('pointercancel',holdCancel);
+ btn.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)holdBegin()}});
+ btn.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();holdCancel()}});
+ btn.addEventListener('contextmenu',e=>e.preventDefault());
+}
+/* ════════════════ 궤적 (항행) ════════════════ */
+function trajPoint(k,off){
+ const w=innerWidth,h=innerHeight;
+ const x0=w*.08,y0=h*1.02,x1=w*.78,y1=h*.42;
+ return[x0+(x1-x0)*k, y0+(y1-y0)*Math.pow(k,1.55)-Math.sin(k*Math.PI)*h*.07+off];
 }
 function drawTraj(now){
-  const c=$('traj'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
-  drawGrid(x,c.width,c.height);
-  drawMarkers(x,now||performance.now());
-  if(!transit)return;
-  const rivals=transit.rivals;
-  rivals.forEach((rv,i)=>{
-    x.beginPath();x.setLineDash([5,7]);x.strokeStyle='rgba(160,170,185,.55)';x.lineWidth=1.4;
-    for(let s=0;s<=60;s++){const[px,py]=trajPoint(s/60*(rv.progress),(i-1)*46);s?x.lineTo(px,py):x.moveTo(px,py)}
-    x.stroke();x.setLineDash([]);
-    const[px,py]=trajPoint(rv.progress,(i-1)*46);
-    x.fillStyle='rgba(190,200,215,.9)';x.beginPath();x.arc(px,py,3,0,7);x.fill();
-  });
-  x.beginPath();x.strokeStyle='rgba(240,246,255,.95)';x.lineWidth=2;
-  for(let s=0;s<=80;s++){const[px,py]=trajPoint(s/80*transit.progress,0);s?x.lineTo(px,py):x.moveTo(px,py)}
-  x.stroke();
-  const[px,py]=trajPoint(transit.progress,0);
-  const g=x.createRadialGradient(px,py,0,px,py,26);
-  g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.3,'rgba(220,238,255,.45)');g.addColorStop(1,'rgba(220,238,255,0)');
-  x.fillStyle=g;x.beginPath();x.arc(px,py,26,0,7);x.fill();
+ const c=$('traj'),x=c.getContext('2d');
+ if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}
+ x.clearRect(0,0,c.width,c.height);
+ if(S.route!=='planet'||!S.transit)return;
+ const tr=S.transit;
+ /* 계획 궤적 전체 (희미하게) — 진행률 0이어도 항행이 보인다 */
+ x.beginPath();x.setLineDash([2,7]);x.strokeStyle='rgba(159,227,242,.30)';x.lineWidth=1.2;
+ for(let s=0;s<=80;s++){const[px,py]=trajPoint(s/80,0);s?x.lineTo(px,py):x.moveTo(px,py)}
+ x.stroke();x.setLineDash([]);
+ /* 경쟁 궤적 */
+ (tr.rivals||[]).forEach((rv,i)=>{
+  x.beginPath();x.setLineDash([5,7]);x.strokeStyle='rgba(160,170,185,.5)';x.lineWidth=1.3;
+  for(let s=0;s<=60;s++){const[px,py]=trajPoint(s/60*rv.progress,(i-1)*46);s?x.lineTo(px,py):x.moveTo(px,py)}
+  x.stroke();x.setLineDash([]);
+  const[px,py]=trajPoint(rv.progress,(i-1)*46);
+  x.fillStyle='rgba(190,200,215,.9)';x.beginPath();x.arc(px,py,3,0,7);x.fill();
+ });
+ /* 내 궤적: 경과 구간 밝게 + 함선 마커 펄스 */
+ const prog=clamp(tr.displayProgress??tr.progress,0,1);
+ x.beginPath();x.strokeStyle='rgba(240,246,255,.95)';x.lineWidth=2;
+ for(let s=0;s<=80;s++){const[px,py]=trajPoint(s/80*Math.max(prog,.004),0);s?x.lineTo(px,py):x.moveTo(px,py)}
+ x.stroke();
+ const[px,py]=trajPoint(Math.max(prog,.004),0);
+ const pulse=REDUCED?26:24+7*Math.sin(now/480);
+ const g=x.createRadialGradient(px,py,0,px,py,pulse);
+ g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.3,'rgba(220,238,255,.45)');g.addColorStop(1,'rgba(220,238,255,0)');
+ x.fillStyle=g;x.beginPath();x.arc(px,py,pulse,0,7);x.fill();
+ x.fillStyle='#fff';x.beginPath();x.arc(px,py,3.2,0,7);x.fill();
 }
-function dataBar(p){
-  const L=t().labels;
-  if(!p){$('dataBar').innerHTML=`<div class="data-hint">${t().dataHint}</div>`;return}
-  const vals=[fmt(p.distance_ly,t().ly,1),fmt(p.radius_earth,'R⊕'),fmt(p.mass_earth,'M⊕',3),fmt(p.orbital_period_days,'d',3),fmt(p.eq_temp_k,'K',1)];
-  $('dataBar').innerHTML=L.map((l,i)=>`<div><label>${l}</label><output>${vals[i]}</output></div>`).join('');
+/* ════════════════ 행성 화면 + 발사 상태 기계 ════════════════ */
+function openPlanet(planet,detail){
+ S.current=planet;S.detail=detail||null;
+ S.myMission=null;S.transit=null;S.routeChoice='safe';
+ texture=makeTexture(planet);
+ /* 이미 항행 중인 행성 재진입 → 항행 상태 복원 */
+ const mine=S.enroute.find(m=>m.body_id===planet.id);
+ if(mine)attachMission(mine);
+ S.launchState=S.myMission?'enroute':'idle';
+ history.replaceState(null,'','#/planet/'+(planet.id||'guest'));
+ showView('planet');
+ renderPlanet();
+ if(S.user&&planet.id)refreshPlanetDetail(planet.id);
 }
-function pickSignals(){
-  const pool=planets.filter(p=>p.sector_id===1);
-  const r=rng(Date.now()%100000);signals=[];
-  const famous=pool.find(p=>p.name==='TRAPPIST-1 e');if(famous)signals.push(famous);
-  while(signals.length<3){const p=pool[Math.floor(r()*pool.length)];if(!signals.includes(p))signals.push(p)}
+async function openPlanetById(id){
+ showView('planet');
+ $('view-planet').innerHTML=`<div class="planet-scroll"><div class="planet-stage">
+  <p class="desc">${t().loading}</p></div></div>`;
+ try{
+  const d=await api('/api/planets/'+id);
+  openPlanet(d.planet,d);
+ }catch(e){
+  $('view-planet').innerHTML=`<div class="planet-scroll"><div class="planet-stage">
+   <p class="desc">${esc(e.message)}</p>
+   <div class="actions"><button class="btn" onclick="location.hash='#/mine'">${t().toMine}</button></div>
+   </div></div>`;
+ }
 }
-function band(v,steps){if(v==null)return t().unknown;for(const[s,label]of steps)if(v<s)return label;return steps.at(-1)[1]}
-function renderHunt(){
-  if(apiMode)return renderHuntServer();
-  state='hunt';transit=null;current=null;setPlanetView('hunt',true);drawPlanet();dataBar(null);
-  $('stage').innerHTML=`<div class="fade">
-    <div class="kicker">${t().sector}</div>
-    <h1>${lang==='ko'?'신호를<br>추적하라':'Chase<br>the signal'}</h1>
-    <p class="desc">${t().pick}</p>
-    <div class="signals">${signals.map((p,i)=>`
-      <button class="signal" data-i="${i}">
-        <span class="sig-name">${t().signal} ${'ABC'[i]}</span>
-        <span class="sig-meta">${t().dist} ${band(p.distance_ly,[[15,'<15'],[50,'15–50'],[1e9,'50+']])} ${t().ly} · ${t().temp} ${band(p.eq_temp_k,[[230,'<230K'],[320,'230–320K'],[1e9,'320K+']])} · ${p.discovery_method??t().unknown}</span>
-      </button>`).join('')}</div></div>`;
-  document.querySelectorAll('.signal').forEach(b=>{
-    b.onclick=()=>{hoverSignal=-1;reveal(signals[+b.dataset.i])};
-    b.onmouseenter=b.onfocus=()=>hoverSignal=+b.dataset.i;
-    b.onmouseleave=b.onblur=()=>hoverSignal=-1;
-  });
-}
-function scan(cb){
-  const s=$('scanline');s.style.opacity=1;
-  s.animate([{top:'8%'},{top:'88%'}],{duration:850,easing:'ease-in-out'}).onfinish=()=>{s.style.opacity=0;cb()};
-}
-function reveal(p){
-  setPlanetView('planet'); // 스캔 동안 행성이 행성 화면 위치로 이동
-  scan(()=>{current=p;texture=makeTexture(p);state='planet';renderPlanet()});
-}
-function renderPlanet(){
-  setPlanetView('planet');
-  const p=current,year=Math.floor(2026.97-(p.distance_ly??0));
-  dataBar(p);
-  $('stage').innerHTML=`<div class="fade">
-    <div class="kicker">SIGNAL — DISCOVERED ${p.discovery_year??''} · ${(p.discovery_method??'').toUpperCase()} · ${t().impression.toUpperCase()}</div>
-    <h1>${p.name}</h1>
-    <p class="desc">${t().desc(p,year)}</p>
-    <div class="discoverer">${discovererLine()}</div>
-    <div class="actions">
-      <button class="btn gold" id="launchBtn">${t().launch}</button>
-      <button class="btn" id="againBtn">${t().again}</button>
-      ${apiMode?'':`<label class="toggle"><input type="checkbox" id="accel" checked>${t().accel}</label>`}
-    </div>
-    <div class="status" id="status"></div>
-    <p class="note">${t().confirm} ${t().warp}</p></div>`;
-  $('againBtn').onclick=()=>{if(apiMode)startServerHunt();else{pickSignals();renderHunt()}};
-  if(apiMode&&currentDetail){
-    const d=currentDetail;
-    if(d.claim.owner_id){$('launchBtn').disabled=true;$('status').innerHTML=`<span class="stamp on">${t().arrived}</span><div class="discoverer" style="margin-top:14px">${t().ownerName(d.claim.owner_name||'')}</div>`}
-    else if(d.discovery&&new Date(d.discovery.window_ends_at)>new Date()&&!d.discovery.is_discoverer){
-      $('launchBtn').disabled=true;
-      $('status').textContent=t().windowUntil(new Date(d.discovery.window_ends_at).toLocaleString(lang==='ko'?'ko-KR':'en-US'));
-    }
+async function refreshPlanetDetail(id){
+ try{
+  const d=await api('/api/planets/'+id);
+  if(!S.current||S.current.id!==id)return;
+  S.detail=d;S.current=d.planet;
+  S.rivals=(d.enroute||[]).filter(r=>!r.is_mine).map(r=>({
+   launched:new Date(r.launched_at).getTime(),eta:new Date(r.eta_at).getTime(),progress:0}));
+  S.rivalsCount=d.enroute_count??S.rivals.length;
+  const mineEnroute=(d.enroute||[]).find(r=>r.is_mine);
+  if(mineEnroute&&!S.myMission){
+   attachMission({id:mineEnroute.mission_id,body_id:id,body_name:d.planet.name,
+    launched_at:mineEnroute.launched_at,eta_at:mineEnroute.eta_at,status:'enroute'});
+   S.launchState='enroute';
   }
-  $('launchBtn').onclick=launch;
+  if(S.launchState!=='confirm'&&S.launchState!=='launching'&&S.launchState!=='cinematic')renderPlanet();
+ }catch(e){/* 상세 갱신 실패는 화면 유지 */}
 }
-function etaText(sec){
-  sec=Math.max(0,Math.round(sec));
-  const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;
-  return h?`${h}${t().hour} ${m}${t().min}`:m?`${m}${t().min} ${s}${t().sec}`:`${s}${t().sec}`;
+function attachMission(m){
+ S.myMission=m;
+ const launched=new Date(m.launched_at).getTime(),eta=new Date(m.eta_at).getTime();
+ S.transit={missionId:m.id,launched,eta,progress:0,displayProgress:null,
+  rank:m.rank??null,rivals:S.rivals||[],guest:!!m.guest,accel:m.accel||1};
+ if(m.rank==null&&S.user)refreshRank();
 }
-function launch(){
-  if(apiMode)return launchServer();
-  const p=current,accel=$('accel').checked?3600:1;
-  const hours=1.6*Math.pow(p.distance_ly??10,.6);
-  const totalSec=hours*3600/accel;
-  const beam=$('beam');beam.style.opacity=1;
-  beam.animate([{height:'0'},{height:'72vh',opacity:1},{height:'72vh',opacity:0}],{duration:1600,easing:'ease-out'})
-    .onfinish=()=>beam.style.opacity=0;
-  transit={progress:0,totalSec,elapsed:0,accel,
-    rivals:[{progress:.02,speed:.82},{progress:0,speed:.94},{progress:.05,speed:.71}]};
-  state='transit';
-  $('launchBtn').disabled=true;$('againBtn').disabled=true;
-  let last=performance.now();
-  const tick=now=>{
-    if(state!=='transit')return;
-    const dt=Math.max(0,(now-last)/1000);last=now;transit.elapsed+=dt;
-    transit.progress=Math.max(0,Math.min(1,transit.elapsed/transit.totalSec));
-    transit.rivals.forEach(rv=>rv.progress=Math.min(.995,rv.progress+dt/transit.totalSec*rv.speed));
-    const ahead=transit.rivals.filter(rv=>rv.progress>transit.progress).length;
-    const remain=(1-transit.progress)*transit.totalSec*transit.accel;
-    $('status').textContent=t().transit(ahead+1,etaText(remain),transit.rivals.length);
-    if(transit.progress>=1)return arrive();
-    requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
+async function refreshRank(){
+ try{
+  const d=await api('/api/my/missions?status=enroute');
+  const items=d.items||d.missions||[];
+  S.enroute=items;updateHeader();renderBanner();
+  const mine=items.find(m=>(m.body_id||m.planet_id)===S.current?.id);
+  if(mine&&S.transit){S.transit.rank=mine.rank??S.transit.rank;S.myMission={...S.myMission,...mine}}
+ }catch(e){/* 구버전 폴백은 pollMissions에서 */}
 }
-function arrive(){
-  state='arrived';
-  $('status').innerHTML=`<span class="stamp on">${t().arrived}</span>
-    <div class="discoverer" style="margin-top:14px">${apiMode&&captainName?t().ownerName(captainName):t().owner}</div>`;
-  $('againBtn').disabled=false;
-}
-
-/* ── 서버 모드 (로그인 시 실제 API) ── */
-async function api(path,opts={}){
-  const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts});
-  const d=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(d.message||('HTTP '+r.status));
-  return d;
+function planetKicker(p){
+ const units=[`${t().discovered} ${p.discovery_year??''}`.trim(),methodText(p.discovery_method),
+  rarityText(p.rarity_tier),t().impression].filter(Boolean);
+ return units.map(u=>`<span class="unit">${esc(u)}</span>`).join('<span class="sep">·</span>');
 }
 function discovererLine(){
-  if(apiMode&&currentDetail&&currentDetail.discovery){
-    const d=currentDetail.discovery;
-    return t().discoveredByName(d.discoverer_name||'',String(d.discovered_at).slice(0,10).replaceAll('-','.'));
-  }
-  return t().discoveredBy+' — 2026.12.23';
+ const d=S.detail?.discovery;
+ if(!d)return'';
+ if(d.guest)return t().discoveredByGuest;
+ return t().discoveredByName(d.discoverer_name||'—',dateText(d.discovered_at));
 }
-async function startServerHunt(){
-  state='hunt';transit=null;current=null;currentDetail=null;setPlanetView('hunt',true);drawPlanet();dataBar(null);
-  $('stage').innerHTML=`<div class="fade"><div class="kicker">${t().sector}</div>
-    <h1>${lang==='ko'?'신호를<br>추적하라':'Chase<br>the signal'}</h1>
-    <p class="desc">${t().scanning}</p></div>`;
+function dataBarHTML(p){
+ const L=t().labels;
+ const f=(v,u,dec=2)=>v==null?t().unknown:`${(+v).toFixed(dec)} ${u}`;
+ const vals=[f(p.distance_ly,t().ly,1),f(p.radius_earth,'R⊕'),f(p.mass_earth,'M⊕',3),
+  f(p.orbital_period_days,'d',3),f(p.eq_temp_k,'K',1)];
+ return L.map((l,i)=>`<div><label>${l}</label><output>${vals[i]}</output></div>`).join('');
+}
+function baseFactor(){
+ /* 로켓 속도 × 발견자 보너스 (서버 공식 미러) */
+ let f=1;
+ const rocket=S.rockets.find(r=>r.id===S.rocketId)||S.rockets.find(r=>r.status==='ready');
+ if(S.user&&rocket)f*=rocket.race_speed_factor||1;
+ const d=S.detail?.discovery;
+ if(d&&d.is_discoverer&&new Date(d.window_ends_at).getTime()>nowMs())f*=1.05;
+ return f;
+}
+function routeEstimate(route){
+ const hours=durationHours(S.current.distance_ly,baseFactor()*ROUTE_EXPECTED[route]);
+ const accel=S.user?1:(S.accel?3600:1);
+ const sec=hours*3600/accel;
+ return{sec,arrival:nowMs()+sec*1000};
+}
+function launchBlocker(){
+ /* 발사 불가 사유 판정: {kind, html} 또는 null */
+ const d=S.detail;
+ if(S.myMission)return{kind:'enroute'};
+ if(d?.claim?.owner_id){
+  if(d.claim.is_owner)return{kind:'ownedMine'};
+  return{kind:'ownedOther',name:d.claim.owner_name||'—'};
+ }
+ const disc=d?.discovery;
+ if(disc&&!disc.is_discoverer&&new Date(disc.window_ends_at).getTime()>nowMs())
+  return{kind:'window',until:disc.window_ends_at};
+ return null;
+}
+function renderPlanet(){
+ document.body.dataset.view='planet';
+ const p=S.current;if(!p)return;
+ const year=Math.floor(2026.97-(p.distance_ly??0));
+ const blocker=launchBlocker();
+ const nameCls=p.name.length>22?'xlong':p.name.length>15?'long':'';
+ $('view-planet').innerHTML=`
+ <div class="planet-scroll">
+  <div class="planet-stage fade">
+   <div class="kicker">${planetKicker(p)}</div>
+   <h1 class="${nameCls}">${esc(p.name)}</h1>
+   <p class="desc">${esc(t().desc(p,year))}</p>
+   <div class="discoverer">${esc(discovererLine())}</div>
+   <div id="launchZone"></div>
+   <div class="status" id="planetStatus" role="status"></div>
+   <p class="note">${t().warp}</p>
+  </div>
+  <footer class="data">${dataBarHTML(p)}</footer>
+ </div>`;
+ renderLaunchZone(blocker);
+ tickPlanetStatus();
+}
+function renderLaunchZone(blocker){
+ const zone=$('launchZone');if(!zone)return;
+ blocker=blocker??launchBlocker();
+ const st=S.launchState;
+ if(blocker?.kind==='ownedMine'||st==='arrived'){
+  zone.innerHTML=`<div class="actions"><span class="stamp">${t().arrived}</span>
+   <button class="btn" id="againBtn">${t().again}</button>
+   <button class="btn" id="mineBtn">${t().toMine}</button></div>
+   <div class="discoverer">${esc(t().ownerName(S.user?.name||'—'))}</div>`;
+ }else if(blocker?.kind==='ownedOther'){
+  zone.innerHTML=`<div class="actions"><button class="btn gold" disabled>${t().launch}</button>
+   <button class="btn" id="againBtn">${t().again}</button>
+   <button class="btn" id="mineBtn">${t().toMine}</button></div>`;
+  setStatus(esc(t().ownedByOther(blocker.name)));
+ }else if(blocker?.kind==='window'){
+  zone.innerHTML=`<div class="actions"><button class="btn gold" disabled>${t().launch}</button>
+   <button class="btn" id="againBtn">${t().again}</button>
+   <button class="btn" id="mineBtn">${t().toMine}</button></div>`;
+  setStatus(esc(t().windowWait(dateTimeText(new Date(blocker.until).getTime()))));
+ }else if(st==='enroute'||blocker?.kind==='enroute'){
+  const rank=S.transit?.rank;
+  zone.innerHTML=`<div class="actions">
+   <button class="btn gold" disabled aria-disabled="true">${rank?t().enrouteBtn(rank):t().enrouteBtnNoRank}</button>
+   <button class="btn" id="againBtn">${t().again}</button>
+   <button class="btn" id="mineBtn">${t().toMine}</button></div>`;
+ }else if(st==='lost'){
+  zone.innerHTML=`<div class="actions"><button class="btn" id="againBtn">${t().again}</button>
+   <button class="btn" id="mineBtn">${t().toMine}</button></div>`;
+  setStatus(esc(t().lost));
+ }else if(st==='confirm'||st==='launching'){
+  zone.innerHTML=confirmHTML(st==='launching');
+  bindConfirm();
+ }else{
+  const est=routeEstimate('safe');
+  const disc=S.detail?.discovery;
+  const windowNote=disc&&disc.is_discoverer&&new Date(disc.window_ends_at).getTime()>nowMs()
+   ?`<p class="note" style="color:var(--gold)">${esc(t().windowUntil(dateTimeText(new Date(disc.window_ends_at).getTime())))}</p>`:'';
+  zone.innerHTML=`<div class="actions">
+   <button class="btn gold" id="launchBtn">${esc(t().launchEta(etaText(est.sec)))}</button>
+   <button class="btn" id="againBtn">${t().again}</button></div>${windowNote}`;
+  $('launchBtn').onclick=enterConfirm;
+ }
+ const again=$('againBtn'),mine=$('mineBtn');
+ if(again)again.onclick=()=>{location.hash='#/hunt';enterHunt(true)};
+ if(mine)mine.onclick=()=>{location.hash='#/mine'};
+}
+function setStatus(html){const el=$('planetStatus');if(el)el.innerHTML=html}
+async function enterConfirm(){
+ S.launchState='confirm';
+ if(S.user){
+  /* 로켓·경쟁 수 최신화 */
   try{
-    const d=await api('/api/scan',{method:'POST',body:JSON.stringify({sector_id:1})});
-    scanId=d.scan_id;serverSignals=d.signals;renderHuntServer();
+   const [rd]=await Promise.all([api('/api/rockets'),
+    S.current.id?refreshPlanetDetail(S.current.id):Promise.resolve()]);
+   S.rockets=rd.rockets||[];
+   const ready=S.rockets.find(r=>r.status==='ready'&&(!r.cooldown_until||new Date(r.cooldown_until).getTime()<=nowMs()));
+   S.rocketId=ready?ready.id:null;
+  }catch(e){notice(e.message)}
+ }
+ if(S.route==='planet')renderLaunchZone();
+ const box=$('confirmBox'),view=$('view-planet');
+ if(box&&view)view.scrollTo({top:Math.max(0,box.offsetTop-70),behavior:REDUCED?'auto':'smooth'});
+ const c=$('confirmLaunchBtn');if(c)c.focus({preventScroll:true});
+}
+function confirmHTML(launching){
+ const p=S.current,cost=propellantCost(p.rarity_tier);
+ const rocket=S.rockets.find(r=>r.id===S.rocketId);
+ const rocketLine=S.user
+  ?(rocket?esc(t().rocketReady(rocketName(rocket),(rocket.race_speed_factor||1).toFixed(2)))
+           :`<span class="warn">${t().noRocket}</span>`)
+  :esc(t().rocketReady(lang2RocketName(),(1).toFixed(2)));
+ const routes=['safe','gravity','solar'].map(r=>{
+  const est=routeEstimate(r);
+  return`<button class="route-opt" role="radio" aria-checked="${S.routeChoice===r}" data-route="${r}" ${launching?'disabled':''}>
+   <span class="r-name">${t().routes[r][0]}</span>
+   <span class="r-eta">${t().expectedArrival}<br><b>${dateTimeText(est.arrival)}</b> · ${etaText(est.sec)}</span>
+   <span class="r-desc">${t().routes[r][1]}</span></button>`;
+ }).join('');
+ const rivals=S.detail?.enroute_count??S.rivalsCount??0;
+ const costLine=S.user?t().costLine(fmtNum(cost),fmtNum(S.wallet?.propellant??0)):t().costGuest(fmtNum(cost));
+ return`<div class="confirm" id="confirmBox">
+  <h2>${t().confirmTitle}</h2>
+  <p class="c-sub">${t().confirmSub}</p>
+  <div class="confirm-meta"><span class="unit">${t().rocket} — ${rocketLine}</span></div>
+  <div class="route-list" role="radiogroup" aria-label="${t().route}">${routes}</div>
+  <div class="confirm-meta">
+   <span class="unit">${esc(costLine)}</span><br>
+   <span class="unit">${rivals>0?esc(t().rivals(rivals)):t().noRivals}</span><br>
+   <span class="unit warn">${t().irreversible}</span>
+  </div>
+  ${S.user?'':`<label class="toggle" style="margin-top:8px"><input type="checkbox" id="accelChk" ${S.accel?'checked':''}>${t().accel}</label>`}
+  <div class="actions">
+   <button class="btn gold" id="confirmLaunchBtn" ${launching||(S.user&&!rocket)?'disabled':''} aria-busy="${launching}">${launching?t().launching:t().confirmLaunch}</button>
+   <button class="btn" id="cancelLaunchBtn" ${launching?'disabled':''}>${t().cancel}</button>
+  </div>
+ </div>`;
+}
+function rocketName(r){return S.lang==='ko'?(r.name_ko||r.name_en||'로켓'):(r.name_en||r.name_ko||'ROCKET')}
+function lang2RocketName(){return S.lang==='ko'?'탐사 로켓 1등급':'EXPEDITION ROCKET TIER 1'}
+function bindConfirm(){
+ document.querySelectorAll('.route-opt').forEach(b=>{
+  b.onclick=()=>{S.routeChoice=b.dataset.route;renderLaunchZone()};
+ });
+ const acc=$('accelChk');
+ if(acc)acc.onchange=()=>{S.accel=acc.checked;renderLaunchZone()};
+ $('cancelLaunchBtn').onclick=()=>{S.launchState='idle';renderLaunchZone();setStatus('')};
+ $('confirmLaunchBtn').onclick=doLaunch;
+}
+async function doLaunch(){
+ if(S.launchState==='launching')return;
+ S.launchState='launching';renderLaunchZone();
+ announce(t().launching);
+ try{
+  let mission,rank=null,rivalsCount=S.detail?.enroute_count??0;
+  if(S.user){
+   S.detail._idem=S.detail._idem||crypto.randomUUID();
+   const d=await api('/api/launch',{method:'POST',body:JSON.stringify({
+    body_id:S.current.id,rocket_id:S.rocketId,
+    idempotency_key:S.detail._idem,route:S.routeChoice})});
+   mission=d.mission;rank=d.rank??null;rivalsCount=d.rivals_enroute??rivalsCount;
+   mission.rank=rank;
+   S.enroute=[mission,...S.enroute.filter(m=>m.id!==mission.id)];
+   refreshSummary();
+  }else{
+   mission=guestLaunch();
+   rank=mission.rank;rivalsCount=mission.rivals;
+  }
+  S.rivalsCount=rivalsCount;
+  attachMission(mission);
+  $('notice').classList.remove('on');
+  const zone=$('launchZone');if(zone)zone.innerHTML='';setStatus('');
+  if(S.transit)S.transit.rank=rank;
+  await launchCinematic(mission);
+  S.launchState='enroute';
+  updateHeader();renderBanner();
+  if(S.route==='planet'){renderLaunchZone();tickPlanetStatus()}
+  announce(t().cineKicker+' · '+t().arrivalAt(dateTimeText(S.transit.eta)));
+ }catch(e){
+  /* 실패: 이유 표시 + 확인 상태 복원 (잠금 금지) */
+  S.launchState='confirm';
+  if(S.route==='planet'){renderLaunchZone();
+   setStatus(`${t().launchFail} — ${esc(e.message)}`)}
+  notice(t().launchFail+' — '+e.message);
+ }
+}
+function guestLaunch(){
+ const p=S.current;
+ const factor={safe:1,gravity:Math.random()<.5?1.06:1.03,
+  solar:Math.random()<.25?.96:1.10}[S.routeChoice];
+ const hours=durationHours(p.distance_ly,factor*1.05);
+ const accel=S.accel?3600:1;
+ const totalSec=hours*3600/accel;
+ const launched=Date.now(),eta=launched+totalSec*1000;
+ const rivals=[{progress:.02,speed:.82},{progress:0,speed:.94},{progress:.05,speed:.71}]
+  .map(r=>({launched:launched-r.progress*totalSec*1000/r.speed,
+            eta:launched+(1-r.progress)*totalSec*1000/r.speed,progress:r.progress}));
+ S.rivals=rivals;
+ return{id:'guest-'+Date.now(),body_id:p.id,body_name:p.name,status:'enroute',
+  route:S.routeChoice,launched_at:new Date(launched).toISOString(),
+  eta_at:new Date(eta).toISOString(),guest:true,accel,
+  rank:rivals.filter(r=>r.eta<eta).length+1,rivals:rivals.length};
+}
+function launchCinematic(mission){
+ return new Promise(resolve=>{
+  S.launchState='cinematic';
+  const eta=new Date(mission.eta_at).getTime();
+  const rank=mission.rank;
+  if(REDUCED){resolve();return}
+  const sh=$('shutter'),beam=$('beam'),cine=$('cine');
+  $('cineKicker').textContent=t().cineKicker;
+  $('cineEta').innerHTML=t().cineEta(dateTimeText(eta));
+  $('cineSub').textContent=(rank?t().enrouteBtn(rank)+' · ':'')+S.current.name;
+  cine.classList.add('on');
+  /* 암전 */
+  sh.animate([{opacity:0},{opacity:.88,offset:.3},{opacity:.88,offset:.55},{opacity:0}],
+   {duration:2400,easing:'ease-in-out'});
+  /* 빛줄기 */
+  beam.style.opacity=1;
+  beam.animate([{height:'0',opacity:0},{height:'76vh',opacity:1,offset:.35},
+   {height:'76vh',opacity:0}],{duration:1500,delay:350,easing:'ease-out'})
+   .onfinish=()=>beam.style.opacity=0;
+  /* 궤적 수렴: 표시 진행률을 0→16%까지 밀었다가 실제값으로 안착 */
+  const t0=performance.now();
+  const step=now=>{
+   const k=clamp((now-t0)/2400,0,1);
+   if(S.transit){
+    const surge=Math.sin(Math.min(1,k*1.15)*Math.PI*.5)*.16;
+    S.transit.displayProgress=Math.max(S.transit.progress,surge*(1-k*.55));
+   }
+   if(k>.45){$('cineEta').classList.add('on');$('cineSub').classList.add('on')}
+   if(k<1)requestAnimationFrame(step);
+   else{
+    if(S.transit)S.transit.displayProgress=null;
+    cine.classList.remove('on');
+    $('cineEta').classList.remove('on');$('cineSub').classList.remove('on');
+    resolve();
+   }
+  };
+  requestAnimationFrame(step);
+ });
+}
+function tickPlanetStatus(){
+ if(S.route!=='planet'||!S.transit||S.launchState!=='enroute')return;
+ const tr=S.transit,now=nowMs();
+ tr.progress=clamp((now-tr.launched)/(tr.eta-tr.launched),0,1);
+ (tr.rivals||[]).forEach(rv=>{
+  rv.progress=rv.eta>rv.launched?clamp((now-rv.launched)/(rv.eta-rv.launched),0,1):1});
+ const remain=(tr.eta-now)/1000;
+ if(remain<=0){onTransitArrived();return}
+ const rank=tr.rank??1;
+ const rivalsN=S.rivalsCount??(tr.rivals||[]).length;
+ setStatus(`${esc(t().transit(rank,etaText(remain),rivalsN))}
+  <span class="sub">${esc(t().arrivalAt(dateTimeText(tr.eta)))} · ${esc(t().elapsed(etaText((now-tr.launched)/1000)))}</span>`);
+}
+async function onTransitArrived(){
+ if(!S.transit)return;
+ if(S.transit.guest){
+  const won=S.transit.rank===1;
+  S.launchState=won?'arrived':'lost';
+  S.transit.progress=1;
+  renderLaunchZone();
+  if(won)setStatus(`<span class="stamp">${t().arrived}</span>`);
+  notice(won?t().arrivedNotice(S.current.name):t().lostNotice(S.current.name));
+  S.myMission=null;
+  return;
+ }
+ /* 서버 판정 확인 */
+ await pollMissions(true);
+ if(S.route==='planet'&&S.current)await refreshPlanetDetail(S.current.id);
+}
+/* ════════════════ 내 행성 ════════════════ */
+function normItem(it){
+ const p=it.planet||it.body||it;
+ return{id:p.id||it.body_id||it.planet_id,name:p.name||it.body_name||it.name||'—',
+  host_name:p.host_name,distance_ly:p.distance_ly??it.distance_ly,
+  radius_earth:p.radius_earth,eq_temp_k:p.eq_temp_k,
+  visual_seed:p.visual_seed??it.visual_seed,
+  rarity:p.rarity_tier||p.rarity||it.rarity_tier||it.rarity,
+  discovered_at:it.discovered_at,window_ends_at:it.window_ends_at,
+  owner_name:it.owner_name,discoverer_name:it.discoverer_name,
+  claimed_at:it.claimed_at,nickname:it.nickname,
+  my_mission_status:it.my_mission_status||it.mission_status,
+  status:it.status,rank:it.rank,rocket_name:it.rocket_name||(S.lang==='ko'?it.rocket_name_ko:it.rocket_name_en)||it.rocket_name_ko,
+  launched_at:it.launched_at,eta_at:it.eta_at,route:it.route,raw:it};
+}
+function rowMeta(n){
+ const units=[];
+ if(n.rarity)units.push(rarityText(n.rarity));
+ if(n.distance_ly!=null)units.push(`${(+n.distance_ly).toFixed(1)} ${t().ly}`);
+ return units.map(u=>`<span class="unit">${esc(u)}</span>`).join(' · ');
+}
+function mineRow(n,kind){
+ const now=nowMs();
+ let role='',cta='',when='';
+ if(kind==='enroute'){
+  role=`<span class="role-enroute">${esc(t().roleEnroute(n.rank))}</span>`+
+   (n.rocket_name?` <span class="r-meta">· ${esc(n.rocket_name)}</span>`:'');
+  cta=`<button class="btn" data-open="${n.id}">${t().ctaEnroute}</button>`;
+  if(n.eta_at)when=`<span data-countdown="${new Date(n.eta_at).getTime()}"></span><br>${esc(t().etaShort(dateTimeText(new Date(n.eta_at).getTime())))}`;
+ }else if(kind==='claims'){
+  role=`<span class="role-owner"><span class="stamp">${esc(t().roleOwner)}</span></span>`+
+   (n.discoverer_name?` <span class="role-discoverer">${esc(t().discovererIs(n.discoverer_name))}</span>`:'');
+  cta=`<button class="btn" data-open="${n.id}">${t().ctaView}</button>`;
+  if(n.claimed_at)when=esc(t().claimedAt(dateText(n.claimed_at)));
+ }else if(kind==='past'){
+  const won=n.status==='arrived_won';
+  role=won?`<span class="role-owner"><span class="stamp">${t().arrived}</span></span>`
+          :`<span class="r-meta">${esc(t().lost)}</span>`;
+  cta=`<button class="btn" data-open="${n.id}">${t().ctaView}</button>`;
+ }else{ /* discoveries */
+  role=`<span class="role-discoverer">${esc(t().roleDiscoverer)}</span>`+
+   (n.owner_name?` · <span class="role-owner">${esc(t().ownerIs(n.owner_name))}</span>`:'');
+  const inWindow=n.window_ends_at&&new Date(n.window_ends_at).getTime()>now;
+  if(n.my_mission_status==='enroute')cta=`<button class="btn" data-open="${n.id}">${t().ctaEnroute}</button>`;
+  else if(!n.owner_name)cta=`<button class="btn gold" data-open="${n.id}">${t().ctaLaunch}</button>`;
+  else cta=`<button class="btn" data-open="${n.id}">${t().ctaView}</button>`;
+  if(n.discovered_at)when=esc(t().discoveredAt(dateText(n.discovered_at)));
+  if(inWindow&&!n.owner_name)when+=`<br><span data-window="${new Date(n.window_ends_at).getTime()}"></span>`;
+  else if(n.window_ends_at&&!n.owner_name)when+=`<br>${t().windowClosed}`;
+ }
+ return`<div class="row">
+  <canvas class="thumb" width="152" height="152" data-thumb="${n.visual_seed??''}" aria-hidden="true"></canvas>
+  <div class="r-main">
+   <div class="r-name">${esc(n.nickname||n.name)}</div>
+   <div class="r-meta">${rowMeta(n)}</div>
+   <div class="r-role">${role}</div>
+  </div>
+  <div class="r-cta">${cta}${when?`<div class="r-when">${when}</div>`:''}</div>
+ </div>`;
+}
+function paintThumbs(root,items){
+ const bySeed=new Map(items.map(n=>[String(n.visual_seed),n]));
+ root.querySelectorAll('canvas[data-thumb]').forEach(cv=>{
+  const n=bySeed.get(cv.dataset.thumb)||{visual_seed:+cv.dataset.thumb||999};
+  drawThumb(cv,n);
+ });
+}
+function sectionHTML(title,items,kind,emptyText,cursor){
+ const body=items.length
+  ?`<div class="rows">${items.map(n=>mineRow(n,kind)).join('')}</div>`+
+   (cursor?`<div class="actions"><button class="btn" data-more="${kind}">${t().more}</button></div>`:'')
+  :`<div class="empty"><p>${emptyText}</p>
+     <div class="actions"><button class="btn" data-goto-hunt>${t().emptyCta}</button></div></div>`;
+ return`<div class="section-head"><h2>${title}</h2><span class="count">${items.length}</span></div>${body}`;
+}
+async function enterMine(){
+ showView('mine');
+ const el=$('view-mine');
+ if(!S.user){
+  el.innerHTML=`<div class="list-page fade">
+   <div class="kicker">FIRST LIGHT</div><h1>${t().mineTitle}</h1>
+   <p class="desc">${t().guestMine}</p>
+   <div class="actions"><button class="btn gold" id="mineLogin">${t().login}</button>
+   <button class="btn" data-goto-hunt>${t().emptyCta}</button></div></div>`;
+  $('mineLogin').onclick=openAuth;
+  bindGotoHunt(el);return;
+ }
+ el.innerHTML=`<div class="list-page fade"><div class="kicker">FIRST LIGHT</div>
+  <h1>${t().mineTitle}</h1><p class="desc">${t().loading}</p></div>`;
+ try{
+  const [summary,enroute,claims,disc]=await Promise.all([
+   api('/api/my/summary').catch(()=>null),
+   api('/api/my/missions?status=enroute'),
+   api('/api/my/claims'),
+   api('/api/my/discoveries')]);
+  if(summary)applySummary(summary);
+  S.mineCache={
+   enroute:(enroute.items||enroute.missions||[]).map(normItem),
+   claims:(claims.items||[]).map(normItem),
+   discoveries:(disc.items||[]).map(normItem),
+   cursors:{claims:claims.next_cursor||null,discoveries:disc.next_cursor||null}};
+  S.enroute=(enroute.items||enroute.missions||[]);
+  updateHeader();renderBanner();
+  renderMine();
+  /* 지난 항행은 있으면 덧붙인다 (실패해도 무시) */
+  api('/api/my/missions?status=arrived').then(d=>{
+   const past=(d.items||d.missions||[]).map(normItem)
+    .filter(n=>n.status==='arrived_won'||n.status==='arrived_lost');
+   if(past.length&&S.route==='mine'&&S.mineCache){
+    S.mineCache.past=past;renderMine();
+   }
+  }).catch(()=>{});
+ }catch(e){
+  el.innerHTML=`<div class="list-page fade"><div class="kicker">FIRST LIGHT</div>
+   <h1>${t().mineTitle}</h1><p class="desc">${esc(e.message||t().loadFail)}</p>
+   <div class="actions"><button class="btn" id="mineRetry">${t().retry}</button></div></div>`;
+  $('mineRetry').onclick=enterMine;
+ }
+}
+function renderMine(){
+ const el=$('view-mine'),c=S.mineCache;if(!c)return;
+ const sum=S.summary;
+ el.innerHTML=`<div class="list-page fade">
+  <div class="kicker">FIRST LIGHT</div>
+  <h1>${t().mineTitle}</h1>
+  <p class="desc">${t().mineSub}</p>
+  ${sum?`<div class="summary-line">${t().summaryLine(sum.discoveries,sum.claims,sum.enroute)}</div>`:''}
+  ${sectionHTML(t().secEnroute,c.enroute,'enroute',t().emptyEnroute)}
+  ${sectionHTML(t().secClaims,c.claims,'claims',t().emptyClaims,c.cursors.claims)}
+  ${sectionHTML(t().secDiscoveries,c.discoveries,'discoveries',t().emptyDiscoveries,c.cursors.discoveries)}
+  ${c.past?.length?sectionHTML(t().secPast,c.past,'past',''):''}
+ </div>`;
+ paintThumbs(el,[...c.enroute,...c.claims,...c.discoveries,...(c.past||[])]);
+ el.querySelectorAll('[data-open]').forEach(b=>{
+  b.onclick=()=>{location.hash='#/planet/'+b.dataset.open};
+ });
+ el.querySelectorAll('[data-more]').forEach(b=>{
+  b.onclick=()=>loadMoreMine(b.dataset.more,b);
+ });
+ bindGotoHunt(el);tickCountdowns();
+}
+async function loadMoreMine(kind,btn){
+ const cursor=S.mineCache.cursors[kind];if(!cursor)return;
+ btn.disabled=true;btn.textContent=t().loading;
+ try{
+  const d=await api(`/api/my/${kind}?cursor=${encodeURIComponent(cursor)}`);
+  S.mineCache[kind].push(...(d.items||[]).map(normItem));
+  S.mineCache.cursors[kind]=d.next_cursor||null;
+  renderMine();
+ }catch(e){notice(e.message);btn.disabled=false;btn.textContent=t().more}
+}
+function bindGotoHunt(root){
+ root.querySelectorAll('[data-goto-hunt]').forEach(b=>{
+  b.onclick=()=>{location.hash='#/hunt'};
+ });
+}
+/* ════════════════ 랭킹 ════════════════ */
+async function enterRanking(){
+ showView('ranking');
+ const el=$('view-ranking');
+ el.innerHTML=`<div class="list-page fade"><div class="kicker">FIRST LIGHT</div>
+  <h1>${t().rankTitle}</h1><p class="desc">${t().loading}</p></div>`;
+ try{
+  const d=await api('/api/leaderboard');
+  const rows=d.leaderboard||d.items||[];
+  el.innerHTML=`<div class="list-page fade">
+   <div class="kicker">FIRST LIGHT</div><h1>${t().rankTitle}</h1>
+   <p class="desc">${t().rankSub}</p>
+   <div style="margin-top:36px" class="rows">
+   ${rows.length?rows.map(r=>`
+    <div class="rank-row ${S.user&&r.name===S.user.name?'me':''}">
+     <div class="rk">${r.rank}</div>
+     <div class="who">${esc(r.name)}${S.lang==='ko'?'<span style="font-size:15px;color:var(--muted)"> 탐사대장</span>':''}</div>
+     <div class="nums">${t().rankNums(r.claims_held??0,r.discoveries??0,r.arrivals_won??0)}</div>
+    </div>`).join(''):`<div class="empty"><p>${t().rankEmpty}</p></div>`}
+   </div></div>`;
+ }catch(e){
+  el.innerHTML=`<div class="list-page fade"><div class="kicker">FIRST LIGHT</div>
+   <h1>${t().rankTitle}</h1><p class="desc">${esc(e.message||t().loadFail)}</p>
+   <div class="actions"><button class="btn" id="rankRetry">${t().retry}</button></div></div>`;
+  $('rankRetry').onclick=enterRanking;
+ }
+}
+/* ════════════════ 헤더 · 지갑 · 배너 · 복원 ════════════════ */
+function applySummary(d){
+ const num=v=>typeof v==='number'?v:(v?.count??v?.total??0);
+ S.summary={discoveries:num(d.discoveries??d.discoveries_count),claims:num(d.claims??d.claims_count),enroute:num(d.enroute??d.enroute_count)};
+ if(d.wallet)S.wallet=d.wallet;
+}
+async function refreshSummary(){
+ if(!S.user)return;
+ try{applySummary(await api('/api/my/summary'));updateHeader()}
+ catch(e){/* 신규 API 미배포 시 auth/me 지갑으로 유지 */}
+}
+function updateHeader(){
+ const w=$('wallet'),cap=$('captain');
+ if(S.user){
+  cap.hidden=false;cap.textContent=S.user.name+t().captainSuffix;
+  w.hidden=false;
+  const en=S.enroute.length;
+  w.innerHTML=t().walletLine(fmtNum(S.wallet?.propellant??0),fmtNum(S.wallet?.data_shards??0))+
+   (en?`<br>${t().enrouteCount(en)}`:'');
+ }else{
+  cap.hidden=true;
+  const guestEn=S.myMission?.guest?1:0;
+  w.hidden=!guestEn;
+  w.innerHTML=guestEn?t().enrouteCount(guestEn):'';
+ }
+ $('authBtn').textContent=S.user?t().logout:t().login;
+}
+function renderBanner(){
+ const el=$('banner');
+ const list=S.user?S.enroute:(S.myMission?.guest?[S.myMission]:[]);
+ if(!list.length||S.route==='planet'){el.innerHTML='';return}
+ el.innerHTML=list.map(m=>{
+  const eta=new Date(m.eta_at).getTime();
+  return`<button class="banner-row" data-banner="${m.body_id}">
+   <span><span class="b-label">${t().bannerLabel}</span><span class="b-name">${esc(m.body_name||'—')}</span></span>
+   <span class="b-meta" data-banner-meta="${eta}"></span></button>`;
+ }).join('');
+ el.querySelectorAll('[data-banner]').forEach(b=>{
+  b.onclick=()=>{
+   if(S.user)location.hash='#/planet/'+b.dataset.banner;
+   else{showView('planet');renderPlanet()}
+  };
+ });
+ tickCountdowns();
+}
+function tickCountdowns(){
+ const now=nowMs();
+ document.querySelectorAll('[data-countdown]').forEach(el=>{
+  el.textContent=etaText((+el.dataset.countdown-now)/1000);
+ });
+ document.querySelectorAll('[data-window]').forEach(el=>{
+  el.textContent=t().windowLeft(etaText((+el.dataset.window-now)/1000));
+ });
+ document.querySelectorAll('[data-banner-meta]').forEach(el=>{
+  const eta=+el.dataset.bannerMeta;
+  el.textContent=t().bannerMeta(etaText((eta-now)/1000),dateTimeText(eta));
+ });
+}
+async function pollMissions(force){
+ if(!S.user)return;
+ const prevIds=new Set(S.enroute.map(m=>m.id));
+ try{
+  let items;
+  try{
+   const d=await api('/api/my/missions?status=enroute');
+   items=d.items||d.missions||[];
   }catch(e){
-    $('stage').innerHTML=`<div class="fade"><div class="kicker">${t().sector}</div>
-      <p class="desc">${e.message}</p>
-      <div class="actions"><button class="btn" id="retryScan">${lang==='ko'?'다시 스캔':'RESCAN'}</button></div></div>`;
-    $('retryScan').onclick=startServerHunt;
+   const d=await api('/api/missions');
+   items=(d.missions||[]).filter(m=>m.status==='enroute');
   }
-}
-function renderHuntServer(){
-  state='hunt';transit=null;setPlanetView('hunt',true);dataBar(null);
-  if(!serverSignals){startServerHunt();return}
-  $('stage').innerHTML=`<div class="fade">
-    <div class="kicker">${t().sector}</div>
-    <h1>${lang==='ko'?'신호를<br>추적하라':'Chase<br>the signal'}</h1>
-    <p class="desc">${t().pick}</p>
-    <div class="signals">${serverSignals.map((sg,i)=>`
-      <button class="signal" data-i="${i}">
-        <span class="sig-name">${t().signal} ${'ABC'[i]}</span>
-        <span class="sig-meta">${t().dist} ${sg.distance_band??t().unknown} ${t().ly} · ${t().temp} ${sg.temp_band??t().unknown} · ${sg.discovery_method??t().unknown}</span>
-      </button>`).join('')}</div></div>`;
-  document.querySelectorAll('.signal').forEach(b=>{
-    b.onclick=()=>{hoverSignal=-1;discoverServer(+b.dataset.i)};
-    b.onmouseenter=b.onfocus=()=>hoverSignal=+b.dataset.i;
-    b.onmouseleave=b.onblur=()=>hoverSignal=-1;
-  });
-}
-async function discoverServer(index){
-  try{
-    const d=await api('/api/discover',{method:'POST',
-      body:JSON.stringify({scan_id:scanId,signal_index:index})});
-    setPlanetView('planet'); // 스캔 동안 행성이 행성 화면 위치로 이동
-    scan(()=>{current=d.planet;currentDetail=d;texture=makeTexture(current);state='planet';renderPlanet()});
-  }catch(e){alert(e.message);startServerHunt()}
-}
-async function launchServer(){
-  const btn=$('launchBtn');btn.disabled=true;
-  try{
-    const rd=await api('/api/rockets');
-    const now=Date.now();
-    const rocket=rd.rockets.find(r=>r.status==='ready'&&(!r.cooldown_until||new Date(r.cooldown_until)<=now));
-    if(!rocket){$('status').textContent=t().noRocket;btn.disabled=false;return}
-    currentDetail._idem=currentDetail._idem||crypto.randomUUID();
-    const d=await api('/api/launch',{method:'POST',body:JSON.stringify({
-      body_id:current.id,rocket_id:rocket.id,
-      idempotency_key:currentDetail._idem,route:'safe'})});
-    const m=d.mission;
-    const beam=$('beam');beam.style.opacity=1;
-    beam.animate([{height:'0'},{height:'72vh',opacity:1},{height:'72vh',opacity:0}],{duration:1600,easing:'ease-out'})
-      .onfinish=()=>beam.style.opacity=0;
-    $('againBtn').disabled=true;
-    const launched=new Date(m.launched_at).getTime(),eta=new Date(m.eta_at).getTime();
-    transit={progress:0,totalSec:(eta-launched)/1000,elapsed:0,accel:1,rivals:[],
-      serverMissionId:m.id,launched,eta,rank:d.rank,rivalsCount:d.rivals_enroute};
-    state='transit';
-    // 경쟁 로켓 궤적 (행성 상세의 항행 목록에서 진행률 추정)
-    api('/api/planets/'+current.id).then(pd=>{
-      transit.rivals=pd.enroute.filter(r=>!r.is_mine).slice(0,5).map(r=>{
-        const l=new Date(r.launched_at).getTime(),e=new Date(r.eta_at).getTime();
-        return{progress:Math.min(.995,Math.max(0,(Date.now()-l)/(e-l))),speed:1,launched:l,eta:e};
-      });
-    }).catch(()=>{});
-    const tick=()=>{
-      if(state!=='transit'||!transit)return;
-      const nowMs=Date.now();
-      transit.progress=Math.max(0,Math.min(1,(nowMs-transit.launched)/(transit.eta-transit.launched)));
-      transit.rivals.forEach(rv=>{rv.progress=Math.min(.995,Math.max(0,(nowMs-rv.launched)/(rv.eta-rv.launched)))});
-      const remain=(transit.eta-nowMs)/1000;
-      $('status').textContent=t().transit(transit.rank,etaText(remain),transit.rivalsCount);
-      if(remain<=0){pollMission();return}
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-    clearInterval(pollTimer);
-    pollTimer=setInterval(pollMission,20000);
-  }catch(e){$('status').textContent=e.message;btn.disabled=false}
-}
-async function pollMission(){
-  if(!transit||!transit.serverMissionId)return;
-  try{
-    const d=await api('/api/missions');
-    const m=d.missions.find(x=>x.id===transit.serverMissionId);
-    if(!m)return;
-    if(m.rank)transit.rank=m.rank;
-    transit.rivalsCount=m.rivals_enroute;
-    if(m.status==='arrived_won'){clearInterval(pollTimer);transit.progress=1;arrive()}
-    else if(m.status==='arrived_lost'){
-      clearInterval(pollTimer);state='arrived';
-      $('status').innerHTML=`<div class="discoverer">${t().lost}</div>`;
-      $('againBtn').disabled=false;
+  S.enroute=items;
+  updateHeader();renderBanner();
+  /* 사라진 항행 = 도착 판정 → 알림 + 행성 화면 갱신 */
+  const gone=[...prevIds].filter(id=>!items.some(m=>m.id===id));
+  if(gone.length||force){
+   if(S.route==='planet'&&S.current?.id&&S.launchState==='enroute'){
+    const d=await api('/api/planets/'+S.current.id).catch(()=>null);
+    if(d){
+     S.detail=d;
+     if(d.claim?.is_owner){S.launchState='arrived';notice(t().arrivedNotice(S.current.name))}
+     else if(d.claim?.owner_id){S.launchState='lost';notice(t().lostNotice(S.current.name))}
+     S.myMission=null;S.transit=null;
+     renderLaunchZone();
     }
-  }catch(e){/* 다음 폴링에서 재시도 */}
+   }else if(gone.length){
+    refreshSummary();
+   }
+  }
+  /* 현재 행성 순위 갱신 */
+  const mine=items.find(m=>m.body_id===S.current?.id);
+  if(mine&&S.transit)S.transit.rank=mine.rank??S.transit.rank;
+ }catch(e){/* 다음 폴링에서 재시도 */}
 }
-
-/* auth (자체 인증: /api/auth/*, api/worker.js) */
-let authMode='login',captainName=null;
+function startPolling(){
+ clearInterval(S.pollTimer);
+ S.pollTimer=setInterval(()=>{if(S.user&&S.enroute.length)pollMissions()},25000);
+}
+/* ════════════════ 인증 ════════════════ */
 function updateAuthUI(){
-  $('authBtn').textContent=captainName?t().logout:t().login;
-  $('captain').hidden=!captainName;
-  if(captainName)$('captain').textContent=captainName+t().captainSuffix;
-  $('authTitle').textContent=authMode==='login'?t().login:t().signup;
-  $('authSubmit').textContent=authMode==='login'?t().login:t().signup;
-  $('authSub').textContent=t().authSub;
-  $('authEmailLabel').textContent=t().email;
-  $('authPasswordLabel').textContent=t().password;
-  $('authSwitch').textContent=authMode==='login'?t().toSignup:t().toLogin;
-  $('authPassword').autocomplete=authMode==='login'?'current-password':'new-password';
+ $('authTitle').textContent=S.authMode==='login'?t().login:t().signup;
+ $('authSubmit').textContent=S.authMode==='login'?t().login:t().signup;
+ $('authSub').textContent=t().authSub;
+ $('authNameLabel').textContent=t().captainName;
+ $('authEmailLabel').textContent=t().email;
+ $('authPasswordLabel').textContent=t().password;
+ $('authSwitch').textContent=S.authMode==='login'?t().toSignup:t().toLogin;
+ $('authNameRow').hidden=S.authMode!=='signup';
+ $('authPassword').autocomplete=S.authMode==='login'?'current-password':'new-password';
+ updateHeader();
+}
+function openAuth(){$('authMsg').textContent='';$('authModal').classList.add('on');$('authEmail').focus()}
+async function afterLogin(user,isSignup){
+ S.user={id:user.id,name:user.name||user.email?.split('@')[0]||'captain',email:user.email};
+ if(user.wallet)S.wallet=user.wallet;
+ S.huntDirty=true;S.mineCache=null;
+ updateAuthUI();
+ /* 출석 보상 수령 표시 */
+ try{
+  const a=await api('/api/attendance',{method:'POST',body:'{}'});
+  if(a.claimed)notice(t().attendance(a.streak??1));
+ }catch(e){}
+ await Promise.all([refreshSummary(),pollMissions()]);
+ if(isSignup)notice(t().signupBonus);
+ startPolling();
+ if(S.route==='mine')enterMine();
+ else if(S.route==='hunt')enterHunt(true);
+ renderBanner();
 }
 $('authBtn').onclick=async()=>{
-  if(captainName){try{await fetch('/api/auth/logout',{method:'POST'})}catch(e){}
-    captainName=null;apiMode=false;currentDetail=null;updateAuthUI();pickSignals();renderHunt();return}
-  $('authMsg').textContent='';$('authModal').classList.add('on');$('authEmail').focus();
+ if(S.user){
+  try{await fetch('/api/auth/logout',{method:'POST'})}catch(e){}
+  S.user=null;S.wallet=null;S.summary=null;S.enroute=[];S.mineCache=null;
+  S.huntDirty=true;updateAuthUI();renderBanner();
+  location.hash='#/hunt';enterHunt(true);
+  return;
+ }
+ openAuth();
 };
 $('authClose').onclick=()=>$('authModal').classList.remove('on');
 $('authModal').addEventListener('click',e=>{if(e.target.id==='authModal')$('authModal').classList.remove('on')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('authModal').classList.remove('on')});
-$('authSwitch').onclick=()=>{authMode=authMode==='login'?'signup':'login';$('authMsg').textContent='';updateAuthUI()};
+$('authSwitch').onclick=()=>{S.authMode=S.authMode==='login'?'signup':'login';$('authMsg').textContent='';updateAuthUI()};
 $('authForm').onsubmit=async e=>{
-  e.preventDefault();$('authMsg').textContent=t().authWorking;$('authSubmit').disabled=true;
-  try{
-    const r=await fetch('/api/auth/'+authMode,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({email:$('authEmail').value.trim(),password:$('authPassword').value})});
-    const d=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(d.message||r.status);
-    captainName=d.name||d.email?.split('@')[0]||$('authEmail').value.split('@')[0];
-    $('authModal').classList.remove('on');updateAuthUI();
-    apiMode=true;fetch('/api/attendance',{method:'POST'}).catch(()=>{});startServerHunt();
-  }catch(err){$('authMsg').textContent=err.message&&err.message.length<120?err.message:t().authPending}
-  $('authSubmit').disabled=false;
+ e.preventDefault();$('authMsg').textContent=t().authWorking;$('authSubmit').disabled=true;
+ try{
+  const body={email:$('authEmail').value.trim(),password:$('authPassword').value};
+  if(S.authMode==='signup'&&$('authName').value.trim())body.name=$('authName').value.trim();
+  const d=await api('/api/auth/'+S.authMode,{method:'POST',body:JSON.stringify(body)});
+  $('authModal').classList.remove('on');
+  /* 지갑 표시를 위해 me 조회 (가입 보상 반영) */
+  const me=await api('/api/auth/me').catch(()=>d);
+  await afterLogin(me,S.authMode==='signup');
+ }catch(err){
+  $('authMsg').textContent=err.message&&err.message.length<140?err.message:t().authPending;
+ }
+ $('authSubmit').disabled=false;
 };
-fetch('/api/auth/me').then(r=>r.ok?r.json():null).then(d=>{
-  if(d&&(d.name||d.email)){captainName=d.name||d.email.split('@')[0];updateAuthUI();apiMode=true;startServerHunt()}
-}).catch(()=>{});
-updateAuthUI();
+/* ════════════════ 라우팅 ════════════════ */
+function renderNav(){
+ const items=['hunt','mine','ranking'];
+ const html=items.map(r=>`<button data-nav="${r}" aria-current="${S.route===r||(r==='hunt'&&S.route==='planet')?'page':'false'}">${t().nav[r]}</button>`).join('');
+ $('mainNav').innerHTML=html;$('tabbar').innerHTML=html;
+ document.querySelectorAll('[data-nav]').forEach(b=>{
+  b.onclick=()=>{
+   const target='#/'+b.dataset.nav;
+   if(location.hash===target)routeFromHash();
+   else location.hash=target;
+  };
+ });
+}
+function showView(route){
+ S.route=route;
+ for(const r of['hunt','planet','mine','ranking'])
+  $('view-'+r).classList.toggle('on',r===route);
+ document.body.dataset.view=route;
+ if(route==='hunt')texture=getEarthTexture();
+ renderNav();renderBanner();
+}
+function routeFromHash(){
+ const h=location.hash.replace(/^#\/?/,'');
+ if(h.startsWith('planet/')){
+  const id=h.slice(7);
+  if(S.user&&/^[0-9a-f-]{36}$/i.test(id)){
+   if(S.current?.id===id&&S.route==='planet')return;
+   openPlanetById(id);return;
+  }
+  if(S.current){showView('planet');renderPlanet();return}
+  location.hash='#/hunt';return;
+ }
+ if(h==='mine'){enterMine();return}
+ if(h==='ranking'){enterRanking();return}
+ enterHunt(false);
+}
+addEventListener('hashchange',routeFromHash);
 $('langBtn').onclick=()=>{
-  lang=lang==='ko'?'en':'ko';document.documentElement.lang=lang;
-  $('langBtn').textContent=lang==='ko'?'EN':'한국어';
-  updateAuthUI();
-  if(state==='hunt')renderHunt();else if(current)renderPlanet();
+ S.lang=S.lang==='ko'?'en':'ko';document.documentElement.lang=S.lang;
+ $('langBtn').textContent=S.lang==='ko'?'EN':'한국어';
+ updateAuthUI();renderNav();renderBanner();lastClueKey='';
+ if(S.route==='hunt')renderHunt();
+ else if(S.route==='planet')renderPlanet();
+ else if(S.route==='mine')S.user?renderMine():enterMine();
+ else if(S.route==='ranking')enterRanking();
 };
-function loop(now){drawStars(now);rot+=state==='hunt'?.00012:.00035;if(texture)drawPlanet();drawTraj(now);requestAnimationFrame(loop)}
-fetch('data/planets.json').then(r=>r.json()).then(d=>{
-  planets=d.planets;pickSignals();if(!apiMode)renderHunt();requestAnimationFrame(loop);
-}).catch(()=>{$('stage').innerHTML='<p class="desc">data/planets.json load failed — serve over HTTP.</p>'});
+/* ════════════════ 메인 루프 + 부팅 ════════════════ */
+let lastFrame=performance.now();
+function loop(now){
+ const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
+ drawStars(now);
+ rot+=S.route==='hunt'?.00012:.00035;
+ if(texture&&document.body.dataset.view!=='mine'&&document.body.dataset.view!=='ranking')drawPlanet();
+ if(S.route==='hunt'&&S.huntMode==='aim'&&$('scope')){
+  scopeStep(dt);drawScope(now);
+ }
+ drawTraj(now);
+ requestAnimationFrame(loop);
+}
+setInterval(()=>{tickCountdowns();tickPlanetStatus()},1000);
+window.__FL={S,scope,enterHunt,openPlanet,captureSignal}; /* 검증용 훅 */
+(async function boot(){
+ updateAuthUI();renderNav();
+ try{
+  const d=await fetch('data/planets.json').then(r=>r.json());
+  S.guestPool=d.planets;
+ }catch(e){
+  $('view-hunt').innerHTML=`<div class="hunt-grid"><div class="hunt-panel">
+   <p class="desc">data/planets.json load failed — serve over HTTP.</p></div></div>`;
+ }
+ /* 로그인 복원 + 항행 복원 (새로고침 유지) */
+ try{
+  const me=await api('/api/auth/me');
+  if(me&&(me.name||me.email)){
+   S.user={id:me.id,name:me.name||me.email.split('@')[0],email:me.email};
+   S.wallet=me.wallet||null;
+   updateAuthUI();
+   try{
+    const a=await api('/api/attendance',{method:'POST',body:'{}'});
+    if(a.claimed)notice(t().attendance(a.streak??1));
+   }catch(e){}
+   await Promise.all([refreshSummary(),pollMissions()]);
+   startPolling();
+  }
+ }catch(e){/* 게스트 */}
+ routeFromHash();
+ requestAnimationFrame(loop);
+})();
 </script>
 </body>
 </html>
