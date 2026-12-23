@@ -14,6 +14,9 @@ import {
   signalGradeWeights, rollSignalGrade, pickSignalsByGrade, generateTempPassword,
   discoveryCreditReward, trainingBoostDurationSec, TRAINING_BOOST_MAX_SEC,
   planetScore, DAILY_QUESTS, dailyQuestDef, dailyQuestState, collectionOut,
+  ACHIEVEMENTS, achievementDef, achievementState, OUTPOST_LEVELS, OUTPOST_THEMES,
+  outpostAccrued, attendanceReward, seasonInfo, sanitizeSettings, parseEffectValue, equipmentBonuses,
+  blueprintDiscount, discountedCost, collectibleBonusPct, consumableEffect,
 } from './worker.js';
 import { readFileSync } from 'node:fs';
 
@@ -611,6 +614,89 @@ check('수집률 집계: 빈 등급 채움 + 비율 계산', () => {
   assert.equal(c.held, 5);
   assert.equal(c.discovered_pct, 10.5);
   assert.equal(collectionOut([]).discovered_pct, 0); // 카탈로그 0이어도 0으로 안전
+});
+
+check('업적: 정의 무결성 (중복 없음, 칭호·보상 존재)', () => {
+  assert.equal(new Set(ACHIEVEMENTS.map(a => a.id)).size, ACHIEVEMENTS.length);
+  for (const a of ACHIEVEMENTS) {
+    assert.ok(a.title_ko && a.title_en && a.target > 0, a.id);
+    assert.ok((a.reward.credits || 0) + (a.reward.data_shards || 0) + (a.reward.propellant || 0) > 0, a.id);
+  }
+  assert.equal(achievementDef('nope'), null);
+});
+check('업적 상태: 진행도 캡·완료·수령 판정', () => {
+  const def = achievementDef('discover_10');
+  assert.deepEqual(
+    (({progress, completed, claimed}) => ({progress, completed, claimed}))(
+      achievementState(def, { discoveries: 4 }, [])),
+    { progress: 4, completed: false, claimed: false });
+  const done = achievementState(def, { discoveries: 99 }, ['discover_10']);
+  assert.equal(done.progress, 10); assert.equal(done.completed, true); assert.equal(done.claimed, true);
+});
+check('전초기지: 단계 비용·생산 단조 증가, 수령 누적 12시간 캡', () => {
+  for (let i = 2; i < OUTPOST_LEVELS.length; i++) {
+    assert.ok(OUTPOST_LEVELS[i].upgrade.credits > OUTPOST_LEVELS[i-1].upgrade.credits);
+    assert.ok(OUTPOST_LEVELS[i].per_hour.credits > OUTPOST_LEVELS[i-1].per_hour.credits);
+  }
+  const t0 = 1_700_000_000_000;
+  assert.deepEqual(outpostAccrued(0, t0, t0 + 3600_000), { credits: 0, data_shards: 0, hours: 0 });
+  const six = outpostAccrued(3, t0, t0 + 6 * 3600_000);
+  assert.equal(six.credits, 38 * 6); assert.equal(six.data_shards, 7 * 6);
+  const capped = outpostAccrued(3, t0, t0 + 100 * 3600_000);
+  assert.equal(capped.hours, 12); assert.equal(capped.credits, 38 * 12);
+  assert.ok(OUTPOST_THEMES.includes('aurora'));
+});
+check('출석 보상: 연속 마일스톤 보너스', () => {
+  assert.deepEqual(attendanceReward(1), { credits: 100, data_shards: 10, propellant: 150 });
+  assert.equal(attendanceReward(7).credits, 250);
+  assert.equal(attendanceReward(14).credits, 450);
+  assert.equal(attendanceReward(30).credits, 800);
+  assert.ok(attendanceReward(30).data_shards > attendanceReward(7).data_shards);
+});
+check('시즌 정보: 주 시작은 월요일, 종료는 7일 뒤', () => {
+  const info = seasonInfo(Date.UTC(2026, 11, 23, 12)); // 2026-12-23 수요일
+  assert.equal(new Date(info.week_start).getUTCDay(), 1);
+  assert.equal(new Date(info.week_ends_at) - new Date(info.week_start), 7 * 86400_000);
+  assert.match(info.season, /^S\d{4}-W\d{2}$/);
+});
+
+check('사용자 설정 정제: 허용값만 통과', () => {
+  assert.deepEqual(sanitizeSettings({ theme:'nebula', font:'serif', effects:'minimal',
+    fontScale:1.1, sound:true, evil:'x' }),
+    { theme:'nebula', font:'serif', effects:'minimal', fontScale:1.1, sound:true });
+  assert.deepEqual(sanitizeSettings({ theme:'hack', fontScale:9, sound:'yes' }), {});
+  assert.deepEqual(sanitizeSettings(null), {});
+});
+
+check('아이템 효과 파싱과 장착 보너스', () => {
+  assert.equal(parseEffectValue('신호 포착 범위 +23%'), 23);
+  assert.equal(parseEffectValue('제작 재료 · 등급 가치 16'), 16);
+  const b = equipmentBonuses([
+    { slot:'lens', effect_ko:'신호 포착 범위 +10%' },
+    { slot:'sensor', effect_ko:'희미한 신호 감지 확률 +11%' },
+    { slot:'filter', effect_ko:'노이즈 신호 구분 정확도 +10%' },
+    { slot:'mount', effect_ko:'조준 안정성 +9%' },
+    { slot:'analyzer', effect_ko:'신호 분석 속도 +14%' },
+    { slot:'antenna', effect_ko:'원거리 신호 수신 강도 +11%' }]);
+  assert.ok(b.success_bonus > 0.06 && b.success_bonus <= 0.08);
+  assert.equal(b.signal_bonus, 1);
+  assert.equal(b.shard_bonus_pct, 14);
+  assert.ok(b.grade_bias_bonus > 1.6);
+  const max = equipmentBonuses([{slot:'lens',effect_ko:'+23%'},
+    {slot:'filter',effect_ko:'+24%'},{slot:'mount',effect_ko:'+16%'}]);
+  assert.equal(max.success_bonus, 0.08); // 상한 +8%p
+  assert.ok(captureSuccessRate(5, 1, 0, 0.08) > captureSuccessRate(5, 1, 0, 0));
+});
+check('설계도 할인·수집품 보너스·소모품 효과', () => {
+  assert.equal(blueprintDiscount(0), 0);
+  assert.ok(Math.abs(blueprintDiscount(3)-0.15)<1e-9);
+  assert.equal(blueprintDiscount(99), 0.25);
+  assert.deepEqual(discountedCost({credits:1000,data_shards:100}, 0.15),
+    { credits:850, data_shards:85 });
+  assert.equal(collectibleBonusPct(3), 6);
+  assert.equal(collectibleBonusPct(99), 16);
+  assert.deepEqual(consumableEffect('사용 시 추진제/내구도 회복 +170'),
+    { propellant:170, energy:4, repair:170 });
 });
 
 console.log(`\n${passed} checks passed`);

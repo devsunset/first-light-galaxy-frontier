@@ -1514,6 +1514,640 @@ section.sec,.mine-section{margin-top:22px}
  .wallet{gap:4px}
  .wallet .cur{gap:4px;padding:4px 8px 4px 6px;font-size:12px}
 }
+
+/* ═══════════ 디자인 통일 감사 레이어: flat 잔재 제거 + 필터/헬퍼 ═══════════ */
+/* 도감에서도 배경 행성이 카드를 덮지 않게 (내 행성/랭킹/이벤트와 동일) */
+body[data-view="catalog"] #planetWrap{opacity:0}
+body[data-view="catalog"] .scrim{opacity:.35}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visible,select:focus-visible{
+ outline:2px solid rgba(159,227,242,.9);outline-offset:2px;
+ box-shadow:0 0 0 4px rgba(159,227,242,.18)}
+/* 스크롤바 통일 */
+.view,.hunt-panel,.launch-picker .rocket-list,.help-body{scrollbar-width:thin;
+ scrollbar-color:rgba(220,189,133,.5) rgba(255,255,255,.05)}
+.view::-webkit-scrollbar,.help-body::-webkit-scrollbar{width:9px}
+.view::-webkit-scrollbar-thumb,.help-body::-webkit-scrollbar-thumb{border-radius:99px;
+ background:linear-gradient(180deg,rgba(220,189,133,.65),rgba(120,140,170,.5));
+ border:2px solid rgba(4,5,8,.9)}
+.view::-webkit-scrollbar-track,.help-body::-webkit-scrollbar-track{background:rgba(255,255,255,.04)}
+/* 일일 과제·수집률·망원경 카드: 평면 테두리 → 입체 글래스 */
+.daily-card,.collection-panel{position:relative;overflow:hidden;border-radius:18px;
+ background:linear-gradient(160deg,rgba(44,62,88,.72),rgba(11,16,25,.92) 52%,rgba(6,8,13,.96));
+ border:1px solid rgba(159,227,242,.38);
+ box-shadow:0 22px 50px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.5)}
+.daily-card::before,.collection-panel::before{content:"";position:absolute;inset:0 0 auto;height:3px;
+ background:linear-gradient(90deg,transparent,rgba(159,227,242,.9),transparent)}
+.daily-card.done{border-color:rgba(232,201,122,.75);
+ box-shadow:0 22px 50px rgba(0,0,0,.52),0 0 30px rgba(232,201,122,.16),inset 0 1px 0 rgba(255,255,255,.18)}
+.daily-card.done::before{background:linear-gradient(90deg,transparent,#e8c97a,transparent)}
+.daily-card h3{font-size:17px;font-weight:800}
+.collection-grade{border-radius:13px;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(0,0,0,.42));
+ border:1px solid rgba(200,216,238,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 18px rgba(0,0,0,.35)}
+.collection-bar{background:rgba(0,0,0,.55);box-shadow:inset 0 2px 5px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.07)}
+.tele-card{background:linear-gradient(168deg,rgba(46,62,86,.6),rgba(11,16,25,.94) 50%,rgba(6,8,13,.97));
+ border:1px solid rgba(200,216,238,.3);
+ box-shadow:0 24px 54px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.15)}
+.tele-card:hover{border-color:rgba(159,227,242,.55)}
+.tele-stats span{padding:6px 9px;border-radius:9px;background:rgba(0,0,0,.38);
+ border:1px solid rgba(200,216,238,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+/* 탐사 패널 칩/섹터 버튼 */
+.scope-chip{background:linear-gradient(160deg,rgba(44,62,88,.66),rgba(9,13,20,.9) 58%);
+ border:1px solid rgba(159,227,242,.42);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 28px rgba(0,0,0,.45)}
+.scope-chip button{font-weight:700;padding:7px 14px;border-radius:999px;color:#ffe3a8;
+ background:linear-gradient(180deg,rgba(220,189,133,.3),rgba(52,40,16,.85));
+ border:1px solid rgba(232,201,122,.65);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 16px rgba(0,0,0,.4);cursor:pointer}
+.scope-chip button:hover{filter:brightness(1.15)}
+.sector-nav button{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 20px rgba(0,0,0,.45);
+ transition:transform .15s ease,border-color .2s ease}
+.sector-nav button:hover:not(:disabled){border-color:rgba(232,201,122,.8);transform:translateY(-1px)}
+.sector-cur{padding:8px 14px;border-radius:999px;
+ background:linear-gradient(180deg,rgba(52,42,20,.85),rgba(14,12,8,.92));
+ border:1px solid rgba(220,189,133,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+/* 신호 카드 단서 잘림 방지 */
+.sig-stats{gap:2px 8px}
+.sig-stat b{white-space:normal;word-break:keep-all}
+.sig-card{overflow:hidden}
+/* 별칭 입력·모달 전환·축하 사운드·시도 확인 칩 */
+.nickname-edit input{border-radius:13px;font-weight:600;
+ background:linear-gradient(180deg,rgba(4,6,10,.92),rgba(12,17,26,.94));
+ border:1px solid rgba(200,216,238,.38);
+ box-shadow:inset 0 2px 8px rgba(0,0,0,.65),inset 0 -1px 0 rgba(255,255,255,.07)}
+.nickname-edit input:focus{outline:none;border-color:rgba(220,189,133,.9);
+ box-shadow:inset 0 2px 8px rgba(0,0,0,.65),0 0 0 3px rgba(220,189,133,.22)}
+.modal-switch{display:inline-flex;align-items:center;min-height:44px;padding:9px 16px;margin:8px 6px 0 0;
+ border-radius:999px;font-weight:700;color:#dbe5f1;
+ background:linear-gradient(180deg,rgba(44,58,80,.85),rgba(12,17,26,.92));
+ border:1px solid rgba(200,216,238,.32);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 20px rgba(0,0,0,.4)}
+.modal-switch:hover{color:#ffe3a8;border-color:rgba(220,189,133,.65)}
+.celeb-sound{box-shadow:0 10px 26px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.22);
+ background:linear-gradient(180deg,rgba(52,42,20,.92),rgba(12,10,6,.94))}
+.attempt-clues span{font-weight:600;
+ background:linear-gradient(180deg,rgba(30,48,66,.9),rgba(8,13,20,.94));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 18px rgba(0,0,0,.4)}
+.attempt-card{background:var(--panel);border:1px solid rgba(232,201,122,.6);
+ box-shadow:var(--panel-shadow),0 0 44px rgba(232,201,122,.16)}
+/* 체크박스/토글 통일 */
+.cat-owned,.toggle{gap:9px}
+.cat-owned input,.toggle input{appearance:none;-webkit-appearance:none;width:22px;height:22px;flex:none;
+ border-radius:7px;cursor:pointer;position:relative;margin:0;
+ background:linear-gradient(180deg,rgba(10,14,22,.95),rgba(4,6,10,.97));
+ border:1px solid rgba(200,216,238,.45);
+ box-shadow:inset 0 2px 6px rgba(0,0,0,.65),inset 0 -1px 0 rgba(255,255,255,.08)}
+.cat-owned input:checked,.toggle input:checked{
+ background:linear-gradient(180deg,#f3dfae,#c9a45c);border-color:rgba(255,240,205,.85);
+ box-shadow:0 5px 14px rgba(220,189,133,.4),inset 0 1px 0 rgba(255,255,255,.8)}
+.cat-owned input:checked::after,.toggle input:checked::after{content:"✓";position:absolute;inset:0;
+ display:flex;align-items:center;justify-content:center;color:#2a1d04;font-size:15px;font-weight:900}
+/* ── 헬퍼(?) 버튼 ── */
+.help-btn{display:inline-flex;align-items:center;justify-content:center;flex:none;
+ width:30px;height:30px;border-radius:50%;cursor:pointer;vertical-align:middle;
+ font-family:var(--mono);font-size:15px;font-weight:800;color:#ffe3a8;
+ background:radial-gradient(circle at 34% 26%,rgba(255,240,205,.5),rgba(120,88,30,.55) 55%,rgba(24,18,6,.95));
+ border:1px solid rgba(232,201,122,.8);
+ box-shadow:0 6px 18px rgba(0,0,0,.5),0 0 16px rgba(232,201,122,.28),inset 0 1px 0 rgba(255,255,255,.55);
+ transition:transform .16s ease,box-shadow .2s ease,filter .2s ease}
+.help-btn:hover{transform:translateY(-2px) scale(1.06);filter:brightness(1.15);
+ box-shadow:0 10px 24px rgba(0,0,0,.55),0 0 26px rgba(232,201,122,.5),inset 0 1px 0 rgba(255,255,255,.65)}
+.help-btn:active{transform:translateY(0)}
+.help-btn.lg{width:40px;height:40px;font-size:18px}
+.section-head .help-btn{margin-left:2px}
+.filter-bar .help-btn{margin-left:auto}
+/* ── 검색·필터 바 (도감/보유 항목 공통) ── */
+.filter-bar{position:relative;margin-top:16px;padding:14px 16px;border-radius:18px;
+ background:var(--panel);border:1px solid var(--panel-line);box-shadow:var(--panel-shadow);
+ backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
+.filter-bar::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:radial-gradient(ellipse 70% 90% at 8% -20%,rgba(159,227,242,.16),transparent 60%),
+  linear-gradient(112deg,transparent 34%,rgba(255,255,255,.05) 48%,transparent 62%)}
+.filter-bar>*{position:relative}
+.filter-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.filter-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.filter-field.grow{flex:1 1 220px}
+.filter-field label{font-size:11.5px;font-weight:800;letter-spacing:.1em;color:#ffe3a8;
+ text-transform:uppercase;padding-left:3px}
+.filter-field select,.filter-field input[type="search"]{min-height:47px;border-radius:12px;
+ padding:11px 36px 11px 14px;font-size:14.5px;font-weight:600;color:#f2f6fc;max-width:100%;
+ background-color:rgba(6,9,15,.94);
+ background-image:linear-gradient(180deg,rgba(30,42,60,.55),rgba(4,6,10,.2));
+ border:1px solid rgba(200,216,238,.4);
+ box-shadow:inset 0 2px 8px rgba(0,0,0,.6),inset 0 -1px 0 rgba(255,255,255,.08),0 8px 20px rgba(0,0,0,.35)}
+.filter-field select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:38px;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23e8c97a' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"),
+  linear-gradient(180deg,rgba(30,42,60,.55),rgba(4,6,10,.2));
+ background-repeat:no-repeat;background-position:right 14px center,0 0}
+.filter-field input[type="search"]{padding-left:40px;width:100%;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ccircle cx='7' cy='7' r='5' fill='none' stroke='%239fe3f2' stroke-width='2'/%3E%3Cpath d='M11 11l4 4' stroke='%239fe3f2' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"),
+  linear-gradient(180deg,rgba(30,42,60,.55),rgba(4,6,10,.2));
+ background-repeat:no-repeat;background-position:13px center,0 0}
+.filter-field select:focus,.filter-field input[type="search"]:focus{outline:none;
+ border-color:rgba(220,189,133,.9);
+ box-shadow:inset 0 2px 8px rgba(0,0,0,.6),0 0 0 3px rgba(220,189,133,.22),0 0 22px rgba(220,189,133,.16)}
+.filter-field select option{background:#0b1018;color:#f2f6fc}
+.filter-toggle{display:inline-flex;align-items:center;gap:9px;min-height:47px;padding:10px 16px;
+ border-radius:12px;cursor:pointer;font-size:14px;font-weight:700;color:#dbe5f1;
+ background:linear-gradient(180deg,rgba(44,58,80,.8),rgba(12,17,26,.92));
+ border:1px solid rgba(200,216,238,.32);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 20px rgba(0,0,0,.38)}
+.filter-toggle input{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:0;flex:none;
+ border-radius:7px;cursor:pointer;position:relative;
+ background:linear-gradient(180deg,rgba(10,14,22,.95),rgba(4,6,10,.97));
+ border:1px solid rgba(200,216,238,.45);box-shadow:inset 0 2px 6px rgba(0,0,0,.65)}
+.filter-toggle input:checked{background:linear-gradient(180deg,#f3dfae,#c9a45c);
+ border-color:rgba(255,240,205,.85);box-shadow:0 5px 14px rgba(220,189,133,.4)}
+.filter-toggle input:checked::after{content:"✓";position:absolute;inset:0;display:flex;
+ align-items:center;justify-content:center;color:#2a1d04;font-size:15px;font-weight:900}
+.filter-reset{min-height:47px;padding:10px 18px;border-radius:12px}
+.filter-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:11px;
+ font-size:13px;font-weight:600;color:#c9d6e8}
+.filter-meta b{color:#ffe3a8}
+.filter-meta .help-btn{margin-left:auto}
+/* ── 헬퍼 설명 모달 ── */
+.help-back{position:fixed;inset:0;z-index:64;display:none;align-items:center;justify-content:center;
+ padding:18px;background:rgba(2,3,5,.8);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.help-back.on{display:flex}
+.help-modal{position:relative;width:min(760px,96vw);max-height:min(88dvh,920px);display:flex;flex-direction:column;
+ border-radius:24px;background:var(--panel);border:1px solid rgba(232,201,122,.55);
+ box-shadow:var(--panel-shadow),0 0 54px rgba(232,201,122,.16);overflow:hidden;
+ animation:helpIn .32s cubic-bezier(.2,1.2,.35,1) both}
+@keyframes helpIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+.help-head{display:flex;align-items:center;gap:14px;padding:20px 22px 14px;
+ border-bottom:1px solid rgba(232,201,122,.3);
+ background:linear-gradient(120deg,rgba(232,201,122,.16),transparent 55%)}
+.help-head .help-btn{pointer-events:none}
+.help-head h2{font-size:23px;font-weight:900;letter-spacing:-.01em}
+.help-head p{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.55}
+.help-close{margin-left:auto;width:42px;height:42px;flex:none;border-radius:50%;cursor:pointer;
+ font-size:21px;line-height:1;color:#eef3fa;
+ background:linear-gradient(180deg,rgba(58,76,102,.92),rgba(14,20,30,.95));
+ border:1px solid rgba(200,216,238,.45);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 20px rgba(0,0,0,.45)}
+.help-close:hover{border-color:rgba(232,201,122,.8);color:#ffe3a8}
+.help-nav{display:flex;gap:7px;flex-wrap:wrap;padding:14px 22px 4px}
+.help-nav button{padding:8px 14px;border-radius:999px;cursor:pointer;font-size:13px;font-weight:700;
+ color:#c3cede;background:linear-gradient(180deg,rgba(34,47,68,.85),rgba(10,14,22,.92));
+ border:1px solid rgba(200,216,238,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.help-nav button:hover{color:#fff;border-color:rgba(159,227,242,.6)}
+.help-nav button[aria-current="true"]{color:#1b1405;
+ background:linear-gradient(180deg,#f3dfae,#dcbd85 55%,#b9955a);
+ border-color:rgba(255,240,205,.75);box-shadow:0 6px 18px rgba(220,189,133,.4)}
+.help-body{overflow-y:auto;padding:16px 22px 24px;overscroll-behavior:contain}
+.help-topic{scroll-margin-top:8px;padding:16px 18px;border-radius:16px;margin-bottom:12px;
+ background:linear-gradient(160deg,rgba(44,62,88,.5),rgba(8,11,17,.9) 58%);
+ border:1px solid rgba(200,216,238,.22);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 34px rgba(0,0,0,.42)}
+.help-topic.active{border-color:rgba(232,201,122,.8);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 16px 38px rgba(0,0,0,.48),0 0 30px rgba(232,201,122,.16)}
+.help-topic h3{font-size:17.5px;font-weight:900;color:#ffe3a8;margin-bottom:8px}
+.help-topic p,.help-topic li{font-size:14.5px;line-height:1.78;color:#e2eaf5}
+.help-topic ul{margin:6px 0 2px 18px}
+.help-topic b{color:#fff}
+.help-topic .hl{color:#9fe3f2;font-weight:800}
+.help-table{width:100%;border-collapse:separate;border-spacing:0;margin:10px 0 4px;overflow:hidden;
+ border-radius:12px;border:1px solid rgba(200,216,238,.24)}
+.help-table th,.help-table td{padding:9px 12px;font-size:13.5px;line-height:1.55;text-align:left;
+ border-bottom:1px solid rgba(200,216,238,.14)}
+.help-table th{background:linear-gradient(180deg,rgba(52,42,20,.9),rgba(18,15,9,.94));color:#ffe3a8;font-weight:800}
+.help-table td{background:rgba(4,6,10,.55);color:#e2eaf5}
+.help-table tr:last-child td{border-bottom:none}
+@media (prefers-reduced-motion:reduce){.help-modal{animation:none}.help-btn{transition:none}}
+
+/* ═══════════ 태블릿 (761~1024px) ═══════════ */
+@media (min-width:761px) and (max-width:1024px){
+ header{gap:8px;padding:0 12px}
+ .brand{display:none}
+ nav{gap:2px;padding:4px}
+ nav button{padding:8px 11px;font-size:13.5px}
+ .wallet{gap:5px}
+ .cur-chip{padding:6px 9px;font-size:12px}
+ .captain-chip{display:none}
+ header{gap:10px;padding:10px 18px}
+ .brand-text{font-size:15px;letter-spacing:.18em}
+ nav.main-nav button{padding:8px 12px;font-size:13.5px}
+ .wallet .cur{padding:5px 9px 5px 7px;font-size:12px}
+ .wallet .cur label{display:none}
+ .lang{min-height:38px;padding:8px 12px}
+ #banner{margin-inline:18px}
+ .hunt-grid{grid-template-columns:minmax(290px,360px) minmax(0,1fr);gap:18px;
+  padding:6px 20px 20px}
+ .hunt-panel{padding:16px 18px;border-radius:20px}
+ .hunt-panel h1{font-size:30px}
+ .hunt-panel .desc{font-size:14px}
+ .signals{gap:7px}
+ .sig-card{padding:6px 9px}
+ .scope-wrap{width:min(100%,calc(100dvh - 250px))}
+ .list-page{max-width:100%;padding:14px 22px 70px}
+ .list-page>h1{font-size:36px}
+ .card-grid{grid-template-columns:repeat(auto-fill,minmax(224px,1fr));gap:13px}
+ .card-grid.small{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+ .gc-art.rocket-art{height:178px}
+ .tele-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+ .rank-hero{min-height:190px}
+ .podium-card{min-height:208px;padding:14px 12px}
+ .podium-card.top1{min-height:232px}
+ .planet-stage{max-width:min(600px,94vw);padding:22px 24px}
+ .ev-status{gap:12px}
+ .ev-status output{font-size:36px}
+ .filter-field.grow{flex-basis:200px}
+}
+/* ═══════════ 모바일 (≤760px) 전면 압축 ═══════════ */
+@media (max-width:760px){
+ body{font-size:15px}
+ header{grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;padding:8px 12px 7px}
+ .brand{gap:8px}
+ .brand-mark{width:32px;height:32px}
+ .brand-mark svg{width:22px;height:22px}
+ .brand-text{font-size:13.5px;letter-spacing:.14em}
+ .header-actions{gap:6px}
+ .lang{min-height:34px;padding:6px 11px;font-size:12px}
+ .help-btn.lg{width:34px;height:34px;font-size:16px}
+ .wallet{order:3;flex-basis:100%;justify-content:flex-start;gap:5px;overflow-x:auto;
+  scrollbar-width:none;padding-bottom:1px}
+ .wallet::-webkit-scrollbar{display:none}
+ .wallet .cur{min-height:29px;padding:3px 9px 3px 7px;font-size:11.5px;flex:none}
+ .wallet .cur svg{width:13px;height:13px}
+ .wallet .cur label{font-size:9px}
+ #banner{margin:7px 12px 0}
+ .banner-row{padding:7px 12px 10px;min-height:38px;gap:10px}
+ .banner-row .b-label{font-size:10.5px;margin-right:8px}
+ .banner-row .b-name{font-size:15px;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .banner-row .b-meta{font-size:11px;white-space:nowrap}
+ .banner-head{padding:7px 12px;min-height:36px;font-size:11.5px}
+ #notice{margin:8px 12px 0;font-size:13.5px}
+ #notice.on{padding:10px 14px}
+ main{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ #tabbar{padding:5px 6px calc(5px + env(safe-area-inset-bottom))}
+ #tabbar button{min-height:50px;font-size:12.5px;border-radius:11px}
+ /* 탐사: 조준경 먼저, 패널 압축 */
+ .hunt-grid{display:flex;flex-direction:column;gap:8px;height:auto;min-height:100%;
+  padding:4px 12px calc(88px + env(safe-area-inset-bottom))}
+ .scope-side{order:-1;gap:6px}
+ .scope-wrap{width:min(88vw,40dvh)}
+ .readout{top:6%;font-size:9px;gap:6px;padding:5px 10px}
+ .capture-row{bottom:4.5%;gap:8px;padding:6px 6px 6px 13px;max-width:96%}
+ .capture-help{font-size:9.5px}
+ .capture-btn{min-width:0;font-size:12.5px;padding:11px 15px}
+ .hunt-panel{padding:13px 14px;border-radius:18px;max-height:none;overflow:visible}
+ .sector-badge{font-size:10px;padding:6px 11px 6px 9px;letter-spacing:.18em}
+ .hunt-panel h1{font-size:25px;line-height:1.18;margin-top:8px}
+ .hunt-panel h1 br{display:none}
+ .hunt-panel .desc{display:none}
+ .sector-nav{margin-top:9px;gap:7px}
+ .sector-nav button{width:34px;height:34px;border-radius:10px}
+ .sector-cur{padding:6px 11px;font-size:12px}
+ .sector-hint{font-size:11.5px;flex:1 1 130px;line-height:1.5}
+ .scope-chip{margin-top:9px;padding:8px 10px;font-size:11.5px;gap:6px;flex-wrap:wrap}
+ .scope-chip button{padding:5px 11px;font-size:11.5px}
+ .mode-toggle{margin-top:10px;padding:4px}
+ .mode-toggle button{min-height:34px;padding:6px 18px 6px 20px;font-size:12px}
+ .clue-box{margin-top:10px}
+ .clue-head{font-size:10px;margin-bottom:6px}
+ .signals{grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+ .sig-card{grid-template-columns:24px minmax(0,1fr);gap:1px 7px;padding:6px 8px;border-radius:12px}
+ .sig-orb{width:24px;height:24px;font-size:11.5px}
+ .sig-name{font-size:11px}
+ .sig-grade{font-size:10px;padding:2px 7px}
+ .sig-rate{font-size:10px}
+ .sig-stats{gap:1px 7px}
+ .sig-stat label{font-size:8.5px}
+ .sig-stat b{font-size:10.5px}
+ .sig-strength{height:3px;margin-top:4px}
+ .clue-foot{margin-top:8px;font-size:11.5px;line-height:1.6}
+ /* 목록 공통 */
+ .list-page{padding:10px 14px calc(96px + env(safe-area-inset-bottom))}
+ .list-page>h1{font-size:29px;margin:2px 0 4px}
+ .list-page>.desc{font-size:13.5px;line-height:1.6;margin-bottom:8px}
+ .kicker{font-size:10.5px;padding:6px 12px;margin-bottom:8px}
+ .section-head{margin:26px 0 4px;gap:10px}
+ .section-head h2{font-size:20px;padding-left:11px}
+ .section-head .count{font-size:11px;padding:2px 9px}
+ .note{font-size:13px;line-height:1.65}
+ .currency-bar{gap:7px;margin-top:12px}
+ .cur{padding:6px 11px 6px 8px;font-size:13px}
+ .card-grid,.card-grid.small{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:13px}
+ .gcard{padding:12px;border-radius:13px}
+ .gc-art.rocket-art,.gc-art.event-art{height:112px;margin:-12px -12px 10px;border-radius:13px 13px 0 0}
+ .gc-art{height:104px}
+ .gc-art canvas.thumb{width:96px;height:96px}
+ .gc-name{font-size:15.5px}
+ .gc-sub{font-size:11px;line-height:1.6}
+ .gc-role{font-size:12.5px}
+ .stat-grid{gap:6px;margin-top:10px}
+ .stat-cell{padding:7px 3px 6px;border-radius:9px}
+ .stat-cell label{font-size:8.5px;letter-spacing:.05em}
+ .stat-cell output{font-size:13px}
+ .stat{margin-top:9px}
+ .gc-trait{min-height:0}
+ .gc-trait span{font-size:11.5px;white-space:normal}
+ .gc-notes{min-height:0}
+ .gc-note{font-size:11.5px;margin-top:8px}
+ .cost-label{margin-top:11px}
+ .cost{font-size:11px;padding:4px 8px 4px 6px}
+ .gc-cta{margin-top:11px}
+ .gc-cta .btn{padding:11px 12px;font-size:13.5px;min-height:44px}
+ .btn{padding:12px 18px;font-size:14px;min-height:46px;border-radius:12px}
+ .actions{gap:9px;margin-top:18px}
+ .empty{padding:20px 16px;border-radius:15px}
+ .empty p{font-size:14px}
+ /* 필터 바 모바일 */
+ .filter-bar{padding:12px;border-radius:16px;margin-top:12px}
+ .filter-row{gap:8px}
+ .filter-field{flex:1 1 42%}
+ .filter-field.grow{flex:1 1 100%}
+ .filter-field label{font-size:10.5px}
+ .filter-field select,.filter-field input[type="search"]{min-height:44px;font-size:13.5px;width:100%}
+ .filter-toggle{min-height:44px;padding:8px 12px;font-size:13px}
+ .filter-reset{min-height:44px;padding:8px 14px}
+ .cat-tabs{width:100%;display:flex}
+ .cat-tabs button{flex:1;padding:9px 6px;font-size:13px;min-height:42px}
+ /* 일일·수집·이벤트 */
+ .daily-grid{gap:10px;margin:8px 0 6px}
+ .daily-card,.collection-panel{padding:14px;border-radius:15px}
+ .collection-grades{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+ .collection-grade{padding:7px 3px}
+ .collection-grade b{font-size:13.5px}
+ .ev-status{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+ .ev-status>div{padding:12px 11px;border-radius:14px}
+ .ev-status>div:nth-child(3){grid-column:auto;border-top:none}
+ .ev-status label{font-size:9.5px;letter-spacing:.06em;white-space:normal;line-height:1.45}
+ .ev-status output{font-size:27px}
+ .ev-status output.word{font-size:19px;padding-top:4px}
+ .ev-status .sub{font-size:11px;line-height:1.6}
+ .grade-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .ev-actions .btn{flex:1;padding:13px 10px;font-size:13.5px}
+ /* 망원경·거래소 폼 */
+ .tele-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .tele-card{padding:11px;border-radius:14px}
+ .tele-art{height:96px;margin:-11px -11px 9px;border-radius:13px 13px 0 0}
+ .tele-card h3{font-size:14.5px}
+ .tele-stats{grid-template-columns:1fr;gap:4px;font-size:11px;margin:8px 0}
+ .tele-stats span{padding:4px 7px}
+ .tele-card .btn{padding:10px 8px;font-size:12.5px;min-height:42px}
+ .market-form{padding:15px;gap:11px}
+ .market-form select,.market-form input{min-height:46px;width:100%}
+ .market-form>div{flex:1 1 100%}
+ .event-entry .ee-row{gap:13px}
+ .event-entry .ee-icon{width:56px;height:56px}
+ .event-entry .ee-main .gc-name{font-size:19px}
+ /* 랭킹: 챔피언 카드 축소 */
+ .ranking-page{padding-inline:12px}
+ .rank-hero{min-height:158px;border-radius:16px}
+ .rank-hero-copy{left:16px;right:16px;bottom:14px;max-width:none}
+ .rank-hero-copy .kicker{font-size:9.5px;padding:4px 9px;margin-bottom:7px}
+ .rank-hero-copy h1{font-size:33px}
+ .rank-hero-copy .desc{font-size:12.5px;line-height:1.55;margin-top:6px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .rank-podium{grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+ .podium-card{min-height:0;padding:13px 10px 12px;border-radius:14px}
+ .podium-card.top1{grid-column:1/3;order:1;min-height:0;padding-top:14px}
+ .podium-place{font-size:10px}
+ .podium-place svg{width:18px;height:18px}
+ .podium-avatar{width:46px;height:46px;font-size:21px;margin-top:9px}
+ .top1 .podium-avatar{width:56px;height:56px;font-size:25px;margin-top:10px}
+ .podium-name{font-size:16.5px;margin-top:8px}
+ .top1 .podium-name{font-size:22px}
+ .podium-role{font-size:9.5px;margin-top:2px}
+ .podium-me{margin-top:5px}
+ .podium-score{margin-top:6px;font-size:10px}
+ .podium-score b{font-size:21px}
+ .top1 .podium-score b{font-size:27px}
+ .podium-stats{gap:5px;padding-top:10px}
+ .podium-stats .stat-cell{padding:6px 2px}
+ .podium-stats .stat-cell label{font-size:8px}
+ .podium-stats output{font-size:13px}
+ .podium-open{font-size:11.5px;margin-top:6px}
+ .rank-rest-head{margin:22px 0 10px}
+ .rank-rest-head h2{font-size:19px}
+ .rank-rest .rank-card{grid-template-columns:32px 40px minmax(0,1fr);gap:9px;padding:11px 12px;border-radius:13px}
+ .rank-number{font-size:15px}
+ .rank-avatar{width:38px;height:38px;font-size:17px}
+ .rank-rest .rank-who{font-size:15.5px}
+ .rank-rest .rank-stats{grid-column:1/4}
+ /* 행성 */
+ .planet-scroll{padding-inline:12px}
+ .planet-stage{margin:10px 0 16px;padding:17px 16px;border-radius:18px;max-width:100%}
+ .planet-stage h1{font-size:37px}
+ .planet-stage .desc{font-size:14.5px;line-height:1.65;margin-top:10px}
+ .discoverer{font-size:16px;margin-top:12px}
+ .nickname-line{font-size:16.5px}
+ .nickname-edit input{min-width:0;flex:1 1 150px}
+ .share-actions .btn{flex:1;padding:11px 10px;font-size:13px}
+ .launch-picker{padding:13px;border-radius:14px;margin-top:18px}
+ .data{gap:7px;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+ .data>div{padding:10px 11px;border-radius:12px}
+ .data label{font-size:9.5px;margin-bottom:5px}
+ .data output{font-size:15px}
+ .confirm{padding:17px 14px;border-radius:16px}
+ .route-opt{padding:13px 14px}
+ /* 모달·헬퍼 */
+ .modal{padding:30px 20px 24px;border-radius:19px}
+ .modal h2{font-size:30px}
+ .help-back{padding:10px}
+ .help-modal{max-height:92dvh;border-radius:19px}
+ .help-head{padding:16px 16px 11px;gap:10px}
+ .help-head h2{font-size:19px}
+ .help-nav{padding:11px 14px 2px;gap:6px}
+ .help-nav button{padding:7px 11px;font-size:12px}
+ .help-body{padding:12px 14px 18px}
+ .help-topic{padding:13px 14px;border-radius:14px}
+ .help-topic h3{font-size:15.5px}
+ .help-topic p,.help-topic li{font-size:13.5px;line-height:1.7}
+ .help-table th,.help-table td{padding:7px 9px;font-size:12.5px}
+ .attempt-card{padding:19px;border-radius:17px}
+ .attempt-card h2{font-size:21px}
+}
+@media (max-width:400px){
+ .brand-text{font-size:12.5px}
+ .signals{grid-template-columns:1fr 1fr}
+ .card-grid,.card-grid.small{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tele-grid{grid-template-columns:1fr 1fr}
+ .filter-field{flex-basis:100%}
+ .filter-field.half{flex-basis:42%}
+}
+
+/* ═══════════ 소유욕 시스템 UI: 업적·전초기지·출석·시즌·경쟁 경고 ═══════════ */
+.title-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;
+ font-size:11.5px;font-weight:800;letter-spacing:.04em;color:#2a1d04;white-space:nowrap;
+ background:linear-gradient(180deg,#f7e3ac,#dcbd85 58%,#b9955a);
+ border:1px solid rgba(255,240,205,.85);
+ box-shadow:0 5px 14px rgba(220,189,133,.38),inset 0 1px 0 rgba(255,255,255,.8)}
+.title-chip::before{content:"✦";font-size:10px}
+.podium-title,.rank-title{margin-top:5px}
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(252px,1fr));gap:13px;margin-top:14px}
+.ach-card{--tc:#9aa7b8;--tc-rgb:154,167,184;position:relative;overflow:hidden;border-radius:16px;
+ padding:16px;display:flex;flex-direction:column;gap:7px;
+ background:linear-gradient(165deg,rgba(var(--tc-rgb),.2),rgba(11,16,25,.94) 52%,rgba(6,8,13,.97));
+ border:1px solid rgba(var(--tc-rgb),.45);
+ box-shadow:0 20px 46px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14);
+ transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.ach-card:hover{transform:translateY(-3px)}
+.ach-card.claimable{--tc:#e8c97a;--tc-rgb:232,201,122;border-color:rgba(232,201,122,.9);
+ box-shadow:0 22px 50px rgba(0,0,0,.55),0 0 34px rgba(232,201,122,.3),inset 0 1px 0 rgba(255,255,255,.2);
+ animation:achPulse 1.9s ease-in-out infinite}
+@keyframes achPulse{0%,100%{box-shadow:0 22px 50px rgba(0,0,0,.55),0 0 22px rgba(232,201,122,.2)}50%{box-shadow:0 22px 50px rgba(0,0,0,.55),0 0 42px rgba(232,201,122,.45)}}
+.ach-card.claimed{--tc:#6fc7b8;--tc-rgb:111,199,184}
+.ach-card.locked{filter:saturate(.55)}
+.ach-top{display:flex;align-items:center;gap:11px}
+.ach-medal{width:46px;height:46px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;
+ font-size:21px;color:var(--tc);border:2px solid rgba(var(--tc-rgb),.7);
+ background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.35),rgba(var(--tc-rgb),.3) 48%,rgba(5,7,11,.94) 78%);
+ box-shadow:0 0 20px rgba(var(--tc-rgb),.35),inset 0 1px 0 rgba(255,255,255,.3)}
+.ach-name{font-size:16.5px;font-weight:900;line-height:1.25}
+.ach-desc{font-size:13px;color:var(--muted);line-height:1.6}
+.ach-progress{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;color:#dbe5f1}
+.ach-progress .bar{flex:1}
+.ach-reward{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.ach-card .btn{width:100%;margin-top:auto;padding:12px 14px;min-height:45px}
+.ach-equip{display:flex;gap:8px}
+.ach-equip .btn{flex:1}
+@media (prefers-reduced-motion:reduce){.ach-card.claimable{animation:none}.ach-card{transition:none}}
+/* 전초기지 */
+.outpost{margin-top:13px;padding:13px 14px;border-radius:14px;position:relative;overflow:hidden;
+ background:linear-gradient(160deg,rgba(44,62,88,.62),rgba(8,11,17,.94) 58%);
+ border:1px solid rgba(159,227,242,.36);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 14px 32px rgba(0,0,0,.44)}
+.outpost::before{content:"";position:absolute;inset:0 0 auto;height:3px;
+ background:linear-gradient(90deg,transparent,var(--op-c,#9fe3f2),transparent)}
+.outpost[data-theme="solar"]{--op-c:#ffd76a}.outpost[data-theme="nebula"]{--op-c:#b3a1d6}
+.outpost[data-theme="crimson"]{--op-c:#ff9a8a}.outpost[data-theme="aurora"]{--op-c:#8fe3c8}
+.op-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.op-name{font-size:15px;font-weight:900}
+.op-level{font-family:var(--mono);font-size:11px;font-weight:800;letter-spacing:.1em;color:#06222b;
+ background:linear-gradient(180deg,#c9f4ff,#7cc4e8);border-radius:999px;padding:3px 9px}
+.op-pips{display:flex;gap:4px;margin-left:auto}
+.op-pips i{width:17px;height:6px;border-radius:99px;background:rgba(255,255,255,.14);
+ box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+.op-pips i.on{background:linear-gradient(90deg,var(--op-c,#9fe3f2),#fff);
+ box-shadow:0 0 10px var(--op-c,#9fe3f2)}
+.op-meta{margin-top:8px;font-size:12.5px;line-height:1.7;color:#d3dcea}
+.op-meta b{color:#ffe3a8}
+.op-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+.op-actions .btn{flex:1;padding:11px 10px;min-height:44px;font-size:13px;white-space:nowrap}
+.op-themes{display:flex;gap:7px;margin-top:11px;align-items:center}
+.op-themes span{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--faint)}
+.op-theme{width:28px;height:28px;border-radius:50%;cursor:pointer;border:2px solid rgba(255,255,255,.25);
+ box-shadow:inset 0 2px 5px rgba(255,255,255,.35),0 5px 13px rgba(0,0,0,.45)}
+.op-theme[data-theme="aurora"]{background:radial-gradient(circle at 34% 28%,#d8fff0,#3fae8a 62%,#0c3a2c)}
+.op-theme[data-theme="solar"]{background:radial-gradient(circle at 34% 28%,#fff6da,#e8b64c 62%,#6b4a08)}
+.op-theme[data-theme="nebula"]{background:radial-gradient(circle at 34% 28%,#efe6ff,#8b6fd6 62%,#2c1a5e)}
+.op-theme[data-theme="crimson"]{background:radial-gradient(circle at 34% 28%,#ffe2da,#e05a4c 62%,#5e140c)}
+.op-theme[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.28),0 0 18px rgba(255,255,255,.35)}
+/* 경쟁 경고 */
+.rival-alert{margin-top:11px;padding:10px 13px;border-radius:12px;font-size:13px;font-weight:700;line-height:1.6;
+ color:#ffd9c9;background:linear-gradient(160deg,rgba(120,44,28,.72),rgba(24,10,8,.94) 62%);
+ border:1px solid rgba(255,154,138,.65);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 28px rgba(0,0,0,.45),0 0 24px rgba(255,110,80,.18)}
+.rival-alert b{color:#fff}
+.rival-alert.warn{color:#ffe9bb;background:linear-gradient(160deg,rgba(110,82,20,.72),rgba(22,17,6,.94) 62%);
+ border-color:rgba(232,201,122,.65);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 28px rgba(0,0,0,.45)}
+/* 출석 달력 */
+.attend-panel{position:relative;overflow:hidden;border-radius:18px;padding:16px;margin:10px 0 18px;
+ background:linear-gradient(160deg,rgba(44,62,88,.66),rgba(9,13,20,.94) 55%);
+ border:1px solid rgba(232,201,122,.42);
+ box-shadow:0 22px 50px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.15)}
+.attend-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;margin-bottom:12px}
+.attend-head b{font-size:19px;color:#ffe3a8}
+.attend-grid{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px}
+.attend-day{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:1px;font-family:var(--mono);font-size:10.5px;color:var(--faint);
+ background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.42));
+ border:1px solid rgba(200,216,238,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.attend-day .dow{font-size:8.5px;letter-spacing:.05em}
+.attend-day.done{color:#2a1d04;font-weight:800;
+ background:linear-gradient(180deg,#f7e3ac,#dcbd85 60%,#b9955a);border-color:rgba(255,240,205,.85);
+ box-shadow:0 6px 16px rgba(220,189,133,.35),inset 0 1px 0 rgba(255,255,255,.8)}
+.attend-day.today{border-color:#9fe3f2;color:#dff6ff;box-shadow:0 0 0 2px rgba(159,227,242,.35),0 0 16px rgba(159,227,242,.3)}
+.attend-day.today.done{color:#2a1d04}
+.attend-miles{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.attend-mile{flex:1;min-width:150px;padding:10px 13px;border-radius:12px;font-size:12.5px;line-height:1.6;color:#dbe5f1;
+ background:rgba(0,0,0,.4);border:1px solid rgba(200,216,238,.2)}
+.attend-mile b{color:#ffe3a8}
+.attend-mile.reached{border-color:rgba(232,201,122,.75);background:linear-gradient(160deg,rgba(232,201,122,.2),rgba(20,16,8,.9))}
+/* 시즌/주간 리그 */
+.season-banner{position:relative;overflow:hidden;margin-top:14px;padding:16px 18px;border-radius:18px;
+ background:linear-gradient(120deg,rgba(232,201,122,.24),rgba(20,16,8,.92) 52%,rgba(8,20,30,.94));
+ border:1px solid rgba(232,201,122,.6);
+ box-shadow:0 22px 50px rgba(0,0,0,.52),0 0 34px rgba(232,201,122,.16),inset 0 1px 0 rgba(255,255,255,.18)}
+.season-banner h3{font-size:18px;font-weight:900;color:#ffe9bb}
+.season-banner p{margin-top:5px;font-size:13.5px;line-height:1.65;color:#e9dfc8}
+.season-rewards{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+.season-reward{padding:8px 13px;border-radius:999px;font-size:12.5px;font-weight:700;color:#ffe9bb;
+ background:rgba(0,0,0,.45);border:1px solid rgba(232,201,122,.5)}
+.rank-tabs{display:flex;gap:6px;padding:5px;border-radius:999px;width:fit-content;max-width:100%;margin-top:14px;
+ background:linear-gradient(180deg,rgba(4,6,10,.78),rgba(16,24,38,.78));
+ border:1px solid rgba(200,216,238,.26);box-shadow:inset 0 2px 8px rgba(0,0,0,.65)}
+.rank-tabs button{border:1px solid transparent;background:transparent;border-radius:999px;cursor:pointer;
+ padding:9px 20px;min-height:42px;font-size:14px;font-weight:700;color:#c3cede}
+.rank-tabs button[aria-selected="true"]{color:#1b1405;
+ background:linear-gradient(180deg,#f3dfae,#dcbd85 55%,#b9955a);
+ border-color:rgba(255,240,205,.7);box-shadow:0 6px 18px rgba(220,189,133,.4)}
+/* 오늘의 추천 신호 */
+.today-banner{margin-top:11px;padding:12px 14px;border-radius:15px;position:relative;overflow:hidden;
+ background:linear-gradient(130deg,rgba(232,201,122,.26),rgba(16,20,30,.92) 56%);
+ border:1px solid rgba(232,201,122,.62);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 14px 34px rgba(0,0,0,.48),0 0 26px rgba(232,201,122,.16)}
+.today-banner .tb-kicker{font-family:var(--mono);font-size:10px;font-weight:800;letter-spacing:.26em;color:#ffe3a8}
+.today-banner .tb-main{margin-top:4px;font-size:14.5px;font-weight:800;line-height:1.55;color:#fff6da}
+.today-banner .tb-sub{margin-top:3px;font-size:12px;line-height:1.6;color:#d8cdb2}
+/* ═══════════ 사용자 설정: 테마·폰트·연출 ═══════════ */
+html[data-theme="nebula"]{--gold:#c9a8ff;--cyan:#b3a1ff;--epic:#e0a8ff}
+html[data-theme="solar"]{--gold:#ffb347;--cyan:#ffd76a;--epic:#ff9a8a}
+html[data-theme="ocean"]{--gold:#7ce8d8;--cyan:#6fd3ff;--epic:#8ab8ff}
+html[data-font="serif"]{--display:"Noto Serif KR","Cormorant Garamond",serif}
+html[data-font="sans"]{--display:"Pretendard Variable",Pretendard,sans-serif}
+html[data-effects="reduced"] .grain{display:none}
+html[data-effects="reduced"] *{animation-duration:.01s!important}
+html[data-effects="minimal"] .grain,html[data-effects="minimal"] .vignette{display:none}
+html[data-effects="minimal"] *{animation:none!important;transition:none!important}
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.settings-group{padding:15px 16px;border-radius:16px;
+ background:linear-gradient(160deg,rgba(44,62,88,.5),rgba(8,11,17,.9) 58%);
+ border:1px solid rgba(200,216,238,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.settings-group h3{font-size:15px;font-weight:900;color:#ffe3a8;margin-bottom:11px}
+.settings-opts{display:flex;flex-direction:column;gap:8px}
+.settings-opt{display:flex;align-items:center;gap:11px;width:100%;text-align:left;cursor:pointer;
+ padding:11px 13px;border-radius:12px;font-size:14px;font-weight:700;color:#dbe5f1;
+ background:linear-gradient(180deg,rgba(34,47,68,.85),rgba(10,14,22,.92));
+ border:1px solid rgba(200,216,238,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.13)}
+.settings-opt:hover{border-color:rgba(159,227,242,.6);color:#fff}
+.settings-opt[aria-pressed="true"]{color:#1b1405;
+ background:linear-gradient(180deg,#f3dfae,#dcbd85 55%,#b9955a);
+ border-color:rgba(255,240,205,.8);box-shadow:0 7px 20px rgba(220,189,133,.38)}
+.settings-opt small{display:block;font-size:11.5px;font-weight:600;opacity:.75;margin-top:2px}
+.theme-dot{width:26px;height:26px;flex:none;border-radius:50%;border:2px solid rgba(255,255,255,.35);
+ box-shadow:inset 0 2px 6px rgba(255,255,255,.4),0 5px 13px rgba(0,0,0,.45)}
+.theme-dot.deep{background:radial-gradient(circle at 34% 28%,#ffe9bb,#8a6d2f 58%,#0a0e16)}
+.theme-dot.nebula{background:radial-gradient(circle at 34% 28%,#efe6ff,#8b6fd6 58%,#160b33)}
+.theme-dot.solar{background:radial-gradient(circle at 34% 28%,#fff6da,#ff9a3c 58%,#4a1e04)}
+.theme-dot.ocean{background:radial-gradient(circle at 34% 28%,#d8fbff,#2c9fd6 58%,#04263d)}
+.settings-note{margin-top:13px;font-size:12.5px;line-height:1.65;color:var(--muted)}
+/* 스와이프 전환 */
+main.swipe-left{animation:swipeLeft .34s cubic-bezier(.22,.8,.24,1) both}
+main.swipe-right{animation:swipeRight .34s cubic-bezier(.22,.8,.24,1) both}
+@keyframes swipeLeft{from{opacity:.25;transform:translateX(46px)}to{opacity:1;transform:none}}
+@keyframes swipeRight{from{opacity:.25;transform:translateX(-46px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){main.swipe-left,main.swipe-right{animation:none}}
+@media (max-width:760px){
+ .ach-grid{grid-template-columns:1fr;gap:10px}
+ .ach-card{padding:13px}
+ .attend-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+ .attend-panel{padding:13px}
+ .season-banner{padding:13px 14px}
+ .rank-tabs{width:100%}
+ .rank-tabs button{flex:1;padding:8px 8px;font-size:13px}
+ .settings-grid{grid-template-columns:1fr;gap:10px}
+ .today-banner{padding:9px 12px;margin-top:8px}
+ .today-banner .tb-sub{display:none}
+ .today-banner .tb-main{font-size:13.5px}
+ .op-actions .btn{font-size:12px;padding:10px 6px}
+}
+@media (min-width:761px) and (max-width:1024px){
+ .ach-grid{grid-template-columns:repeat(auto-fill,minmax(228px,1fr))}
+ .attend-grid{grid-template-columns:repeat(14,minmax(0,1fr))}
+}
+
 </style>
 </head>
 <body data-view="hunt">
@@ -1538,6 +2172,8 @@ section.sec,.mine-section{margin-top:22px}
     <div class="header-actions">
       <div class="wallet" id="wallet" hidden></div>
       <span class="captain" id="captain" hidden></span>
+      <button class="help-btn lg" type="button" data-settings aria-label="사용자 설정" title="사용자 설정">⚙</button>
+      <button class="help-btn lg" type="button" data-help="start" aria-label="도움말 · 용어 설명">?</button>
       <button class="lang" id="authBtn">로그인</button>
       <button class="lang" id="langBtn">EN</button>
     </div>
@@ -1602,7 +2238,7 @@ section.sec,.mine-section{margin-top:22px}
 <script>
 /* ════════════════ FIRST LIGHT — 조준 탐사 · 발사 상태 기계 · 내 행성 ════════════════ */
 const I18N={
-ko:{nav:{hunt:"탐사",mine:"내 행성",event:"이벤트",catalog:"도감",ranking:"랭킹"},sector:"섹터 01",huntTitle:"신호를<br>추적하라",
+ko:{nav:{hunt:"탐사",mine:"내 행성",event:"이벤트",catalog:"도감",ranking:"랭킹"},sector:"섹터 01",huntTitle:"신호를 <br>추적하라",
 pick:n=>`신호 ${n}개가 잡혔다. 망원경을 움직여 하나를 중심에 맞춰라.`,gradeLabel:g=>`신호 등급 ${g}/10 — 높을수록 발견 보상 증가`,sectorName:n=>`섹터 ${String(n).padStart(2,"0")}${n>=4?" · 심우주":""}`,sectorPrev:"이전 섹터",sectorNext:"다음 섹터",sectorLocked:(n,req,cur)=>`섹터 ${n} 해금까지 발견 ${req-cur}회 더 필요 (누적 ${req}회)`,sectorDeep:"심우주 — 이론상 천체만 포착된다",sectorMix:"실측 신호 + 이론 신호 혼합",badgeTheoretical:"이론상 천체",badgeObserved:"실측",descTheoretical:p=>`${p.host_name}를 도는 이론상 천체. 실측 카탈로그 너머, 관측 분포를 따르는 절차 생성 세계다.`,impressionTheoretical:"이론 모델 기반 상상도",
 aim:"조준",list:"목록",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
 clueHead:"신호 단서",clueWait:"과학 단서(거리대·온도대·발견 방식)는 처음부터 공개됩니다. 보고 골라 조준하세요. 드래그로 패닝, 휠·핀치로 확대.",
@@ -3043,7 +3679,12 @@ function bindTeleport(root){
   b.onclick=()=>buyTeleport()});
 }
 function telescopeSectionHTML(guest=false){
- const list=guest?GUEST_TELESCOPES:(S.telescopes.length?S.telescopes:GUEST_TELESCOPES);
+ let list=guest?GUEST_TELESCOPES:(S.telescopes.length?S.telescopes:GUEST_TELESCOPES);
+ if(!guest&&mineFilterActive()){
+  const f=S.mineFilter,q=f.q.trim().toLowerCase();
+  list=list.filter(x=>(!f.tier||x.tier===Number(f.tier))
+   &&matchQuery(q,x.name_ko,x.name_en,x.maker_ko,x.maker_en,teleTierLabel(x.tier)));
+ }
  const w=S.wallet||{credits:0,data_shards:0};
  const cards=list.map(x=>{
   const shortC=Math.max(0,(x.craft_credits||0)-(w.credits||0));
@@ -3053,7 +3694,7 @@ function telescopeSectionHTML(guest=false){
    :`<button class="btn craft-btn" data-tele-craft="${x.id}" ${!guest&&(shortC||shortS)?'disabled':''}>${esc(t().craft)} · ${fmtNum(x.craft_credits)} ${esc(t().evCredits)} + ${fmtNum(x.craft_shards)} ${esc(t().evShards)}</button>`;
   return`<article class="tele-card${x.equipped?' equipped':''}${x.owned?'':' unowned'}">
    <div class="tele-art"><img src="assets/telescope-t${x.tier}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"${x.id.endsWith('_pro')?' style="filter:hue-rotate(32deg)"':''}>
-   <div class="gc-top"><span class="tier-chip">T${x.tier}</span>
+   <div class="gc-top"><span class="tier-chip">${esc(teleTierLabel(x.tier))}</span>
    ${x.equipped?`<span class="badge owned">${esc(t().teleEquipped)}</span>`:x.owned?`<span class="badge ready">${esc(t().teleOwned)}</span>`:''}</div></div>
    <h3>${esc(telescopeName(x))}</h3>
    <div class="tele-maker">${esc(S.lang==='ko'?x.maker_ko:x.maker_en)}</div>
@@ -3064,9 +3705,9 @@ function telescopeSectionHTML(guest=false){
     ${!guest&&!x.owned&&(shortC||shortS)?`<span style="color:#ffb27a">−${fmtNum(shortC)} · −${fmtNum(shortS)}</span>`:'<span></span>'}
    </div>${action}</article>`;
  }).join('');
- return`<div class="section-head"><h2>${esc(t().secTelescope)}</h2><span class="count">${list.filter(x=>x.owned).length} / ${list.length}</span></div>
+ return`<div class="section-head"><h2>${esc(t().secTelescope)}</h2><span class="count">${list.filter(x=>x.owned).length} / ${list.length}</span>${helpBtn('telescope-tier',t().secTelescope)}</div>
  ${guest?`<p class="note" style="margin:0 0 10px">${esc(t().teleGuest)}</p>`:''}
- <div class="tele-grid">${cards}</div>`;
+ ${cards?`<div class="tele-grid">${cards}</div>`:`<div class="empty"><p>${esc(filterT().noMatch)}</p></div>`}`;
 }
 function bindTelescopes(root){
  (root||document).querySelectorAll('[data-tele-equip]').forEach(b=>{
@@ -3113,8 +3754,10 @@ function huntShell(inner){
  return`<div class="hunt-grid fade">
   <div class="hunt-panel">
    <span class="sector-badge"><span class="dot" aria-hidden="true"></span><span class="unit">${esc(t().sectorName(S.sector))}</span><span class="sep">·</span><span class="unit">${S.huntMode==='aim'?t().aim:t().list}</span></span>
+   ${helpBtn('signal-grade',t().clueHead)}
    <h1>${t().huntTitle}</h1>
    <p class="desc">${esc(t().pick(Math.min(10,sectorPlan(S.sector).count+curTelescope().signal_bonus)))}</p>
+   ${todayBannerHTML()}
    ${sectorNavHTML()}
    <div class="scope-chip"><span>${esc(t().teleChip(telescopeName(curTelescope()),curTelescope().tier))}</span>
     <span class="grow"></span><span>${esc(t().energyLabel(curEnergy(),12))}</span>
@@ -3623,7 +4266,11 @@ function renderPlanet(){
    <h1 class="${nameCls}">${esc(p.name)}${originBadgeHTML(p)}</h1>
    ${nicknameHTML()}
    <p class="desc">${esc(isTheoretical(p)?t().descTheoretical(p):t().desc(p,year))}</p>
-   <div class="discoverer">${esc(discovererLine())}</div>
+   <div class="discoverer">${esc(discovererLine())}
+    ${S.detail?.discovery?.discoverer_title?titleChipHTML(S.detail.discovery.discoverer_title):''}
+    ${S.detail?.claim?.owner_title&&S.detail.claim.owner_id!==S.detail?.discovery?.discoverer_id?titleChipHTML(S.detail.claim.owner_title):''}
+    ${helpBtn('origin',p.name)}</div>
+   ${S.detail?.claim?.is_owner&&S.detail.claim.outpost?`<div style="max-width:560px">${outpostHTML({id:p.id,outpost:S.detail.claim.outpost})}</div>`:''}
    <div class="share-actions">
     <button class="btn" id="shareCopyBtn">${esc(t().shareCopy)}</button>
     <button class="btn" id="shareImageBtn">${esc(t().shareImage)}</button>
@@ -3636,6 +4283,7 @@ function renderPlanet(){
   <footer class="data">${dataBarHTML(p)}</footer>
  </div>`;
  renderLaunchZone(blocker);
+ bindOutpost($('view-planet'));
  renderRareGuide();
  bindNicknameEdit();
  bindShareCard();
@@ -3781,7 +4429,7 @@ function rocketOptionsHTML(launching){
     data-rocket="${esc(S.user?r.id:r.tier)}" ${launching||!avail?'disabled':''}
     aria-label="${esc(rocketName(r))} · ${esc(t().speedFactor(rocketSpeed(r).toFixed(2)))} · ${esc(etaText(est.sec))} · ${esc(dateTimeText(est.arrival))}">
    <img class="rk-thumb" src="assets/rocket-t${r.tier}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">
-   <span class="rk-name"><span class="tier">T${r.tier}</span>${esc(rocketName(r))}${badges?`<span class="rk-badges">${badges}</span>`:''}</span>
+   <span class="rk-name"><span class="tier">${esc(rocketTierLabel(r.tier))}</span>${esc(rocketName(r))}${badges?`<span class="rk-badges">${badges}</span>`:''}</span>
    <span class="rk-eta"><small>${esc(t().expectedArrival)}</small><strong>${esc(etaText(est.sec))}</strong>
     <span class="arrival">${esc(dateTimeText(est.arrival))}</span>`+
    (saved>60?`<span class="faster">${esc(t().fasterBy(etaText(saved)))}</span>`:'')+`</span>
@@ -4103,7 +4751,7 @@ function dailySectionHTML(){
    <div class="daily-meta"><span class="daily-progress">${esc(t().dailyProgress(q.progress??0,q.target??1))}</span>
    ${rewardChips(q.reward)}</div>${btn}</article>`;
  }).join('');
- return`<div class="section-head"><h2>${esc(t().dailyTitle)}</h2></div>
+ return`<div class="section-head"><h2>${esc(t().dailyTitle)}</h2>${helpBtn('currency',t().dailyTitle)}</div>
   <p class="note" style="margin:0 0 4px">${esc(S.user?t().dailySub:t().dailyGuest)}</p>
   <div class="daily-grid">${cards}</div>`;
 }
@@ -4132,7 +4780,7 @@ function collectionSectionHTML(){
  const grades=(c.by_grade||[]).map(g=>`<div class="collection-grade">
   <label>${esc(t().collectionGrade(g.grade))}</label><b>${fmtNum(g.discovered)}</b>
   <span>/ ${fmtNum(g.catalog)} · ${esc(t().rankHeld)} ${fmtNum(g.held)}</span></div>`).join('');
- return`<div class="section-head"><h2>${esc(t().collectionTitle)}</h2></div>
+ return`<div class="section-head"><h2>${esc(t().collectionTitle)}</h2>${helpBtn('origin',t().collectionTitle)}</div>
   <p class="note" style="margin:0 0 4px">${esc(t().collectionSub)}</p>
   <div class="collection-panel">
    <div class="collection-head">
@@ -4160,7 +4808,8 @@ function normItem(it){
   origin:p.origin||it.origin||'observed',is_theoretical:!!(p.is_theoretical||it.is_theoretical),
   my_mission_status:it.my_mission_status||it.mission_status,
   status:it.status,rank:it.rank,rocket_name:it.rocket_name||(S.lang==='ko'?it.rocket_name_ko:it.rocket_name_en)||it.rocket_name_ko,
-  launched_at:it.launched_at,eta_at:it.eta_at,route:it.route,mission_id:it.mission_id||(it.body_id?it.id:null),raw:it};
+  launched_at:it.launched_at,eta_at:it.eta_at,route:it.route,mission_id:it.mission_id||(it.body_id?it.id:null),
+  rival_count:it.rival_count??0,rival_eta_at:it.rival_eta_at||null,outpost:it.outpost||null,raw:it};
 }
 function rowMeta(n){
  const units=[];
@@ -4195,6 +4844,12 @@ function mineRow(n,kind){
   if(n.my_mission_status==='enroute')cta=`<button class="btn" data-open="${n.id}">${t().ctaEnroute}</button>`;
   else if(!n.owner_name)cta=`<button class="btn craft-btn" data-open="${n.id}">${t().ctaLaunch}</button>`;
   else cta=`<button class="btn" data-open="${n.id}">${t().ctaView}</button>`;
+  if(n.rival_count>0&&!n.owner_name){
+   const eta=n.rival_eta_at?dateTimeText(new Date(n.rival_eta_at).getTime()):'';
+   role+=n.my_mission_status==='enroute'
+    ?`<div class="rival-alert warn">${ownT().rivalWarn(n.rival_count)}</div>`
+    :`<div class="rival-alert">${ownT().rivalAlert(n.rival_count,esc(eta))}</div>`;
+  }
   if(n.discovered_at)when=esc(t().discoveredAt(dateText(n.discovered_at)));
   if(inWindow&&!n.owner_name)when+=`<br><span data-window="${new Date(n.window_ends_at).getTime()}"></span>`;
   else if(n.window_ends_at&&!n.owner_name)when+=`<br>${t().windowClosed}`;
@@ -4212,6 +4867,7 @@ function mineRow(n,kind){
    ${statCell(t().statRadius,f(n.radius_earth,'R⊕',2))}
    ${statCell(t().statTemp,f(n.eq_temp_k,'K',0))}
   </div>
+  ${kind==='claims'?outpostHTML(n):''}
   <div class="gc-spacer"></div>
   ${when?`<div class="gc-note">${when}</div>`:''}
   <div class="gc-cta">${cta}</div>
@@ -4224,17 +4880,183 @@ function paintThumbs(root,items){
   drawThumb(cv,n);
  });
 }
-function sectionHTML(title,items,kind,emptyText,cursor,total){
+function sectionHTML(title,items,kind,emptyText,cursor,total,helpTopic='claim'){
+ const filtered=mineFilterActive();
  const body=items.length
   ?`<div class="card-grid">${items.map(n=>mineRow(n,kind)).join('')}</div>`+
    (cursor?`<div class="actions"><button class="btn" data-more="${kind}">${t().more}</button></div>`:'')
+  :filtered?`<div class="empty"><p>${esc(filterT().noMatch)}</p></div>`
   :`<div class="empty"><p>${emptyText}</p>
      <div class="actions"><button class="btn" data-goto-hunt>${t().emptyCta}</button></div></div>`;
- return`<div class="section-head"><h2>${title}</h2><span class="count">${total!=null&&total>items.length?items.length+" / "+total:items.length}</span></div>${body}`;
+ return`<div class="section-head"><h2>${title}</h2><span class="count">${total!=null&&total>items.length?items.length+" / "+total:items.length}</span>${helpBtn(helpTopic,title)}</div>${body}`;
+}
+/* 보유 항목 검색·필터 상태와 적용 규칙 (도감과 같은 UX) */
+S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',sort:'recent'};
+function mineFilterActive(){
+ const f=S.mineFilter;
+ return !!(f.q.trim()||f.kind!=='all'||f.tier||f.rarity||f.origin);
+}
+function mineKindVisible(kind){
+ return S.mineFilter.kind==='all'||S.mineFilter.kind===kind;
+}
+function filterPlanets(items){
+ const f=S.mineFilter,q=f.q.trim().toLowerCase();
+ let list=items.filter(n=>
+  matchQuery(q,n.name,n.nickname,n.host_name,n.owner_name,n.discoverer_name,n.rocket_name)
+  &&(!f.rarity||n.rarity===f.rarity)
+  &&(!f.origin||(f.origin==='theoretical')===!!n.is_theoretical));
+ const grade=n=>({common:1,rare:2,epic:3,legendary:4}[n.rarity]||0);
+ if(f.sort==='dist')list=[...list].sort((a,b)=>(a.distance_ly??1e9)-(b.distance_ly??1e9));
+ else if(f.sort==='grade')list=[...list].sort((a,b)=>grade(b)-grade(a));
+ else if(f.sort==='name')list=[...list].sort((a,b)=>a.name.localeCompare(b.name));
+ return list;
+}
+function mineFilterBarHTML(counts){
+ const f=S.mineFilter,ft=filterT();
+ const kindOpts=[['all',ownT().kindAll],['claims',ownT().kindClaims],
+  ['discoveries',ownT().kindDiscoveries],['enroute',ownT().kindEnroute],
+  ['past',ownT().kindPast],['rockets',ownT().kindRockets],
+  ['telescopes',ownT().kindTelescopes],['items',ownT().kindItems],['market',ownT().kindMarket]]
+  .map(([v,label])=>`<option value="${v}">${esc(label)}</option>`).join('');
+ const tierOpts=['',1,2,3,4,5,6].map(v=>`<option value="${v}">${v
+  ?esc(`T${v} · ${ROCKET_TIER_SHORT[S.lang][v-1]} · ${TELE_TIER_SHORT[S.lang][v-1]}`)
+  :esc(ft.all+' · '+ft.tier)}</option>`).join('');
+ const originOpts=[['',ft.all+' · '+ft.origin],['observed',ft.originObserved],
+  ['theoretical',ft.originTheoretical]]
+  .map(([v,label])=>`<option value="${v}">${esc(label)}</option>`).join('');
+ const sortOpts=[['recent',ft.sortRecent],['dist',ft.sortDist],['grade',ft.sortGrade],
+  ['name',ft.sortName],['priceLow',ft.sortPriceLow],['priceHigh',ft.sortPriceHigh],['qty',ft.sortQty]]
+  .map(([v,label])=>`<option value="${v}">${esc(label)}</option>`).join('');
+ return`<div class="filter-bar" role="search">
+  <div class="filter-row">
+   ${filterField('mineSearch',ft.search,
+     `<input id="mineSearch" type="search" placeholder="${esc(ownT().mineSearch)}" value="${esc(f.q)}">`,'grow')}
+   ${filterField('mineKind',ft.kind,selectHTML('mineKind',kindOpts,f.kind),'half')}
+   ${filterField('mineTier',ft.tier,selectHTML('mineTier',tierOpts,String(f.tier)),'half')}
+   ${filterField('mineRarity',ft.rarity,selectHTML('mineRarity',rarityOptions(),f.rarity),'half')}
+   ${filterField('mineOrigin',ft.origin,selectHTML('mineOrigin',originOpts,f.origin),'half')}
+   ${filterField('mineSort',ft.sort,selectHTML('mineSort',sortOpts,f.sort),'half')}
+   <button type="button" class="btn filter-reset" id="mineReset">${esc(ft.reset)}</button>
+  </div>
+  <div class="filter-meta"><span>${ft.result(fmtNum(counts.shown),fmtNum(counts.total))}</span>
+   <span>${esc(ownT().loadedOnly)}</span>${helpBtn('filter',ft.search)}</div>
+ </div>`;
+}
+function bindMineFilter(root){
+ const f=S.mineFilter;
+ bindFilterSearch('mineSearch',v=>{f.q=v;renderMine()});
+ const bind=(id,key)=>{const n=$(id);if(n)n.onchange=()=>{f[key]=n.value;renderMine()}};
+ bind('mineKind','kind');bind('mineTier','tier');bind('mineRarity','rarity');
+ bind('mineOrigin','origin');bind('mineSort','sort');
+ const reset=$('mineReset');
+ if(reset)reset.onclick=()=>{S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',sort:'recent'};renderMine()};
+}
+function inventorySectionHTML(){
+ const f=S.mineFilter,q=f.q.trim().toLowerCase();
+ const all=S.inventory||[];
+ let list=all.filter(it=>matchQuery(q,it.name_ko,it.name_en,it.category)
+  &&(!f.rarity||it.rarity===f.rarity));
+ if(f.sort==='qty')list=[...list].sort((a,b)=>b.quantity-a.quantity);
+ else if(f.sort==='name')list=[...list].sort((a,b)=>
+  (S.lang==='ko'?a.name_ko:a.name_en).localeCompare(S.lang==='ko'?b.name_ko:b.name_en));
+ else if(f.sort==='grade')list=[...list].sort((a,b)=>
+  (CAT_RARITY_ORDER[b.rarity]||0)-(CAT_RARITY_ORDER[a.rarity]||0));
+ const cards=list.map(it=>{
+  const art=it.item_id==='teleport_core'?'teleport':(it.category||'box');
+  const hue={common:0,rare:28,epic:62,legendary:105}[it.rarity]||0;
+  return`<article class="gcard rar-${esc(it.rarity||'common')}">
+   <div class="gc-art rocket-art item-art"><img src="assets/item-${esc(art)}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"${hue?` style="filter:hue-rotate(${hue}deg)"`:''}>
+    <div class="gc-top"><span class="tier-chip">${esc(catT().category[it.category]||it.category||'')} · ${esc(rarityText(it.rarity))}</span>
+    <span class="badge owned">${esc(ownT().qty(it.quantity))}</span></div></div>
+   <div class="gc-name">${esc(S.lang==='ko'?it.name_ko:it.name_en)}</div>
+   <div class="gc-sub">${esc(S.lang==='ko'?it.effect_ko:it.effect_en)}</div>
+   <div class="gc-spacer"></div>
+   <div class="gc-notes"><div class="gc-note">${esc(catT().obtain[it.obtain]||it.obtain||'')}</div></div>
+   <div class="gc-cta">${itemActionHTML(it)}</div>
+  </article>`;
+ }).join('');
+ const body=list.length?`<div class="card-grid">${cards}</div>`
+  :`<div class="empty"><p>${esc(mineFilterActive()?filterT().noMatch:ownT().inventoryEmpty)}</p></div>`;
+ return`<div class="section-head"><h2>${esc(ownT().inventory)}</h2>
+  <span class="count">${list.length} / ${all.length}</span>${helpBtn('rarity',ownT().inventory)}</div>
+  <p class="note" style="margin:0 0 4px">${esc(ownT().inventorySub)}</p>
+  ${equipmentSummaryHTML()}${body}`;
+}
+const EQUIP_CATS=['lens','sensor','filter','mount','analyzer','antenna'];
+function itemActionHTML(it){
+ const busy=S.itemBusy===it.item_id;
+ if(it.item_id==='teleport_core')
+  return`<button class="btn" disabled>${esc(ownT().itemTeleport)}</button>`;
+ if(EQUIP_CATS.includes(it.category))
+  return it.equipped
+   ?`<button class="btn gold" data-item-unequip="${esc(it.category)}" ${busy?'disabled':''}>${esc(ownT().itemEquipped)}</button>`
+   :`<button class="btn craft-btn" data-item-equip="${esc(it.item_id)}" ${busy?'disabled':''}>${esc(ownT().itemEquip)}</button>`;
+ if(it.category==='collectible')
+  return`<button class="btn gold" disabled>${esc(ownT().itemPassive)}</button>`;
+ const label=it.category==='box'?ownT().itemOpen
+  :it.category==='blueprint'?ownT().itemBlueprint
+  :it.category==='material'?ownT().itemDismantle:ownT().itemUse;
+ return`<button class="btn craft-btn" data-item-use="${esc(it.item_id)}" ${busy?'disabled':''}>${esc(label)}</button>`;
+}
+function equipmentSummaryHTML(){
+ const eq=S.equipment;if(!eq)return'';
+ const b=eq.bonuses||{},chips=[];
+ if(b.success_bonus)chips.push(ownT().bonusSuccess((b.success_bonus*100).toFixed(1)));
+ if(b.grade_bias_bonus)chips.push(ownT().bonusGrade(b.grade_bias_bonus));
+ if(b.signal_bonus)chips.push(ownT().bonusSignal);
+ if(b.shard_bonus_pct)chips.push(ownT().bonusShard(b.shard_bonus_pct));
+ if(eq.craft_discount_pct)chips.push(ownT().bonusDiscount(eq.craft_discount_pct));
+ if(eq.collectible_bonus_pct)chips.push(ownT().bonusCollect(eq.collectible_bonus_pct));
+ const equipped=(eq.equipped||[]).map(e=>
+  `<span class="season-reward">${esc(catT().category[e.slot]||e.slot)} · ${esc(S.lang==='ko'?e.name_ko:e.name_en)}</span>`).join('');
+ return`<div class="season-banner" style="margin:8px 0 14px">
+  <h3>${esc(ownT().equipSummary)}</h3>
+  <p>${chips.length?esc(chips.join(' · ')):esc(ownT().equipNone)}</p>
+  ${equipped?`<div class="season-rewards">${equipped}</div>`:''}</div>`;
+}
+async function refreshInventory(){
+ try{
+  const d=await api('/api/inventory');
+  S.inventory=d.inventory||[];S.equipment=d.equipment||null;
+ }catch(e){/* 구버전 서버 */}
+}
+function bindItems(root){
+ const run=async(id,fn)=>{
+  if(S.itemBusy)return;S.itemBusy=id;renderMine();
+  try{await fn()}catch(e){notice(e.message)}
+  S.itemBusy=null;await refreshInventory();
+  if(S.route==='mine')renderMine();
+ };
+ root.querySelectorAll('[data-item-equip]').forEach(b=>b.onclick=()=>run(b.dataset.itemEquip,async()=>{
+  const d=await api(`/api/items/${encodeURIComponent(b.dataset.itemEquip)}/equip`,{method:'POST',body:'{}'});
+  S.equipment=d.equipment;
+ }));
+ root.querySelectorAll('[data-item-unequip]').forEach(b=>b.onclick=()=>run('unequip-'+b.dataset.itemUnequip,async()=>{
+  const d=await api('/api/items/unequip',{method:'POST',body:JSON.stringify({slot:b.dataset.itemUnequip})});
+  S.equipment=d.equipment;
+ }));
+ root.querySelectorAll('[data-item-use]').forEach(b=>b.onclick=()=>run(b.dataset.itemUse,async()=>{
+  const d=await api(`/api/items/${encodeURIComponent(b.dataset.itemUse)}/use`,
+   {method:'POST',body:JSON.stringify({idempotency_key:'ui-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)})});
+  if(d.wallet){S.wallet={...S.wallet,...d.wallet};updateHeader()}
+  if(d.energy)S.energy=d.energy;
+  if(d.equipment)S.equipment=d.equipment;
+  const r=d.result||{};
+  if(r.kind==='consumable')notice(ownT().itemUsedConsumable(r.propellant,r.energy_gained));
+  else if(r.kind==='box')notice(ownT().itemOpenedBox(S.lang==='ko'?r.item.name_ko:r.item.name_en));
+  else if(r.kind==='blueprint')notice(ownT().itemBlueprintDone(r.craft_discount_pct));
+  else if(r.kind==='material')notice(ownT().itemDismantled(r.data_shards));
+ }));
 }
 function hangarHTML(guest=false){
  /* 격납고: 전 등급 카드 — 일러스트, 속도 바, 통계, 제작 비용 */
- const defs=guest?GUEST_ROCKETS:(S.rocketDefs.length?S.rocketDefs:GUEST_ROCKETS);
+ let defs=guest?GUEST_ROCKETS:(S.rocketDefs.length?S.rocketDefs:GUEST_ROCKETS);
+ if(!guest&&mineFilterActive()){
+  const f=S.mineFilter,q=f.q.trim().toLowerCase();
+  defs=defs.filter(d=>(!f.tier||d.tier===Number(f.tier))
+   &&matchQuery(q,d.name_ko,d.name_en,rocketTierLabel(d.tier),
+     ...S.rockets.filter(r=>r.tier===d.tier).map(r=>rocketName(r))));
+ }
  const ownedTiers=S.rockets.map(r=>r.tier);
  const w=S.wallet||{credits:0,data_shards:0,propellant:0};
  const cards=[...defs].sort((a,b)=>a.tier-b.tier).map(d=>{
@@ -4274,7 +5096,7 @@ function hangarHTML(guest=false){
   if(totalDist>0)notes.push(`<div class="gc-note">${esc(t().statTotalDist)} ${fmtNum(Math.round(totalDist))} ${t().ly}</div>`);
   if(history.length)notes.push(`<div class="gc-note">${history.slice(0,3).map(esc).join('<br>')}${history.length>3?'<br>'+esc(t().andMore(history.length-3)):''}</div>`);
   return`<article class="gcard tier-${d.tier}${mine.length||guest?'':' locked'}">
-   ${rocketArtHTML(d.tier,`<div class="gc-top"><span class="tier-chip">TIER ${d.tier}</span>${badge}</div>`)}
+   ${rocketArtHTML(d.tier,`<div class="gc-top"><span class="tier-chip">${esc(rocketTierLabel(d.tier))}</span>${badge}</div>`)}
    <div class="gc-name">${esc(rocketName(d))}</div>
    ${rocketTraitHTML(d.tier)}
    <div class="gc-sub">${esc(statusLine)}</div>
@@ -4292,7 +5114,7 @@ function hangarHTML(guest=false){
   </article>`;
  }).join('');
  const tickets=S.eventState?.tickets??S.summary?.event_tickets??w.event_tickets??null;
- return`<div class="section-head"><h2>${t().hangar}</h2><span class="count">${guest?'':S.rockets.length}</span></div>
+ return`<div class="section-head"><h2>${t().hangar}</h2><span class="count">${guest?'':S.rockets.length}</span>${helpBtn('rocket-tier',t().hangar)}</div>
   <p class="note" style="margin:0 0 8px">${t().hangarSub}</p>
   ${guest?'':`<div class="currency-bar">
    ${curChip('credits',t().curCredits,fmtNum(w.credits||0))}
@@ -4300,7 +5122,7 @@ function hangarHTML(guest=false){
    ${curChip('propellant',t().curPropellant,fmtNum(w.propellant||0))}
    ${tickets!=null?curChip('event_ticket',t().curTickets,fmtNum(tickets)):''}
   </div>`}
-  <div class="card-grid">${cards}</div>`;
+  ${cards?`<div class="card-grid">${cards}</div>`:`<div class="empty"><p>${esc(filterT().noMatch)}</p></div>`}`;
 }
 async function craftRocket(tier){
  if(S.craftBusy)return;
@@ -4325,7 +5147,16 @@ async function craftRocket(tier){
 function marketHTML(){
  const w=S.wallet||{credits:0};
  const shown=S.marketShown||12;
- const cards=S.listings.slice(0,shown).map(l=>{
+ let listings=S.listings;
+ if(mineFilterActive()){
+  const f=S.mineFilter,q=f.q.trim().toLowerCase();
+  listings=listings.filter(l=>(!f.tier||l.rocket.tier===Number(f.tier))
+   &&matchQuery(q,l.rocket.name_ko,l.rocket.name_en,l.seller_name,rocketTierLabel(l.rocket.tier)));
+  if(f.sort==='priceLow')listings=[...listings].sort((a,b)=>a.price_credits-b.price_credits);
+  if(f.sort==='priceHigh')listings=[...listings].sort((a,b)=>b.price_credits-a.price_credits);
+  if(f.sort==='name')listings=[...listings].sort((a,b)=>rocketName(a.rocket).localeCompare(rocketName(b.rocket)));
+ }
+ const cards=listings.slice(0,shown).map(l=>{
   const r=l.rocket;
   const short=Math.max(0,l.price_credits-(w.credits||0));
   const busy=S.marketBusy===l.id;
@@ -4340,7 +5171,7 @@ function marketHTML(){
    ?`<button class="btn" data-cancel-listing="${l.id}" ${busy?'disabled':''}>${t().cancelListing}</button>`
    :`<button class="btn craft-btn" data-buy-listing="${l.id}" ${busy||short?'disabled':''} aria-busy="${busy}">${busy?t().buying:t().buy}</button>`;
   return`<article class="gcard tier-${r.tier}">
-   ${rocketArtHTML(r.tier,`<div class="gc-top"><span class="tier-chip">TIER ${r.tier}</span>
+   ${rocketArtHTML(r.tier,`<div class="gc-top"><span class="tier-chip">${esc(rocketTierLabel(r.tier))}</span>
     ${l.is_mine?`<span class="badge owned">${esc(t().badgeMine)}</span>`
               :`<span class="badge">${esc(t().sellerIs(l.seller_name||'—'))}</span>`}</div>`,r.hue_rotate||0)}
    <div class="gc-name">${esc(rocketName(r))}</div>
@@ -4364,18 +5195,18 @@ function marketHTML(){
  const form=listable.length?`<form class="market-form" id="listForm">
    <div><label for="listRocketSel">${t().listRocket}</label>
     <select id="listRocketSel">${listable.map(r=>
-     `<option value="${r.id}">T${r.tier} ${esc(rocketName(r))} · ${esc(rocketStatsText(r))}</option>`).join('')}
+     `<option value="${r.id}">${esc(rocketTierLabel(r.tier))} ${esc(rocketName(r))} · ${esc(rocketStatsText(r))}</option>`).join('')}
     </select></div>
    <div><label for="listPrice">${t().listPrice}</label>
     <input id="listPrice" type="number" min="10" max="10000000" step="10" value="1000" required></div>
    <button class="btn gold" type="submit" ${S.marketBusy==='list'?'disabled':''}>${S.marketBusy==='list'?t().listing:t().listBtn}</button>
   </form>`:`<p class="note">${t().noListable}</p>`;
- return`<div class="section-head"><h2>${t().market}</h2><span class="count">${S.listings.length}</span></div>
+ return`<div class="section-head"><h2>${t().market}</h2><span class="count">${listings.length} / ${S.listings.length}</span>${helpBtn('currency',t().market)}</div>
   <p class="note" style="margin:0 0 8px">${t().marketSub}</p>
   <div class="currency-bar">${curChip('credits',t().curCredits,fmtNum(w.credits||0))}</div>
-  ${S.listings.length?`<div class="card-grid">${cards}</div>`+
-    (S.listings.length>shown?`<div class="actions"><button class="btn" data-market-more>${t().more} (${shown} / ${S.listings.length})</button></div>`:'')
-    :`<div class="empty"><p>${t().marketEmpty}</p></div>`}
+  ${listings.length?`<div class="card-grid">${cards}</div>`+
+    (listings.length>shown?`<div class="actions"><button class="btn" data-market-more>${t().more} (${shown} / ${listings.length})</button></div>`:'')
+    :`<div class="empty"><p>${mineFilterActive()?esc(filterT().noMatch):t().marketEmpty}</p></div>`}
   ${form}`;
 }
 async function refreshMarketData(){
@@ -4441,7 +5272,8 @@ async function enterMine(){
    api('/api/my/claims'),
    api('/api/my/discoveries'),
    api('/api/rockets').catch(()=>null),
-   api('/api/market/rockets').catch(()=>null),loadTelescopes(),loadDaily()]);
+   api('/api/market/rockets').catch(()=>null),loadTelescopes(),loadDaily(),loadAchievements(),loadAttendanceCalendar(),
+   api('/api/inventory').then(d=>{S.inventory=d.inventory||[];S.equipment=d.equipment||null}).catch(()=>{S.inventory=[]})]);
   if(summary)applySummary(summary);
   if(rocketData){
    S.rockets=rocketData.rockets||[];S.rocketsLoaded=true;ensureRocketSelection();
@@ -4474,6 +5306,18 @@ async function enterMine(){
   $('mineRetry').onclick=enterMine;
  }
 }
+function mineFilterCounts(){
+ const c=S.mineCache||{enroute:[],claims:[],discoveries:[],past:[]};
+ const total=c.enroute.length+c.claims.length+c.discoveries.length+(c.past?.length||0)
+  +S.rockets.length+(S.telescopes.length||6)+(S.inventory?.length||0)+S.listings.length;
+ const f=S.mineFilter,q=f.q.trim().toLowerCase();
+ const shown=filterPlanets(c.enroute).length+filterPlanets(c.claims).length
+  +filterPlanets(c.discoveries).length+filterPlanets(c.past||[]).length
+  +(S.inventory||[]).filter(it=>matchQuery(q,it.name_ko,it.name_en,it.category)
+    &&(!f.rarity||it.rarity===f.rarity)).length
+  +S.listings.filter(l=>matchQuery(q,l.rocket.name_ko,l.rocket.name_en,l.seller_name)).length;
+ return{shown:mineFilterActive()?shown:total,total};
+}
 function renderMine(){
  const el=$('view-mine'),c=S.mineCache;if(!c)return;
  const sum=S.summary;
@@ -4486,16 +5330,17 @@ function renderMine(){
    ${curChip('flag',t().secClaims,fmtNum(sum.claims))}
    ${curChip('rocket',t().secEnroute,fmtNum(sum.enroute),sum.enroute>0)}
   </div>`:''}
-  ${dailySectionHTML()}
-  ${collectionSectionHTML()}
-  ${eventSectionHTML()}
-  ${telescopeSectionHTML(false)}
-  ${hangarHTML(false)}
-  ${marketHTML()}
-  ${sectionHTML(t().secEnroute,c.enroute,'enroute',t().emptyEnroute)}
-  ${sectionHTML(t().secClaims,c.claims,'claims',t().emptyClaims,c.cursors.claims,sum?.claims)}
-  ${sectionHTML(t().secDiscoveries,c.discoveries,'discoveries',t().emptyDiscoveries,c.cursors.discoveries,sum?.discoveries)}
-  ${c.past?.length?sectionHTML(t().secPast,c.past,'past','',c.cursors.past):''}
+  ${mineFilterBarHTML(mineFilterCounts())}
+  ${S.mineFilter.kind==='all'?dailySectionHTML()+attendanceSectionHTML()
+    +achievementSectionHTML()+collectionSectionHTML()+eventSectionHTML():''}
+  ${mineKindVisible('telescopes')?telescopeSectionHTML(false):''}
+  ${mineKindVisible('rockets')?hangarHTML(false):''}
+  ${mineKindVisible('items')?inventorySectionHTML():''}
+  ${mineKindVisible('market')?marketHTML():''}
+  ${mineKindVisible('enroute')?sectionHTML(t().secEnroute,filterPlanets(c.enroute),'enroute',t().emptyEnroute):''}
+  ${mineKindVisible('claims')?sectionHTML(t().secClaims,filterPlanets(c.claims),'claims',t().emptyClaims,c.cursors.claims,sum?.claims):''}
+  ${mineKindVisible('discoveries')?sectionHTML(t().secDiscoveries,filterPlanets(c.discoveries),'discoveries',t().emptyDiscoveries,c.cursors.discoveries,sum?.discoveries):''}
+  ${mineKindVisible('past')&&c.past?.length?sectionHTML(t().secPast,filterPlanets(c.past),'past','',c.cursors.past):''}
  </div>`;
  paintThumbs(el,[...c.enroute,...c.claims,...c.discoveries,...(c.past||[])]);
  el.querySelectorAll('[data-open]').forEach(b=>{
@@ -4517,7 +5362,8 @@ function renderMine(){
  if(mm)mm.onclick=()=>{S.marketShown=(S.marketShown||12)+12;renderMine()};
  const listForm=$('listForm');
  if(listForm)listForm.onsubmit=e=>{e.preventDefault();marketAction('list')};
- bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindTeleport(el);bindDaily(el);tickCountdowns();
+ bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindTeleport(el);bindDaily(el);
+ bindMineFilter(el);bindAchievements(el);bindOutpost(el);bindItems(el);tickCountdowns();
 }
 async function loadMoreMine(kind,btn){
  const cursor=S.mineCache.cursors[kind];if(!cursor)return;
@@ -4703,7 +5549,7 @@ function renderEvent(){
    ${exhausted?`<button class="btn gold" id="evLogin">${t().login}</button>`:''}
   </div>
   ${exhausted?`<p class="note">${t().evGuestExhausted}</p>`:''}
-  <div class="section-head"><h2>${t().evOdds}</h2></div>
+  <div class="section-head"><h2>${t().evOdds}</h2>${helpBtn('event',t().evOdds)}</div>
   <p class="note" style="margin:0 0 8px">${t().evOddsSub}</p>
   <div class="clue-head" style="margin-top:22px">${t().evGradeOdds}</div>
   <div class="grade-grid">${gradeRows}</div>
@@ -4891,6 +5737,603 @@ async function drawEvent(source){
   if(S.route==='event')renderEvent();
  }
 }
+/* ════════════════ 헬퍼: 게임 용어 사전 ════════════════ */
+const ROCKET_TIER_SHORT={ko:['화학','이온 추진','핵열','핵융합','반물질','워프'],
+ en:['Chemical','Ion','Nuclear','Fusion','Antimatter','Warp']};
+const TELE_TIER_SHORT={ko:['육안·쌍안경','굴절망원경','반사망원경','전파망원경','우주망원경','간섭계'],
+ en:['Eyes·Binoculars','Refractor','Reflector','Radio','Space scope','Interferometer']};
+const rocketTierLabel=n=>`T${n} · ${ROCKET_TIER_SHORT[S.lang][n-1]||''}`;
+const teleTierLabel=n=>`T${n} · ${TELE_TIER_SHORT[S.lang][n-1]||''}`;
+const HELP_T={
+ko:{title:'탐사 안내 · 용어 사전',sub:'등급과 조건이 무슨 뜻인지 한곳에 모았습니다. 궁금한 항목을 눌러보세요.',
+ topics:[
+ {id:'start',title:'시작하기 — 포착과 발견은 다릅니다',body:`<p><b>포착</b>은 조준경 중심에 신호를 맞춰 잡는 단계입니다. 아직 발견자가 아닙니다.</p>
+  <ul><li>포착하면 단서(거리대·온도대·발견 방식)와 <span class="hl">발견 성공률</span>이 공개됩니다.</li>
+  <li><b>발견 시도</b>를 선택해야 관측 에너지 1이 소모되고 성공 판정이 이뤄집니다. 취소하면 비용 없이 신호를 놓아줍니다.</li>
+  <li>성공하면 <b>탐사대 최초 포착자</b>로 영원히 기록됩니다. 실패하면 에너지가 소모되고 신호가 약해지지만, 분석이 쌓여 다음 성공률이 오릅니다.</li>
+  <li>발견한 행성은 로켓을 발사해 <b>먼저 도착</b>해야 탐사권을 확보합니다.</li></ul>`},
+ {id:'signal-grade',title:'신호 등급 1~10 — 높을수록 귀하고 어렵습니다',body:`<p>신호 카드의 숫자가 <b>신호 등급</b>입니다. 행성의 희귀도 점수로 정해지며, 고등급일수록 드물게 나오고 발견 보상(크레딧·데이터 조각)이 커집니다. 7등급 이상은 희귀 행성으로 축하 연출이 터집니다.</p>
+  <table class="help-table"><tr><th>등급</th><th>기본 성공률*</th><th>느낌</th></tr>
+  <tr><td>1~3등급</td><td>약 95~82%</td><td>흔한 신호, 연습·파밍용</td></tr>
+  <tr><td>4~6등급</td><td>약 75~62%</td><td>쓸 만한 세계</td></tr>
+  <tr><td>7~8등급</td><td>약 55~48%</td><td>희귀 — 경쟁이 붙습니다</td></tr>
+  <tr><td>9~10등급</td><td>약 42~35%</td><td>전설급 — 아주 드뭅니다</td></tr></table>
+  <p>* T1 망원경 기준. 망원경 등급이 오를 때마다 +4%, 실패할 때마다 +12%(분석 진전)가 붙고 최대 98%까지 오릅니다.</p>`},
+ {id:'sector',title:'섹터 — 더 먼 우주로 나가는 단계',body:`<p><b>섹터</b>는 관측 구역입니다. 섹터가 깊을수록 먼 행성과 고등급 신호가 나옵니다.</p>
+  <ul><li>해금 조건: 누적 발견 <b>(섹터−1)×3회</b> + 그 섹터를 볼 수 있는 <b>망원경 등급</b>.</li>
+  <li>섹터 1~3: 실제 관측된 행성(실측) 신호에 이론상 천체 신호가 섞입니다.</li>
+  <li>섹터 4 이상(심우주): 이론상 천체만 포착됩니다. 거리는 최대 12만 광년까지 뻗습니다.</li></ul>`},
+ {id:'energy',title:'관측 에너지와 발견 성공률',body:`<p><b>관측 에너지</b>는 발견 시도의 비용입니다. 한 사람이 무한정 발견하지 못하게 막는 장치입니다.</p>
+  <ul><li>최대 12개, 시도 1회당 1개 소모, <b>30분마다 1개</b> 재생됩니다. (게스트 데모는 90초마다 1개)</li>
+  <li>성공률은 신호 등급이 높을수록 낮고, 망원경이 좋을수록, 실패가 쌓일수록 높아집니다.</li>
+  <li>시도 전에 성공률이 카드와 확인 창에 표시되니 보고 결정하세요.</li></ul>`},
+ {id:'telescope-tier',title:'망원경 등급 T1~T6 — 더 멀리, 더 정확히',body:`<p>망원경을 제작해 교체하면 관측 능력이 달라집니다. <b>T</b>는 등급(Tier)입니다.</p>
+  <table class="help-table"><tr><th>등급</th><th>망원경</th><th>볼 수 있는 섹터</th></tr>
+  <tr><td>T1</td><td>육안 · 쌍안경</td><td>섹터 1</td></tr>
+  <tr><td>T2</td><td>굴절망원경</td><td>섹터 2</td></tr>
+  <tr><td>T3</td><td>반사망원경</td><td>섹터 3</td></tr>
+  <tr><td>T4</td><td>전파망원경</td><td>섹터 4</td></tr>
+  <tr><td>T5</td><td>우주망원경</td><td>섹터 6</td></tr>
+  <tr><td>T6</td><td>광학 간섭계</td><td>전 섹터</td></tr></table>
+  <p>등급이 오르면 스캔 신호 개수, 고등급 신호 출현 확률, 조준경 줌, 단서 정밀도, 발견 성공률이 함께 오릅니다. 같은 등급의 상위 변형(프로)도 있습니다.</p>`},
+ {id:'rocket-tier',title:'로켓 등급 T1~T6 — 빠를수록 먼저 도착',body:`<p>로켓 등급은 추진 방식입니다. 속도가 빠를수록 경쟁에서 먼저 도착합니다.</p>
+  <table class="help-table"><tr><th>등급</th><th>추진 방식</th><th>속도</th><th>제작 비용</th></tr>
+  <tr><td>T1</td><td>화학 로켓</td><td>×1.00</td><td>크레딧 400 · 조각 20</td></tr>
+  <tr><td>T2</td><td>이온 추진</td><td>×1.10</td><td>600 · 60</td></tr>
+  <tr><td>T3</td><td>핵열</td><td>×1.19</td><td>1,500 · 180</td></tr>
+  <tr><td>T4</td><td>핵융합</td><td>×1.29</td><td>3,500 · 400</td></tr>
+  <tr><td>T5</td><td>반물질</td><td>×1.40</td><td>8,000 · 900</td></tr>
+  <tr><td>T6</td><td>워프 프로토타입</td><td>×1.52</td><td>18,000 · 2,000</td></tr></table>
+  <p>제작하려면 직전 등급 로켓을 보유해야 합니다. 같은 등급 안에서도 변형마다 속도가 조금씩 다릅니다. 로켓은 현금으로 팔지 않습니다 — 탐사로 번 재화로 제작합니다.</p>`},
+ {id:'rarity',title:'희귀도 — 일반 · 희귀 · 에픽 · 전설',body:`<p>행성·로켓·아이템·이벤트에 공통으로 쓰는 등급입니다. 카드 테두리 색으로 구분됩니다.</p>
+  <ul><li><b>일반</b> — 가장 흔합니다.</li><li><b>희귀</b> — 눈에 띄는 세계와 장비.</li>
+  <li><b>에픽</b> — 드뭅니다. 발견자 전용 윈도우도 길어집니다.</li>
+  <li><b>전설</b> — 극히 드뭅니다. 전설 로켓은 심우주 이벤트 보상으로만 얻을 수 있습니다.</li></ul>
+  <p>신호 등급(1~10)이 발견의 난이도와 보상을, 희귀도가 세계와 장비의 격을 나타냅니다.</p>`},
+ {id:'origin',title:'실측 vs 이론상 천체',body:`<p><b>실측</b> 행성은 NASA 외계행성 카탈로그에 실제로 관측·등록된 행성입니다. 이름·거리·반지름·온도 등은 관측 데이터이며, 측정되지 않은 값은 "미측정"으로 표시합니다. 배경 별도 실제 별 카탈로그(HYG) 기준입니다.</p>
+  <p><b>이론상 천체</b>는 실측 카탈로그 너머를 무한히 탐사할 수 있게, 실제 외계행성 분포를 따라 절차 생성한 세계입니다. 보라색 배지로 구분되며 실측인 척하지 않습니다. 발견·소유·거래는 실측과 똑같이 동작합니다.</p>
+  <p>행성 그림은 데이터 기반 상상도입니다.</p>`},
+ {id:'claim',title:'발견자 · 탐사권 · 발견자 전용 윈도우',body:`<ul>
+  <li><b>최초 포착자(발견자)</b> — 영원히 기록되고 지워지지 않습니다. 행성에 별칭을 지을 권리도 발견자에게 있습니다.</li>
+  <li><b>탐사권 보유자</b> — 로켓으로 먼저 도착한 탐사대입니다. 거래로 넘길 수 있습니다.</li>
+  <li><b>발견자 전용 윈도우</b> — 발견 직후 일정 시간은 발견자만 발사할 수 있습니다. 일반 2시간 · 희귀 6시간 · 에픽 12시간 · 전설 24시간.</li>
+  <li>윈도우가 끝나면 누구나 발사할 수 있고, 먼저 도착한 쪽이 탐사권을 가져갑니다. 늦게 도착해도 위로 보상이 있습니다.</li>
+  <li>랭킹 점수는 보유 행성 등급의 제곱 합산입니다(이론상 천체는 절반). 고등급 세계를 확보할수록 순위가 오릅니다.</li></ul>`},
+ {id:'route',title:'항로 3종 — 안전 · 중력 도움 · 태양풍',body:`<ul>
+  <li><b>안전 항로</b> — 예정대로 항행합니다. 변동 없음.</li>
+  <li><b>중력 도움</b> — 행성 중력을 빌려 확실하게 조금 단축됩니다.</li>
+  <li><b>태양풍 항로</b> — 대개 빠르지만 가끔 바람이 거슬러 지연됩니다.</li></ul>
+  <p>발사 추진제 비용은 행성 희귀도에 따라 100~800입니다. 실제 거리와 빛 도달 시간은 관측 데이터이고, 게임 항행 시간은 가상의 워프 항행으로 압축한 값입니다.</p>`},
+ {id:'currency',title:'재화 — 크레딧 · 데이터 조각 · 추진제 · 티켓',body:`<ul>
+  <li><b>크레딧</b> — 제작과 거래의 기본 화폐. 발견·일일 과제·출석·거래로 법니다.</li>
+  <li><b>데이터 조각</b> — 로켓·망원경 제작 재료. 발견 보상이 주 수입원입니다.</li>
+  <li><b>추진제</b> — 발사 비용. 출석과 이벤트로 보충합니다.</li>
+  <li><b>이벤트 티켓</b> — 심우주 이벤트 관측 기회. 발견·출석·도착으로 얻습니다.</li>
+  <li><b>관측 에너지</b> — 발견 시도 비용. 시간으로 재생됩니다.</li></ul>
+  <p>성능 장비와 재화는 현금으로 팔지 않습니다.</p>`},
+ {id:'event',title:'심우주 이벤트와 천장(확정 보장)',body:`<p>탐사로 얻은 티켓이나 하루 1회 무료 기회로 관측합니다. 현금 뽑기가 아닙니다.</p>
+  <ul><li>등급 확률: 일반 55% · 희귀 30% · 에픽 12% · 전설 3% (전부 공개).</li>
+  <li><b>천장</b> — 15회 안에 에픽 이상, 40회 안에 전설이 확정 보장됩니다.</li>
+  <li>에픽·전설 결과에는 보너스 로켓이 함께 올 수 있습니다.</li></ul>`},
+ {id:'teleport',title:'텔레포트 코어 — 즉시 도착하는 고가 소모품',body:`<p>항행 중에 사용하면 그 자리에서 즉시 도착합니다. 사용 시점 기준으로 선착이 판정됩니다.</p>
+  <p>가격은 <b>크레딧 30,000 + 데이터 조각 1,500</b>으로, 장기 목표급입니다. 현금으로는 살 수 없으며, 가격이 곧 남용 제한입니다.</p>`},
+ {id:'filter',title:'검색·필터 조건 읽는 법',body:`<ul>
+  <li><b>검색</b> — 이름·제조사·별칭에 들어간 글자로 찾습니다.</li>
+  <li><b>등급(T1~T6)</b> — 로켓은 추진 방식, 망원경은 관측 성능 단계입니다. 숫자가 클수록 강력합니다.</li>
+  <li><b>희귀도</b> — 일반 → 희귀 → 에픽 → 전설 순으로 드뭅니다.</li>
+  <li><b>카테고리</b> — 아이템 종류(렌즈·센서·필터 등)입니다.</li>
+  <li><b>보유만</b> — 내가 가진 항목만 보여줍니다.</li>
+  <li><b>정렬</b> — 속도순·가격순·희귀도순·이름순 등으로 순서를 바꿉니다.</li></ul>
+  <p>조건을 비우거나 초기화 버튼을 누르면 전체 목록으로 돌아갑니다.</p>`},
+]},
+en:{title:'Expedition Guide · Glossary',sub:'What every grade and condition means, in one place. Tap a topic.',
+ topics:[
+ {id:'start',title:'Getting started — capture is not discovery',body:`<p><b>Capture</b> means centering a signal in the scope. You are not its discoverer yet.</p>
+  <ul><li>Capture reveals the clues (distance band, temperature band, method) and the <span class="hl">discovery chance</span>.</li>
+  <li>Only choosing <b>Attempt discovery</b> spends 1 observation energy and rolls the outcome. Cancel to release the signal for free.</li>
+  <li>Success records you forever as the expedition's <b>first capture</b>. Failure spends the energy and weakens the signal, but analysis raises your next chance.</li>
+  <li>To hold a discovered world, launch a rocket and <b>arrive first</b>.</li></ul>`},
+ {id:'signal-grade',title:'Signal grade 1–10 — higher is rarer and harder',body:`<p>The number on a signal card is its <b>signal grade</b>, set by the planet's rarity score. Higher grades appear less often and pay bigger discovery rewards (credits and data shards). Grade 7+ triggers the rare-discovery celebration.</p>
+  <table class="help-table"><tr><th>Grade</th><th>Base chance*</th><th>Feel</th></tr>
+  <tr><td>1–3</td><td>~95–82%</td><td>Common signals, good practice</td></tr>
+  <tr><td>4–6</td><td>~75–62%</td><td>Worthwhile worlds</td></tr>
+  <tr><td>7–8</td><td>~55–48%</td><td>Rare — rivals will come</td></tr>
+  <tr><td>9–10</td><td>~42–35%</td><td>Legendary class — very scarce</td></tr></table>
+  <p>* With a T1 telescope. Each telescope tier adds +4%, each failure +12% (analysis), capped at 98%.</p>`},
+ {id:'sector',title:'Sectors — steps into deeper space',body:`<p>A <b>sector</b> is an observation region. Deeper sectors hold farther planets and higher-grade signals.</p>
+  <ul><li>Unlock: <b>(sector−1)×3</b> total discoveries plus a <b>telescope tier</b> that can see that sector.</li>
+  <li>Sectors 1–3 mix observed planets with theoretical signals.</li>
+  <li>Sector 4+ (deep space) is theoretical bodies only, out to 120,000 ly.</li></ul>`},
+ {id:'energy',title:'Observation energy and discovery chance',body:`<p><b>Observation energy</b> is the cost of a discovery attempt — it stops one captain from discovering everything by clicking forever.</p>
+  <ul><li>Max 12, one attempt costs 1, regenerates <b>1 per 30 minutes</b> (guest demo: 1 per 90 seconds).</li>
+  <li>Chance falls with signal grade and rises with telescope tier and accumulated failures.</li>
+  <li>The chance is shown on the card and the confirm dialog before you commit.</li></ul>`},
+ {id:'telescope-tier',title:'Telescope tiers T1–T6 — farther and sharper',body:`<p>Craft and swap telescopes to change what you can observe. <b>T</b> means tier.</p>
+  <table class="help-table"><tr><th>Tier</th><th>Telescope</th><th>Sectors visible</th></tr>
+  <tr><td>T1</td><td>Eyes · Binoculars</td><td>Sector 1</td></tr>
+  <tr><td>T2</td><td>Refractor</td><td>Sector 2</td></tr>
+  <tr><td>T3</td><td>Reflector</td><td>Sector 3</td></tr>
+  <tr><td>T4</td><td>Radio telescope</td><td>Sector 4</td></tr>
+  <tr><td>T5</td><td>Space telescope</td><td>Sector 6</td></tr>
+  <tr><td>T6</td><td>Optical interferometer</td><td>All sectors</td></tr></table>
+  <p>Higher tiers also add scan signals, high-grade signal odds, scope zoom, clue precision, and discovery chance. Pro variants exist within a tier.</p>`},
+ {id:'rocket-tier',title:'Rocket tiers T1–T6 — faster arrives first',body:`<p>Rocket tiers are propulsion types. Faster rockets win arrival races.</p>
+  <table class="help-table"><tr><th>Tier</th><th>Propulsion</th><th>Speed</th><th>Craft cost</th></tr>
+  <tr><td>T1</td><td>Chemical</td><td>×1.00</td><td>400 credits · 20 shards</td></tr>
+  <tr><td>T2</td><td>Ion drive</td><td>×1.10</td><td>600 · 60</td></tr>
+  <tr><td>T3</td><td>Nuclear thermal</td><td>×1.19</td><td>1,500 · 180</td></tr>
+  <tr><td>T4</td><td>Fusion</td><td>×1.29</td><td>3,500 · 400</td></tr>
+  <tr><td>T5</td><td>Antimatter</td><td>×1.40</td><td>8,000 · 900</td></tr>
+  <tr><td>T6</td><td>Warp prototype</td><td>×1.52</td><td>18,000 · 2,000</td></tr></table>
+  <p>You must own the previous tier to craft the next. Variants within a tier differ slightly in speed. Rockets are never sold for cash — they are crafted from exploration earnings.</p>`},
+ {id:'rarity',title:'Rarity — Common · Rare · Epic · Legendary',body:`<p>The shared grade for planets, rockets, items, and events, shown by card frame color.</p>
+  <ul><li><b>Common</b> — the most frequent.</li><li><b>Rare</b> — notable worlds and gear.</li>
+  <li><b>Epic</b> — scarce, with a longer discoverer window.</li>
+  <li><b>Legendary</b> — extremely scarce. Legendary rockets come only from deep-space event rewards.</li></ul>
+  <p>Signal grade (1–10) sets discovery difficulty and reward; rarity sets the class of the world or gear.</p>`},
+ {id:'origin',title:'Observed vs theoretical bodies',body:`<p><b>Observed</b> planets are real entries in the NASA Exoplanet Archive. Names, distances, radii, and temperatures are measured data; unmeasured values are shown as unmeasured. Background stars come from the real HYG catalog.</p>
+  <p><b>Theoretical bodies</b> are procedurally generated beyond the observed catalog, following real exoplanet distributions, so exploration never runs out. They carry a violet badge and never pretend to be observed. Discovery, claims, and trading work the same.</p>
+  <p>Planet artwork is an artist's impression from data.</p>`},
+ {id:'claim',title:'Discoverer · claim · discoverer window',body:`<ul>
+  <li><b>First capture (discoverer)</b> — recorded forever, never erased. Only the discoverer can nickname the world.</li>
+  <li><b>Claim holder</b> — the expedition that arrived first. Claims can be traded.</li>
+  <li><b>Discoverer-only window</b> — right after discovery only the discoverer may launch: common 2h · rare 6h · epic 12h · legendary 24h.</li>
+  <li>After the window anyone may launch; first arrival takes the claim. Late arrivals still earn consolation rewards.</li>
+  <li>Ranking score is the sum of held planet grades squared (theoretical bodies count half).</li></ul>`},
+ {id:'route',title:'Three routes — safe · gravity · solar wind',body:`<ul>
+  <li><b>Safe route</b> — flies as planned, no variance.</li>
+  <li><b>Gravity assist</b> — borrows planetary gravity for a sure, small shortcut.</li>
+  <li><b>Solar wind</b> — usually faster, sometimes delayed by headwinds.</li></ul>
+  <p>Launch propellant costs 100–800 by planet rarity. Distance and light-travel time are real observations; in-game transit compresses time via fictional warp travel.</p>`},
+ {id:'currency',title:'Currencies — credits · shards · propellant · tickets',body:`<ul>
+  <li><b>Credits</b> — basic currency for crafting and trading, earned by discovery, daily quests, attendance, and trades.</li>
+  <li><b>Data shards</b> — crafting material for rockets and telescopes, mainly from discovery rewards.</li>
+  <li><b>Propellant</b> — launch fuel, refilled by attendance and events.</li>
+  <li><b>Event tickets</b> — deep-space observation chances from discovery, attendance, and arrival.</li>
+  <li><b>Observation energy</b> — discovery attempt cost, regenerated over time.</li></ul>
+  <p>Performance gear and currencies are never sold for cash.</p>`},
+ {id:'event',title:'Deep-space events and guarantees (pity)',body:`<p>Observe with tickets earned by exploring, or one free chance a day. This is not a cash draw.</p>
+  <ul><li>Grade odds: common 55% · rare 30% · epic 12% · legendary 3% — all published.</li>
+  <li><b>Guarantee</b> — epic or better within 15 observations, legendary within 40.</li>
+  <li>Epic and legendary results can include a bonus rocket.</li></ul>`},
+ {id:'teleport',title:'Teleport Core — instant arrival, high price',body:`<p>Use it mid-voyage to arrive instantly. First arrival is judged at the moment of use.</p>
+  <p>It costs <b>30,000 credits + 1,500 data shards</b> — a long-term goal. It cannot be bought with cash; the price is the abuse limit.</p>`},
+ {id:'filter',title:'Reading search and filter conditions',body:`<ul>
+  <li><b>Search</b> — matches text in names, makers, and nicknames.</li>
+  <li><b>Tier (T1–T6)</b> — propulsion type for rockets, observing power for telescopes. Higher is stronger.</li>
+  <li><b>Rarity</b> — common → rare → epic → legendary, increasingly scarce.</li>
+  <li><b>Category</b> — item type (lens, sensor, filter, …).</li>
+  <li><b>Owned only</b> — shows only what you hold.</li>
+  <li><b>Sort</b> — reorders by speed, price, rarity, or name.</li></ul>
+  <p>Clear the conditions or press reset to return to the full list.</p>`},
+]}};
+const helpT=()=>HELP_T[S.lang]||HELP_T.ko;
+const helpBtn=(topic,label='')=>`<button type="button" class="help-btn" data-help="${topic}"
+ aria-label="${esc(S.lang==='ko'?'도움말':'Help')}${label?' — '+esc(label):''}" title="${esc(S.lang==='ko'?'설명 보기':'Show explanation')}">?</button>`;
+let helpReturnFocus=null;
+function ensureHelpModal(){
+ let back=$('helpBack');
+ if(back)return back;
+ back=document.createElement('div');
+ back.id='helpBack';back.className='help-back';
+ back.setAttribute('role','dialog');back.setAttribute('aria-modal','true');
+ back.setAttribute('aria-labelledby','helpTitle');
+ document.body.appendChild(back);
+ back.addEventListener('click',e=>{if(e.target===back)closeHelp()});
+ return back;
+}
+function openHelp(topic='start'){
+ const h=helpT(),back=ensureHelpModal();
+ helpReturnFocus=document.activeElement;
+ back.innerHTML=`<div class="help-modal">
+  <div class="help-head"><span class="help-btn lg" aria-hidden="true">?</span>
+   <div><h2 id="helpTitle">${esc(h.title)}</h2><p>${esc(h.sub)}</p></div>
+   <button type="button" class="help-close" aria-label="${S.lang==='ko'?'닫기':'Close'}">×</button></div>
+  <nav class="help-nav" aria-label="${esc(h.title)}">${h.topics.map(x=>
+   `<button type="button" data-help-nav="${x.id}" aria-current="${x.id===topic}">${esc(x.title.split(' — ')[0])}</button>`).join('')}</nav>
+  <div class="help-body">${h.topics.map(x=>
+   `<section class="help-topic${x.id===topic?' active':''}" id="help-${x.id}"><h3>${esc(x.title)}</h3>${x.body}</section>`).join('')}
+  </div></div>`;
+ back.classList.add('on');
+ const goto=id=>{
+  back.querySelectorAll('[data-help-nav]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.helpNav===id)));
+  back.querySelectorAll('.help-topic').forEach(s=>s.classList.toggle('active',s.id==='help-'+id));
+  const el=$('help-'+id),body=back.querySelector('.help-body');
+  if(el&&body)body.scrollTo({top:el.offsetTop-body.offsetTop-6,behavior:REDUCED?'auto':'smooth'});
+ };
+ back.querySelectorAll('[data-help-nav]').forEach(b=>b.onclick=()=>goto(b.dataset.helpNav));
+ back.querySelector('.help-close').onclick=closeHelp;
+ requestAnimationFrame(()=>{goto(topic);back.querySelector('.help-close')?.focus()});
+}
+function closeHelp(){
+ const back=$('helpBack');if(!back)return;
+ back.classList.remove('on');back.innerHTML='';
+ if(helpReturnFocus?.focus)helpReturnFocus.focus({preventScroll:true});
+ helpReturnFocus=null;
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest?.('[data-help]');
+ if(b){e.preventDefault();openHelp(b.dataset.help||'start')}
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&$('helpBack')?.classList.contains('on'))closeHelp();
+});
+/* ════════════════ 검색·필터 공통 ════════════════ */
+const FILTER_T={
+ ko:{search:'검색',tier:'등급',rarity:'희귀도',category:'카테고리',sort:'정렬',kind:'종류',
+  ownedOnly:'보유만',reset:'초기화',all:'전체',result:(a,b)=>`<b>${a}</b> / ${b}개 표시 중`,
+  noMatch:'조건에 맞는 항목이 없습니다. 검색어나 필터를 바꿔보세요.',
+  sortRecent:'최근순',sortDist:'거리순',sortGrade:'등급순',sortName:'이름순',
+  sortSpeed:'속도순',sortPriceLow:'가격 낮은순',sortPriceHigh:'가격 높은순',sortQty:'수량순',
+  rarityDesc:{common:'일반 — 가장 흔함',rare:'희귀',epic:'에픽 — 드묾',legendary:'전설 — 극히 드묾'},
+  origin:'구분',originObserved:'실측 행성',originTheoretical:'이론상 천체'},
+ en:{search:'Search',tier:'Tier',rarity:'Rarity',category:'Category',sort:'Sort',kind:'Kind',
+  ownedOnly:'Owned only',reset:'Reset',all:'All',result:(a,b)=>`Showing <b>${a}</b> of ${b}`,
+  noMatch:'Nothing matches. Try a different search or filter.',
+  sortRecent:'Most recent',sortDist:'Distance',sortGrade:'Grade',sortName:'Name',
+  sortSpeed:'Speed',sortPriceLow:'Price: low first',sortPriceHigh:'Price: high first',sortQty:'Quantity',
+  rarityDesc:{common:'Common — most frequent',rare:'Rare',epic:'Epic — scarce',legendary:'Legendary — extremely scarce'},
+  origin:'Origin',originObserved:'Observed planet',originTheoretical:'Theoretical body'}};
+const filterT=()=>FILTER_T[S.lang]||FILTER_T.ko;
+const rarityOptions=()=>['',...Object.keys(CAT_RARITY_ORDER)].map(r=>
+ `<option value="${r}">${r?esc(filterT().rarityDesc[r]):esc(filterT().all+' · '+filterT().rarity)}</option>`).join('');
+function filterField(id,label,inner,cls=''){
+ return`<div class="filter-field ${cls}"><label for="${id}">${esc(label)}</label>${inner}</div>`;
+}
+function selectHTML(id,optionsHTML,value){
+ const html=optionsHTML.replace(`value="${value}"`,`value="${value}" selected`);
+ return`<select id="${id}">${html}</select>`;
+}
+/* 검색 입력 재렌더 시 포커스·커서 유지 */
+function bindFilterSearch(id,onInput){
+ const el=$(id);if(!el)return;
+ el.oninput=()=>{const pos=el.selectionStart;onInput(el.value);
+  const el2=$(id);if(el2){el2.focus();try{el2.setSelectionRange(pos,pos)}catch(e){}}};
+}
+const matchQuery=(q,...fields)=>!q||fields.some(v=>(v||'').toString().toLowerCase().includes(q));
+
+/* ════════════════ 사용자 설정: 테마 · 폰트 · 글자 크기 · 사운드 · 연출 ════════════════ */
+const SETTINGS_KEY='fl-settings';
+const SETTINGS_DEFAULT={theme:'deep',font:'display',fontScale:1,sound:false,effects:'full'};
+function loadSettings(){
+ try{return{...SETTINGS_DEFAULT,...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}'),
+  sound:localStorage.getItem('fl-sound')==='1'}}
+ catch(e){return{...SETTINGS_DEFAULT}}
+}
+S.settings=loadSettings();
+function applySettings(){
+ const st=S.settings,root=document.documentElement;
+ root.dataset.theme=st.theme;root.dataset.font=st.font;root.dataset.effects=st.effects;
+ const app=$('app');if(app)app.style.zoom=st.fontScale===1?'':String(st.fontScale);
+ try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(st));
+     localStorage.setItem('fl-sound',st.sound?'1':'0')}catch(e){}
+}
+let settingsSyncTimer=null;
+function saveSettings(){
+ applySettings();
+ if(!S.user)return;
+ clearTimeout(settingsSyncTimer);
+ settingsSyncTimer=setTimeout(()=>{
+  api('/api/settings',{method:'PUT',body:JSON.stringify({settings:S.settings})}).catch(()=>{});
+ },600);
+}
+async function syncSettingsFromAccount(){
+ if(!S.user)return;
+ try{
+  const d=await api('/api/settings');
+  if(d.settings&&Object.keys(d.settings).length){
+   S.settings={...S.settings,...d.settings};applySettings();
+  }else saveSettings();
+ }catch(e){/* 구버전 서버: 로컬 설정 유지 */}
+}
+const SETTINGS_T={
+ ko:{title:'사용자 설정',sub:'테마와 폰트, 글자 크기를 취향대로 바꾸세요. 로그인하면 계정에도 저장됩니다.',
+  theme:'색상 테마',font:'제목 폰트',fontScale:'글자 크기',sound:'축하 사운드',effects:'연출 강도',
+  themes:[['deep','딥 스페이스','기본 금빛 관측소'],['nebula','네뷸라 바이올렛','보라 성운'],
+          ['solar','솔라 골드','태양의 주황빛'],['ocean','오션 시안','심해의 청록빛']],
+  fonts:[['display','게임 디스플레이','굵고 강렬한 제목'],['serif','천문 세리프','고전 관측 기록 느낌'],
+         ['sans','깔끔한 고딕','본문과 같은 서체']],
+  scales:[[0.9,'작게','한 화면에 더 많이'],[1,'기본',''],[1.1,'크게','읽기 편하게'],[1.2,'아주 크게','최대 가독성']],
+  sounds:[[true,'켜기','희귀 발견 시 팡파레'],[false,'끄기','조용한 탐사']],
+  effectsOpts:[['full','풀 연출','폭죽·그레인·전환 전부'],['reduced','줄이기','움직임 최소화'],
+               ['minimal','최소','연출 없이 정보만']],
+  note:'설정은 이 기기에 즉시 저장되고, 로그인 상태에서는 계정에도 동기화됩니다.'},
+ en:{title:'Settings',sub:'Tune theme, fonts, and text size. Signed-in settings also save to your account.',
+  theme:'Color theme',font:'Title font',fontScale:'Text size',sound:'Celebration sound',effects:'Effects',
+  themes:[['deep','Deep Space','Default golden observatory'],['nebula','Nebula Violet','Violet nebula'],
+          ['solar','Solar Gold','Solar orange'],['ocean','Ocean Cyan','Deep-sea teal']],
+  fonts:[['display','Game display','Bold, striking titles'],['serif','Astronomy serif','Classic observation log'],
+         ['sans','Clean sans','Same face as body text']],
+  scales:[[0.9,'Small','More on one screen'],[1,'Default',''],[1.1,'Large','Easier to read'],[1.2,'Extra large','Maximum readability']],
+  sounds:[[true,'On','Fanfare on rare discoveries'],[false,'Off','Quiet exploration']],
+  effectsOpts:[['full','Full','Fireworks, grain, transitions'],['reduced','Reduced','Minimal motion'],
+               ['minimal','Minimal','Information only']],
+  note:'Settings save on this device immediately and sync to your account when signed in.'}};
+const settingsT=()=>SETTINGS_T[S.lang]||SETTINGS_T.ko;
+function openSettings(){
+ const h=settingsT(),back=ensureHelpModal(),st=S.settings;
+ helpReturnFocus=document.activeElement;
+ const group=(key,title,opts,render)=>`<div class="settings-group"><h3>${esc(title)}</h3>
+  <div class="settings-opts">${opts.map(o=>render(o)).join('')}</div></div>`;
+ const opt=(key,val,name,sub,extra='')=>`<button type="button" class="settings-opt"
+   data-setting="${key}" data-value="${val}" aria-pressed="${String(st[key])===String(val)}">
+   ${extra}<span>${esc(name)}${sub?`<small>${esc(sub)}</small>`:''}</span></button>`;
+ back.innerHTML=`<div class="help-modal">
+  <div class="help-head"><span class="help-btn lg" aria-hidden="true">⚙</span>
+   <div><h2 id="helpTitle">${esc(h.title)}</h2><p>${esc(h.sub)}</p></div>
+   <button type="button" class="help-close" aria-label="${S.lang==='ko'?'닫기':'Close'}">×</button></div>
+  <div class="help-body"><div class="settings-grid">
+   ${group('theme',h.theme,h.themes,([v,n,sub])=>opt('theme',v,n,sub,`<span class="theme-dot ${v}" aria-hidden="true"></span>`))}
+   ${group('font',h.font,h.fonts,([v,n,sub])=>opt('font',v,n,sub))}
+   ${group('fontScale',h.fontScale,h.scales,([v,n,sub])=>opt('fontScale',v,n,sub))}
+   ${group('sound',h.sound,h.sounds,([v,n,sub])=>opt('sound',v,n,sub))}
+   ${group('effects',h.effects,h.effectsOpts,([v,n,sub])=>opt('effects',v,n,sub))}
+  </div><p class="settings-note">${esc(h.note)}</p></div></div>`;
+ back.classList.add('on');
+ back.querySelector('.help-close').onclick=closeHelp;
+ back.querySelectorAll('[data-setting]').forEach(b=>b.onclick=()=>{
+  const key=b.dataset.setting;let val=b.dataset.value;
+  if(key==='fontScale')val=Number(val);
+  if(key==='sound')val=val==='true';
+  S.settings[key]=val;saveSettings();openSettings();
+ });
+ requestAnimationFrame(()=>back.querySelector('.help-close')?.focus());
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest?.('[data-settings]')){e.preventDefault();openSettings()}
+});
+/* 메뉴 스와이프: 화면 가장자리에서 시작한 좌우 스와이프로 탭 이동.
+   조준경 패닝(캔버스)·입력·모달·가로 스크롤 영역과 충돌하지 않는다. */
+const SWIPE_TABS=['hunt','mine','event','catalog','ranking'];
+let swipeStart=null;
+document.addEventListener('touchstart',e=>{
+ const t=e.touches[0];if(!t||e.touches.length>1){swipeStart=null;return}
+ if(e.target.closest?.('#scope,input,select,textarea,.help-back,.modal-back,#eventFx,.wallet,.filter-bar')){swipeStart=null;return}
+ const edge=t.clientX<30||t.clientX>innerWidth-30;
+ swipeStart=edge?{x:t.clientX,y:t.clientY,at:Date.now()}:null;
+},{passive:true});
+document.addEventListener('touchend',e=>{
+ if(!swipeStart)return;
+ const t=e.changedTouches[0],start=swipeStart;swipeStart=null;
+ if(!t||Date.now()-start.at>700)return;
+ const dx=t.clientX-start.x,dy=t.clientY-start.y;
+ if(Math.abs(dx)<72||Math.abs(dy)>56||Math.abs(dx)<Math.abs(dy)*1.6)return;
+ const cur=S.route==='planet'?'hunt':S.route;
+ const idx=SWIPE_TABS.indexOf(cur);if(idx<0)return;
+ const next=SWIPE_TABS[idx+(dx<0?1:-1)];if(!next)return;
+ const main=$('main');
+ main.classList.remove('swipe-left','swipe-right');void main.offsetWidth;
+ main.classList.add(dx<0?'swipe-left':'swipe-right');
+ location.hash='#/'+next;
+},{passive:true});
+
+/* ════════════════ 소유욕 UI: 업적·칭호·전초기지·출석·시즌 ════════════════ */
+const OWN_T={
+ ko:{achievements:'업적 · 칭호',achSub:'탐사 기록이 쌓이면 업적이 열리고, 보상과 함께 칭호를 장착할 수 있습니다.',
+  achClaim:'보상 수령',achClaimed:'수령 완료',achLocked:'진행 중',achDone:'달성!',
+  equipTitle:'칭호 장착',equippedTitle:'장착 중',unequipTitle:'칭호 해제',
+  achClaimable:n=>`수령 가능한 업적 ${n}개`,achDoneMsg:n=>`업적 보상 수령 — ${n}`,
+  attendance:'출석 달력',attendSub:'매일 접속하면 자동 출석됩니다. 연속 출석이 길수록 보너스가 커집니다.',
+  streak:n=>`연속 ${n}일`,totalDays:n=>`누적 ${n}일`,nextReward:'다음 출석 보상',
+  milestone:d=>`연속 ${d}일 보상`,dow:['일','월','화','수','목','금','토'],
+  inventory:'보유 아이템',inventorySub:'이벤트와 탐사로 얻은 아이템입니다.',
+  inventoryEmpty:'아직 보유 아이템이 없습니다. 심우주 이벤트에서 얻어보세요.',
+  qty:n=>`보유 ${n}개`,itemEquip:'장착',itemEquipped:'장착 중 · 해제',itemUse:'사용',
+  itemOpen:'상자 개봉',itemDismantle:'분해해 조각 얻기',itemBlueprint:'설계도 적용',
+  itemPassive:'보유 보너스 적용 중',itemTeleport:'항행 중 행성 화면에서 사용',
+  equipSummary:'장착 보너스',equipNone:'부품을 장착하면 스캔과 발견 성공률이 오릅니다.',
+  bonusSuccess:v=>`발견 성공률 +${v}%p`,bonusGrade:v=>`고등급 신호 가중 +${v}`,
+  bonusSignal:'신호 +1개',bonusShard:v=>`발견 조각 +${v}%`,
+  bonusDiscount:v=>`제작 할인 ${v}%`,bonusCollect:v=>`전초기지 생산 +${v}%`,
+  itemUsedConsumable:(p,e)=>`추진제 +${p} · 에너지 ${e} 회복 · 로켓 수리 완료`,
+  itemOpenedBox:n=>`상자 개봉 — ${n} 획득!`,itemBlueprintDone:v=>`설계도 적용 — 제작 할인 ${v}%`,
+  itemDismantled:v=>`분해 완료 — 데이터 조각 +${v}`,
+  outpost:'전초기지',opUpgrade:(name,c,s)=>`${name}(으)로 업그레이드 · 크레딧 ${c} · 조각 ${s}`,
+  opCollect:(c,s)=>`자원 수령 · 크레딧 +${c} · 조각 +${s}`,opCollectWait:'생산 중 — 시간이 지나면 자원이 쌓입니다',
+  opPerHour:(c,s)=>`시간당 크레딧 ${c} · 조각 ${s} 생산 (최대 12시간 누적)`,
+  opAccrued:(c,s)=>`쌓인 자원 크레딧 ${c} · 조각 ${s}`,opMax:'최고 단계 달성',
+  opTheme:'조명 테마',opDone:n=>`전초기지 ${n} 달성!`,opCollected:(c,s)=>`전초기지 자원 수령 — 크레딧 +${c} · 조각 +${s}`,
+  rivalAlert:(n,eta)=>`⚠ 경쟁 로켓 <b>${n}대</b>가 이 행성으로 항행 중입니다. 가장 빠른 경쟁 도착 ${eta}. 지금 발사하지 않으면 탐사권을 빼앗길 수 있습니다.`,
+  rivalWarn:n=>`경쟁 로켓 ${n}대 항행 중 — 선착 경쟁이 붙었습니다.`,
+  seasonTitle:s=>`주간 리그 ${s}`,seasonSub:d=>`이번 주 확보한 탐사권 점수로 겨룹니다. 리그 종료 ${d}. 상위 탐사대장에게 시즌 보상이 예고돼 있습니다.`,
+  seasonPlace:p=>p===10?'4~10위':`${p}위`,rankAll:'전체 랭킹',rankWeek:'주간 리그',
+  todayKicker:'TODAY · 오늘의 추천 신호',
+  todayMain:(g,sector)=>`오늘은 ${sector}에서 ${g}등급 신호가 잘 잡히는 날입니다`,
+  todaySub:'추천은 날짜 기준으로 매일 바뀝니다. 고등급 신호일수록 발견 보상이 큽니다.',
+  kindAll:'전체 종류',kindClaims:'보유 행성',kindDiscoveries:'발견 기록',kindEnroute:'항행 중',
+  kindPast:'지난 항행',kindRockets:'로켓 격납고',kindTelescopes:'망원경',kindItems:'보유 아이템',kindMarket:'로켓 거래소',
+  mineSearch:'행성·별칭·로켓·아이템 검색',loadedOnly:'불러온 항목 안에서 검색합니다. 더 보기를 누르면 검색 범위가 넓어집니다.'},
+ en:{achievements:'Achievements · Titles',achSub:'Exploration milestones unlock achievements. Claim rewards and equip titles.',
+  achClaim:'Claim reward',achClaimed:'Claimed',achLocked:'In progress',achDone:'Complete!',
+  equipTitle:'Equip title',equippedTitle:'Equipped',unequipTitle:'Remove title',
+  achClaimable:n=>`${n} achievement reward(s) ready`,achDoneMsg:n=>`Achievement reward claimed — ${n}`,
+  attendance:'Attendance calendar',attendSub:'You check in automatically each day. Longer streaks pay bigger bonuses.',
+  streak:n=>`${n}-day streak`,totalDays:n=>`${n} days total`,nextReward:'Next check-in reward',
+  milestone:d=>`${d}-day streak reward`,dow:['S','M','T','W','T','F','S'],
+  inventory:'Owned items',inventorySub:'Items earned from events and exploration.',
+  inventoryEmpty:'No items yet. Earn them in deep-space events.',
+  qty:n=>`${n} held`,itemEquip:'Equip',itemEquipped:'Equipped · remove',itemUse:'Use',
+  itemOpen:'Open box',itemDismantle:'Dismantle for shards',itemBlueprint:'Apply blueprint',
+  itemPassive:'Passive bonus active',itemTeleport:'Use from a planet screen in transit',
+  equipSummary:'Equipment bonuses',equipNone:'Equip parts to boost scans and discovery success.',
+  bonusSuccess:v=>`Discovery success +${v}pp`,bonusGrade:v=>`High-grade signal weight +${v}`,
+  bonusSignal:'+1 signal',bonusShard:v=>`Discovery shards +${v}%`,
+  bonusDiscount:v=>`Craft discount ${v}%`,bonusCollect:v=>`Outpost output +${v}%`,
+  itemUsedConsumable:(p,e)=>`Propellant +${p} · energy ${e} · rocket repaired`,
+  itemOpenedBox:n=>`Box opened — got ${n}!`,itemBlueprintDone:v=>`Blueprint applied — craft discount ${v}%`,
+  itemDismantled:v=>`Dismantled — +${v} data shards`,
+  outpost:'Outpost',opUpgrade:(name,c,s)=>`Upgrade to ${name} · ${c} credits · ${s} shards`,
+  opCollect:(c,s)=>`Collect resources · +${c} credits · +${s} shards`,opCollectWait:'Producing — resources accumulate over time',
+  opPerHour:(c,s)=>`Produces ${c} credits · ${s} shards per hour (up to 12h stored)`,
+  opAccrued:(c,s)=>`Stored: ${c} credits · ${s} shards`,opMax:'Maximum level reached',
+  opTheme:'Lighting theme',opDone:n=>`Outpost reached ${n}!`,opCollected:(c,s)=>`Outpost resources collected — +${c} credits · +${s} shards`,
+  rivalAlert:(n,eta)=>`⚠ <b>${n} rival rocket(s)</b> are flying to this world. Fastest rival arrives ${eta}. Launch now or lose the claim.`,
+  rivalWarn:n=>`${n} rival rocket(s) in transit — the race is on.`,
+  seasonTitle:s=>`Weekly League ${s}`,seasonSub:d=>`Ranked by claim score earned this week. League ends ${d}. Season rewards are announced for top captains.`,
+  seasonPlace:p=>p===10?'4th–10th':`#${p}`,rankAll:'All-time',rankWeek:'Weekly league',
+  todayKicker:'TODAY · Recommended signal',
+  todayMain:(g,sector)=>`Grade ${g} signals are running hot in ${sector} today`,
+  todaySub:'The recommendation rotates daily. Higher-grade signals pay bigger discovery rewards.',
+  kindAll:'All kinds',kindClaims:'Held worlds',kindDiscoveries:'Discovery record',kindEnroute:'In transit',
+  kindPast:'Past voyages',kindRockets:'Rocket hangar',kindTelescopes:'Telescopes',kindItems:'Owned items',kindMarket:'Rocket market',
+  mineSearch:'Search worlds, nicknames, rockets, items',loadedOnly:'Searching loaded items. Load more to widen the search.'}};
+const ownT=()=>OWN_T[S.lang]||OWN_T.ko;
+const titleText=title=>title?(S.lang==='ko'?title.title_ko:title.title_en):'';
+const titleChipHTML=title=>title?`<span class="title-chip">${esc(titleText(title))}</span>`:'';
+function rewardLine(reward){
+ const parts=[];
+ if(reward?.credits)parts.push(`${fmtNum(reward.credits)} ${t().evCredits}`);
+ if(reward?.data_shards)parts.push(`${fmtNum(reward.data_shards)} ${t().evShards}`);
+ if(reward?.propellant)parts.push(`${fmtNum(reward.propellant)} ${t().evPropellant}`);
+ return parts.join(' · ');
+}
+async function loadAchievements(){
+ if(!S.user)return;
+ try{S.achievements=await api('/api/achievements')}catch(e){/* 구버전 서버 */}
+}
+function achievementSectionHTML(){
+ const data=S.achievements;if(!data?.achievements?.length)return'';
+ const cards=data.achievements.map(a=>{
+  const name=S.lang==='ko'?a.name_ko:a.name_en,desc=S.lang==='ko'?a.desc_ko:a.desc_en;
+  const title=S.lang==='ko'?a.title_ko:a.title_en;
+  const equipped=data.title?.id===a.id;
+  const cls=a.claimed?'claimed':a.completed?'claimable':'locked';
+  const medal=a.claimed?'✓':a.completed?'★':'◆';
+  const action=!a.claimed&&a.completed
+   ?`<button class="btn gold" data-ach-claim="${a.id}" ${S.achBusy===a.id?'disabled':''}>${esc(ownT().achClaim)} · ${esc(rewardLine(a.reward))}</button>`
+   :a.claimed?`<div class="ach-equip">
+      <button class="btn ${equipped?'gold':''}" data-title-equip="${equipped?'':a.id}" ${S.achBusy==='title'?'disabled':''}>
+       ${esc(equipped?ownT().equippedTitle+' · '+ownT().unequipTitle:ownT().equipTitle)}</button></div>`
+   :`<button class="btn" disabled>${esc(ownT().achLocked)} ${a.progress} / ${a.target}</button>`;
+  return`<article class="ach-card ${cls}">
+   <div class="ach-top"><span class="ach-medal" aria-hidden="true">${medal}</span>
+    <div><div class="ach-name">${esc(name)}</div><div class="ach-desc">${esc(desc)}</div></div></div>
+   <div class="ach-progress"><span>${a.progress} / ${a.target}</span>
+    <span class="bar"><i style="width:${Math.round(a.progress/a.target*100)}%"></i></span>
+    <span>${a.completed?esc(ownT().achDone):''}</span></div>
+   <div class="ach-reward">${titleChipHTML({title_ko:a.title_ko,title_en:a.title_en})}
+    <span class="cost">${esc(rewardLine(a.reward))}</span></div>
+   ${action}</article>`;
+ }).join('');
+ return`<div class="section-head"><h2>${esc(ownT().achievements)}</h2>
+  ${data.claimable?`<span class="count">${esc(ownT().achClaimable(data.claimable))}</span>`:''}
+  ${helpBtn('claim',ownT().achievements)}</div>
+  <p class="note" style="margin:0 0 4px">${esc(ownT().achSub)}</p>
+  <div class="ach-grid">${cards}</div>`;
+}
+function bindAchievements(root){
+ root.querySelectorAll('[data-ach-claim]').forEach(b=>b.onclick=async()=>{
+  if(S.achBusy)return;S.achBusy=b.dataset.achClaim;renderMine();
+  try{
+   const d=await api('/api/achievements/claim',{method:'POST',
+    body:JSON.stringify({achievement_id:b.dataset.achClaim})});
+   S.achievements=d;if(d.wallet)S.wallet={...S.wallet,...d.wallet};
+   const def=d.achievements?.find(a=>a.id===b.dataset.achClaim);
+   notice(ownT().achDoneMsg(rewardLine(d.reward)));
+   if(def)celebrateDiscovery(8,S.lang==='ko'?def.name_ko:def.name_en);
+   updateHeader();
+  }catch(e){notice(e.message)}
+  S.achBusy=null;if(S.route==='mine')renderMine();
+ });
+ root.querySelectorAll('[data-title-equip]').forEach(b=>b.onclick=async()=>{
+  if(S.achBusy)return;S.achBusy='title';renderMine();
+  try{
+   const d=await api('/api/title',{method:'POST',
+    body:JSON.stringify({title_id:b.dataset.titleEquip||null})});
+   S.achievements=d;S.title=d.title||null;updateHeader();
+  }catch(e){notice(e.message)}
+  S.achBusy=null;if(S.route==='mine')renderMine();
+ });
+}
+async function loadAttendanceCalendar(){
+ if(!S.user)return;
+ try{S.attendanceCal=await api('/api/attendance/calendar')}catch(e){/* 구버전 서버 */}
+}
+function attendanceSectionHTML(){
+ const cal=S.attendanceCal;if(!cal)return'';
+ const done=new Set((cal.days||[]).map(d=>d.date));
+ const today=new Date(cal.today+'T00:00:00Z');
+ const cells=[];
+ for(let i=27;i>=0;i--){
+  const d=new Date(today.getTime()-i*86400_000);
+  const key=d.toISOString().slice(0,10);
+  cells.push(`<div class="attend-day${done.has(key)?' done':''}${key===cal.today?' today':''}"
+   title="${key}"><span class="dow">${ownT().dow[d.getUTCDay()]}</span><span>${d.getUTCDate()}</span></div>`);
+ }
+ const miles=(cal.milestones||[]).map(m=>`<div class="attend-mile${cal.streak>=m.days?' reached':''}">
+  <b>${esc(ownT().milestone(m.days))}</b><br>${esc(rewardLine(m.reward))}</div>`).join('');
+ return`<div class="section-head"><h2>${esc(ownT().attendance)}</h2>${helpBtn('currency',ownT().attendance)}</div>
+  <p class="note" style="margin:0 0 4px">${esc(ownT().attendSub)}</p>
+  <div class="attend-panel">
+   <div class="attend-head"><b>${esc(ownT().streak(cal.streak||0))}</b>
+    <span>${esc(ownT().totalDays(cal.total||0))}</span>
+    <span>${esc(ownT().nextReward)} · <b>${esc(rewardLine(cal.next_reward))}</b></span></div>
+   <div class="attend-grid">${cells.join('')}</div>
+   <div class="attend-miles">${miles}</div>
+  </div>`;
+}
+function outpostHTML(n){
+ const op=n.outpost;if(!op)return'';
+ const w=S.wallet||{credits:0,data_shards:0};
+ const name=S.lang==='ko'?op.name_ko:op.name_en;
+ const pips=[1,2,3,4,5].map(i=>`<i class="${i<=op.level?'on':''}"></i>`).join('');
+ const accrued=op.accrued||{credits:0,data_shards:0};
+ const canCollect=op.level>0&&(accrued.credits>0||accrued.data_shards>0);
+ const next=op.next_level;
+ const short=next&&(w.credits<next.upgrade.credits||w.data_shards<next.upgrade.data_shards);
+ const themes=['aurora','solar','nebula','crimson'].map(th=>
+  `<button type="button" class="op-theme" data-theme="${th}" data-op-theme="${th}" data-body="${n.id}"
+    aria-pressed="${op.theme===th}" aria-label="${th}"></button>`).join('');
+ return`<div class="outpost" data-theme="${esc(op.theme||'aurora')}">
+  <div class="op-head"><span class="op-name">${esc(ownT().outpost)} · ${esc(name)}</span>
+   <span class="op-level">LV ${op.level}</span><span class="op-pips" aria-hidden="true">${pips}</span></div>
+  <div class="op-meta">${op.level>0
+    ?`${esc(ownT().opPerHour(op.per_hour.credits,op.per_hour.data_shards))}<br><b>${esc(ownT().opAccrued(fmtNum(accrued.credits),fmtNum(accrued.data_shards)))}</b>`
+    :esc(ownT().opCollectWait)}</div>
+  <div class="op-actions">
+   ${op.level>0?`<button class="btn ${canCollect?'gold':''}" data-op-collect="${n.id}" ${canCollect&&S.opBusy!==n.id?'':'disabled'}>
+     ${esc(canCollect?ownT().opCollect(fmtNum(accrued.credits),fmtNum(accrued.data_shards)):ownT().opCollectWait)}</button>`:''}
+   ${next?`<button class="btn craft-btn" data-op-upgrade="${n.id}" ${short||S.opBusy===n.id?'disabled':''}>
+     ${esc(ownT().opUpgrade(S.lang==='ko'?next.name_ko:next.name_en,fmtNum(next.upgrade.credits),fmtNum(next.upgrade.data_shards)))}</button>`
+    :`<button class="btn gold" disabled>${esc(ownT().opMax)}</button>`}
+  </div>
+  <div class="op-themes"><span>${esc(ownT().opTheme)}</span>${themes}</div>
+ </div>`;
+}
+function bindOutpost(root){
+ const act=async(kind,bodyId,theme)=>{
+  if(S.opBusy)return;S.opBusy=bodyId;renderMine();
+  try{
+   const d=await api(`/api/planets/${bodyId}/outpost/${kind}`,{method:'POST',
+    body:JSON.stringify(theme?{theme}:{})});
+   const item=S.mineCache?.claims.find(x=>x.id===bodyId);
+   if(item&&d.outpost)item.outpost=d.outpost;
+   if(S.route==='planet'&&S.detail?.claim&&d.outpost){S.detail.claim.outpost=d.outpost;renderPlanet()}
+   if(d.wallet){S.wallet={...S.wallet,...d.wallet};updateHeader()}
+   if(kind==='upgrade')notice(ownT().opDone(S.lang==='ko'?d.outpost.name_ko:d.outpost.name_en));
+   if(kind==='collect'&&d.collected)notice(ownT().opCollected(fmtNum(d.collected.credits),fmtNum(d.collected.data_shards)));
+   loadAchievements().then(()=>{if(S.route==='mine')renderMine()});
+  }catch(e){notice(e.message)}
+  S.opBusy=null;if(S.route==='mine')renderMine();
+ };
+ root.querySelectorAll('[data-op-upgrade]').forEach(b=>b.onclick=()=>act('upgrade',b.dataset.opUpgrade));
+ root.querySelectorAll('[data-op-collect]').forEach(b=>b.onclick=()=>act('collect',b.dataset.opCollect));
+ root.querySelectorAll('[data-op-theme]').forEach(b=>b.onclick=()=>act('theme',b.dataset.body,b.dataset.opTheme));
+}
+function todayRecommendation(){
+ const day=new Date().toISOString().slice(0,10);
+ let h=0;for(const ch of day)h=(h*31+ch.charCodeAt(0))>>>0;
+ return{grade:6+(h%4),sector:1+(h%3)};
+}
+function todayBannerHTML(){
+ const r=todayRecommendation();
+ return`<div class="today-banner">
+  <div class="tb-kicker">${esc(ownT().todayKicker)}</div>
+  <div class="tb-main">${esc(ownT().todayMain(r.grade,t().sectorName(r.sector)))}</div>
+  <div class="tb-sub">${esc(ownT().todaySub)}</div></div>`;
+}
+
+
 /* ════════════════ 도감 (로켓 변형 100종 / 아이템 100종) ════════════════ */
 const CAT_T={
  ko:{title:'도감',sub:'로켓 100종 · 망원경 12종 · 아이템 101종. 등급 아트에 제조사별 색상 변형이 입혀진다. 전설 로켓은 심우주 이벤트 보상으로만 얻을 수 있다.',
@@ -4983,7 +6426,7 @@ function catalogRocketCard(r){
    <span class="cost${S.user&&shortS?' short':''}">${curIcon('data_shards')}${fmtNum(r.craft_shards)}${S.user?`<span class="have">/ ${fmtNum(w.data_shards||0)}</span>${shortS?`<span class="short-amt">−${fmtNum(shortS)}</span>`:''}`:''}</span>
   </div>`:'';
  return`<article class="gcard rar-${r.rarity}${r.owned_count>0?'':' locked'}">
-  ${rocketArtHTML(r.tier,`<div class="gc-top"><span class="tier-chip">TIER ${r.tier} · ${esc(rarityText(r.rarity))}</span>${badge}</div>`,r.hue_rotate||0)}
+  ${rocketArtHTML(r.tier,`<div class="gc-top"><span class="tier-chip">${esc(rocketTierLabel(r.tier))} · ${esc(rarityText(r.rarity))}</span>${badge}</div>`,r.hue_rotate||0)}
   <div class="gc-name">${esc(rocketName(r))}</div>
   <div class="gc-sub">${esc(catT().maker)} · ${esc(S.lang==='ko'?r.maker_ko:r.maker_en)} · ${esc(obtainText)}</div>
   ${statBar(t().statSpeed,'×'+Number(r.race_speed_factor).toFixed(2),speedPct(r.race_speed_factor))}
@@ -5024,7 +6467,7 @@ function catalogTelescopeCard(x){
   :`<button class="btn craft-btn" data-tele-craft="${x.id}" ${S.user&&(shortC||shortS)?'disabled':''}>${esc(t().craft)} · ${fmtNum(x.craft_credits)} ${esc(t().evCredits)} + ${fmtNum(x.craft_shards)} ${esc(t().evShards)}</button>`;
  return`<article class="tele-card${x.equipped?' equipped':''}${x.owned?'':' unowned'}">
   <div class="tele-art"><img src="assets/telescope-t${x.tier}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"${x.id.endsWith('_pro')?' style="filter:hue-rotate(32deg)"':''}>
-  <div class="gc-top"><span class="tier-chip">T${x.tier}</span>
+  <div class="gc-top"><span class="tier-chip">${esc(teleTierLabel(x.tier))}</span>
   ${x.equipped?`<span class="badge owned">${esc(t().teleEquipped)}</span>`:x.owned?`<span class="badge ready">${esc(t().teleOwned)}</span>`:`<span class="badge">${esc(catT().notOwned)}</span>`}</div></div>
   <h3>${esc(telescopeName(x))}</h3>
   <div class="tele-maker">${esc(S.lang==='ko'?x.maker_ko:x.maker_en)}</div>
@@ -5041,12 +6484,14 @@ function renderCatalog(){
  const list=catalogFiltered();
  const total=c.tab==='telescopes'?12:(c.tab==='rockets'?c.rockets:c.items)?.length||0;
  const shown=list.slice(0,c.shown);
- const rarityOpts=['',...Object.keys(CAT_RARITY_ORDER)].map(r=>
-  `<option value="${r}" ${c.rarity===r?'selected':''}>${r?esc(rarityText(r)):esc(catT().allRarity)}</option>`).join('');
+ const rarityOpts=rarityOptions();
+ const tierLabel=v=>c.tab==='telescopes'
+  ?`${teleTierLabel(v)} · ${t().teleMaxSector([1,2,3,4,6,99][v-1])}`
+  :`${rocketTierLabel(v)} · ${t().statSpeed} ×${[1,1.10,1.19,1.29,1.40,1.52][v-1].toFixed(2)}`;
  const tierOpts=['',1,2,3,4,5,6].map(v=>
-  `<option value="${v}" ${String(c.tier)===String(v)?'selected':''}>${v?'TIER '+v:esc(catT().allTier)}</option>`).join('');
+  `<option value="${v}">${v?esc(tierLabel(v)):esc(filterT().all+' · '+filterT().tier)}</option>`).join('');
  const catOpts=['',...Object.keys(catT().category)].map(v=>
-  `<option value="${v}" ${c.category===v?'selected':''}>${v?esc(catT().category[v]):esc(catT().allCategory)}</option>`).join('');
+  `<option value="${v}">${v?esc(catT().category[v]):esc(filterT().all+' · '+filterT().category)}</option>`).join('');
  const sortOpts=[['default',catT().sortDefault],['speed',catT().sortSpeed],
   ['cost',catT().sortCost],['rarity',catT().sortRarity],['name',catT().sortName]]
   .filter(([v])=>c.tab==='rockets'||!['speed','cost'].includes(v))
@@ -5060,13 +6505,20 @@ function renderCatalog(){
    <button data-cat-tab="telescopes" aria-selected="${c.tab==='telescopes'}">${esc(catT().telescopes)} 12</button>
    <button data-cat-tab="items" aria-selected="${c.tab==='items'}">${esc(catT().items)} 101</button>
   </div>
-  <div class="cat-controls">
-   <input id="catSearch" type="search" placeholder="${esc(catT().search)}" value="${esc(c.q)}" aria-label="${esc(catT().search)}">
-   ${c.tab==='items'?`<select id="catCategory" aria-label="Category">${catOpts}</select>`
-                      :`<select id="catTier" aria-label="Tier">${tierOpts}</select>`}
-   <select id="catRarity" aria-label="Rarity">${rarityOpts}</select>
-   <select id="catSort" aria-label="Sort">${sortOpts}</select>
-   <label class="cat-owned"><input id="catOwned" type="checkbox" ${c.ownedOnly?'checked':''}> ${esc(catT().ownedOnly)}</label>
+  <div class="filter-bar" role="search">
+   <div class="filter-row">
+    ${filterField('catSearch',filterT().search,
+      `<input id="catSearch" type="search" placeholder="${esc(catT().search)}" value="${esc(c.q)}">`,'grow')}
+    ${c.tab==='items'
+      ?filterField('catCategory',filterT().category,selectHTML('catCategory',catOpts,c.category),'half')
+      :filterField('catTier',filterT().tier,selectHTML('catTier',tierOpts,String(c.tier)),'half')}
+    ${filterField('catRarity',filterT().rarity,selectHTML('catRarity',rarityOpts,c.rarity),'half')}
+    ${filterField('catSort',filterT().sort,selectHTML('catSort',sortOpts,c.sort),'half')}
+    <label class="filter-toggle"><input id="catOwned" type="checkbox" ${c.ownedOnly?'checked':''}> ${esc(catT().ownedOnly)}</label>
+    <button type="button" class="btn filter-reset" id="catReset">${esc(filterT().reset)}</button>
+   </div>
+   <div class="filter-meta"><span>${filterT().result(fmtNum(list.length),fmtNum(total))}</span>
+    ${helpBtn('filter',filterT().search)}</div>
   </div>
   ${c.loading?`<p class="desc" style="margin-top:28px">${esc(catT().loading)}</p>`
    :c.error?`<p class="desc" style="margin-top:28px">${esc(catT().loadFail)}</p>`
@@ -5080,14 +6532,14 @@ function renderCatalog(){
   if(c.tab!=='rockets'&&['speed','cost'].includes(c.sort))c.sort='default';
   renderCatalog();
  });
- const search=$('catSearch');
- if(search)search.oninput=()=>{c.q=search.value;c.shown=48;
-  const pos=search.selectionStart;renderCatalog();
-  const s2=$('catSearch');if(s2){s2.focus();s2.setSelectionRange(pos,pos)}};
+ bindFilterSearch('catSearch',v=>{c.q=v;c.shown=48;renderCatalog()});
  const bind=(id,key)=>{const n=$(id);if(n)n.onchange=()=>{c[key]=n.value;c.shown=48;renderCatalog()}};
  bind('catTier','tier');bind('catCategory','category');bind('catRarity','rarity');bind('catSort','sort');
  const owned=$('catOwned');
  if(owned)owned.onchange=()=>{c.ownedOnly=owned.checked;c.shown=48;renderCatalog()};
+ const reset=$('catReset');
+ if(reset)reset.onclick=()=>{c.q='';c.tier='';c.rarity='';c.category='';c.sort='default';
+  c.ownedOnly=false;c.shown=48;renderCatalog()};
  const more=$('catMore');
  if(more)more.onclick=()=>{c.shown+=48;renderCatalog()};
  el.querySelectorAll('[data-craft-variant]').forEach(b=>
@@ -5161,6 +6613,7 @@ function podiumCardHTML(r,place){
   <div class="podium-avatar" aria-hidden="true">${rankInitial(r.name)}</div>
   <div class="podium-name" title="${esc(r.name)}">${esc(r.name)}</div>
   <div class="podium-role">${esc(t().captainSuffix.trim().replace(/^·\s*/,''))}</div>
+  ${r.title?`<div class="podium-title">${titleChipHTML(r.title)}</div>`:''}
   ${me?`<span class="badge owned podium-me">${esc(t().rankMe)}</span>`:''}
   <div class="podium-score"><span>${esc(t().rankScore)}</span><b>${fmtNum(r.score??0)}</b></div>
   <div class="podium-stats">${rankStatsHTML(r)}</div>
@@ -5171,18 +6624,21 @@ function rankRowHTML(r){
  return`<article class="rank-card${me?' me':''}" aria-label="${esc(t().rankPlace(r.rank))} · ${esc(r.name)}">
   <div class="rank-number">${esc(r.rank)}</div>
   <div class="rank-avatar" aria-hidden="true">${rankInitial(r.name)}</div>
-  <div class="rank-who" title="${esc(r.name)}">${esc(r.name)}<span class="suffix">${esc(t().captainSuffix)}</span>${me?` <span class="badge owned">${esc(t().rankMe)}</span>`:''}</div>
+  <div class="rank-who" title="${esc(r.name)}">${esc(r.name)}<span class="suffix">${esc(t().captainSuffix)}</span>${me?` <span class="badge owned">${esc(t().rankMe)}</span>`:''}
+   ${r.title?`<div class="rank-title">${titleChipHTML(r.title)}</div>`:''}</div>
   <div class="rank-stats">${rankStatsHTML(r)}</div>
  </article>`;
 }
+S.rankPeriod=S.rankPeriod||'all';
 async function enterRanking(){
  showView('ranking');
  const el=$('view-ranking');
  el.innerHTML=`<div class="list-page ranking-page fade">${rankHeroHTML(t().loading)}</div>`;
  try{
-  const d=await api('/api/leaderboard?limit=20&offset=0');
+  const d=await api('/api/leaderboard?limit=20&offset=0&period='+S.rankPeriod);
   S.rank={rows:d.leaderboard||d.items||[],total:d.total??null,
-   hasMore:!!d.has_more,me:d.me||null,busy:false};
+   hasMore:!!d.has_more,me:d.me||null,busy:false,season:d.season||null,
+   seasonRewards:d.season_rewards||[]};
   renderRanking();
  }catch(e){
   el.innerHTML=`<div class="list-page ranking-page fade">${rankHeroHTML(e.message||t().loadFail)}
@@ -5199,8 +6655,19 @@ function renderRanking(){
  const meRow=rk.me&&!meLoaded
   ?`<div class="rank-rest-head"><h2>${esc(t().rankMyPlace)}</h2><span>${esc(t().rankPlace(rk.me.rank))}</span></div>
     <section class="rank-rest">${rankRowHTML(rk.me)}</section>`:'';
+ const seasonBanner=rk.season?`<div class="season-banner">
+   <h3>${esc(ownT().seasonTitle(rk.season.season))} ${helpBtn('claim',ownT().rankWeek)}</h3>
+   <p>${esc(ownT().seasonSub(dateTimeText(new Date(rk.season.week_ends_at).getTime())))}</p>
+   <div class="season-rewards">${(rk.seasonRewards||[]).map(r=>
+    `<span class="season-reward">${esc(ownT().seasonPlace(r.place))} · ${esc(rewardLine(r.reward))}</span>`).join('')}</div>
+  </div>`:'';
  el.innerHTML=`<div class="list-page ranking-page fade">
    ${rankHeroHTML(t().rankSub,rows)}
+   <div class="rank-tabs" role="tablist">
+    <button data-rank-period="all" aria-selected="${S.rankPeriod==='all'}">${esc(ownT().rankAll)}</button>
+    <button data-rank-period="week" aria-selected="${S.rankPeriod==='week'}">${esc(ownT().rankWeek)}</button>
+   </div>
+   ${S.rankPeriod==='week'?seasonBanner:''}
    <section class="rank-podium" aria-label="${esc(t().rankPodium)}">${podium}</section>
    ${rows.length?'':`<div class="empty rank-empty-note"><p>${esc(t().rankEmpty)}</p></div>`}
    ${meRow}
@@ -5210,12 +6677,15 @@ function renderRanking(){
   </div>`;
  const more=$('rankMore');
  if(more)more.onclick=loadMoreRanking;
+ el.querySelectorAll('[data-rank-period]').forEach(b=>b.onclick=()=>{
+  if(S.rankPeriod!==b.dataset.rankPeriod){S.rankPeriod=b.dataset.rankPeriod;enterRanking()}
+ });
 }
 async function loadMoreRanking(){
  const rk=S.rank;if(!rk||rk.busy||!rk.hasMore)return;
  rk.busy=true;renderRanking();
  try{
-  const d=await api(`/api/leaderboard?limit=20&offset=${rk.rows.length}`);
+  const d=await api(`/api/leaderboard?limit=20&offset=${rk.rows.length}&period=${S.rankPeriod}`);
   const seen=new Set(rk.rows.map(r=>r.id));
   rk.rows.push(...(d.leaderboard||[]).filter(r=>!seen.has(r.id)));
   rk.total=d.total??rk.total;rk.hasMore=!!d.has_more;
@@ -5249,7 +6719,7 @@ function updateHeader(){
  if(S.user){
   cap.hidden=false;
   const capInitial=esc((S.user.name||'?').trim().charAt(0).toUpperCase()||'?');
-  cap.innerHTML=`<span class="cap-avatar" aria-hidden="true">${capInitial}</span><span class="cap-name">${esc(S.user.name)}</span><span class="cap-role">${esc(t().captainSuffix.trim().replace(/^·\s*/,''))}</span>`;
+  cap.innerHTML=`<span class="cap-avatar" aria-hidden="true">${capInitial}</span><span class="cap-name">${esc(S.user.name)}</span>${S.title?titleChipHTML(S.title):`<span class="cap-role">${esc(t().captainSuffix.trim().replace(/^·\s*/,''))}</span>`}`;
   w.hidden=false;
   const en=S.enroute.length;
   const tickets=S.eventState?.tickets??S.summary?.event_tickets??S.wallet?.event_tickets??null;
@@ -5533,7 +7003,7 @@ function loop(now){
 setInterval(()=>{tickCountdowns();tickPlanetStatus()},1000);
 window.__FL={S,scope,enterHunt,openPlanet,captureSignal,enterEvent,drawEvent,renderEvent}; /* 검증용 훅 */
 (async function boot(){
- updateAuthUI();renderNav();
+ applySettings();updateAuthUI();renderNav();
  try{
   const d=await fetch('data/planets.json').then(r=>r.json());
   S.guestPool=d.planets;
@@ -5546,6 +7016,7 @@ window.__FL={S,scope,enterHunt,openPlanet,captureSignal,enterEvent,drawEvent,ren
   const me=await api('/api/auth/me');
   if(me&&(me.name||me.email)){
    S.user={id:me.id,name:me.name||me.email.split('@')[0],email:me.email};
+   S.title=me.title||null;syncSettingsFromAccount();
    S.wallet=me.wallet||null;
    updateAuthUI();
    try{

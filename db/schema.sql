@@ -935,3 +935,37 @@ ALTER TABLE scan_sessions ADD COLUMN IF NOT EXISTS fail_counts jsonb NOT NULL DE
 
 -- 비밀번호 찾기: 임시 비밀번호로 로그인 시 변경 안내 플래그
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS must_change_password boolean NOT NULL DEFAULT false;
+
+-- ───────────────────────── 소유욕 시스템: 업적·칭호·전초기지 ─────────────────────────
+-- 업적/세트 수집 보상 수령 기록 (정의는 api/worker.js ACHIEVEMENTS가 단일 출처)
+CREATE TABLE IF NOT EXISTS user_achievements (
+  user_id        uuid NOT NULL REFERENCES profiles(id),
+  achievement_id text NOT NULL,
+  claimed_at     timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, achievement_id)
+);
+-- 장착 칭호 (업적 달성으로 해금, profiles에 현재 장착만 저장)
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS title_id text;
+-- 전초기지: 단계는 claims.outpost_level(기존), 자원 수령 시각과 꾸미기 테마 추가
+ALTER TABLE claims ADD COLUMN IF NOT EXISTS outpost_collected_at timestamptz;
+ALTER TABLE claims ADD COLUMN IF NOT EXISTS outpost_theme text NOT NULL DEFAULT 'aurora';
+-- 경쟁 로켓 조회(내 발견 행성 역전 경고)용
+CREATE INDEX IF NOT EXISTS missions_body_enroute_idx
+  ON missions (body_id, eta_at) WHERE status = 'enroute';
+-- 사용자 설정(테마/폰트/글자 크기/사운드/연출) 계정 동기화
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS settings jsonb NOT NULL DEFAULT '{}'::jsonb;
+
+-- 아이템 실제 사용: 부품 장착 슬롯 + 설계도 해금(제작 할인)
+CREATE TABLE IF NOT EXISTS user_equipment (
+  user_id    uuid NOT NULL REFERENCES profiles(id),
+  slot       text NOT NULL CHECK (slot IN ('lens','sensor','filter','mount','analyzer','antenna')),
+  item_id    text NOT NULL REFERENCES item_defs(id),
+  equipped_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, slot)
+);
+CREATE TABLE IF NOT EXISTS user_blueprints (
+  user_id    uuid NOT NULL REFERENCES profiles(id),
+  item_id    text NOT NULL REFERENCES item_defs(id),
+  used_at    timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, item_id)
+);
