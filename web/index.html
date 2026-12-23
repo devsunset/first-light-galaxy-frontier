@@ -16,10 +16,12 @@
 html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,sans-serif;font-weight:400;overflow:hidden}
 #stars{position:fixed;inset:0;width:100%;height:100%}
-#planetWrap{position:fixed;right:-12vmin;top:50%;transform:translateY(-52%);width:96vmin;height:96vmin;pointer-events:none}
+#planetWrap{position:fixed;right:-12vmin;top:50%;transform:translateY(-52%);width:96vmin;height:96vmin;pointer-events:none;z-index:1;transition:right 1.15s cubic-bezier(.22,.8,.24,1),top 1.15s cubic-bezier(.22,.8,.24,1),width 1.15s cubic-bezier(.22,.8,.24,1),height 1.15s cubic-bezier(.22,.8,.24,1),transform 1.15s cubic-bezier(.22,.8,.24,1),opacity .8s ease;will-change:right,top,width,height,transform}
+/* 신호 사냥: 우하단 모서리에서 솟아오르는 큰 지구형 행성 (텍스트·마커보다 뒤) */
+body[data-view="hunt"] #planetWrap{right:-25vmin;top:calc(100dvh - 62vmin);transform:none;width:88vmin;height:88vmin;opacity:.97}
 #planet{width:100%;height:100%}
-#traj{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
-.scrim{position:fixed;inset:0;background:linear-gradient(90deg,rgba(4,5,8,.88) 0%,rgba(4,5,8,.55) 42%,rgba(4,5,8,0) 68%);pointer-events:none}
+#traj{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.scrim{position:fixed;inset:0;z-index:2;background:linear-gradient(90deg,rgba(4,5,8,.88) 0%,rgba(4,5,8,.55) 42%,rgba(4,5,8,0) 68%);pointer-events:none}
 main{position:relative;z-index:3;height:100dvh;display:flex;flex-direction:column;padding:clamp(20px,4vw,54px)}
 header{display:flex;justify-content:space-between;align-items:flex-start}
 .brand{font-family:"Cormorant Garamond",serif;font-size:clamp(15px,1.6vw,21px);letter-spacing:.42em;font-weight:400;white-space:nowrap}
@@ -59,6 +61,8 @@ h1{font-family:"Cormorant Garamond","Noto Serif KR",serif;font-weight:500;font-s
 @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (max-width:760px){
   #planetWrap{right:-38vmin;top:30%;width:105vmin;height:105vmin;opacity:.92}
+  /* 모바일 사냥: 우상단에서 크게 잘리는 행성, 텍스트는 하단 스크림 위에 */
+  body[data-view="hunt"] #planetWrap{right:-56vmin;top:4dvh;width:118vmin;height:118vmin;opacity:.9}
   .scrim{background:linear-gradient(180deg,rgba(4,5,8,.25),rgba(4,5,8,.82) 58%)}
   .stage{justify-content:flex-end;padding-bottom:18px}
   .data{grid-template-columns:repeat(3,1fr)}
@@ -86,10 +90,10 @@ h1{font-family:"Cormorant Garamond","Noto Serif KR",serif;font-weight:500;font-s
 .vignette{position:fixed;inset:0;pointer-events:none;z-index:6;background:radial-gradient(ellipse 90% 80% at 50% 46%,transparent 58%,rgba(0,0,0,.5) 100%)}
 .grain{position:fixed;inset:-40px;pointer-events:none;z-index:6;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.9'/%3E%3C/svg%3E");animation:grain 1.2s steps(3) infinite}
 @keyframes grain{0%{transform:translate(0,0)}33%{transform:translate(-14px,9px)}66%{transform:translate(11px,-13px)}100%{transform:translate(0,0)}}
-@media (prefers-reduced-motion:reduce){.fade{animation:none}.stamp{transition:none}.grain{animation:none}}
+@media (prefers-reduced-motion:reduce){.fade{animation:none}.stamp{transition:none}.grain{animation:none}#planetWrap{transition:none}}
 </style>
 </head>
-<body>
+<body data-view="hunt">
 <canvas id="stars"></canvas>
 <div id="planetWrap"><canvas id="planet" width="900" height="900"></canvas></div>
 <canvas id="traj"></canvas>
@@ -164,8 +168,9 @@ function makeTexture(p){
     const g=(a,b)=>o.g[Math.min(fy,b)*(fx)+(((a%fx)+fx)%fx)];
     return g(x0,y0)*(1-sx)*(1-sy)+g(x0+1,y0)*sx*(1-sy)+g(x0,y0+1)*(1-sx)*sy+g(x0+1,y0+1)*sx*sy};
   const fbm=(u,v)=>{let n=0,a=.5;for(const o of octaves){n+=a*sample(o,u,v);a*=.5}return n/.96875};
-  const temp=p.eq_temp_k??280,gas=(p.radius_earth??1)>4;
-  const pal=gas?[[196,164,120],[222,196,152],[168,132,96],[236,218,182]]
+  const temp=p.eq_temp_k??280,gas=(p.radius_earth??1)>4,earth=!!p.earth;
+  const pal=earth?[[8,38,88],[16,82,132],[48,106,70],[154,136,92]]
+    :gas?[[196,164,120],[222,196,152],[168,132,96],[236,218,182]]
     :temp<230?[[20,44,74],[34,72,104],[110,132,146],[220,232,238]]
     :temp>600?[[66,32,22],[114,54,32],[164,92,52],[226,176,126]]
     :[[16,44,80],[24,70,100],[88,98,62],[146,134,92]];
@@ -174,7 +179,7 @@ function makeTexture(p){
   for(let j=0;j<H;j++)for(let i=0;i<W;i++){
     const u=i/W,v=j/H;let n=fbm(u,v);
     // 해안선 대비: 해수면 근처를 급격히 전이시켜 대륙 윤곽을 또렷하게
-    n=Math.max(0,Math.min(1,.5+Math.tanh((n-.52)*4.2)*.52));
+    n=Math.max(0,Math.min(1,.5+Math.tanh((n-(earth?.55:.52))*4.2)*.52));
     if(gas)n=.5+.5*Math.sin(v*46+n*7);
     const pos=Math.max(0,Math.min(2.999,n*3)),idx=Math.floor(pos),fr=pos-idx;
     let col=[0,1,2].map(k=>lerp(pal[idx][k],pal[idx+1][k],fr));
@@ -187,7 +192,7 @@ function makeTexture(p){
     }
     // 구름 레이어 분리: 별도 노이즈, 가장자리만 부드럽게
     const cn=fbm((u+.37)%1,Math.min(.999,v*1.15));
-    const cloud=Math.pow(Math.max(0,cn-.58)/.42,1.6)*185;
+    const cloud=Math.pow(Math.max(0,cn-(earth?.54:.58))/(earth?.46:.42),1.6)*(earth?225:185);
     // 극관: 위도 + 노이즈로 자연스러운 경계
     const pole=Math.min(v,1-v),iceEdge=.075+fbm((u+.71)%1,v)*.05;
     const ice=gas?0:Math.max(0,(iceEdge-pole)/iceEdge)*95;
@@ -208,6 +213,16 @@ function drawPlanet(){
   x.fillStyle=g;x.fillRect(cx-R,cy-R,R*2,R*2);x.restore();
   x.beginPath();x.arc(cx,cy,R,0,7);x.strokeStyle='rgba(185,225,250,.75)';x.lineWidth=2.5;
   x.shadowColor='rgba(140,205,245,.95)';x.shadowBlur=42;x.stroke();x.shadowBlur=0;
+}
+/* 신호 사냥 배경용 지구형 행성: 기존 렌더러 + 고정 시드, 한 번만 생성해 재사용 */
+let earthTexture=null;
+function getEarthTexture(){
+  if(!earthTexture)earthTexture=makeTexture({visual_seed:20261223,eq_temp_k:288,radius_earth:1,earth:true});
+  return earthTexture;
+}
+function setPlanetView(view,useEarth=false){
+  document.body.dataset.view=view;
+  if(useEarth)texture=getEarthTexture();
 }
 /* starfield — 은하수 띠 + 회절 스파이크 + 패럴랙스 */
 let mouseX=.5,mouseY=.5,parX=0,parY=0,hoverSignal=-1;
@@ -287,9 +302,9 @@ function drawStars(now){
 const SIGNAL_SLOTS=[[.60,.27],[.815,.47],[.65,.71]];
 function signalPos(i,seed){
   const r=rng((seed||12345)+i*331);
-  const jx=(r()-.5)*.05,jy=(r()-.5)*.06;
   const mobile=innerWidth<=760;
-  const slot=mobile?[[.30,.16],[.68,.10],[.52,.24]][i]:SIGNAL_SLOTS[i];
+  const jx=(r()-.5)*(mobile?.02:.05),jy=(r()-.5)*(mobile?.02:.06);
+  const slot=mobile?[[.25,.20],[.72,.17],[.46,.30]][i]:SIGNAL_SLOTS[i];
   return[(slot[0]+jx)*innerWidth-parX*14,(slot[1]+jy)*innerHeight-parY*14];
 }
 function fmtCoord(p){
@@ -333,19 +348,22 @@ function drawMarkers(x,now){
     x.strokeStyle=hot?'rgba(190,240,250,.95)':'rgba(190,215,238,.6)';x.stroke();
     x.fillStyle=hot?'#eafaff':'#d7e6f5';
     x.beginPath();x.arc(px,py,hot?3.4:2.6,0,7);x.fill();
-    // 라벨
-    const flip=px>innerWidth*.62;
-    x.textAlign=flip?'right':'left';
-    const lx=flip?px-R-22:px+R+22;
+    // 라벨 (모바일은 마커 위 중앙 정렬로 겹침/잘림 방지)
+    const mobile=innerWidth<=760,flip=px>innerWidth*.62;
+    x.textAlign=mobile?'center':flip?'right':'left';
+    const lx=mobile?Math.max(92,Math.min(innerWidth-92,px)):flip?px-R-22:px+R+22;
+    const ly=mobile?py-R-26:py-4;
+    x.shadowColor='rgba(2,4,8,.9)';x.shadowBlur=7; // 행성 위에서도 라벨 가독성 유지
     x.font='500 13px "IBM Plex Mono",monospace';
     x.fillStyle=hot?'#c9f2fb':'rgba(215,228,244,.92)';
-    x.fillText(`${t().signal} ${'ABC'[i]}`,lx,py-4);
+    x.fillText(`${t().signal} ${'ABC'[i]}`,lx,ly);
     const coord=apiMode?'':fmtCoord(sg);
     if(coord){
       x.font='11px "IBM Plex Mono",monospace';
       x.fillStyle='rgba(180,196,218,.85)';
-      x.fillText(coord,lx,py+14);
+      x.fillText(coord,lx,ly+18);
     }
+    x.shadowBlur=0;
     x.textAlign='left';
   });
 }
@@ -392,7 +410,7 @@ function pickSignals(){
 function band(v,steps){if(v==null)return t().unknown;for(const[s,label]of steps)if(v<s)return label;return steps.at(-1)[1]}
 function renderHunt(){
   if(apiMode)return renderHuntServer();
-  state='hunt';transit=null;current=null;texture=null;drawPlanet();dataBar(null);
+  state='hunt';transit=null;current=null;setPlanetView('hunt',true);drawPlanet();dataBar(null);
   $('stage').innerHTML=`<div class="fade">
     <div class="kicker">${t().sector}</div>
     <h1>${lang==='ko'?'신호를<br>추적하라':'Chase<br>the signal'}</h1>
@@ -413,9 +431,11 @@ function scan(cb){
   s.animate([{top:'8%'},{top:'88%'}],{duration:850,easing:'ease-in-out'}).onfinish=()=>{s.style.opacity=0;cb()};
 }
 function reveal(p){
+  setPlanetView('planet'); // 스캔 동안 행성이 행성 화면 위치로 이동
   scan(()=>{current=p;texture=makeTexture(p);state='planet';renderPlanet()});
 }
 function renderPlanet(){
+  setPlanetView('planet');
   const p=current,year=Math.floor(2026.97-(p.distance_ly??0));
   dataBar(p);
   $('stage').innerHTML=`<div class="fade">
@@ -494,7 +514,7 @@ function discovererLine(){
   return t().discoveredBy+' — 2026.12.23';
 }
 async function startServerHunt(){
-  state='hunt';transit=null;current=null;currentDetail=null;texture=null;drawPlanet();dataBar(null);
+  state='hunt';transit=null;current=null;currentDetail=null;setPlanetView('hunt',true);drawPlanet();dataBar(null);
   $('stage').innerHTML=`<div class="fade"><div class="kicker">${t().sector}</div>
     <h1>${lang==='ko'?'신호를<br>추적하라':'Chase<br>the signal'}</h1>
     <p class="desc">${t().scanning}</p></div>`;
@@ -509,7 +529,7 @@ async function startServerHunt(){
   }
 }
 function renderHuntServer(){
-  state='hunt';transit=null;dataBar(null);
+  state='hunt';transit=null;setPlanetView('hunt',true);dataBar(null);
   if(!serverSignals){startServerHunt();return}
   $('stage').innerHTML=`<div class="fade">
     <div class="kicker">${t().sector}</div>
@@ -530,6 +550,7 @@ async function discoverServer(index){
   try{
     const d=await api('/api/discover',{method:'POST',
       body:JSON.stringify({scan_id:scanId,signal_index:index})});
+    setPlanetView('planet'); // 스캔 동안 행성이 행성 화면 위치로 이동
     scan(()=>{current=d.planet;currentDetail=d;texture=makeTexture(current);state='planet';renderPlanet()});
   }catch(e){alert(e.message);startServerHunt()}
 }
@@ -638,7 +659,7 @@ $('langBtn').onclick=()=>{
   updateAuthUI();
   if(state==='hunt')renderHunt();else if(current)renderPlanet();
 };
-function loop(now){drawStars(now);rot+=.00035;if(texture)drawPlanet();drawTraj(now);requestAnimationFrame(loop)}
+function loop(now){drawStars(now);rot+=state==='hunt'?.00012:.00035;if(texture)drawPlanet();drawTraj(now);requestAnimationFrame(loop)}
 fetch('data/planets.json').then(r=>r.json()).then(d=>{
   planets=d.planets;pickSignals();if(!apiMode)renderHunt();requestAnimationFrame(loop);
 }).catch(()=>{$('stage').innerHTML='<p class="desc">data/planets.json load failed — serve over HTTP.</p>'});
