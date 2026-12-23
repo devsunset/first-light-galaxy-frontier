@@ -1033,16 +1033,6 @@ CREATE INDEX IF NOT EXISTS notifications_user_created_idx
 CREATE INDEX IF NOT EXISTS notifications_user_unread_idx
   ON notifications (user_id) WHERE NOT is_read;
 
--- 기기 접속 상태: 데스크톱 웹을 보고 있는 동안 모바일 알림 억제
-CREATE TABLE IF NOT EXISTS user_presence (
-  user_id     uuid NOT NULL REFERENCES profiles(id),
-  client_kind text NOT NULL CHECK (client_kind IN ('desktop','mobile')),
-  visible     boolean NOT NULL DEFAULT false,
-  focused     boolean NOT NULL DEFAULT false,
-  updated_at  timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (user_id, client_kind)
-);
-
 -- 탐사권 고정가 등록
 CREATE TABLE IF NOT EXISTS planet_listings (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),

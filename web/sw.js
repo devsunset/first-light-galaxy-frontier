@@ -4,7 +4,7 @@
    - 정적 자산(assets/icons/data/폰트): 캐시 우선 + 백그라운드 갱신(stale-while-revalidate)
    - /api/* : 캐시하지 않음 (게임 상태는 항상 서버 기준)
    배포 시 VERSION을 올리면 옛 캐시가 정리된다. */
-const VERSION = 'fl-v6';
+const VERSION = 'fl-v7';
 const SHELL = [
   '/',
   '/index.html',
@@ -77,36 +77,4 @@ self.addEventListener('fetch', (e) => {
       return hit || network;
     })
   );
-});
-
-/* 웹 푸시: 보고 있는 창이 있으면 표시·소리를 억제한다.
-   (현재 푸시 구독 발송 경로는 없지만, 구독이 생겨도 같은 규칙 적용) */
-self.addEventListener('push', (e) => {
-  let data = {};
-  try { data = e.data ? e.data.json() : {}; } catch (_) {
-    data = { title: 'FIRST LIGHT', body: e.data ? e.data.text() : '' };
-  }
-  e.waitUntil((async () => {
-    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const foreground = windows.some((c) => c.visibilityState === 'visible' && c.focused);
-    if (foreground) return; // 웹 사용 중: 모바일/브라우저 알림 울리지 않음
-    await self.registration.showNotification(data.title || 'FIRST LIGHT', {
-      body: data.body || '',
-      icon: '/icons/icon-192.png',
-      badge: '/icons/icon-192.png',
-      silent: false,
-      data: { url: data.url || '/' },
-    });
-  })());
-});
-
-self.addEventListener('notificationclick', (e) => {
-  e.notification.close();
-  const url = (e.notification.data && e.notification.data.url) || '/';
-  e.waitUntil((async () => {
-    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const existing = windows.find((c) => new URL(c.url).origin === self.location.origin);
-    if (existing) { await existing.focus(); return; }
-    await self.clients.openWindow(url);
-  })());
 });

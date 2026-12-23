@@ -10548,30 +10548,6 @@ function normNotif(n){
   read:!!(n.is_read??n.read??n.read_at),
   created_at:n.created_at||null};
 }
-function foregroundFocused(){
- return document.visibilityState==='visible'&&document.hasFocus();
-}
-function presenceClientKind(){
- return innerWidth>=900&&matchMedia('(pointer:fine)').matches?'desktop':'mobile';
-}
-let presenceTimer=null,presenceState='';
-async function reportPresence(force=false,override=null){
- if(!S.user)return;
- const state=override||{visible:document.visibilityState==='visible',focused:document.hasFocus()};
- const key=[presenceClientKind(),state.visible,state.focused].join(':');
- const now=Date.now();
- if(!force&&key===presenceState&&now-(reportPresence.at||0)<20000)return;
- presenceState=key;reportPresence.at=now;
- try{
-  await fetch('/api/presence',{method:'POST',keepalive:true,
-   headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({client_kind:presenceClientKind(),visible:!!state.visible,focused:!!state.focused})});
- }catch(e){/* 접속 상태 기록 실패가 게임을 막지 않는다 */}
-}
-addEventListener('focus',()=>reportPresence(true));
-addEventListener('blur',()=>reportPresence(true,{visible:document.visibilityState==='visible',focused:false}));
-document.addEventListener('visibilitychange',()=>reportPresence(true));
-addEventListener('pagehide',()=>reportPresence(true,{visible:false,focused:false}));
 async function loadNotifications(silent){
  if(!S.user){S.notifications=[];S.notifUnread=0;updateNotifBadge();return}
  try{
@@ -10584,12 +10560,6 @@ async function loadNotifications(silent){
  }
  updateNotifBadge();
  if(S.notifOpen)renderNotifPanel();
- /* 데스크톱 웹을 보고 있는 동안에는 새 알림을 조용히 읽음 처리해
-    같은 계정 모바일에서 배지·소리가 울리지 않게 한다. 토스트/효과음 없음. */
- if(presenceClientKind()==='desktop'&&foregroundFocused()){
-  const unreadIds=S.notifications.filter(n=>!n.read).map(n=>n.id);
-  if(unreadIds.length)markNotifsRead(unreadIds,true,true);
- }
 }
 function updateNotifBadge(){
  const badge=$('notifBadge'),btn=$('notifBtn');
@@ -10665,7 +10635,7 @@ async function toggleNotifPanel(){
  panel.classList.add('on');renderNotifPanel();updateNotifBadge();
  if(S.user)await loadNotifications(false);
 }
-async function markNotifsRead(ids,all,silent=false){
+async function markNotifsRead(ids,all){
  if(!ids.length)return true;
  const prev=S.notifications.map(n=>({...n})),prevUnread=S.notifUnread;
  S.notifications.forEach(n=>{if(ids.includes(n.id))n.read=true});
@@ -10678,7 +10648,7 @@ async function markNotifsRead(ids,all,silent=false){
  }catch(e){
   S.notifications=prev;S.notifUnread=prevUnread;
   updateNotifBadge();if(S.notifOpen)renderNotifPanel();
-  if(!silent)notice(roadT().notifLoadFail+' — '+e.message);
+  notice(roadT().notifLoadFail+' — '+e.message);
   return false;
  }
 }
@@ -10977,9 +10947,6 @@ function startPolling(){
  S.pollTimer=setInterval(()=>{if(S.user&&S.enroute.length)pollMissions()},25000);
  clearInterval(S.notifTimer);
  S.notifTimer=setInterval(()=>{if(S.user)loadNotifications(true)},60000);
- clearInterval(presenceTimer);
- reportPresence(true);
- presenceTimer=setInterval(()=>reportPresence(),30000);
 }
 /* ════════════════ 인증 ════════════════ */
 function updateAuthUI(){
@@ -11039,7 +11006,6 @@ async function afterLogin(user,isSignup){
 }
 $('authBtn').onclick=async()=>{
  if(S.user){
-  await reportPresence(true,{visible:false,focused:false});
   try{await fetch('/api/auth/logout',{method:'POST'})}catch(e){}
   S.user=null;S.wallet=null;S.summary=null;S.enroute=[];S.mineCache=null;
   S.eventState=null;S.eventOdds=null;S.eventGradeOdds=null;S.eventPity=null;

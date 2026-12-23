@@ -25,7 +25,7 @@ import {
   PLANET_PRICE_MIN, PLANET_PRICE_MAX, validatePlanetPrice, planetTradeFees,
   validateGuestbookMessage, GUESTBOOK_MAX_LENGTH, parseLimitOffset,
   previousSeasonInfo, seasonRewardForPlace, SEASON_REWARD_PLACES,
-  seasonRankingQuery, planetMarketListQuery, NOTIFICATION_KINDS, notificationSuppressedByPresence, PRESENCE_TTL_MS, verifyGoogleIdToken,
+  seasonRankingQuery, planetMarketListQuery, NOTIFICATION_KINDS, verifyGoogleIdToken,
   REPORT_CATEGORIES, REPORT_STATUSES, isAdminUser, adminEmails,
   validateReportInput, validateReportUpdate, sanitizeReportContext,
   COSMETICS, COSMETIC_KINDS, cosmeticDef, cosmeticAvailable, PASS_TIERS, passTierForPoints,
@@ -147,18 +147,6 @@ check('커서 왕복 (마이크로초 보존, 불투명 base64url)', () => {
   assert.ok(!encoded.includes(cursor.id));
   assert.deepEqual(decodeCursor(encoded), cursor);
 });
-check('데스크톱 웹 포커스 중 모바일 알림 억제', () => {
-  const now = Date.now();
-  const active = { client_kind: 'desktop', visible: true, focused: true,
-                   updated_at: new Date(now - 1000).toISOString() };
-  assert.equal(notificationSuppressedByPresence([active], now), true);
-  assert.equal(notificationSuppressedByPresence([{ ...active, focused: false }], now), false);
-  assert.equal(notificationSuppressedByPresence([{ ...active, visible: false }], now), false);
-  assert.equal(notificationSuppressedByPresence([{ ...active, client_kind: 'mobile' }], now), false);
-  assert.equal(notificationSuppressedByPresence(
-    [{ ...active, updated_at: new Date(now - PRESENCE_TTL_MS - 1).toISOString() }], now), false);
-});
-
 check('잘못된 커서는 null', () => {
   assert.equal(decodeCursor('!!!not-base64!!!'), null);
   assert.equal(decodeCursor(encodeCursor({ ts: 'not-a-date', id: '123e4567-e89b-12d3-a456-426614174000' })), null);
