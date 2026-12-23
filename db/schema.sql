@@ -969,3 +969,366 @@ CREATE TABLE IF NOT EXISTS user_blueprints (
   used_at    timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, item_id)
 );
+
+-- ───────────────────────── 로드맵: 탐사권 거래소·소셜·알림·시즌 보상 ─────────────────────────
+-- (docs/PLAYTEST-20.md 로드맵 1~4. 전부 멱등: 재실행 가능)
+--
+-- 탐사권 거래 원칙:
+--  - 고정가 등록(planet_listings)과 매수 제안(planet_offers)을 모두 지원한다.
+--  - 거래 수수료 5% = 발견자 로열티 2% + 소각 2% + 시즌 풀 1%.
+--    시즌 풀은 별도 지갑 없이 소각 처리하되 원장(ledger)에 사유를 나눠 기록한다.
+--  - 소유권 이전·지갑·원장·거래 기록·알림은 PL/pgSQL 함수 하나로 원자 처리한다.
+--  - 발견 기록(discoveries)과 최초 도착자(claims.first_arrival_id)는 거래로 바뀌지 않는다.
+
+-- 인앱 알림 센터 (메일은 Resend 키가 있어야 하므로 인앱으로 먼저 구현)
+CREATE TABLE IF NOT EXISTS notifications (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    uuid NOT NULL REFERENCES profiles(id),
+  kind       text NOT NULL,   -- arrival_won|arrival_lost|arrival_overtaken|rival_launch|
+                              -- planet_sold|planet_bought|planet_royalty|planet_offer|
+                              -- planet_offer_accepted|season_reward|guestbook|follow
+  title      text NOT NULL,
+  body       text NOT NULL DEFAULT '',
+  ref_id     text,            -- 행성/미션/제안 등 참조 id (프론트 이동용)
+  dedupe_key text,            -- 같은 사건 알림 중복 방지 (NULL이면 중복 허용)
+  is_read    boolean NOT NULL DEFAULT false,
+  read_at    timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS notifications_dedupe_key
+  ON notifications (dedupe_key) WHERE dedupe_key IS NOT NULL;
+CREATE INDEX IF NOT EXISTS notifications_user_created_idx
+  ON notifications (user_id, created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS notifications_user_unread_idx
+  ON notifications (user_id) WHERE NOT is_read;
+
+-- 탐사권 고정가 등록
+CREATE TABLE IF NOT EXISTS planet_listings (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  body_id       uuid NOT NULL REFERENCES celestial_bodies(id),
+  seller_id     uuid NOT NULL REFERENCES profiles(id),
+  price_credits bigint NOT NULL CHECK (price_credits BETWEEN 10 AND 100000000),
+  status        text NOT NULL DEFAULT 'active'
+                CHECK (status IN ('active','sold','cancelled')),
+  buyer_id      uuid REFERENCES profiles(id),
+  fee_credits   bigint,
+  royalty_credits bigint,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  sold_at       timestamptz,
+  cancelled_at  timestamptz
+);
+-- 행성당 활성 등록은 최대 1건 (이중 등록 방지)
+CREATE UNIQUE INDEX IF NOT EXISTS planet_listings_active_body_key
+  ON planet_listings (body_id) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS planet_listings_active_created_idx
+  ON planet_listings (created_at DESC, id DESC) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS planet_listings_seller_idx
+  ON planet_listings (seller_id, created_at DESC);
+
+-- 탐사권 매수 제안 (경매/제안 거래)
+-- seller_id는 제안 시점 소유자 스냅샷. 소유자가 바뀌면 남은 제안은 expired 처리된다.
+CREATE TABLE IF NOT EXISTS planet_offers (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  body_id       uuid NOT NULL REFERENCES celestial_bodies(id),
+  buyer_id      uuid NOT NULL REFERENCES profiles(id),
+  seller_id     uuid NOT NULL REFERENCES profiles(id),
+  price_credits bigint NOT NULL CHECK (price_credits BETWEEN 10 AND 100000000),
+  status        text NOT NULL DEFAULT 'pending'
+                CHECK (status IN ('pending','accepted','rejected','cancelled','expired')),
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  resolved_at   timestamptz,
+  CHECK (buyer_id <> seller_id)
+);
+-- 같은 행성에 같은 구매자의 대기 중 제안은 최대 1건
+CREATE UNIQUE INDEX IF NOT EXISTS planet_offers_pending_buyer_body_key
+  ON planet_offers (body_id, buyer_id) WHERE status = 'pending';
+CREATE INDEX IF NOT EXISTS planet_offers_seller_idx
+  ON planet_offers (seller_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS planet_offers_buyer_idx
+  ON planet_offers (buyer_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS planet_offers_body_pending_idx
+  ON planet_offers (body_id) WHERE status = 'pending';
+
+-- 탐사권 거래 기록 (시세 히스토리 원본)
+CREATE TABLE IF NOT EXISTS planet_trades (
+  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  body_id            uuid NOT NULL REFERENCES celestial_bodies(id),
+  seller_id          uuid NOT NULL REFERENCES profiles(id),
+  buyer_id           uuid NOT NULL REFERENCES profiles(id),
+  discoverer_id      uuid REFERENCES profiles(id),
+  price_credits      bigint NOT NULL CHECK (price_credits > 0),
+  fee_credits        bigint NOT NULL DEFAULT 0,  -- 전체 수수료 5%
+  royalty_credits    bigint NOT NULL DEFAULT 0,  -- 그중 발견자 로열티 2%
+  burn_credits       bigint NOT NULL DEFAULT 0,  -- 그중 소각 2% (로열티 수령자 없으면 합산)
+  season_pool_credits bigint NOT NULL DEFAULT 0, -- 그중 시즌 풀 1% (소각 처리, 원장 기록)
+  listing_id         uuid REFERENCES planet_listings(id),
+  offer_id           uuid REFERENCES planet_offers(id),
+  created_at         timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS planet_trades_body_created_idx
+  ON planet_trades (body_id, created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS planet_trades_seller_idx
+  ON planet_trades (seller_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS planet_trades_buyer_idx
+  ON planet_trades (buyer_id, created_at DESC);
+
+-- 탐사권 거래 원자 처리 (등록 구매/제안 수락 공용 내부 함수).
+-- 호출 전에 등록/제안 행을 잠근 상태여야 하며, 여기서 claims 행과
+-- 관련 지갑(구매자·판매자·발견자)을 user_id 순서로 잠가 교착을 막는다.
+-- 실패 시 예외로 전체 롤백. 수수료 분해는 api/worker.js planetTradeFees()와 동기화.
+CREATE OR REPLACE FUNCTION execute_planet_trade(
+  p_body_id uuid, p_seller_id uuid, p_buyer_id uuid, p_price bigint,
+  p_listing_id uuid, p_offer_id uuid
+) RETURNS TABLE (
+  out_trade_id uuid, out_body_id uuid, out_seller_id uuid, out_buyer_id uuid,
+  out_discoverer_id uuid, out_price_credits bigint, out_fee_credits bigint,
+  out_royalty_credits bigint, out_burn_credits bigint,
+  out_season_pool_credits bigint, out_planet_name text
+)
+LANGUAGE plpgsql AS $$
+DECLARE
+  v_claim claims%ROWTYPE;
+  v_discoverer_id uuid;
+  v_planet_name text;
+  v_display_name text;
+  v_seller_name text;
+  v_buyer_name text;
+  v_fee bigint := floor(p_price * 0.05)::bigint;
+  v_royalty bigint := floor(p_price * 0.02)::bigint;
+  v_burn bigint := floor(p_price * 0.02)::bigint;
+  v_season_pool bigint;
+  v_buyer_credits bigint;
+  v_trade_id uuid;
+BEGIN
+  IF p_seller_id = p_buyer_id THEN
+    RAISE EXCEPTION 'own_planet' USING ERRCODE = 'P0001';
+  END IF;
+  IF p_price < 10 OR p_price > 100000000 THEN
+    RAISE EXCEPTION 'bad_price' USING ERRCODE = 'P0001';
+  END IF;
+  v_season_pool := v_fee - v_royalty - v_burn;  -- 약 1% (내림 잔여 포함)
+
+  SELECT * INTO v_claim FROM claims WHERE body_id = p_body_id FOR UPDATE;
+  IF NOT FOUND OR v_claim.owner_id IS NULL THEN
+    RAISE EXCEPTION 'not_claimed' USING ERRCODE = 'P0001';
+  END IF;
+  IF v_claim.owner_id <> p_seller_id THEN
+    RAISE EXCEPTION 'not_owner' USING ERRCODE = 'P0001';
+  END IF;
+
+  SELECT d.discoverer_id INTO v_discoverer_id
+    FROM discoveries d WHERE d.body_id = p_body_id;
+  SELECT b.name, COALESCE(NULLIF(v_claim.nickname, ''), b.name)
+    INTO v_planet_name, v_display_name
+    FROM celestial_bodies b WHERE b.id = p_body_id;
+  SELECT name INTO v_seller_name FROM profiles WHERE id = p_seller_id;
+  SELECT name INTO v_buyer_name FROM profiles WHERE id = p_buyer_id;
+
+  -- 로열티 수령자(발견자)가 없으면 로열티 몫도 소각한다
+  IF v_discoverer_id IS NULL THEN
+    v_burn := v_burn + v_royalty;
+    v_royalty := 0;
+  END IF;
+
+  -- 지갑 행 보장 후 user_id 순서로 잠금 (교착 방지)
+  INSERT INTO wallets (user_id)
+    SELECT DISTINCT uid FROM unnest(ARRAY[p_buyer_id, p_seller_id, v_discoverer_id]) AS uid
+     WHERE uid IS NOT NULL
+    ON CONFLICT DO NOTHING;
+  PERFORM 1 FROM wallets
+   WHERE user_id IN (p_buyer_id, p_seller_id, v_discoverer_id)
+   ORDER BY user_id FOR UPDATE;
+  SELECT credits INTO v_buyer_credits FROM wallets WHERE user_id = p_buyer_id;
+  IF v_buyer_credits IS NULL OR v_buyer_credits < p_price THEN
+    RAISE EXCEPTION 'insufficient_credits' USING ERRCODE = 'P0001';
+  END IF;
+
+  -- 지갑 이동: 구매자 -가격, 판매자 +(가격-수수료), 발견자 +로열티
+  UPDATE wallets SET credits = credits - p_price, updated_at = now()
+   WHERE user_id = p_buyer_id;
+  UPDATE wallets SET credits = credits + (p_price - v_fee), updated_at = now()
+   WHERE user_id = p_seller_id;
+  IF v_royalty > 0 THEN
+    UPDATE wallets SET credits = credits + v_royalty, updated_at = now()
+     WHERE user_id = v_discoverer_id;
+  END IF;
+
+  -- 소유권 이전: 최초 도착자/발견 기록/별칭/전초기지는 그대로 승계,
+  -- 전초기지 누적 자원은 수령 시각을 지금으로 돌려 판매자 몫을 넘기지 않는다
+  UPDATE claims SET owner_id = p_buyer_id, claimed_at = now(),
+                    status = 'claimed', version = version + 1,
+                    outpost_collected_at = now(), updated_at = now()
+   WHERE body_id = p_body_id;
+
+  INSERT INTO planet_trades (body_id, seller_id, buyer_id, discoverer_id,
+    price_credits, fee_credits, royalty_credits, burn_credits,
+    season_pool_credits, listing_id, offer_id)
+  VALUES (p_body_id, p_seller_id, p_buyer_id, v_discoverer_id,
+    p_price, v_fee, v_royalty, v_burn, v_season_pool, p_listing_id, p_offer_id)
+  RETURNING id INTO v_trade_id;
+
+  -- 원장: 판매자 수수료는 로열티/소각/시즌 풀로 나눠 기록해 합이 지갑 변동과 맞는다
+  INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+  VALUES (p_buyer_id, 'credits', -p_price, 'planet_buy', v_trade_id::text),
+         (p_seller_id, 'credits', p_price, 'planet_sell', v_trade_id::text);
+  IF v_royalty > 0 THEN
+    INSERT INTO ledger (user_id, currency, delta, reason, ref_id) VALUES
+      (p_seller_id, 'credits', -v_royalty, 'planet_royalty_fee', v_trade_id::text),
+      (v_discoverer_id, 'credits', v_royalty, 'planet_royalty', v_trade_id::text);
+  END IF;
+  IF v_burn > 0 THEN
+    INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+    VALUES (p_seller_id, 'credits', -v_burn, 'planet_trade_burn', v_trade_id::text);
+  END IF;
+  IF v_season_pool > 0 THEN
+    INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+    VALUES (p_seller_id, 'credits', -v_season_pool, 'planet_season_pool', v_trade_id::text);
+  END IF;
+
+  -- 연대기 기록 (행성 상세 chronicle에 그대로 노출된다)
+  INSERT INTO mission_events (body_id, user_id, event_type, payload)
+  VALUES (p_body_id, p_buyer_id, 'planet_traded',
+    jsonb_build_object('trade_id', v_trade_id, 'price_credits', p_price,
+      'fee_credits', v_fee, 'royalty_credits', v_royalty,
+      'seller_id', p_seller_id, 'seller_name', v_seller_name,
+      'buyer_id', p_buyer_id, 'buyer_name', v_buyer_name,
+      'listing_id', p_listing_id, 'offer_id', p_offer_id));
+
+  -- 남은 등록/제안 정리: 소유자가 바뀌었으므로 전부 무효
+  UPDATE planet_listings
+     SET status = CASE WHEN id = p_listing_id THEN 'sold' ELSE 'cancelled' END,
+         buyer_id = CASE WHEN id = p_listing_id THEN p_buyer_id ELSE buyer_id END,
+         fee_credits = CASE WHEN id = p_listing_id THEN v_fee ELSE fee_credits END,
+         royalty_credits = CASE WHEN id = p_listing_id THEN v_royalty ELSE royalty_credits END,
+         sold_at = CASE WHEN id = p_listing_id THEN now() ELSE sold_at END,
+         cancelled_at = CASE WHEN id = p_listing_id THEN cancelled_at ELSE now() END
+   WHERE body_id = p_body_id AND status = 'active';
+  UPDATE planet_offers
+     SET status = CASE WHEN id = p_offer_id THEN 'accepted' ELSE 'expired' END,
+         resolved_at = now()
+   WHERE body_id = p_body_id AND status = 'pending';
+
+  -- 알림: 판매자·구매자 체결, 발견자는 로열티 (당사자와 겹치면 생략)
+  INSERT INTO notifications (user_id, kind, title, body, ref_id, dedupe_key) VALUES
+    (p_seller_id, 'planet_sold', '탐사권 거래가 체결되었습니다',
+     format('%s 탐사권이 %s 탐사대장님께 %s크레딧에 판매되었습니다. 수수료를 뺀 %s크레딧이 지갑에 들어왔습니다.',
+       v_display_name, v_buyer_name, to_char(p_price, 'FM999,999,999,999'),
+       to_char(p_price - v_fee, 'FM999,999,999,999')),
+     p_body_id::text, 'planet-trade-sold:' || v_trade_id::text),
+    (p_buyer_id, 'planet_bought', '새 탐사권을 확보했습니다',
+     format('%s 탐사권을 %s크레딧에 구매했습니다. 이제 이 행성의 탐사권은 탐사대장님의 것입니다.',
+       v_display_name, to_char(p_price, 'FM999,999,999,999')),
+     p_body_id::text, 'planet-trade-bought:' || v_trade_id::text)
+  ON CONFLICT (dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING;
+  IF v_royalty > 0 AND v_discoverer_id <> p_seller_id AND v_discoverer_id <> p_buyer_id THEN
+    INSERT INTO notifications (user_id, kind, title, body, ref_id, dedupe_key) VALUES
+      (v_discoverer_id, 'planet_royalty', '발견자 로열티가 들어왔습니다',
+       format('탐사대장님이 처음 포착하신 %s의 탐사권이 거래되어 로열티 %s크레딧을 받으셨습니다.',
+         v_display_name, to_char(v_royalty, 'FM999,999,999,999')),
+       p_body_id::text, 'planet-trade-royalty:' || v_trade_id::text)
+    ON CONFLICT (dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING;
+  END IF;
+  IF p_offer_id IS NOT NULL THEN
+    INSERT INTO notifications (user_id, kind, title, body, ref_id, dedupe_key) VALUES
+      (p_buyer_id, 'planet_offer_accepted', '매수 제안이 수락되었습니다',
+       format('%s 탐사대장님이 %s 탐사권 매수 제안을 수락하셨습니다. 거래가 체결되었습니다.',
+         v_seller_name, v_display_name),
+       p_body_id::text, 'planet-offer-accepted:' || p_offer_id::text)
+    ON CONFLICT (dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING;
+  END IF;
+
+  RETURN QUERY SELECT v_trade_id, p_body_id, p_seller_id, p_buyer_id,
+    v_discoverer_id, p_price, v_fee, v_royalty, v_burn, v_season_pool, v_planet_name;
+END;
+$$;
+
+-- 고정가 등록 구매 (buy_rocket_listing과 같은 잠금 패턴)
+CREATE OR REPLACE FUNCTION buy_planet_listing(p_listing_id uuid, p_buyer_id uuid)
+RETURNS TABLE (
+  out_trade_id uuid, out_body_id uuid, out_seller_id uuid, out_buyer_id uuid,
+  out_discoverer_id uuid, out_price_credits bigint, out_fee_credits bigint,
+  out_royalty_credits bigint, out_burn_credits bigint,
+  out_season_pool_credits bigint, out_planet_name text
+)
+LANGUAGE plpgsql AS $$
+DECLARE
+  v_listing planet_listings%ROWTYPE;
+BEGIN
+  SELECT * INTO v_listing FROM planet_listings WHERE id = p_listing_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'listing_not_found' USING ERRCODE = 'P0001'; END IF;
+  IF v_listing.status <> 'active' THEN RAISE EXCEPTION 'listing_not_active' USING ERRCODE = 'P0001'; END IF;
+  IF v_listing.seller_id = p_buyer_id THEN RAISE EXCEPTION 'own_listing' USING ERRCODE = 'P0001'; END IF;
+  RETURN QUERY SELECT * FROM execute_planet_trade(
+    v_listing.body_id, v_listing.seller_id, p_buyer_id,
+    v_listing.price_credits, v_listing.id, NULL);
+END;
+$$;
+
+-- 매수 제안 수락 (판매자 본인만, 대기 중인 제안만)
+CREATE OR REPLACE FUNCTION accept_planet_offer(p_offer_id uuid, p_seller_id uuid)
+RETURNS TABLE (
+  out_trade_id uuid, out_body_id uuid, out_seller_id uuid, out_buyer_id uuid,
+  out_discoverer_id uuid, out_price_credits bigint, out_fee_credits bigint,
+  out_royalty_credits bigint, out_burn_credits bigint,
+  out_season_pool_credits bigint, out_planet_name text
+)
+LANGUAGE plpgsql AS $$
+DECLARE
+  v_offer planet_offers%ROWTYPE;
+BEGIN
+  SELECT * INTO v_offer FROM planet_offers WHERE id = p_offer_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'offer_not_found' USING ERRCODE = 'P0001'; END IF;
+  IF v_offer.seller_id <> p_seller_id THEN RAISE EXCEPTION 'not_seller' USING ERRCODE = 'P0001'; END IF;
+  IF v_offer.status <> 'pending' THEN RAISE EXCEPTION 'offer_not_pending' USING ERRCODE = 'P0001'; END IF;
+  RETURN QUERY SELECT * FROM execute_planet_trade(
+    v_offer.body_id, v_offer.seller_id, v_offer.buyer_id,
+    v_offer.price_credits, NULL, v_offer.id);
+END;
+$$;
+
+-- 친구/팔로우
+CREATE TABLE IF NOT EXISTS follows (
+  follower_id uuid NOT NULL REFERENCES profiles(id),
+  followee_id uuid NOT NULL REFERENCES profiles(id),
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (follower_id, followee_id),
+  CHECK (follower_id <> followee_id)
+);
+CREATE INDEX IF NOT EXISTS follows_followee_idx ON follows (followee_id, created_at DESC);
+
+-- 방명록 한 줄 (프로필 주인 페이지에 남기는 글)
+CREATE TABLE IF NOT EXISTS guestbook_entries (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  profile_id uuid NOT NULL REFERENCES profiles(id),  -- 방 주인
+  author_id  uuid NOT NULL REFERENCES profiles(id),
+  message    text NOT NULL CHECK (char_length(message) BETWEEN 1 AND 120),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS guestbook_profile_created_idx
+  ON guestbook_entries (profile_id, created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS guestbook_author_idx
+  ON guestbook_entries (author_id, created_at DESC);
+
+-- 주간 리그 시즌 보상 (지난 주 상위 10명, lazy 정산 + 멱등)
+-- week_start는 월요일 00:00 UTC. 보상 금액표는 api/worker.js seasonRewardForPlace()가 단일 출처.
+CREATE TABLE IF NOT EXISTS season_rewards (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  week_start   timestamptz NOT NULL,
+  season       text NOT NULL,
+  user_id      uuid NOT NULL REFERENCES profiles(id),
+  place        integer NOT NULL CHECK (place BETWEEN 1 AND 10),
+  score        integer NOT NULL DEFAULT 0,
+  credits      bigint NOT NULL DEFAULT 0,
+  data_shards  bigint NOT NULL DEFAULT 0,
+  paid_at      timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (week_start, user_id)
+);
+CREATE INDEX IF NOT EXISTS season_rewards_week_idx
+  ON season_rewards (week_start, place);
+-- 정산 완료 표시: 보상 대상이 없는 주도 한 번만 계산한다
+CREATE TABLE IF NOT EXISTS season_settlements (
+  week_start  timestamptz PRIMARY KEY,
+  season      text NOT NULL,
+  paid_count  integer NOT NULL DEFAULT 0,
+  settled_at  timestamptz NOT NULL DEFAULT now()
+);

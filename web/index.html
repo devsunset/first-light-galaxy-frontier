@@ -1787,8 +1787,8 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visibl
  .scope-wrap{width:min(88vw,40dvh)}
  .readout{top:6%;font-size:9px;gap:6px;padding:5px 10px}
  .capture-row{bottom:4.5%;gap:8px;padding:6px 6px 6px 13px;max-width:96%}
- .capture-help{font-size:9.5px}
- .capture-btn{min-width:0;font-size:12.5px;padding:11px 15px}
+ .capture-help{display:none}
+ .capture-btn{min-width:0;font-size:13px;padding:12px 22px}
  .hunt-panel{padding:13px 14px;border-radius:18px;max-height:none;overflow:visible}
  .sector-badge{font-size:10px;padding:6px 11px 6px 9px;letter-spacing:.18em}
  .hunt-panel h1{font-size:25px;line-height:1.18;margin-top:8px}
@@ -2148,6 +2148,133 @@ main.swipe-right{animation:swipeRight .34s cubic-bezier(.22,.8,.24,1) both}
  .attend-grid{grid-template-columns:repeat(14,minmax(0,1fr))}
 }
 
+
+/* ═══ 로드맵: 탐사권 거래소 · 프로필/방명록 · 알림 · 연대기 · 시즌 보상 ═══ */
+.user-link{background:none;border:none;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;text-align:inherit;border-bottom:1px dashed rgba(232,201,122,.55)}
+.user-link:hover{color:#ffe3a8;border-bottom-color:#ffe3a8}
+button.podium-name{display:block;margin-left:auto;margin-right:auto;text-align:center}
+.bell-wrap{position:relative;flex:none}
+.bell-badge{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;display:flex;align-items:center;justify-content:center;
+ font-size:11px;font-weight:900;color:#1b1405;background:linear-gradient(180deg,#ffe9bb,#e8c97a);box-shadow:0 0 14px rgba(232,201,122,.75);pointer-events:none}
+.bell-badge[hidden]{display:none}
+.notif-panel{position:fixed;top:calc(env(safe-area-inset-top,0px) + 74px);right:clamp(10px,3vw,34px);z-index:60;width:min(420px,94vw);
+ max-height:min(72dvh,640px);display:none;flex-direction:column;border-radius:20px;overflow:hidden;
+ border:1px solid rgba(220,189,133,.5);background:linear-gradient(165deg,rgba(24,34,52,.97),rgba(6,9,15,.98));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 28px 70px rgba(0,0,0,.72),0 0 42px rgba(232,201,122,.14);
+ backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25)}
+.notif-panel.on{display:flex;animation:roadPop .22s ease}
+@keyframes roadPop{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:none}}
+.notif-head{display:flex;align-items:center;gap:10px;padding:16px 18px 12px;border-bottom:1px solid rgba(255,255,255,.1)}
+.notif-head h2{font-size:19px;font-weight:900;flex:1}
+.notif-head .btn{min-height:40px;padding:8px 14px;font-size:13px;border-radius:10px}
+.notif-list{overflow-y:auto;padding:8px}
+.notif-item{display:flex;gap:11px;width:100%;text-align:left;cursor:pointer;border:1px solid transparent;border-radius:14px;
+ background:rgba(255,255,255,.035);color:var(--ink);font:inherit;padding:12px 13px;margin-bottom:6px;transition:.16s}
+.notif-item:hover{border-color:rgba(220,189,133,.55);background:rgba(232,201,122,.08);transform:translateY(-1px)}
+.notif-item.unread{border-color:rgba(232,201,122,.45);background:linear-gradient(120deg,rgba(232,201,122,.14),rgba(255,255,255,.03))}
+.notif-ico{flex:none;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(circle at 32% 26%,rgba(255,233,187,.5),rgba(58,44,16,.9) 72%);border:1px solid rgba(232,201,122,.55);color:#ffe3a8}
+.notif-ico svg{width:20px;height:20px}
+.notif-main{flex:1;min-width:0}
+.notif-type{font-size:11px;font-weight:900;letter-spacing:.12em;color:#ffe3a8;text-transform:uppercase}
+.notif-text{font-size:14.5px;line-height:1.55;margin-top:2px;word-break:keep-all}
+.notif-when{font-size:12px;color:var(--muted);margin-top:3px}
+.notif-dot{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px;background:transparent}
+.notif-item.unread .notif-dot{background:#e8c97a;box-shadow:0 0 10px rgba(232,201,122,.9)}
+.notif-empty{padding:30px 20px;text-align:center;color:var(--muted);line-height:1.7;font-size:14.5px}
+.pm-offer{display:flex;gap:8px;margin-top:10px}
+.pm-offer input{flex:1;min-width:0;min-height:47px;border-radius:12px;padding:10px 13px;font:inherit;font-weight:700;
+ border:1px solid rgba(200,216,238,.35);background:rgba(4,7,12,.72);color:#f0f3f8}
+.pm-offer input:focus{outline:none;border-color:rgba(220,189,133,.9);box-shadow:0 0 0 3px rgba(232,201,122,.16)}
+.pm-offer .btn{min-height:47px;padding:10px 16px;border-radius:12px;white-space:nowrap}
+.pm-people{font-size:13.5px;line-height:1.75;color:#c9d6e8;margin-top:8px}
+.pm-people b{color:#ffe3a8}
+.offer-list{display:grid;gap:10px;margin-top:14px}
+.offer-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:15px 17px;border-radius:16px;
+ border:1px solid rgba(200,216,238,.24);background:linear-gradient(150deg,rgba(30,44,66,.72),rgba(8,12,20,.88));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 12px 28px rgba(0,0,0,.42)}
+.offer-row .o-main{flex:1;min-width:200px}
+.offer-row .o-name{font-size:17px;font-weight:900}
+.offer-row .o-meta{font-size:13px;color:var(--muted);line-height:1.65;margin-top:2px}
+.offer-row .o-price{display:inline-flex;align-items:center;gap:6px;font-size:18px;font-weight:900;color:var(--gold)}
+.offer-row .o-price svg{width:18px;height:18px}
+.offer-row .o-actions{display:flex;gap:8px;flex-wrap:wrap}
+.offer-row .o-actions .btn{min-height:44px;padding:9px 16px;border-radius:11px;font-size:14px}
+.offer-status{font-size:12px;font-weight:900;padding:4px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.28);color:#c9d6e8}
+.offer-status.pending{color:#1b1405;background:linear-gradient(180deg,#ffe9bb,#e8c97a);border-color:transparent}
+.road-subhead{margin:26px 0 0;font-size:19px;font-weight:900;display:flex;align-items:center;gap:10px}
+.road-subhead .count{font-family:var(--mono);font-size:12px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:3px 11px}
+.profile-back,.confirm-back{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;padding:16px;
+ background:rgba(2,3,5,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.profile-back.on,.confirm-back.on{display:flex}
+.profile-modal,.confirm-modal{position:relative;width:min(560px,96vw);max-height:92dvh;overflow-y:auto;border-radius:22px;
+ padding:30px 28px 26px;border:1px solid rgba(220,189,133,.48);
+ background:linear-gradient(165deg,rgba(26,38,58,.97),rgba(6,9,15,.98));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 30px 80px rgba(0,0,0,.75),0 0 46px rgba(120,190,230,.16);animation:roadPop .22s ease}
+.confirm-modal{width:min(440px,96vw)}
+.confirm-modal h2{font-size:24px;font-weight:900;margin-bottom:10px}
+.confirm-modal p{color:#dbe5f1;line-height:1.75;font-size:15px}
+.confirm-actions{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+.confirm-actions .btn{flex:1;min-height:50px;border-radius:12px}
+.profile-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.profile-avatar{width:72px;height:72px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;
+ font-size:32px;font-weight:900;color:#1b1405;background:radial-gradient(circle at 32% 26%,#fff3d4,#e8c97a 58%,#8a6d2f);
+ box-shadow:0 0 30px rgba(232,201,122,.45),inset 0 2px 6px rgba(255,255,255,.6)}
+.profile-head h2{font-size:29px;font-weight:900;line-height:1.2;word-break:keep-all}
+.profile-follow-nums{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px;font-size:14px;color:var(--muted)}
+.profile-follow-nums b{color:#ffe3a8;font-size:16px}
+.profile-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:20px}
+.profile-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.profile-actions .btn{flex:1;min-height:50px;border-radius:12px}
+.gb-list{display:grid;gap:9px;margin-top:14px}
+.gb-row{padding:13px 15px;border-radius:14px;border:1px solid rgba(200,216,238,.2);
+ background:linear-gradient(150deg,rgba(255,255,255,.055),rgba(255,255,255,.015))}
+.gb-row .gb-top{display:flex;gap:9px;align-items:baseline;flex-wrap:wrap}
+.gb-row .gb-author{font-weight:900;color:#ffe3a8}
+.gb-row .gb-when{font-size:12px;color:var(--muted)}
+.gb-row .gb-del{margin-left:auto;background:none;border:1px solid rgba(255,255,255,.25);color:#ffb27a;border-radius:9px;
+ padding:6px 12px;min-height:36px;cursor:pointer;font:inherit;font-size:13px;font-weight:700}
+.gb-row .gb-del:hover{border-color:#ffb27a;background:rgba(255,178,122,.1)}
+.gb-row .gb-body{margin-top:5px;line-height:1.7;font-size:15px;word-break:keep-all;white-space:pre-wrap}
+.gb-form{display:flex;gap:9px;margin-top:14px}
+.gb-form textarea{flex:1;min-width:0;min-height:52px;resize:vertical;border-radius:13px;padding:12px 14px;font:inherit;
+ border:1px solid rgba(200,216,238,.35);background:rgba(4,7,12,.72);color:#f0f3f8;line-height:1.6}
+.gb-form textarea:focus{outline:none;border-color:rgba(220,189,133,.9);box-shadow:0 0 0 3px rgba(232,201,122,.16)}
+.gb-form .btn{min-height:52px;border-radius:12px;padding:10px 18px}
+.planet-road{margin-top:30px;border-top:1px solid rgba(220,189,133,.3);padding-top:8px}
+.chronicle{position:relative;margin-top:14px;padding-left:22px}
+.chronicle::before{content:"";position:absolute;left:6px;top:8px;bottom:8px;width:2px;border-radius:2px;
+ background:linear-gradient(180deg,rgba(232,201,122,.85),rgba(124,196,232,.35),rgba(255,255,255,.08))}
+.chr-row{position:relative;padding:9px 0 9px 6px}
+.chr-row::before{content:"";position:absolute;left:-21px;top:16px;width:11px;height:11px;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#fff3d4,#e8c97a 65%,#8a6d2f);box-shadow:0 0 12px rgba(232,201,122,.75)}
+.chr-label{font-weight:900;font-size:15.5px;color:#ffe9bb}
+.chr-meta{font-size:13px;color:var(--muted);line-height:1.65;margin-top:1px}
+.trade-list{display:grid;gap:8px;margin-top:12px}
+.trade-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:11px 14px;border-radius:13px;
+ border:1px solid rgba(200,216,238,.2);background:linear-gradient(140deg,rgba(30,44,66,.6),rgba(8,12,20,.85));font-size:14px}
+.trade-row .tr-price{display:inline-flex;align-items:center;gap:6px;font-weight:900;color:var(--gold);font-size:16px}
+.trade-row .tr-price svg{width:17px;height:17px}
+.trade-row .tr-when{margin-left:auto;color:var(--muted);font-size:12.5px}
+.season-table{width:100%;border-collapse:separate;border-spacing:0;margin-top:14px;overflow:hidden;border-radius:14px;
+ border:1px solid rgba(220,189,133,.4);background:rgba(4,7,12,.55)}
+.season-table th,.season-table td{padding:11px 14px;text-align:left;font-size:14.5px;border-bottom:1px solid rgba(255,255,255,.08)}
+.season-table th{font-size:12px;letter-spacing:.1em;color:#ffe3a8;background:rgba(232,201,122,.1)}
+.season-table tr:last-child td{border-bottom:none}
+.season-table td.place{font-weight:900;color:#ffe9bb;white-space:nowrap}
+.season-table td.num{font-weight:800}
+.season-prev{margin-top:12px;padding:13px 15px;border-radius:14px;border:1px dashed rgba(220,189,133,.5);
+ background:rgba(232,201,122,.07);line-height:1.75;font-size:14.5px;color:#f2e8d2}
+@media (max-width:760px){
+ .notif-panel{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);right:3vw;width:94vw;max-height:66dvh}
+ .profile-modal,.confirm-modal{padding:24px 19px 20px;border-radius:19px}
+ .profile-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gb-form{flex-direction:column}.gb-form .btn{width:100%}
+ .pm-offer .btn{padding:10px 12px}
+ .season-table th,.season-table td{padding:10px 10px;font-size:13.5px}
+}
+@media (prefers-reduced-motion:reduce){.notif-panel.on,.profile-modal,.confirm-modal{animation:none}}
+
 </style>
 </head>
 <body data-view="hunt">
@@ -2172,6 +2299,7 @@ main.swipe-right{animation:swipeRight .34s cubic-bezier(.22,.8,.24,1) both}
     <div class="header-actions">
       <div class="wallet" id="wallet" hidden></div>
       <span class="captain" id="captain" hidden></span>
+      <span class="bell-wrap"><button class="help-btn lg" type="button" id="notifBtn" aria-label="알림" title="알림" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M6 16v-5.5a6 6 0 1 1 12 0V16l1.6 3.2H4.4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 21a2.2 2.2 0 0 0 4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><span class="bell-badge" id="notifBadge" hidden>0</span></span>
       <button class="help-btn lg" type="button" data-settings aria-label="사용자 설정" title="사용자 설정">⚙</button>
       <button class="help-btn lg" type="button" data-help="start" aria-label="도움말 · 용어 설명">?</button>
       <button class="lang" id="authBtn">로그인</button>
@@ -2179,6 +2307,7 @@ main.swipe-right{animation:swipeRight .34s cubic-bezier(.22,.8,.24,1) both}
     </div>
   </header>
   <div id="notice" role="status"></div>
+  <div class="notif-panel" id="notifPanel" role="dialog" aria-label="알림"></div>
   <div id="banner"></div>
   <main id="main">
     <section class="view" id="view-hunt"></section>
@@ -2238,23 +2367,23 @@ main.swipe-right{animation:swipeRight .34s cubic-bezier(.22,.8,.24,1) both}
 <script>
 /* ════════════════ FIRST LIGHT — 조준 탐사 · 발사 상태 기계 · 내 행성 ════════════════ */
 const I18N={
-ko:{nav:{hunt:"탐사",mine:"내 행성",event:"이벤트",catalog:"도감",ranking:"랭킹"},sector:"섹터 01",huntTitle:"신호를 <br>추적하라",
-pick:n=>`신호 ${n}개가 잡혔다. 망원경을 움직여 하나를 중심에 맞춰라.`,gradeLabel:g=>`신호 등급 ${g}/10 — 높을수록 발견 보상 증가`,sectorName:n=>`섹터 ${String(n).padStart(2,"0")}${n>=4?" · 심우주":""}`,sectorPrev:"이전 섹터",sectorNext:"다음 섹터",sectorLocked:(n,req,cur)=>`섹터 ${n} 해금까지 발견 ${req-cur}회 더 필요 (누적 ${req}회)`,sectorDeep:"심우주 — 이론상 천체만 포착된다",sectorMix:"실측 신호 + 이론 신호 혼합",badgeTheoretical:"이론상 천체",badgeObserved:"실측",descTheoretical:p=>`${p.host_name}를 도는 이론상 천체. 실측 카탈로그 너머, 관측 분포를 따르는 절차 생성 세계다.`,impressionTheoretical:"이론 모델 기반 상상도",
+ko:{nav:{hunt:"탐사",mine:"내 행성",event:"이벤트",catalog:"도감",ranking:"랭킹"},sector:"섹터 01",huntTitle:"신호를 <br>추적하세요",
+pick:n=>`신호 ${n}개를 찾았습니다. 마음에 드는 신호를 골라 망원경 중심에 맞춰 보세요.`,gradeLabel:g=>`신호 등급 ${g}/10 — 높을수록 발견 보상 증가`,sectorName:n=>`섹터 ${String(n).padStart(2,"0")}${n>=4?" · 심우주":""}`,sectorPrev:"이전 섹터",sectorNext:"다음 섹터",sectorLocked:(n,req,cur)=>`섹터 ${n} 해금까지 발견 ${req-cur}회 더 필요 (누적 ${req}회)`,sectorDeep:"심우주 — 이론상 천체만 포착됩니다",sectorMix:"실측 신호 + 이론 신호 혼합",badgeTheoretical:"이론상 천체",badgeObserved:"실측",descTheoretical:p=>`${p.host_name}를 도는 이론상 천체입니다. 실제 관측 목록 너머의 세계를, 외계행성 관측 분포를 따라 만들어 냈습니다.`,impressionTheoretical:"이론 모델 기반 상상도",
 aim:"조준",list:"목록",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
-clueHead:"신호 단서",clueWait:"과학 단서(거리대·온도대·발견 방식)는 처음부터 공개됩니다. 보고 골라 조준하세요. 드래그로 패닝, 휠·핀치로 확대.",
-clueNear:"신호가 강해지고 있다…",locked:"락온 — 포착할 수 있다",sigSearch:"탐색 중",sigNear:"접근 중",sigLocked:"락온",sigTapAim:"카드를 누르면 그 신호로 조준이 이동한다.",
+clueHead:"신호 단서",clueWait:"거리·온도·발견 방식 단서는 처음부터 공개됩니다. 단서를 보고 신호를 골라 조준하세요. 화면을 드래그해 이동하고, 휠이나 두 손가락으로 확대할 수 있습니다.",
+clueNear:"신호가 강해지고 있습니다…",locked:"조준 고정 완료 — 지금 포착할 수 있습니다",sigSearch:"탐색 중",sigNear:"접근 중",sigLocked:"조준 고정",sigTapAim:"카드를 누르면 그 신호로 조준이 이동합니다.",
 capture:"길게 눌러 포착",captureRate:r=>`발견 성공률 ${r}% · 에너지 1`,
 energyLabel:(e,m)=>`관측 에너지 ${e}/${m}`,energyShort:e=>`에너지 ${e}`,
-captureDone:"신호 포착 완료 — 아직 발견이 아닙니다",
+captureDone:"신호 포착 완료 — 아직 발견이 아닙니다. 발견 시도를 눌러야 기록됩니다.",
 attemptTitle:"발견을 시도하시겠습니까?",
-attemptDesc:(r,e)=>`성공 확률 ${r}% · 관측 에너지 1 소모 (보유 ${e}). 성공하면 탐사대 최초 포착으로 기록되고, 실패하면 에너지를 소모하고 신호가 약해집니다.`,
+attemptDesc:(r,e)=>`성공 확률 ${r}% · 관측 에너지 1개를 사용합니다 (보유 ${e}개). 성공하면 최초 발견자로 기록되고, 실패하면 에너지가 소모되며 신호가 약해집니다.`,
 attemptGo:"발견 시도",attemptCancel:"신호 놓아주기",
 attemptFail:r=>`발견 실패 — 신호가 약해졌습니다. 분석이 쌓여 다음 성공률이 ${r}%로 오릅니다.`,
 noEnergy:"관측 에너지가 부족합니다. 30분마다 1씩 재생됩니다.",
-successRateLabel:r=>`성공률 ${r}%`,captureWait:"신호를 중심에 맞춰라",captureHelp:"700ms 길게 누르기 · Space",
-hintDir:(d)=>`힌트 — 가장 강한 신호는 ${d} 방향에 있다.`,
+successRateLabel:r=>`성공률 ${r}%`,captureWait:"신호를 중심에 맞춰 주세요",captureHelp:"버튼을 길게 누르기 · Space 키 길게 누르기",
+hintDir:(d)=>`힌트 — 가장 강한 신호는 ${d} 방향에 있습니다.`,
 dirs:["북","북동","동","남동","남","남서","서","북서"],
-scanning:"신호 스캔 중…",rescan:"다시 스캔",noSignals:"이 섹터에 남은 신호가 없다.",
+scanning:"신호 스캔 중…",rescan:"다시 스캔",noSignals:"이 섹터에 남은 신호가 없습니다. 다시 스캔해 보세요.",
 nicknameBy:(nick,by)=>`“${nick}”`,nicknameNamedBy:by=>`명명 — ${by} 탐사대장`,nicknamePlaceholder:"이 세계의 별칭을 지어주세요 (24자 이내)",nicknameSave:"별칭 저장",nicknameHint:"별칭은 탐사대 최초 포착자만 지을 수 있고, 모든 탐사대장에게 공식명과 함께 표시됩니다. 비우면 삭제됩니다.",nicknameSaved:"별칭이 저장됐습니다.",
 teleportBtn:n=>`텔레포트 코어 사용 (보유 ${n})`,teleportBuy:"텔레포트 코어 구매 — 크레딧 30,000 + 조각 1,500",
 teleportConfirm:name=>`${name}로 즉시 텔레포트하시겠습니까? 코어 1개가 소모되고, 사용 시점 기준으로 선착이 판정됩니다.`,
@@ -2263,76 +2392,76 @@ teleportDone:(name,won)=>won?`${name}에 텔레포트 도착 — 탐사권 확�
 teleportBought:n=>`텔레포트 코어를 구매했습니다. (보유 ${n})`,
 teleportNote:"텔레포트 코어는 장기 목표급 고가 소모품입니다. 현금으로는 살 수 없습니다.",
 secTelescope:"망원경",teleEquipped:"장착 중",teleEquip:"장착하기",teleOwned:"보유",
-teleMaxSector:n=>n>=99?"전 섹터":`섹터 ${n}까지`,teleSignals:n=>`신호 +${n}`,teleZoom:z=>`줌 ×${z}`,
+teleMaxSector:n=>n>=99?"전 섹터":`섹터 ${n}까지`,teleSignals:n=>`신호 +${n}`,teleZoom:z=>`확대 ×${z}`,
 teleClue:l=>`단서 정밀도 ${l}/3`,teleGradeBias:b=>`고등급 신호 ×${b}`,
 teleChip:(name,tier)=>`망원경 T${tier} · ${name}`,teleChange:"교체",
 teleSectorGate:(next,name)=>`섹터 ${next}는 더 큰 망원경이 필요합니다 (현재 ${name})`,
 teleCrafted:name=>`${name} 제작 완료. 장착하면 바로 적용됩니다.`,
-teleEquippedMsg:name=>`${name} 장착 완료. 신호·줌·단서가 바뀌었습니다.`,
+teleEquippedMsg:name=>`${name} 장착 완료. 신호·확대·단서가 바뀌었습니다.`,
 teleGuest:"게스트 데모 망원경입니다. 로그인하면 망원경을 제작·교체할 수 있습니다.",
-desc:(p,y)=>`${p.host_name}를 도는 실제 행성. 이 세계의 빛은 ${y}년에 출발해, 지금 막 당신의 망원경에 닿았다.`,
+desc:(p,y)=>`${p.host_name}를 도는 실제 행성입니다. 이 세계에서 출발한 빛이 ${y}년을 날아 지금 망원경에 닿았습니다.`,
 discoveredByName:(n,d)=>`탐사대 최초 포착 — ${n} 탐사대장${d?" — "+d:""}`,
 discoveredByGuest:"탐사대 최초 포착 — 당신 (게스트 탐사)",
 ownerName:n=>`탐사권 보유 — ${n}`,arrived:"ARRIVED — 탐사권 확보",
 launch:"로켓 발사",launchEta:d=>`로켓 발사 — 예상 항행 ${d}`,
-launchEtaRocket:(n,d,a)=>`로켓 발사 — ${n} · ${d} · ${a} 도착`,again:"다른 신호 사냥",toMine:"내 행성 보기",
-confirmTitle:"발사 확인",confirmSub:"항로를 고르고 도착 시각을 확인하라.",
+launchEtaRocket:(n,d,a)=>`로켓 발사 — ${n} · ${d} · ${a} 도착`,again:"다른 신호 탐사하기",toMine:"내 행성 보기",
+confirmTitle:"발사 확인",confirmSub:"항로를 고르고 도착 시각을 확인해 주세요.",
 rocket:"로켓",route:"항로",propellant:"추진제",shards:"조각",credits:"크레딧",
-routes:{safe:["안전 항로","예정대로 항행한다. 변동 없음."],
-gravity:["중력 도움","행성 중력을 빌린다. 확실한 소폭 단축."],
-solar:["태양풍 항로","대개 빠르지만, 가끔 바람이 거슬러 지연된다."]},
-expectedArrival:"예상 도착",rivals:n=>`경쟁 로켓 ${n}개 항행 중`,noRivals:"경쟁 로켓 없음 — 지금이 기회다",
+routes:{safe:["안전 항로","예정대로 항행합니다. 변동이 없습니다."],
+gravity:["중력 도움","행성 중력을 이용해 항행 시간을 조금 줄입니다."],
+solar:["태양풍 항로","대개 빠르지만, 가끔 역풍으로 지연될 수 있습니다."]},
+expectedArrival:"예상 도착",rivals:n=>`경쟁 로켓 ${n}대 항행 중`,noRivals:"경쟁 로켓이 없습니다 — 지금이 기회입니다",
 costLine:(c,b)=>`추진제 ${c} 소모 (보유 ${b})`,costGuest:c=>`추진제 ${c} (게스트는 차감 없음)`,
 irreversible:"이 항행은 되돌릴 수 없습니다.",confirmLaunch:"발사 확정",cancel:"취소",
-launching:"발사 중…",launchFail:"발사에 실패했다",
+launching:"발사 중…",launchFail:"발사에 실패했습니다",
 enrouteBtn:r=>`항행 중 — 현재 ${r}위`,enrouteBtnNoRank:"항행 중",myRocket:r=>`내 로켓 · ${r}위`,originLabel:"출발",
-transit:(r,eta,n)=>`현재 ${r}위 · 도착까지 ${eta} · 경쟁 로켓 ${n}개 항행 중`,
+transit:(r,eta,n)=>`현재 ${r}위 · 도착까지 ${eta} · 경쟁 로켓 ${n}대 항행 중`,
 arrivalAt:d=>`도착 예정 ${d}`,elapsed:d=>`항행 경과 ${d}`,
 cineKicker:"발사 완료 — 항행 시작",cineEta:d=>`도착 예정<br>${d}`,
-windowUntil:d=>`발견자 전용 발사 윈도우 — ${d}까지 다른 탐사대는 발사할 수 없다.`,
+windowUntil:d=>`발견자 우선 발사 기간 — ${d}까지는 다른 탐사대가 발사할 수 없습니다.`,
 celebKicker:"RARE DISCOVERY",celebTitle:g=>`${g}등급 희귀 행성 발견!`,
 celebSub:name=>`${name} — 탐사대 최초 포착 기록으로 영원히 남습니다.`,
 celebStamp:g=>`등급 ${g} · 최초 포착`,soundOn:"🔊 축하 사운드 켜짐",soundOff:"🔇 축하 사운드 켜기",
 rareGuideTitle:g=>`🎉 ${g}등급 희귀 행성을 발견하셨습니다!`,
-rareGuideDesc:"발견자 이름은 영원히 남지만, 탐사권은 먼저 도착한 탐사대가 가져갑니다. 윈도우가 끝나기 전에 빠른 로켓으로 선착하세요.",
-rareGuideWindow:"발견자 전용 윈도우 남은 시간",
+rareGuideDesc:"발견자 이름은 영원히 남지만, 탐사권은 먼저 도착한 탐사대가 가져갑니다. 우선 발사 기간이 끝나기 전에 빠른 로켓으로 먼저 도착하세요.",
+rareGuideWindow:"발견자 우선 발사 기간 남은 시간",
 rareGuideFastest:(name,eta,at)=>`보유 로켓 중 가장 빠른 ${name} — ${eta} 항행, ${at} 도착 예정`,
 rareGuideNoRocket:"준비된 로켓이 없습니다. 격납고에서 제작하거나 도감에서 골라보세요.",
 rareGuideHangar:"격납고에서 로켓 제작",rareGuideCatalog:"도감에서 빠른 로켓 보기",
 rareGuideTeleport:n=>n>0?`텔레포트 코어 보유 ${n}개 — 항행 중 사용하면 즉시 도착합니다.`:"텔레포트 코어(크레딧 30,000 + 조각 1,500)를 사두면 항행 중 즉시 도착할 수 있습니다. 현금으로는 살 수 없습니다.",
-windowWait:d=>`발견자 전용 윈도우가 ${d}까지 남아 있다. 그 뒤에 발사할 수 있다.`,
-ownedByOther:n=>`이미 ${n} 탐사대장이 탐사권을 확보한 행성이다.`,
-lost:"간발의 차이였다. 항행 기록과 위로 보상이 지급됐다.",
-noRocket:"준비된 로켓이 없다 (항행 중이거나 쿨다운).",
+windowWait:d=>`발견자 우선 발사 기간이 ${d}까지 남아 있습니다. 그 뒤부터 발사할 수 있습니다.`,
+ownedByOther:n=>`이미 ${n} 탐사대장이 탐사권을 확보한 행성입니다.`,
+lost:"간발의 차이로 놓쳤습니다. 항행 기록과 위로 보상이 지급됐습니다.",
+noRocket:"준비된 로켓이 없습니다 (항행 중이거나 정비 대기 중입니다).",
 rocketReady:(n,f)=>`${n} · 속도 ×${f}`,accel:"데모 가속 ×3600",
-chooseRocket:"로켓 선택 — 빠를수록 먼저 도착한다",speedFactor:f=>`속도 ×${f}`,
-launchPickerTitle:"보유 로켓별 도달 시간",launchPickerGuestTitle:"데모 로켓별 도달 시간",launchPickerSub:"안전 항로 기준 예상이다. 로켓을 고르면 발사 버튼의 항행 시간과 도착 일시가 바뀐다.",
-launchPickerGuestSub:"게스트 데모 로켓별 예상이다. 로켓을 고르면 발사 버튼의 항행 시간과 도착 일시가 바뀐다.",
+chooseRocket:"로켓 선택 — 빠를수록 먼저 도착합니다",speedFactor:f=>`속도 ×${f}`,
+launchPickerTitle:"보유 로켓별 도달 시간",launchPickerGuestTitle:"데모 로켓별 도달 시간",launchPickerSub:"안전 항로 기준 예상입니다. 로켓을 고르면 발사 버튼의 항행 시간과 도착 일시가 바뀝니다.",
+launchPickerGuestSub:"게스트 데모 로켓별 예상입니다. 로켓을 고르면 발사 버튼의 항행 시간과 도착 일시가 바뀝니다.",
 fastestRocket:"가장 빠름",selectedRocket:"선택됨",ownedRockets:n=>`보유 ${n}대`,demoRockets:n=>`데모 ${n}종`,
 fasterBy:d=>`${d} 단축`,durability:n=>`내구도 ${n}%`,
-rocketEnroute:"항행 중",rocketCooldown:d=>`쿨다운·정비 중 — ${d} 이후 가능`,rocketReadyState:"준비 완료",
-guestRocketNote:"게스트 데모 — 전 등급 체험 가능. 로그인하면 제작해 보유할 수 있다.",
+rocketEnroute:"항행 중",rocketCooldown:d=>`정비 대기 중 — ${d} 이후 발사 가능`,rocketReadyState:"준비 완료",
+guestRocketNote:"게스트 데모 — 모든 등급을 체험할 수 있습니다. 로그인하면 직접 제작해 보유할 수 있습니다.",
 toHangar:"격납고에서 로켓 제작",
-hangar:"격납고",hangarSub:"로켓은 크레딧과 데이터 조각으로 제작한다. 현금으로 팔지 않는다 — 탐사로 번다.",
+hangar:"격납고",hangarSub:"로켓은 크레딧과 데이터 조각으로 제작합니다. 현금이 아니라 탐사로 모은 재화로 만듭니다.",
 hangarWallet:(c,s,p)=>`<span class="unit">크레딧 <b>${c}</b></span> · <span class="unit">데이터 조각 <b>${s}</b></span> · <span class="unit">추진제 <b>${p}</b></span>`,
 ownedCount:n=>`보유 ${n}대`,notOwned:"미보유",
 craftCost:(c,s)=>`제작 — 크레딧 ${c} · 조각 ${s}`,craftCostLabel:"제작 비용",
 craftShort:(c,s)=>`부족 — 크레딧 ${c} · 조각 ${s}`,
 craftNeedsTier:n=>`${n}등급 보유 후 제작 가능`,
-craft:"제작",crafting:"제작 중…",craftDone:n=>`${n} 제작 완료 — 격납고에 입고됐다.`,
-craftFail:"제작에 실패했다",demoTier:"데모 체험 가능",
+craft:"제작",crafting:"제작 중…",craftDone:n=>`${n} 제작 완료 — 격납고에 들어왔습니다.`,
+craftFail:"제작에 실패했습니다",demoTier:"데모 체험 가능",
 rocketStats:(l,w,rate,dist)=>`발사 ${l}회 · 선착 ${w}회${rate!=null?` · 승률 ${rate}%`:''} · 총 ${dist}광년`,
 craftedBy:n=>`최초 제작 — ${n}`,prevOwners:n=>`이전 소유자 ${n}명`,
 listedAt:p=>`거래소 등록 중 — ${p}크레딧`,
-market:"로켓 거래소",marketSub:"탐사대끼리 로켓을 사고판다. 수수료 5%는 소각된다. 이력과 통계는 로켓에 남는다.",
-marketEmpty:"등록된 로켓이 없다. 첫 판매자가 되어보라.",
+market:"로켓 거래소",marketSub:"탐사대끼리 로켓을 사고팔 수 있습니다. 수수료 5%는 사라지며, 이력과 통계는 로켓에 남습니다.",
+marketEmpty:"아직 등록된 로켓이 없습니다. 첫 판매자가 되어 보세요.",
 sellerIs:n=>`판매자 — ${n} 탐사대장`,priceCredits:p=>`${p} 크레딧`,
 buy:"구매",buying:"구매 중…",cancelListing:"등록 취소",myListing:"내 등록",
 shortCredits:p=>`크레딧 ${p} 부족`,
 listRocket:"내 로켓 판매 등록",listPrice:"가격 (크레딧)",listBtn:"등록",listing:"등록 중…",
-listDone:"거래소에 등록했다.",buyDone:n=>`${n} 구매 완료 — 격납고에 입고됐다.`,
-cancelDone:"등록을 취소했다.",marketFail:"거래에 실패했다",
-noListable:"등록 가능한 로켓이 없다 (준비 완료·미등록 로켓만 가능).",
+listDone:"거래소에 등록했습니다.",buyDone:n=>`${n} 구매 완료 — 격납고에 들어왔습니다.`,
+cancelDone:"등록을 취소했습니다.",marketFail:"거래에 실패했습니다",
+noListable:"등록할 수 있는 로켓이 없습니다 (준비 완료 상태이고 아직 등록되지 않은 로켓만 가능합니다).",
 warp:"실제 거리와 빛 도달 시간은 관측 데이터입니다. 게임 항행은 가상의 워프 항행으로 시간을 압축합니다.",
 labels:["거리","반지름","질량","공전 주기","평형 온도"],hour:"시간",min:"분",sec:"초",day:"일",ly:"광년",
 impression:"데이터 기반 상상도",discovered:"실제 발견",
@@ -2345,56 +2474,56 @@ forgotPw:"비밀번호를 잊으셨나요?",forgotTitle:"비밀번호 찾기",fo
 forgotSub:"가입하신 이메일로 임시 비밀번호를 보내드립니다. 로그인 후 새 비밀번호로 변경해 주세요.",
 changePw:"비밀번호 변경",changePwSub:"임시 비밀번호로 로그인하셨습니다. 새 비밀번호로 변경해 주세요.",
 currentPw:"현재 비밀번호",newPw:"새 비밀번호",changeSubmit:"변경하기",pwChanged:"비밀번호가 변경되었습니다.",
-authPending:"백엔드 연결 준비 중입니다. 지금은 게스트 탐사로 계속할 수 있습니다.",
+authPending:"서버 연결을 준비 중입니다. 지금은 게스트 탐사로 계속할 수 있습니다.",
 authWorking:"연결 중…",captainSuffix:" 탐사대장",guest:"게스트",
 walletLine:(c,p,s,tk)=>`크레딧 <b>${c}</b> · 추진제 <b>${p}</b> · 조각 <b>${s}</b>${tk!=null?` · 티켓 <b>${tk}</b>`:''}`,
 enrouteCount:n=>`항행 <span class="enroute-n">${n}건</span>`,
 attendance:(streak)=>`출석 보상 수령 — 추진제 +150 · 조각 +10 · 크레딧 +100 (연속 ${streak}일)`,
 signupBonus:"가입 완료 — 추진제 1,000 · 크레딧 500 지급, 1등급 로켓 준비 완료.",
 bannerLabel:"항행 중",bannerCount:n=>`항행 중 ${n}건`,bannerRank:r=>`현재 ${r}위`,bannerExpand:"펼치기",bannerCollapse:"접기",bannerMeta:(eta,at)=>`도착까지 ${eta} · ${at} 도착`,
-mineTitle:"내 행성",mineSub:"발견하고, 항행하고, 확보한 세계의 기록.",
+mineTitle:"내 행성",mineSub:"발견하고, 항행하고, 확보한 세계의 기록입니다.",
 summaryLine:(d,c,e)=>`<span class="unit">발견 <b>${d}</b></span> · <span class="unit">보유 <b>${c}</b></span> · <span class="unit">항행 중 <b>${e}</b></span>`,
 secEnroute:"항행 중",secClaims:"보유 중",secDiscoveries:"발견 기록",secPast:"지난 항행",
 roleDiscoverer:"발견자 — 나",roleOwner:"보유자 — 나",roleEnroute:r=>`항행 중${r?` · 현재 ${r}위`:""}`,
 ownerIs:n=>`보유자 — ${n}`,discovererIs:n=>`발견자 — ${n}`,
 ctaLaunch:"지금 발사",ctaEnroute:"항행 보기",ctaView:"행성 보기",more:"더 보기",andMore:n=>`외 ${n}대`,
-emptyEnroute:"항행 중인 로켓이 없다.",emptyClaims:"아직 확보한 행성이 없다. 먼저 도착한 탐사대가 탐사권을 가져간다.",
-emptyDiscoveries:"아직 발견 기록이 없다. 신호를 포착하면 여기에 남는다.",
-emptyCta:"신호 사냥하러 가기",
-guestMine:"내 행성 기록은 계정에 보관된다. 로그인하면 발견·항행·보유 기록이 여기에 모인다.",
-windowLeft:d=>`발사 윈도우 ${d} 남음`,windowClosed:"발사 윈도우 종료 — 누구나 발사 가능",
+emptyEnroute:"항행 중인 로켓이 없습니다.",emptyClaims:"아직 확보한 행성이 없습니다. 먼저 도착한 탐사대가 탐사권을 가져갑니다.",
+emptyDiscoveries:"아직 발견 기록이 없습니다. 신호를 포착해 발견하면 여기에 남습니다.",
+emptyCta:"신호 탐사하러 가기",
+guestMine:"내 행성 기록은 계정에 보관됩니다. 로그인하면 발견·항행·보유 기록이 여기에 모입니다.",
+windowLeft:d=>`우선 발사 기간 ${d} 남음`,windowClosed:"우선 발사 기간 종료 — 누구나 발사할 수 있습니다",
 claimedAt:d=>`${d} 확보`,discoveredAt:d=>`${d} 발견`,etaShort:d=>`${d} 도착`,
-rankTitle:"랭킹",rankSub:"보유 행성 등급 가중 점수 순 (등급 제곱 합산, 이론 천체는 절반). 고등급 세계를 확보할수록 순위가 오른다.",
+rankTitle:"랭킹",rankSub:"보유 행성의 희귀도가 높을수록 점수가 크게 오릅니다. 이론상 천체는 점수가 절반으로 반영됩니다.",
 rankNums:(c,d,w)=>`<span class="unit">보유 <b>${c}</b></span> · <span class="unit">발견 <b>${d}</b></span> · <span class="unit">도착 승리 <b>${w}</b></span>`,
-rankEmpty:"아직 기록이 없다. 첫 포착자가 랭킹의 첫 줄이 된다.",
+rankEmpty:"아직 기록이 없습니다. 첫 발견자가 랭킹의 첫 줄에 오릅니다.",
 rankKicker:"GALAXY FRONTIER · 명예의 전당",rankCaptains:"탐사대장",rankTotalHeld:"확보된 세계",rankTotalFound:"발견 기록",
 rankChampion:"챔피언",rankPlace:n=>`${n}위`,rankPodium:"상위 탐사대장",rankRest:"전체 순위",rankRestCount:(n,total)=>total!=null&&total>n?`${n} / ${total}명의 탐사대장`:`${n}명의 탐사대장`,rankMyPlace:"내 순위",
-rankOpenSeat:"빈 자리",rankOpenSeatSub:"다음 탐사대장의 이름이 이곳에 새겨진다.",
-loadFail:"불러오지 못했다.",retry:"다시 시도",loading:"불러오는 중…",
-scopeLabel:"망원경 조준경. 방향키로 이동, +/- 확대, 신호 락온 후 Space를 길게 눌러 포착.",
+rankOpenSeat:"빈 자리",rankOpenSeatSub:"다음 탐사대장의 이름이 이곳에 새겨집니다.",
+loadFail:"불러오지 못했습니다.",retry:"다시 시도",loading:"불러오는 중…",
+scopeLabel:"망원경 조준경입니다. 방향키로 이동하고, +/- 키로 확대하세요. 신호를 중심에 맞춘 뒤 Space 키를 길게 눌러 포착합니다.",
 evKicker:"DEEP SPACE EVENT",evTitle:"심우주 이벤트",
-evSub:"깊은 우주에서 닿은 신호를 관측해 보상을 얻는다. 현금으로 뽑는 것이 아니다 — 탐사로 얻은 기회만 사용한다.",
+evSub:"깊은 우주에서 닿은 신호를 관측해 보상을 얻습니다. 현금 뽑기가 아니라, 탐사로 얻은 기회만 사용합니다.",
 evTickets:"이벤트 티켓",evTicketCount:n=>`티켓 <b>${n}</b>장`,evFreeToday:"오늘의 무료 기회",
 evFreeAvail:"관측 가능",evFreeUsed:"사용 완료",evFreeSub:"하루 1회 무료 관측",
-evPity:"천장 진행",evUntilEpic:n=>`에픽 이상 확정까지 ${n}회`,evUntilLegendary:n=>`전설 확정까지 ${n}회`,
+evPity:"확정 보장 진행",evUntilEpic:n=>`에픽 이상 확정 보장까지 ${n}회`,evUntilLegendary:n=>`전설 확정 보장까지 ${n}회`,
 evTotalDraws:n=>`누적 관측 ${n}회`,
-evDrawFree:"무료 기회로 관측",evDrawTicket:"티켓 사용",evObserving:"관측 중…",evSkipHint:"클릭하면 건너뛴다",
-evGuestDemo:"게스트 데모",evGuestNote:"게스트 데모 — 가상 티켓 3장과 무료 기회 1회로 체험할 수 있다. 보상은 계정에 저장되지 않는다.",
-evGuestExhausted:"게스트 데모 기회를 모두 사용했다. 로그인하면 발견·출석·도착으로 얻은 실제 티켓으로 관측할 수 있다.",
-evNoTicketsMsg:"이벤트 티켓이 없다. 발견·출석·도착으로 티켓을 얻어라.",
-evFreeUsedMsg:"오늘의 무료 기회를 이미 사용했다. 내일 다시 관측할 수 있다.",
-evDrawFail:"관측에 실패했다",
-evOdds:"확률 공개",evOddsSub:"등급별·이벤트별 확률과 보상을 전부 공개한다. 천장 확정 시에는 해당 등급 이상이 보장된다.",
+evDrawFree:"무료 기회로 관측",evDrawTicket:"티켓 사용",evObserving:"관측 중…",evSkipHint:"눌러서 건너뛰기",
+evGuestDemo:"게스트 데모",evGuestNote:"게스트 데모 — 가상 티켓 3장과 무료 기회 1회로 체험할 수 있습니다. 보상은 계정에 저장되지 않습니다.",
+evGuestExhausted:"게스트 데모 기회를 모두 사용했습니다. 로그인하면 발견·출석·도착으로 얻은 실제 티켓으로 관측할 수 있습니다.",
+evNoTicketsMsg:"이벤트 티켓이 없습니다. 발견·출석·도착으로 티켓을 모아 보세요.",
+evFreeUsedMsg:"오늘의 무료 기회를 이미 사용했습니다. 내일 다시 관측할 수 있습니다.",
+evDrawFail:"관측에 실패했습니다",
+evOdds:"확률 공개",evOddsSub:"등급별·이벤트별 확률과 보상을 전부 공개합니다. 확정 보장에 도달하면 해당 등급 이상이 보장됩니다.",
 evGradeOdds:"등급별 확률",evEventOdds:"이벤트별 확률",
-evEpicGuarantee:n=>`${n}회 안에 에픽 이상 확정`,evLegendaryGuarantee:n=>`${n}회 안에 전설 확정`,
+evEpicGuarantee:n=>`${n}회 안에 에픽 이상 확정 보장`,evLegendaryGuarantee:n=>`${n}회 안에 전설 확정 보장`,
 evEarn:"기회 얻는 법",
-evEarnRows:[["행성 발견","신호를 포착해 행성을 발견하면 이벤트 티켓을 얻는다."],["출석","매일 출석하면 이벤트 티켓을 얻는다."],["로켓 도착","항행을 마치고 도착하면 이벤트 티켓을 얻는다."],["무료 기회","하루 1회, 티켓 없이 관측할 수 있다."]],
-evHistory:"최근 당첨 이력",evHistoryEmpty:"아직 관측 기록이 없다. 첫 신호를 열어보라.",
-evSourceFree:"무료 기회",evSourceTicket:"티켓",evPityTag:"천장 확정",evPityGuaranteed:"천장 확정으로 보장된 결과다.",
-evReward:"보상",evConfirm:"확인",evDuplicate:"이미 처리된 관측 결과다.",
+evEarnRows:[["행성 발견","신호를 포착해 행성을 발견하면 이벤트 티켓을 얻습니다."],["출석","매일 출석하면 이벤트 티켓을 얻습니다."],["로켓 도착","항행을 마치고 도착하면 이벤트 티켓을 얻습니다."],["무료 기회","하루 1회, 티켓 없이 관측할 수 있습니다."]],
+evHistory:"최근 당첨 이력",evHistoryEmpty:"아직 관측 기록이 없습니다. 첫 신호를 열어 보세요.",
+evSourceFree:"무료 기회",evSourceTicket:"티켓",evPityTag:"확정 보장",evPityGuaranteed:"확정 보장으로 얻은 결과입니다.",
+evReward:"보상",evConfirm:"확인",evDuplicate:"이미 처리된 관측 결과입니다.",
 evCredits:"크레딧",evShards:"데이터 조각",evPropellant:"추진제",
-evGo:"이벤트 관측하기",evMineSub:"탐사로 얻은 티켓으로 심우주 신호를 관측한다.",
-arrivedNotice:n=>`${n} 도착 — 탐사권 확보!`,lostNotice:n=>`${n} 항행 종료 — 다른 탐사대가 먼저 도착했다.`,
+evGo:"이벤트 관측하기",evMineSub:"탐사로 얻은 티켓으로 심우주 신호를 관측합니다.",
+arrivedNotice:n=>`${n} 도착 — 탐사권 확보!`,lostNotice:n=>`${n} 항행 종료 — 다른 탐사대가 먼저 도착했습니다.`,
 statSpeed:"속도",statLaunches:"발사",statWins:"선착",statWinRate:"승률",statHull:"내구도",
 statTotalDist:"총 항행",statRadius:"반지름",statTemp:"평형 온도",statDist:"거리",
 badgeOwned:"보유 중",badgeFound:"발견 기록",badgePast:"지난 항행",badgeReady:"준비 완료",
@@ -2405,11 +2534,11 @@ probLabel:"확률",rewardLabel:"보상",
 trainingBoost:"첫 항행 훈련 부스트",
 trainingBoostNote:"첫 항행 훈련 부스트 적용 — 계정 첫 발사는 항행 시간이 최대 30분으로 압축됩니다.",
 trainingBoostApplied:"첫 항행 훈련 부스트 적용 — 최대 30분 안에 도착합니다.",
-dailyTitle:"일일 관측 과제",dailySub:"오늘(UTC) 탐사 행동으로 완료하는 과제입니다. 보상은 하루 한 번씩 수령할 수 있습니다.",
+dailyTitle:"일일 관측 과제",dailySub:"오늘의 탐사 행동으로 완료하는 과제입니다. 매일 오전 9시(한국 시간)에 초기화되며, 보상은 하루 한 번씩 수령할 수 있습니다.",
 dailyQuests:{discover_planet:["행성 발견 1회","신호를 포착해 행성을 발견하세요."],observe_event:["심우주 이벤트 관측 1회","무료 기회나 티켓으로 이벤트를 관측하세요."],launch_rocket:["로켓 발사 1회","발견한 행성으로 로켓을 발사하세요."]},
 dailyClaim:"보상 수령",dailyClaimed:"수령 완료",dailyProgress:(p,t)=>`${p} / ${t}`,
 dailyGuest:"일일 관측 과제는 로그인한 탐사대장에게 매일 주어집니다. 발견·이벤트 관측·발사로 크레딧을 모으세요.",
-dailyDone:r=>`일일 과제 보상 수령 — ${r}`,dailyFail:"과제 보상 수령에 실패했다",
+dailyDone:r=>`일일 과제 보상 수령 — ${r}`,dailyFail:"과제 보상 수령에 실패했습니다",
 collectionTitle:"행성 수집률",collectionSub:"실측 카탈로그 대비 수집 현황입니다. 이론상 천체는 분모에서 제외됩니다.",
 collectionLine:(d,total,pct)=>`발견 ${d} / ${total} (${pct}%)`,collectionHeld:(h,pct)=>`보유 ${h} (${pct}%)`,
 collectionGrade:g=>`등급 ${g}`,collectionCols:["등급","카탈로그","발견","보유"],
@@ -2617,7 +2746,8 @@ const S={lang:'ko',user:null,wallet:null,summary:null,enroute:[],clockOffset:0,
  current:null,detail:null,launchState:'idle',myMission:null,rivals:[],rivalsCount:0,
  rockets:[],rocketDefs:[],rocketId:null,guestRocketTier:6,craftBusy:null,
  rocketsLoaded:false,rocketsLoading:false,rocketsLoadError:null,
- listings:[],marketBusy:null,
+ listings:[],marketBusy:null,planetListings:[],planetOffers:[],pmBusy:null,pmShown:12,pmLoaded:false,pmError:null,
+ notifications:[],notifUnread:0,notifOpen:false,profile:null,planetTrades:null,chronicleExpanded:false,
  routeChoice:'safe',accel:true,transit:null,pollTimer:null,
  mineCache:null,authMode:'login',
  eventState:null,eventOdds:null,eventGradeOdds:null,eventPity:null,eventHistory:[],daily:null,dailyBusy:null,
@@ -4215,7 +4345,7 @@ function launchBlocker(){
  if(S.myMission)return{kind:'enroute'};
  if(d?.claim?.owner_id){
   if(d.claim.is_owner)return{kind:'ownedMine'};
-  return{kind:'ownedOther',name:d.claim.owner_name||'—'};
+  return{kind:'ownedOther',name:d.claim.owner_name||'—',id:d.claim.owner_id};
  }
  const disc=d?.discovery;
  if(disc&&!disc.is_discoverer&&new Date(disc.window_ends_at).getTime()>nowMs())
@@ -4266,7 +4396,7 @@ function renderPlanet(){
    <h1 class="${nameCls}">${esc(p.name)}${originBadgeHTML(p)}</h1>
    ${nicknameHTML()}
    <p class="desc">${esc(isTheoretical(p)?t().descTheoretical(p):t().desc(p,year))}</p>
-   <div class="discoverer">${esc(discovererLine())}
+   <div class="discoverer">${discovererLineHTML()}
     ${S.detail?.discovery?.discoverer_title?titleChipHTML(S.detail.discovery.discoverer_title):''}
     ${S.detail?.claim?.owner_title&&S.detail.claim.owner_id!==S.detail?.discovery?.discoverer_id?titleChipHTML(S.detail.claim.owner_title):''}
     ${helpBtn('origin',p.name)}</div>
@@ -4279,6 +4409,7 @@ function renderPlanet(){
    <div id="launchZone"></div>
    <div class="status" id="planetStatus" role="status"></div>
    <p class="note">${t().warp}</p>
+   <div class="planet-road" id="planetRoad"></div>
   </div>
   <footer class="data">${dataBarHTML(p)}</footer>
  </div>`;
@@ -4287,6 +4418,7 @@ function renderPlanet(){
  renderRareGuide();
  bindNicknameEdit();
  bindShareCard();
+ renderPlanetRoad();
  tickPlanetStatus();
 }
 /* 발견 직후 유도: 희귀 등급이면 윈도우 카운트다운 + 빠른 로켓/제작/텔레포트 안내.
@@ -4331,12 +4463,12 @@ function renderLaunchZone(blocker){
   zone.innerHTML=`<div class="actions"><span class="stamp">${t().arrived}</span>
    <button class="btn" id="againBtn">${t().again}</button>
    <button class="btn" id="mineBtn">${t().toMine}</button></div>
-   <div class="discoverer">${esc(t().ownerName(S.user?.name||'—'))}</div>`;
+   <div class="discoverer">${esc(t().ownerName(''))}${userLinkHTML(S.user?.id,S.user?.name||'—')}</div>`;
  }else if(blocker?.kind==='ownedOther'){
   zone.innerHTML=`<div class="actions"><button class="btn gold" disabled>${t().launch}</button>
    <button class="btn" id="againBtn">${t().again}</button>
    <button class="btn" id="mineBtn">${t().toMine}</button></div>`;
-  setStatus(esc(t().ownedByOther(blocker.name)));
+  setStatus(ownedByOtherHTML(blocker));
  }else if(blocker?.kind==='window'){
   zone.innerHTML=`<div class="actions"><button class="btn gold" disabled>${t().launch}</button>
    <button class="btn" id="againBtn">${t().again}</button>
@@ -4916,7 +5048,7 @@ function mineFilterBarHTML(counts){
  const kindOpts=[['all',ownT().kindAll],['claims',ownT().kindClaims],
   ['discoveries',ownT().kindDiscoveries],['enroute',ownT().kindEnroute],
   ['past',ownT().kindPast],['rockets',ownT().kindRockets],
-  ['telescopes',ownT().kindTelescopes],['items',ownT().kindItems],['market',ownT().kindMarket]]
+  ['telescopes',ownT().kindTelescopes],['items',ownT().kindItems],['market',ownT().kindMarket],['planetMarket',roadT().kindPlanetMarket]]
   .map(([v,label])=>`<option value="${v}">${esc(label)}</option>`).join('');
  const tierOpts=['',1,2,3,4,5,6].map(v=>`<option value="${v}">${v
   ?esc(`T${v} · ${ROCKET_TIER_SHORT[S.lang][v-1]} · ${TELE_TIER_SHORT[S.lang][v-1]}`)
@@ -5250,19 +5382,7 @@ async function marketAction(kind,id){
 async function enterMine(){
  showView('mine');
  const el=$('view-mine');
- if(!S.user){
-  el.innerHTML=`<div class="list-page fade">
-   <div class="kicker">FIRST LIGHT</div><h1>${t().mineTitle}</h1>
-   <p class="desc">${t().guestMine}</p>
-   <div class="actions"><button class="btn gold" id="mineLogin">${t().login}</button>
-   <button class="btn" data-goto-hunt>${t().emptyCta}</button></div>
-   ${dailySectionHTML()}
-   ${eventSectionHTML()}
-   ${telescopeSectionHTML(true)}
-   ${hangarHTML(true)}</div>`;
-  $('mineLogin').onclick=openAuth;
-  bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);return;
- }
+ if(!S.user){renderGuestMine();return}
  el.innerHTML=`<div class="list-page fade"><div class="kicker">FIRST LIGHT</div>
   <h1>${t().mineTitle}</h1><p class="desc">${t().loading}</p></div>`;
  try{
@@ -5272,7 +5392,7 @@ async function enterMine(){
    api('/api/my/claims'),
    api('/api/my/discoveries'),
    api('/api/rockets').catch(()=>null),
-   api('/api/market/rockets').catch(()=>null),loadTelescopes(),loadDaily(),loadAchievements(),loadAttendanceCalendar(),
+   api('/api/market/rockets').catch(()=>null),loadTelescopes(),loadDaily(),loadAchievements(),loadAttendanceCalendar(),loadPlanetMarketData(),
    api('/api/inventory').then(d=>{S.inventory=d.inventory||[];S.equipment=d.equipment||null}).catch(()=>{S.inventory=[]})]);
   if(summary)applySummary(summary);
   if(rocketData){
@@ -5309,13 +5429,14 @@ async function enterMine(){
 function mineFilterCounts(){
  const c=S.mineCache||{enroute:[],claims:[],discoveries:[],past:[]};
  const total=c.enroute.length+c.claims.length+c.discoveries.length+(c.past?.length||0)
-  +S.rockets.length+(S.telescopes.length||6)+(S.inventory?.length||0)+S.listings.length;
+  +S.rockets.length+(S.telescopes.length||6)+(S.inventory?.length||0)+S.listings.length+S.planetListings.length;
  const f=S.mineFilter,q=f.q.trim().toLowerCase();
  const shown=filterPlanets(c.enroute).length+filterPlanets(c.claims).length
   +filterPlanets(c.discoveries).length+filterPlanets(c.past||[]).length
   +(S.inventory||[]).filter(it=>matchQuery(q,it.name_ko,it.name_en,it.category)
     &&(!f.rarity||it.rarity===f.rarity)).length
-  +S.listings.filter(l=>matchQuery(q,l.rocket.name_ko,l.rocket.name_en,l.seller_name)).length;
+  +S.listings.filter(l=>matchQuery(q,l.rocket.name_ko,l.rocket.name_en,l.seller_name)).length
+  +S.planetListings.filter(l=>matchQuery(q,l.name,l.nickname,l.seller_name,l.discoverer_name)&&(!f.rarity||l.rarity===f.rarity)&&(!f.origin||(f.origin==='theoretical')===!!l.is_theoretical)).length;
  return{shown:mineFilterActive()?shown:total,total};
 }
 function renderMine(){
@@ -5337,6 +5458,7 @@ function renderMine(){
   ${mineKindVisible('rockets')?hangarHTML(false):''}
   ${mineKindVisible('items')?inventorySectionHTML():''}
   ${mineKindVisible('market')?marketHTML():''}
+  ${mineKindVisible('planetMarket')?planetMarketHTML():''}
   ${mineKindVisible('enroute')?sectionHTML(t().secEnroute,filterPlanets(c.enroute),'enroute',t().emptyEnroute):''}
   ${mineKindVisible('claims')?sectionHTML(t().secClaims,filterPlanets(c.claims),'claims',t().emptyClaims,c.cursors.claims,sum?.claims):''}
   ${mineKindVisible('discoveries')?sectionHTML(t().secDiscoveries,filterPlanets(c.discoveries),'discoveries',t().emptyDiscoveries,c.cursors.discoveries,sum?.discoveries):''}
@@ -5363,7 +5485,7 @@ function renderMine(){
  const listForm=$('listForm');
  if(listForm)listForm.onsubmit=e=>{e.preventDefault();marketAction('list')};
  bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindTeleport(el);bindDaily(el);
- bindMineFilter(el);bindAchievements(el);bindOutpost(el);bindItems(el);tickCountdowns();
+ bindMineFilter(el);bindAchievements(el);bindOutpost(el);bindItems(el);bindPlanetMarket(el);tickCountdowns();
 }
 async function loadMoreMine(kind,btn){
  const cursor=S.mineCache.cursors[kind];if(!cursor)return;
@@ -5392,31 +5514,31 @@ const EVENT_PITY={epic_guarantee:15,legendary_guarantee:40};
 const ITEM_NAMES={part_box:['부품 상자','Part Box'],part_box_rare:['희귀 부품 상자','Rare Part Box'],
  blueprint_drive:['추진 설계도','Drive Blueprint'],nova_core:['노바 코어','Nova Core'],
  arrival_stamp:['항행 스탬프','Voyage Stamp'],priority_offer:['우선 매수 제안권','Priority Offer']};
-/* 게스트 데모 미러 — 서버 이벤트 테이블과 동일 (확률·보상·천장) */
+/* 게스트 데모 미러 — 서버 이벤트 테이블과 동일 (확률·보상·확정 보장) */
 const EVENT_TABLE=[
  {id:'meteor_shower',grade:'common',probability:30,name_ko:'유성우',name_en:'Meteor Shower',
-  desc_ko:'유성우가 망원경 시야를 가로지른다. 추진제를 회수했다.',
+  desc_ko:'유성우가 망원경 시야를 가로지릅니다. 추진제를 회수했습니다.',
   desc_en:'A meteor shower crosses the scope. Propellant recovered.',reward:{propellant:120}},
  {id:'signal_amplify',grade:'common',probability:25,name_ko:'신호 증폭',name_en:'Signal Amplification',
-  desc_ko:'약한 신호를 증폭해 데이터 조각을 건졌다.',
+  desc_ko:'약한 신호를 증폭해 데이터 조각을 건졌습니다.',
   desc_en:'A faint signal, amplified, yields data shards.',reward:{data_shards:25}},
  {id:'supply_capsule',grade:'rare',probability:18,name_ko:'보급 캡슐',name_en:'Supply Capsule',
-  desc_ko:'표류하던 보급 캡슐을 인양했다.',
+  desc_ko:'표류하던 보급 캡슐을 인양했습니다.',
   desc_en:'A drifting supply capsule, salvaged.',reward:{credits:250}},
  {id:'comet_tail',grade:'rare',probability:12,name_ko:'혜성 꼬리',name_en:'Comet Tail',
-  desc_ko:'혜성 꼬리의 얼음과 먼지에서 자원을 거뒀다.',
+  desc_ko:'혜성 꼬리의 얼음과 먼지에서 자원을 거뒀습니다.',
   desc_en:'Resources gathered from a comet\u2019s tail of ice and dust.',reward:{propellant:300,data_shards:15}},
  {id:'derelict_probe',grade:'epic',probability:8,name_ko:'표류 탐사선',name_en:'Derelict Probe',
-  desc_ko:'오래된 탐사선의 잔해를 회수했다.',
+  desc_ko:'오래된 탐사선의 잔해를 회수했습니다.',
   desc_en:'The remains of an old probe, recovered.',reward:{credits:300,items:{part_box_rare:1}}},
  {id:'drive_blueprint',grade:'epic',probability:4,name_ko:'추진 설계도 발견',name_en:'Drive Blueprint Found',
-  desc_ko:'잊힌 추진 설계도가 신호 속에 남아 있었다.',
+  desc_ko:'잊힌 추진 설계도가 신호 속에 남아 있었습니다.',
   desc_en:'A forgotten drive blueprint lingered in the signal.',reward:{data_shards:80,items:{blueprint_drive:1}}},
  {id:'nova_burst',grade:'legendary',probability:2,name_ko:'노바 폭발',name_en:'Nova Burst',
-  desc_ko:'먼 별의 폭발이 관측망 전체를 밝혔다.',
+  desc_ko:'먼 별의 폭발이 관측망 전체를 밝혔습니다.',
   desc_en:'A distant star\u2019s outburst lights the whole array.',reward:{credits:2000,data_shards:200}},
  {id:'first_light_echo',grade:'legendary',probability:1,name_ko:'퍼스트 라이트의 메아리',name_en:'Echo of First Light',
-  desc_ko:'최초의 빛이 남긴 메아리가 닿았다.',
+  desc_ko:'최초의 빛이 남긴 메아리가 닿았습니다.',
   desc_en:'The echo left by the first light reaches you.',reward:{credits:1000,propellant:800,items:{nova_core:1}}}];
 function eventOdds(){return S.user&&S.eventOdds?.length?S.eventOdds:EVENT_TABLE}
 function eventGradeOdds(){return S.user&&S.eventGradeOdds?S.eventGradeOdds:EVENT_GRADE_ODDS}
@@ -5590,7 +5712,7 @@ function bindGotoEvent(root){
   b.onclick=()=>{location.hash='#/event'};
  });
 }
-/* 게스트 데모 추첨 — 서버와 같은 확률·천장 규칙 */
+/* 게스트 데모 추첨 — 서버와 같은 확률·확정 보장 규칙 */
 function guestDraw(source){
  const g=S.eventGuest;
  let pool=EVENT_TABLE,forced=false;
@@ -5787,17 +5909,17 @@ ko:{title:'탐사 안내 · 용어 사전',sub:'등급과 조건이 무슨 뜻�
   <p>제작하려면 직전 등급 로켓을 보유해야 합니다. 같은 등급 안에서도 변형마다 속도가 조금씩 다릅니다. 로켓은 현금으로 팔지 않습니다 — 탐사로 번 재화로 제작합니다.</p>`},
  {id:'rarity',title:'희귀도 — 일반 · 희귀 · 에픽 · 전설',body:`<p>행성·로켓·아이템·이벤트에 공통으로 쓰는 등급입니다. 카드 테두리 색으로 구분됩니다.</p>
   <ul><li><b>일반</b> — 가장 흔합니다.</li><li><b>희귀</b> — 눈에 띄는 세계와 장비.</li>
-  <li><b>에픽</b> — 드뭅니다. 발견자 전용 윈도우도 길어집니다.</li>
+  <li><b>에픽</b> — 드뭅니다. 발견자 우선 발사 기간도 길어집니다.</li>
   <li><b>전설</b> — 극히 드뭅니다. 전설 로켓은 심우주 이벤트 보상으로만 얻을 수 있습니다.</li></ul>
   <p>신호 등급(1~10)이 발견의 난이도와 보상을, 희귀도가 세계와 장비의 격을 나타냅니다.</p>`},
  {id:'origin',title:'실측 vs 이론상 천체',body:`<p><b>실측</b> 행성은 NASA 외계행성 카탈로그에 실제로 관측·등록된 행성입니다. 이름·거리·반지름·온도 등은 관측 데이터이며, 측정되지 않은 값은 "미측정"으로 표시합니다. 배경 별도 실제 별 카탈로그(HYG) 기준입니다.</p>
   <p><b>이론상 천체</b>는 실측 카탈로그 너머를 무한히 탐사할 수 있게, 실제 외계행성 분포를 따라 절차 생성한 세계입니다. 보라색 배지로 구분되며 실측인 척하지 않습니다. 발견·소유·거래는 실측과 똑같이 동작합니다.</p>
   <p>행성 그림은 데이터 기반 상상도입니다.</p>`},
- {id:'claim',title:'발견자 · 탐사권 · 발견자 전용 윈도우',body:`<ul>
+ {id:'claim',title:'발견자 · 탐사권 · 발견자 우선 발사 기간',body:`<ul>
   <li><b>최초 포착자(발견자)</b> — 영원히 기록되고 지워지지 않습니다. 행성에 별칭을 지을 권리도 발견자에게 있습니다.</li>
   <li><b>탐사권 보유자</b> — 로켓으로 먼저 도착한 탐사대입니다. 거래로 넘길 수 있습니다.</li>
-  <li><b>발견자 전용 윈도우</b> — 발견 직후 일정 시간은 발견자만 발사할 수 있습니다. 일반 2시간 · 희귀 6시간 · 에픽 12시간 · 전설 24시간.</li>
-  <li>윈도우가 끝나면 누구나 발사할 수 있고, 먼저 도착한 쪽이 탐사권을 가져갑니다. 늦게 도착해도 위로 보상이 있습니다.</li>
+  <li><b>발견자 우선 발사 기간</b> — 발견 직후 일정 시간은 발견자만 발사할 수 있습니다. 일반 2시간 · 희귀 6시간 · 에픽 12시간 · 전설 24시간.</li>
+  <li>우선 발사 기간이 끝나면 누구나 발사할 수 있고, 먼저 도착한 쪽이 탐사권을 가져갑니다. 늦게 도착해도 위로 보상이 있습니다.</li>
   <li>랭킹 점수는 보유 행성 등급의 제곱 합산입니다(이론상 천체는 절반). 고등급 세계를 확보할수록 순위가 오릅니다.</li></ul>`},
  {id:'route',title:'항로 3종 — 안전 · 중력 도움 · 태양풍',body:`<ul>
   <li><b>안전 항로</b> — 예정대로 항행합니다. 변동 없음.</li>
@@ -5811,9 +5933,9 @@ ko:{title:'탐사 안내 · 용어 사전',sub:'등급과 조건이 무슨 뜻�
   <li><b>이벤트 티켓</b> — 심우주 이벤트 관측 기회. 발견·출석·도착으로 얻습니다.</li>
   <li><b>관측 에너지</b> — 발견 시도 비용. 시간으로 재생됩니다.</li></ul>
   <p>성능 장비와 재화는 현금으로 팔지 않습니다.</p>`},
- {id:'event',title:'심우주 이벤트와 천장(확정 보장)',body:`<p>탐사로 얻은 티켓이나 하루 1회 무료 기회로 관측합니다. 현금 뽑기가 아닙니다.</p>
+ {id:'event',title:'심우주 이벤트와 확정 보장',body:`<p>탐사로 얻은 티켓이나 하루 1회 무료 기회로 관측합니다. 현금 뽑기가 아닙니다.</p>
   <ul><li>등급 확률: 일반 55% · 희귀 30% · 에픽 12% · 전설 3% (전부 공개).</li>
-  <li><b>천장</b> — 15회 안에 에픽 이상, 40회 안에 전설이 확정 보장됩니다.</li>
+  <li><b>확정 보장</b> — 15회 안에 에픽 이상, 40회 안에 전설이 확정 보장됩니다.</li>
   <li>에픽·전설 결과에는 보너스 로켓이 함께 올 수 있습니다.</li></ul>`},
  {id:'teleport',title:'텔레포트 코어 — 즉시 도착하는 고가 소모품',body:`<p>항행 중에 사용하면 그 자리에서 즉시 도착합니다. 사용 시점 기준으로 선착이 판정됩니다.</p>
   <p>가격은 <b>크레딧 30,000 + 데이터 조각 1,500</b>으로, 장기 목표급입니다. 현금으로는 살 수 없으며, 가격이 곧 남용 제한입니다.</p>`},
@@ -6138,7 +6260,7 @@ const OWN_T={
   seasonTitle:s=>`주간 리그 ${s}`,seasonSub:d=>`이번 주 확보한 탐사권 점수로 겨룹니다. 리그 종료 ${d}. 상위 탐사대장에게 시즌 보상이 예고돼 있습니다.`,
   seasonPlace:p=>p===10?'4~10위':`${p}위`,rankAll:'전체 랭킹',rankWeek:'주간 리그',
   todayKicker:'TODAY · 오늘의 추천 신호',
-  todayMain:(g,sector)=>`오늘은 ${sector}에서 ${g}등급 신호가 잘 잡히는 날입니다`,
+  todayMain:(g,sector)=>`오늘은 ${sector} · ${g}등급 신호가 잘 잡히는 날입니다`,
   todaySub:'추천은 날짜 기준으로 매일 바뀝니다. 고등급 신호일수록 발견 보상이 큽니다.',
   kindAll:'전체 종류',kindClaims:'보유 행성',kindDiscoveries:'발견 기록',kindEnroute:'항행 중',
   kindPast:'지난 항행',kindRockets:'로켓 격납고',kindTelescopes:'망원경',kindItems:'보유 아이템',kindMarket:'로켓 거래소',
@@ -6336,12 +6458,12 @@ function todayBannerHTML(){
 
 /* ════════════════ 도감 (로켓 변형 100종 / 아이템 100종) ════════════════ */
 const CAT_T={
- ko:{title:'도감',sub:'로켓 100종 · 망원경 12종 · 아이템 101종. 등급 아트에 제조사별 색상 변형이 입혀진다. 전설 로켓은 심우주 이벤트 보상으로만 얻을 수 있다.',
+ ko:{title:'도감',sub:'로켓 100종 · 망원경 12종 · 아이템 101종. 등급별 일러스트에 제조사 색상이 적용됩니다. 전설 로켓은 심우주 이벤트 보상으로만 얻을 수 있습니다.',
   rockets:'로켓',telescopes:'망원경',items:'아이템',search:'이름·제조사 검색',allTier:'전 등급',allRarity:'전 희귀도',
-  allCategory:'전 카테고리',ownedOnly:'보유만',more:'더 보기',loading:'카탈로그를 불러오는 중…',
-  loadFail:'카탈로그를 불러오지 못했다.',empty:'조건에 맞는 항목이 없다.',
+  allCategory:'전 카테고리',ownedOnly:'보유만',more:'더 보기',loading:'도감을 불러오는 중…',
+  loadFail:'도감을 불러오지 못했습니다.',empty:'조건에 맞는 항목이 없습니다. 검색어나 필터를 바꿔 보세요.',
   sortDefault:'기본순',sortSpeed:'속도순',sortCost:'가격순',sortRarity:'희귀도순',sortName:'이름순',
-  maker:'제조사',propEff:'추진제 효율',wear:'마모/항행',cooldown:'쿨다운',hour:'시간',
+  maker:'제조사',propEff:'추진제 효율',wear:'마모/항행',cooldown:'정비 대기',hour:'시간',
   eventOnly:'이벤트 보상 전용',craftEvent:'제작 · 이벤트 보상',craftOnly:'제작',
   obtain:{discovery:'발견 보상',event:'이벤트 보상',mission:'미션 보상',market:'거래',craft:'제작 재료'},
   category:{lens:'렌즈',sensor:'센서',filter:'필터',mount:'마운트',analyzer:'분석기',antenna:'안테나',
@@ -6611,7 +6733,7 @@ function podiumCardHTML(r,place){
  return`<article class="podium-card top${place}${me?' me':''}" aria-label="${esc(t().rankPlace(r.rank??place))} · ${esc(r.name)}">
   <div class="podium-place">${crown}${esc(placeLabel)}</div>
   <div class="podium-avatar" aria-hidden="true">${rankInitial(r.name)}</div>
-  <div class="podium-name" title="${esc(r.name)}">${esc(r.name)}</div>
+  ${r.id?`<button type="button" class="podium-name user-link" data-profile-id="${esc(r.id)}" title="${esc(r.name)}">${esc(r.name)}</button>`:`<div class="podium-name" title="${esc(r.name)}">${esc(r.name)}</div>`}
   <div class="podium-role">${esc(t().captainSuffix.trim().replace(/^·\s*/,''))}</div>
   ${r.title?`<div class="podium-title">${titleChipHTML(r.title)}</div>`:''}
   ${me?`<span class="badge owned podium-me">${esc(t().rankMe)}</span>`:''}
@@ -6624,7 +6746,7 @@ function rankRowHTML(r){
  return`<article class="rank-card${me?' me':''}" aria-label="${esc(t().rankPlace(r.rank))} · ${esc(r.name)}">
   <div class="rank-number">${esc(r.rank)}</div>
   <div class="rank-avatar" aria-hidden="true">${rankInitial(r.name)}</div>
-  <div class="rank-who" title="${esc(r.name)}">${esc(r.name)}<span class="suffix">${esc(t().captainSuffix)}</span>${me?` <span class="badge owned">${esc(t().rankMe)}</span>`:''}
+  <div class="rank-who" title="${esc(r.name)}">${r.id?`<button type="button" class="user-link" data-profile-id="${esc(r.id)}">${esc(r.name)}</button>`:esc(r.name)}<span class="suffix">${esc(t().captainSuffix)}</span>${me?` <span class="badge owned">${esc(t().rankMe)}</span>`:''}
    ${r.title?`<div class="rank-title">${titleChipHTML(r.title)}</div>`:''}</div>
   <div class="rank-stats">${rankStatsHTML(r)}</div>
  </article>`;
@@ -6638,7 +6760,7 @@ async function enterRanking(){
   const d=await api('/api/leaderboard?limit=20&offset=0&period='+S.rankPeriod);
   S.rank={rows:d.leaderboard||d.items||[],total:d.total??null,
    hasMore:!!d.has_more,me:d.me||null,busy:false,season:d.season||null,
-   seasonRewards:d.season_rewards||[]};
+   seasonRewards:d.season_rewards||[],prevSeason:d.previous_season||d.last_season||d.season_rewards_paid||d.season_payout||null};
   renderRanking();
  }catch(e){
   el.innerHTML=`<div class="list-page ranking-page fade">${rankHeroHTML(e.message||t().loadFail)}
@@ -6655,12 +6777,7 @@ function renderRanking(){
  const meRow=rk.me&&!meLoaded
   ?`<div class="rank-rest-head"><h2>${esc(t().rankMyPlace)}</h2><span>${esc(t().rankPlace(rk.me.rank))}</span></div>
     <section class="rank-rest">${rankRowHTML(rk.me)}</section>`:'';
- const seasonBanner=rk.season?`<div class="season-banner">
-   <h3>${esc(ownT().seasonTitle(rk.season.season))} ${helpBtn('claim',ownT().rankWeek)}</h3>
-   <p>${esc(ownT().seasonSub(dateTimeText(new Date(rk.season.week_ends_at).getTime())))}</p>
-   <div class="season-rewards">${(rk.seasonRewards||[]).map(r=>
-    `<span class="season-reward">${esc(ownT().seasonPlace(r.place))} · ${esc(rewardLine(r.reward))}</span>`).join('')}</div>
-  </div>`:'';
+ const seasonBanner=rk.season?seasonRewardHTML(rk):'';
  el.innerHTML=`<div class="list-page ranking-page fade">
    ${rankHeroHTML(t().rankSub,rows)}
    <div class="rank-tabs" role="tablist">
@@ -6694,6 +6811,902 @@ async function loadMoreRanking(){
  rk.busy=false;
  if(S.route==='ranking')renderRanking();
 }
+/* ════════════════ 로드맵 UI: 탐사권 거래소 · 프로필/친구 · 알림센터 · 연대기 · 시즌 보상 ════════════════ */
+const ROAD_T={
+ ko:{kindPlanetMarket:'탐사권 거래소',pmTitle:'탐사권 거래소',
+  pmSub:'확보한 행성의 탐사권을 다른 탐사대장에게 넘길 수 있습니다. 거래 수수료는 5%이며, 발견자 이름은 거래 뒤에도 기록에 그대로 남습니다.',
+  pmEmpty:'아직 등록된 탐사권이 없습니다. 보유 행성을 등록해 첫 매물을 올려 보세요.',
+  pmGuest:'게스트는 매물을 둘러볼 수만 있습니다. 구매·제안·등록은 로그인 후 이용할 수 있습니다.',
+  pmSeller:'판매자',pmDiscoverer:'발견자',pmBuy:'구매하기',pmBuying:'구매 중…',pmMine:'내 매물',
+  pmCancel:'등록 취소',pmOffer:'가격 제안',pmOfferPh:'제안 가격 (크레딧)',pmOfferSend:'제안 보내기',
+  pmViewPlanet:'행성 보기',pmListedAt:d=>`${d} 등록`,pmPrice:'판매 가격',
+  pmBuyConfirm:(name,price)=>`${name}의 탐사권을 크레딧 ${price}에 구매하시겠습니까? 구매 즉시 보유 행성으로 옮겨집니다.`,
+  pmBuyDone:name=>`${name} 탐사권을 구매했습니다. 내 행성에서 확인할 수 있습니다.`,
+  pmCancelConfirm:name=>`${name} 매물 등록을 취소하시겠습니까?`,
+  pmCancelDone:'매물 등록을 취소했습니다.',pmListDone:'탐사권을 거래소에 등록했습니다.',
+  pmOfferDone:(name,price)=>`${name}에 크레딧 ${price} 가격 제안을 보냈습니다.`,
+  pmListTitle:'내 보유 행성 등록',pmListPlanet:'등록할 행성',pmListPrice:'판매 가격 (크레딧)',
+  pmListBtn:'거래소에 등록',pmListing:'등록 중…',
+  pmNoListable:'등록할 수 있는 보유 행성이 없습니다. 먼저 행성을 확보하거나, 이미 등록한 매물을 확인해 주세요.',
+  pmLoadFail:'탐사권 거래소를 불러오지 못했습니다.',pmRetry:'다시 불러오기',pmLoading:'매물을 불러오는 중…',
+  pmOffersReceived:'받은 가격 제안',pmOffersSent:'보낸 가격 제안',
+  pmOffersEmptyR:'아직 받은 가격 제안이 없습니다.',pmOffersEmptyS:'아직 보낸 가격 제안이 없습니다.',
+  pmFrom:n=>`${n} 탐사대장의 제안`,pmTo:n=>`${n} 탐사대장에게 보낸 제안`,
+  pmAccept:'수락',pmReject:'거절',pmOfferCancel:'제안 취소',
+  pmAcceptConfirm:(name,price)=>`크레딧 ${price} 제안을 수락하시겠습니까? ${name}의 탐사권이 제안한 탐사대장에게 넘어갑니다.`,
+  pmAcceptDone:'제안을 수락했습니다. 탐사권이 이전됐습니다.',pmRejectDone:'제안을 거절했습니다.',
+  pmOfferCancelDone:'제안을 취소했습니다.',
+  pmStatus:{pending:'대기 중',accepted:'수락됨',rejected:'거절됨',cancelled:'취소됨',canceled:'취소됨',expired:'만료됨'},
+  pmShort:p=>`크레딧이 ${p} 부족합니다.`,pmBadPrice:'가격은 크레딧 10개 이상으로 입력해 주세요.',
+  pmFail:'거래 처리에 실패했습니다',loginNeeded:'로그인 후 이용할 수 있습니다.',
+  pmSortRecent:'최신순',pmSearchPh:'행성명·별칭·판매자·발견자 검색',
+  profile:'탐사대장 프로필',profFound:'발견',profHeld:'보유 행성',profScore:'점수',profWon:'도착 승리',
+  followers:'팔로워',following:'팔로잉',follow:'팔로우',unfollow:'팔로우 취소',followingNow:'팔로우 중',
+  followDone:n=>`${n} 탐사대장을 팔로우했습니다.`,unfollowDone:n=>`${n} 탐사대장 팔로우를 취소했습니다.`,
+  profMe:'내 프로필입니다.',profLoadFail:'프로필을 불러오지 못했습니다.',profLoading:'프로필을 불러오는 중…',
+  guestbook:'방명록',gbEmpty:'아직 방명록이 없습니다. 첫 응원을 남겨 보세요.',
+  gbPh:'응원 한마디를 남겨 주세요 (최대 300자)',gbWrite:'방명록 남기기',gbWriting:'남기는 중…',
+  gbDone:'방명록을 남겼습니다.',gbDelete:'삭제',gbDeleteConfirm:'이 방명록을 삭제하시겠습니까?',
+  gbDeleted:'방명록을 삭제했습니다.',gbGuest:'방명록은 로그인 후 남길 수 있습니다.',
+  gbOwn:'내 방명록에는 다른 탐사대장이 글을 남길 수 있습니다.',gbBad:'방명록 내용을 입력해 주세요.',
+  close:'닫기',confirmOk:'확인',confirmCancel:'취소',
+  notif:'알림',notifEmpty:'아직 도착한 알림이 없습니다. 항행·거래·시즌 소식이 여기에 모입니다.',
+  notifGuest:'알림은 로그인 후 확인할 수 있습니다. 도착·경쟁·거래 소식을 놓치지 마세요.',
+  notifReadAll:'모두 읽음',notifLoadFail:'알림을 불러오지 못했습니다.',notifUnread:n=>`읽지 않은 알림 ${n}개`,
+  notifTypes:{arrival:'도착',arrived:'도착',arrival_won:'탐사권 확보',arrival_lost:'도착',arrival_overtaken:'역전',
+   rival:'경쟁',rival_launch:'경쟁',competition:'경쟁',race:'경쟁',trade:'거래',market:'거래',
+   planet_sold:'탐사권 판매',planet_bought:'탐사권 구매',planet_royalty:'로열티',planet_offer:'가격 제안',
+   planet_offer_accepted:'제안 수락',offer:'가격 제안',season:'시즌',season_reward:'시즌 보상',
+   guestbook:'방명록',follow:'팔로우',discovery:'발견',system:'안내'},
+  notifDefault:{arrival:'로켓이 도착했습니다.',rival:'경쟁 로켓이 항행을 시작했습니다.',trade:'거래 소식이 있습니다.',
+   offer:'가격 제안 소식이 있습니다.',season:'시즌 소식이 있습니다.',guestbook:'방명록이 도착했습니다.',
+   follow:'새 팔로워가 생겼습니다.',discovery:'새 발견 기록이 있습니다.',system:'새 소식이 있습니다.'},
+  chronicle:'행성 연대기',chronicleEmpty:'아직 기록된 연대기가 없습니다. 발견과 항행이 쌓이면 여기에 남습니다.',
+  chrMore:n=>`연대기 ${n}건 더 보기`,chrLess:'연대기 접기',
+  chrTypes:{discovered:'최초 포착',nickname:'별칭 변경',launched:'로켓 발사',arrived_won:'선착 · 탐사권 확보',
+   arrived_lost:'도착 (선착 실패)',teleport:'텔레포트 도착',outpost_upgrade:'전초기지 업그레이드',
+   trade:'탐사권 거래',planet_trade:'탐사권 거래',planet_traded:'탐사권 거래',sold:'탐사권 판매',bought:'탐사권 구매',
+   listed:'거래소 등록',offer_accepted:'가격 제안 수락',claimed:'탐사권 확보'},
+  chrNickname:n=>`별칭 “${n}”`,chrRank:r=>`도착 순위 ${r}위`,chrPrice:p=>`크레딧 ${p}`,
+  trades:'시세 히스토리',tradesEmpty:'아직 거래 기록이 없습니다. 첫 거래가 이곳에 시세로 남습니다.',
+  tradesFail:'거래 기록을 불러오지 못했습니다.',tradeFromTo:(a,b)=>`${a} → ${b}`,
+  seasonRewards:'시즌 보상표',seasonPlaceCol:'순위',seasonCreditsCol:'크레딧',seasonShardsCol:'데이터 조각',
+  seasonPrevTitle:'지난 시즌 보상 안내',
+  seasonPrevGuide:'지난 시즌 보상은 리그가 끝난 뒤 최종 순위에 따라 크레딧과 데이터 조각으로 자동 지급됩니다. 지급 결과는 알림센터에서 확인할 수 있습니다.',
+  seasonPayGuide:'이번 시즌 보상도 리그 종료 후 최종 순위에 따라 자동 지급됩니다. 4~10위는 같은 보상을 받습니다.',
+  seasonPrevMine:(place,reward)=>`지난 시즌 ${place}위 보상 — ${reward}`,
+  seasonPrevPaid:n=>`지난 시즌 보상은 최종 순위에 따라 ${n}명의 탐사대장에게 지급이 완료됐습니다. 내 지급 결과는 알림센터에서 확인할 수 있습니다.`,
+  ownedByOtherHTML:(name)=>`이미 ${name} 탐사대장이 탐사권을 확보한 행성입니다.`},
+ en:{kindPlanetMarket:'Claim market',pmTitle:'Claim market',
+  pmSub:'Trade exploration claims you hold with other captains. A 5% trade fee applies, and the discoverer record stays with the world after every trade.',
+  pmEmpty:'No claims listed yet. List a world you hold to open the market.',
+  pmGuest:'Guests can browse listings. Log in to buy, make offers, or list a claim.',
+  pmSeller:'Seller',pmDiscoverer:'Discoverer',pmBuy:'Buy claim',pmBuying:'Buying…',pmMine:'Your listing',
+  pmCancel:'Cancel listing',pmOffer:'Make an offer',pmOfferPh:'Offer price (credits)',pmOfferSend:'Send offer',
+  pmViewPlanet:'View world',pmListedAt:d=>`Listed ${d}`,pmPrice:'Asking price',
+  pmBuyConfirm:(name,price)=>`Buy the claim to ${name} for ${price} credits? It moves to your worlds right away.`,
+  pmBuyDone:name=>`Claim to ${name} purchased. Find it under My Worlds.`,
+  pmCancelConfirm:name=>`Cancel the listing for ${name}?`,
+  pmCancelDone:'Listing cancelled.',pmListDone:'Claim listed on the market.',
+  pmOfferDone:(name,price)=>`Offer of ${price} credits sent for ${name}.`,
+  pmListTitle:'List a world you hold',pmListPlanet:'World to list',pmListPrice:'Asking price (credits)',
+  pmListBtn:'List on market',pmListing:'Listing…',
+  pmNoListable:'No held world can be listed right now. Secure a claim first, or check your existing listings.',
+  pmLoadFail:'Could not load the claim market.',pmRetry:'Reload',pmLoading:'Loading listings…',
+  pmOffersReceived:'Offers received',pmOffersSent:'Offers sent',
+  pmOffersEmptyR:'No offers received yet.',pmOffersEmptyS:'No offers sent yet.',
+  pmFrom:n=>`Offer from Captain ${n}`,pmTo:n=>`Offer sent to Captain ${n}`,
+  pmAccept:'Accept',pmReject:'Decline',pmOfferCancel:'Cancel offer',
+  pmAcceptConfirm:(name,price)=>`Accept the ${price}-credit offer? The claim to ${name} passes to the offering captain.`,
+  pmAcceptDone:'Offer accepted. The claim has changed hands.',pmRejectDone:'Offer declined.',
+  pmOfferCancelDone:'Offer cancelled.',
+  pmStatus:{pending:'Pending',accepted:'Accepted',rejected:'Declined',cancelled:'Cancelled',canceled:'Cancelled',expired:'Expired'},
+  pmShort:p=>`You need ${p} more credits.`,pmBadPrice:'Enter a price of at least 10 credits.',
+  pmFail:'Trade failed',loginNeeded:'Log in to use this.',
+  pmSortRecent:'Most recent',pmSearchPh:'Search world, nickname, seller, discoverer',
+  profile:'Captain profile',profFound:'Discoveries',profHeld:'Worlds held',profScore:'Score',profWon:'Arrival wins',
+  followers:'Followers',following:'Following',follow:'Follow',unfollow:'Unfollow',followingNow:'Following',
+  followDone:n=>`Following Captain ${n}.`,unfollowDone:n=>`Unfollowed Captain ${n}.`,
+  profMe:'This is your profile.',profLoadFail:'Could not load this profile.',profLoading:'Loading profile…',
+  guestbook:'Guestbook',gbEmpty:'No guestbook entries yet. Leave the first cheer.',
+  gbPh:'Leave a short cheer (up to 300 characters)',gbWrite:'Sign guestbook',gbWriting:'Posting…',
+  gbDone:'Guestbook entry posted.',gbDelete:'Delete',gbDeleteConfirm:'Delete this guestbook entry?',
+  gbDeleted:'Guestbook entry deleted.',gbGuest:'Log in to sign the guestbook.',
+  gbOwn:'Other captains can sign your guestbook here.',gbBad:'Write something first.',
+  close:'Close',confirmOk:'Confirm',confirmCancel:'Cancel',
+  notif:'Notifications',notifEmpty:'No notifications yet. Arrival, race, trade, and season news lands here.',
+  notifGuest:'Log in to see notifications for arrivals, races, and trades.',
+  notifReadAll:'Mark all read',notifLoadFail:'Could not load notifications.',notifUnread:n=>`${n} unread`,
+  notifTypes:{arrival:'Arrival',arrived:'Arrival',arrival_won:'Claim secured',arrival_lost:'Arrival',arrival_overtaken:'Overtaken',
+   rival:'Race',rival_launch:'Race',competition:'Race',race:'Race',trade:'Trade',market:'Trade',
+   planet_sold:'Claim sold',planet_bought:'Claim bought',planet_royalty:'Royalty',planet_offer:'Offer',
+   planet_offer_accepted:'Offer accepted',offer:'Offer',season:'Season',season_reward:'Season reward',
+   guestbook:'Guestbook',follow:'Follow',discovery:'Discovery',system:'Notice'},
+  notifDefault:{arrival:'Your rocket has arrived.',rival:'A rival rocket has launched.',trade:'Trade update.',
+   offer:'Offer update.',season:'Season update.',guestbook:'New guestbook entry.',
+   follow:'You have a new follower.',discovery:'New discovery record.',system:'New update.'},
+  chronicle:'World chronicle',chronicleEmpty:'No chronicle yet. Discoveries and voyages will be recorded here.',
+  chrMore:n=>`Show ${n} more`,chrLess:'Show less',
+  chrTypes:{discovered:'First capture',nickname:'Nickname changed',launched:'Rocket launched',arrived_won:'First arrival · claim secured',
+   arrived_lost:'Arrived (not first)',teleport:'Teleport arrival',outpost_upgrade:'Outpost upgraded',
+   trade:'Claim traded',planet_trade:'Claim traded',planet_traded:'Claim traded',sold:'Claim sold',bought:'Claim bought',
+   listed:'Listed on market',offer_accepted:'Offer accepted',claimed:'Claim secured'},
+  chrNickname:n=>`Nickname “${n}”`,chrRank:r=>`Arrival rank #${r}`,chrPrice:p=>`${p} credits`,
+  trades:'Price history',tradesEmpty:'No trades yet. The first trade sets the price record here.',
+  tradesFail:'Could not load trade history.',tradeFromTo:(a,b)=>`${a} → ${b}`,
+  seasonRewards:'Season rewards',seasonPlaceCol:'Place',seasonCreditsCol:'Credits',seasonShardsCol:'Data shards',
+  seasonPrevTitle:'Previous season rewards',
+  seasonPrevGuide:'Previous-season rewards are paid automatically in credits and data shards by final league place. Check the notification center for payout results.',
+  seasonPayGuide:'This season pays out automatically by final place when the league ends. Places 4–10 receive the same reward.',
+  seasonPrevMine:(place,reward)=>`Last season #${place} reward — ${reward}`,
+  seasonPrevPaid:n=>`Last season's rewards have been paid to ${n} captains by final place. Check the notification center for your payout.`,
+  ownedByOtherHTML:(name)=>`Captain ${name} already holds the claim on this world.`}};
+const roadT=()=>ROAD_T[S.lang]||ROAD_T.ko;
+function requireLogin(){notice(roadT().loginNeeded);openAuth()}
+function userLinkHTML(id,name){
+ if(!id||!name)return esc(name||'—');
+ return`<button type="button" class="user-link" data-profile-id="${esc(id)}">${esc(name)}</button>`;
+}
+function ownedByOtherHTML(blocker){
+ const link=userLinkHTML(blocker.id,blocker.name);
+ return S.lang==='ko'?`이미 ${link} 탐사대장이 탐사권을 확보한 행성입니다.`
+  :`Captain ${link} already holds the claim on this world.`;
+}
+function discovererLineHTML(){
+ const d=S.detail?.discovery,claim=S.detail?.claim;
+ if(!d&&!claim?.owner_name)return'';
+ let html='';
+ if(d){
+  if(d.guest)html+=esc(t().discoveredByGuest);
+  else html+=esc(S.lang==='ko'?'탐사대 최초 포착 — ':'First captured by Captain ')
+   +userLinkHTML(d.discoverer_id,d.discoverer_name||'—')
+   +(S.lang==='ko'?' 탐사대장':'')
+   +(d.discovered_at?esc(' — '+dateText(d.discovered_at)):'');
+ }
+ if(claim?.owner_name&&claim.owner_id!==d?.discoverer_id){
+  html+=(html?' · ':'')+esc(S.lang==='ko'?'탐사권 보유 — ':'Claim held by ')
+   +userLinkHTML(claim.owner_id,claim.owner_name);
+ }
+ const actual=actualDiscoveryText(S.current);
+ if(actual)html+=(html?' · ':'')+esc(actual);
+ return html;
+}
+/* 확인 다이얼로그 (구매·수락·취소·삭제 공용) */
+let confirmResolve=null;
+function confirmDialog(title,body,okLabel){
+ return new Promise(resolve=>{
+  confirmResolve=resolve;
+  let back=$('confirmBack');
+  if(!back){
+   back=document.createElement('div');back.id='confirmBack';back.className='confirm-back';
+   back.setAttribute('role','dialog');back.setAttribute('aria-modal','true');
+   document.body.appendChild(back);
+   back.addEventListener('click',e=>{if(e.target===back)closeConfirm(false)});
+  }
+  back.innerHTML=`<div class="confirm-modal"><h2>${esc(title)}</h2><p>${esc(body)}</p>
+   <div class="confirm-actions">
+    <button type="button" class="btn" data-confirm-no>${esc(roadT().confirmCancel)}</button>
+    <button type="button" class="btn gold" data-confirm-yes>${esc(okLabel||roadT().confirmOk)}</button>
+   </div></div>`;
+  back.classList.add('on');
+  back.querySelector('[data-confirm-no]').onclick=()=>closeConfirm(false);
+  back.querySelector('[data-confirm-yes]').onclick=()=>closeConfirm(true);
+  back.querySelector('[data-confirm-yes]').focus();
+ });
+}
+function closeConfirm(v){
+ const back=$('confirmBack');if(back){back.classList.remove('on');back.innerHTML=''}
+ if(confirmResolve){confirmResolve(v);confirmResolve=null}
+}
+/* ── 탐사권 거래소 ── */
+S.pmFilter={q:'',rarity:'',origin:'',sort:'recent'};
+function normListing(l){
+ const p=l.planet||l.body||{};
+ return{id:l.id,planet_id:l.planet_id||l.body_id||p.id||null,
+  name:p.name||l.planet_name||l.body_name||l.name||'—',
+  nickname:l.nickname||p.nickname||null,host_name:p.host_name||l.host_name||null,
+  rarity:p.rarity_tier||p.rarity||l.rarity_tier||l.rarity||'common',
+  origin:p.origin||l.origin||(p.is_theoretical||l.is_theoretical?'theoretical':'observed'),
+  is_theoretical:!!(p.is_theoretical||l.is_theoretical),
+  visual_seed:p.visual_seed??l.visual_seed??hashStr(l.planet_name||l.name||String(l.id)),distance_ly:p.distance_ly??l.distance_ly,
+  radius_earth:p.radius_earth??l.radius_earth,eq_temp_k:p.eq_temp_k??l.eq_temp_k,
+  price:Number(l.price_credits??l.price??0),
+  seller_id:l.seller_id||l.owner_id||null,seller_name:l.seller_name||l.owner_name||'—',
+  discoverer_id:l.discoverer_id||p.discoverer_id||null,
+  discoverer_name:l.discoverer_name||p.discoverer_name||null,
+  is_mine:!!(S.user&&(l.is_mine||l.seller_id===S.user.id||l.owner_id===S.user.id)),
+  created_at:l.created_at||l.listed_at||null};
+}
+function normOffer(o,dirHint){
+ const p=o.planet||o.body||{};
+ const fromId=o.from_user_id||o.offerer_id||o.buyer_id||o.from_id||null;
+ const toId=o.to_user_id||o.seller_id||o.to_id||null;
+ let dir=dirHint||o.direction||null;
+ if(!dir&&o.is_received)dir='received';
+ if(!dir&&S.user){
+  if(fromId===S.user.id)dir='sent';
+  else if(toId===S.user.id)dir='received';
+  else if(o.is_mine)dir='sent';
+ }
+ return{id:o.id,listing_id:o.listing_id||null,planet_id:o.planet_id||o.body_id||p.id||null,
+  name:p.name||o.planet_name||o.body_name||o.name||'—',nickname:o.nickname||p.nickname||null,
+  price:Number(o.price_credits??o.offer_price??o.price??0),
+  from_id:fromId,from_name:o.from_name||o.offerer_name||o.buyer_name||'—',
+  to_id:toId,to_name:o.to_name||o.seller_name||'—',
+  status:String(o.status||'pending').toLowerCase(),direction:dir||'received',
+  created_at:o.created_at||null};
+}
+async function loadPlanetMarketData(){
+ if(S.pmLoading)return S.pmLoading;
+ S.pmLoading=(async()=>{
+  try{
+   const d=await api('/api/market/planets');
+   S.planetListings=(d.listings||d.items||d.planets||[]).map(normListing);
+   if(d.wallet)S.wallet=d.wallet;
+   S.pmError=null;
+  }catch(e){S.pmError=e;S.planetListings=S.planetListings||[]}
+  if(S.user){
+   try{
+    const d=await api('/api/market/planets/offers');
+    const raw=d.offers||d.items||[];
+    S.planetOffers=[
+     ...raw.map(o=>normOffer(o)),
+     ...(d.received||d.incoming||[]).map(o=>normOffer(o,'received')),
+     ...(d.sent||d.outgoing||[]).map(o=>normOffer(o,'sent'))];
+    const seen=new Set();
+    S.planetOffers=S.planetOffers.filter(o=>!seen.has(o.id)&&seen.add(o.id));
+   }catch(e){S.planetOffers=S.planetOffers||[]}
+  }else S.planetOffers=[];
+  S.pmLoaded=true;S.pmLoading=null;
+ })();
+ return S.pmLoading;
+}
+function pmFiltered(){
+ const f=S.pmFilter,q=f.q.trim().toLowerCase();
+ let list=S.planetListings.filter(l=>
+  matchQuery(q,l.name,l.nickname,l.host_name,l.seller_name,l.discoverer_name)
+  &&(!f.rarity||l.rarity===f.rarity)
+  &&(!f.origin||(f.origin==='theoretical')===!!l.is_theoretical));
+ const grade=l=>({common:1,rare:2,epic:3,legendary:4}[l.rarity]||0);
+ if(f.sort==='priceLow')list=[...list].sort((a,b)=>a.price-b.price);
+ else if(f.sort==='priceHigh')list=[...list].sort((a,b)=>b.price-a.price);
+ else if(f.sort==='grade')list=[...list].sort((a,b)=>grade(b)-grade(a));
+ else if(f.sort==='name')list=[...list].sort((a,b)=>a.name.localeCompare(b.name));
+ else list=[...list].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+ return list;
+}
+function rerenderMineView(){
+ if(S.route!=='mine')return;
+ if(S.user)renderMine();else renderGuestMine();
+}
+function planetMarketHTML(){
+ const rt=roadT(),f=S.pmFilter,ft=filterT();
+ const list=pmFiltered(),shown=S.pmShown||12;
+ const w=S.wallet||{credits:0};
+ const originOpts=[['',ft.all+' · '+ft.origin],['observed',ft.originObserved],['theoretical',ft.originTheoretical]]
+  .map(([v,label])=>`<option value="${v}">${esc(label)}</option>`).join('');
+ const sortOpts=[['recent',rt.pmSortRecent],['priceLow',ft.sortPriceLow],['priceHigh',ft.sortPriceHigh],
+  ['grade',ft.sortGrade],['name',ft.sortName]]
+  .map(([v,label])=>`<option value="${v}">${esc(label)}</option>`).join('');
+ const filterBar=`<div class="filter-bar" role="search"><div class="filter-row">
+   ${filterField('pmSearch',ft.search,`<input id="pmSearch" type="search" placeholder="${esc(rt.pmSearchPh)}" value="${esc(f.q)}">`,'grow')}
+   ${filterField('pmRarity',ft.rarity,selectHTML('pmRarity',rarityOptions(),f.rarity),'half')}
+   ${filterField('pmOrigin',ft.origin,selectHTML('pmOrigin',originOpts,f.origin),'half')}
+   ${filterField('pmSort',ft.sort,selectHTML('pmSort',sortOpts,f.sort),'half')}
+   <button type="button" class="btn filter-reset" id="pmReset">${esc(ft.reset)}</button></div>
+  <div class="filter-meta"><span>${ft.result(fmtNum(Math.min(shown,list.length)),fmtNum(list.length))}</span></div></div>`;
+ let body;
+ if(!S.pmLoaded)body=`<div class="empty"><p>${esc(rt.pmLoading)}</p></div>`;
+ else if(S.pmError&&!S.planetListings.length)
+  body=S.user?`<div class="empty"><p>${esc(rt.pmLoadFail)} — ${esc(S.pmError.message||'')}</p>
+   <div class="actions"><button class="btn" data-pm-retry>${esc(rt.pmRetry)}</button></div></div>`
+  :`<div class="empty"><p>${esc(rt.pmGuest)}</p>
+   <div class="actions"><button class="btn gold" data-pm-login>${esc(t().login)}</button></div></div>`;
+ else if(list.length){
+  const cards=list.slice(0,shown).map(l=>{
+   const busy=S.pmBusy===l.id;
+   const short=Math.max(0,l.price-(w.credits||0));
+   const cta=l.is_mine
+    ?`<button class="btn" data-pm-cancel="${esc(l.id)}" ${busy?'disabled':''}>${esc(rt.pmCancel)}</button>`
+    :`<button class="btn craft-btn" data-pm-buy="${esc(l.id)}" ${busy?'disabled':''} aria-busy="${busy}">${busy?esc(rt.pmBuying):esc(rt.pmBuy)}</button>`;
+   const offerRow=l.is_mine?'':`<div class="pm-offer">
+     <input type="number" min="10" step="10" inputmode="numeric" data-pm-offer-input="${esc(l.id)}"
+      placeholder="${esc(rt.pmOfferPh)}" aria-label="${esc(rt.pmOffer)} — ${esc(l.name)}">
+     <button type="button" class="btn" data-pm-offer="${esc(l.id)}" ${busy?'disabled':''}>${esc(rt.pmOfferSend)}</button></div>`;
+   return`<article class="gcard rar-${esc(l.rarity||'common')}">
+    <div class="gc-top"><span class="tier-chip">${esc(rarityText(l.rarity)||t().unknown)}</span>${originBadgeHTML(l)}
+     ${l.is_mine?`<span class="badge owned">${esc(rt.pmMine)}</span>`:''}</div>
+    <div class="gc-art"><canvas class="thumb" width="296" height="296" data-pm-thumb="${l.visual_seed??''}" aria-hidden="true"></canvas></div>
+    <div class="gc-name" title="${esc(l.name)}">${esc(l.name)}</div>
+    ${l.nickname?`<div class="gc-sub">“${esc(l.nickname)}”</div>`:''}
+    ${l.host_name?`<div class="gc-sub">${esc(l.host_name)}</div>`:''}
+    <div class="pm-people">${esc(rt.pmSeller)} — <b>${userLinkHTML(l.seller_id,l.seller_name)}</b>
+     ${l.discoverer_name?`<br>${esc(rt.pmDiscoverer)} — <b>${userLinkHTML(l.discoverer_id,l.discoverer_name)}</b>`:''}
+     ${l.created_at?`<br>${esc(rt.pmListedAt(dateText(l.created_at)))}`:''}</div>
+    <div class="price-row"><span class="p-label">${esc(rt.pmPrice)}</span>
+     <span class="p-val">${curIcon('credits')}${fmtNum(l.price)}</span></div>
+    ${!l.is_mine&&S.user&&short?`<div class="gc-note warn">${esc(rt.pmShort(fmtNum(short)))}</div>`:''}
+    <div class="gc-spacer"></div>
+    <div class="gc-cta">${cta}</div>${offerRow}
+    ${l.planet_id?`<div class="gc-cta"><button class="btn" data-pm-open="${esc(l.planet_id)}">${esc(rt.pmViewPlanet)}</button></div>`:''}
+   </article>`;
+  }).join('');
+  body=`<div class="card-grid">${cards}</div>`+
+   (list.length>shown?`<div class="actions"><button class="btn" data-pm-more>${esc(t().more)} (${shown} / ${list.length})</button></div>`:'');
+ }else body=`<div class="empty"><p>${esc(S.planetListings.length?ft.noMatch:rt.pmEmpty)}</p></div>`;
+ let listForm='';
+ if(S.user){
+  const listedIds=new Set(S.planetListings.filter(l=>l.is_mine).map(l=>l.planet_id));
+  const claims=(S.mineCache?.claims||[]).filter(c=>!listedIds.has(c.id));
+  listForm=claims.length?`<form class="market-form" id="pmListForm">
+    <div><label for="pmListPlanet">${esc(rt.pmListPlanet)}</label>
+     <select id="pmListPlanet">${claims.map(c=>
+      `<option value="${esc(c.id)}">${esc(c.name)}${c.nickname?` “${esc(c.nickname)}”`:''} · ${esc(rarityText(c.rarity)||'')}</option>`).join('')}
+     </select></div>
+    <div><label for="pmListPrice">${esc(rt.pmListPrice)}</label>
+     <input id="pmListPrice" type="number" min="10" max="100000000" step="10" value="5000" required></div>
+    <button class="btn gold" type="submit" ${S.pmBusy==='list'?'disabled':''}>${S.pmBusy==='list'?esc(rt.pmListing):esc(rt.pmListBtn)}</button>
+   </form>`
+   :`<h3 class="road-subhead">${esc(rt.pmListTitle)}</h3><p class="note">${esc(rt.pmNoListable)}</p>`;
+ }else listForm=`<p class="note" style="margin-top:16px">${esc(rt.pmGuest)}</p>
+   <div class="actions"><button class="btn gold" data-pm-login>${esc(t().login)}</button></div>`;
+ const offersHTML=S.user?offerSectionHTML('received')+offerSectionHTML('sent'):'';
+ return`<div class="section-head"><h2>${esc(rt.pmTitle)}</h2><span class="count">${list.length} / ${S.planetListings.length}</span>${helpBtn('currency',rt.pmTitle)}</div>
+  <p class="note" style="margin:0 0 8px">${esc(rt.pmSub)}</p>
+  ${S.user?`<div class="currency-bar">${curChip('credits',t().curCredits,fmtNum(w.credits||0))}</div>`:''}
+  ${filterBar}${body}${listForm}${offersHTML}`;
+}
+function offerSectionHTML(dir){
+ const rt=roadT();
+ const list=S.planetOffers.filter(o=>o.direction===dir);
+ const title=dir==='received'?rt.pmOffersReceived:rt.pmOffersSent;
+ const rows=list.map(o=>{
+  const busy=S.pmBusy===o.id;
+  const who=dir==='received'
+   ?esc(rt.pmFrom('')).replace(' 탐사대장의 제안','')+userLinkHTML(o.from_id,o.from_name)+(S.lang==='ko'?' 탐사대장의 제안':'')
+   :esc(rt.pmTo('')).replace(' 탐사대장에게 보낸 제안','')+userLinkHTML(o.to_id,o.to_name)+(S.lang==='ko'?' 탐사대장에게 보낸 제안':'');
+  const actions=o.status!=='pending'?`<span class="offer-status">${esc(rt.pmStatus[o.status]||o.status)}</span>`
+   :dir==='received'
+    ?`<span class="offer-status pending">${esc(rt.pmStatus.pending)}</span>
+      <button class="btn gold" data-offer-accept="${esc(o.id)}" ${busy?'disabled':''}>${esc(rt.pmAccept)}</button>
+      <button class="btn" data-offer-reject="${esc(o.id)}" ${busy?'disabled':''}>${esc(rt.pmReject)}</button>`
+    :`<span class="offer-status pending">${esc(rt.pmStatus.pending)}</span>
+      <button class="btn" data-offer-cancel="${esc(o.id)}" ${busy?'disabled':''}>${esc(rt.pmOfferCancel)}</button>`;
+  return`<div class="offer-row"><div class="o-main">
+    <div class="o-name">${esc(o.name)}${o.nickname?` <span class="gc-sub">“${esc(o.nickname)}”</span>`:''}</div>
+    <div class="o-meta">${who}${o.created_at?' · '+esc(dateText(o.created_at)):''}</div></div>
+   <span class="o-price">${curIcon('credits')}${fmtNum(o.price)}</span>
+   <div class="o-actions">${actions}</div></div>`;
+ }).join('');
+ return`<h3 class="road-subhead">${esc(title)}<span class="count">${list.length}</span></h3>
+  ${list.length?`<div class="offer-list">${rows}</div>`
+   :`<div class="empty"><p>${esc(dir==='received'?rt.pmOffersEmptyR:rt.pmOffersEmptyS)}</p></div>`}`;
+}
+function bindPlanetMarket(root){
+ if(!root)return;
+ const bySeed=new Map(S.planetListings.map(l=>[String(l.visual_seed),l]));
+ root.querySelectorAll('canvas[data-pm-thumb]').forEach(cv=>{
+  const l=bySeed.get(cv.dataset.pmThumb)||{visual_seed:+cv.dataset.pmThumb||999};
+  drawThumb(cv,l);
+ });
+ bindFilterSearch('pmSearch',v=>{S.pmFilter.q=v;S.pmShown=12;rerenderMineView()});
+ const bindSel=(id,key)=>{const n=$(id);if(n)n.onchange=()=>{S.pmFilter[key]=n.value;S.pmShown=12;rerenderMineView()}};
+ bindSel('pmRarity','rarity');bindSel('pmOrigin','origin');bindSel('pmSort','sort');
+ const reset=$('pmReset');
+ if(reset)reset.onclick=()=>{S.pmFilter={q:'',rarity:'',origin:'',sort:'recent'};S.pmShown=12;rerenderMineView()};
+ const more=root.querySelector('[data-pm-more]');
+ if(more)more.onclick=()=>{S.pmShown=(S.pmShown||12)+12;rerenderMineView()};
+ const retry=root.querySelector('[data-pm-retry]');
+ if(retry)retry.onclick=async()=>{S.pmLoaded=false;S.pmError=null;rerenderMineView();
+  await loadPlanetMarketData();rerenderMineView()};
+ const login=root.querySelector('[data-pm-login]');
+ if(login)login.onclick=openAuth;
+ root.querySelectorAll('[data-pm-open]').forEach(b=>b.onclick=()=>{
+  if(!S.user){requireLogin();return}
+  location.hash='#/planet/'+b.dataset.pmOpen;
+ });
+ root.querySelectorAll('[data-pm-buy]').forEach(b=>b.onclick=()=>pmBuy(b.dataset.pmBuy));
+ root.querySelectorAll('[data-pm-cancel]').forEach(b=>b.onclick=()=>pmCancelListing(b.dataset.pmCancel));
+ root.querySelectorAll('[data-pm-offer]').forEach(b=>b.onclick=()=>{
+  const input=root.querySelector(`[data-pm-offer-input="${CSS.escape(b.dataset.pmOffer)}"]`);
+  pmSendOffer(b.dataset.pmOffer,Number(input?.value));
+ });
+ root.querySelectorAll('[data-offer-accept]').forEach(b=>b.onclick=()=>pmOfferAction('accept',b.dataset.offerAccept));
+ root.querySelectorAll('[data-offer-reject]').forEach(b=>b.onclick=()=>pmOfferAction('reject',b.dataset.offerReject));
+ root.querySelectorAll('[data-offer-cancel]').forEach(b=>b.onclick=()=>pmOfferAction('cancel',b.dataset.offerCancel));
+ const form=$('pmListForm');
+ if(form)form.onsubmit=e=>{e.preventDefault();pmList()};
+}
+async function pmRefreshAndRender(){
+ await loadPlanetMarketData();
+ if(S.user)refreshSummary();
+ rerenderMineView();
+}
+async function pmBuy(id){
+ if(!S.user){requireLogin();return}
+ const l=S.planetListings.find(x=>String(x.id)===String(id));if(!l||S.pmBusy)return;
+ const ok=await confirmDialog(roadT().pmBuy,roadT().pmBuyConfirm(l.name,fmtNum(l.price)),roadT().pmBuy);
+ if(!ok)return;
+ S.pmBusy=id;rerenderMineView();
+ try{
+  const d=await api(`/api/market/planets/${id}/buy`,{method:'POST',body:'{}'});
+  if(d.wallet)S.wallet=d.wallet;
+  notice(roadT().pmBuyDone(l.name));
+  S.mineCache=null;
+  await pmRefreshAndRender();
+  if(S.route==='mine'&&S.user)enterMine();
+ }catch(e){notice(roadT().pmFail+' — '+e.message);await pmRefreshAndRender()}
+ S.pmBusy=null;rerenderMineView();
+}
+async function pmCancelListing(id){
+ if(!S.user){requireLogin();return}
+ const l=S.planetListings.find(x=>String(x.id)===String(id));if(!l||S.pmBusy)return;
+ if(!await confirmDialog(roadT().pmCancel,roadT().pmCancelConfirm(l.name),roadT().pmCancel))return;
+ S.pmBusy=id;rerenderMineView();
+ try{
+  await api(`/api/market/planets/${id}`,{method:'DELETE'});
+  notice(roadT().pmCancelDone);await pmRefreshAndRender();
+ }catch(e){notice(roadT().pmFail+' — '+e.message);await pmRefreshAndRender()}
+ S.pmBusy=null;rerenderMineView();
+}
+async function pmList(){
+ if(!S.user){requireLogin();return}
+ const planetId=$('pmListPlanet')?.value,price=Number($('pmListPrice')?.value);
+ if(!planetId||!Number.isFinite(price)||price<10){notice(roadT().pmBadPrice);return}
+ if(S.pmBusy)return;
+ S.pmBusy='list';rerenderMineView();
+ try{
+  await api('/api/market/planets',{method:'POST',
+   body:JSON.stringify({planet_id:planetId,body_id:planetId,price_credits:Math.round(price)})});
+  notice(roadT().pmListDone);await pmRefreshAndRender();
+ }catch(e){notice(roadT().pmFail+' — '+e.message);await pmRefreshAndRender()}
+ S.pmBusy=null;rerenderMineView();
+}
+async function pmSendOffer(id,price){
+ if(!S.user){requireLogin();return}
+ const l=S.planetListings.find(x=>String(x.id)===String(id));if(!l||S.pmBusy)return;
+ if(!Number.isFinite(price)||price<10){notice(roadT().pmBadPrice);return}
+ S.pmBusy=id;rerenderMineView();
+ try{
+  await api('/api/market/planets/offers',{method:'POST',
+   body:JSON.stringify({listing_id:id,planet_id:l.planet_id,body_id:l.planet_id,price_credits:Math.round(price)})});
+  notice(roadT().pmOfferDone(l.name,fmtNum(Math.round(price))));
+  await pmRefreshAndRender();
+ }catch(e){notice(roadT().pmFail+' — '+e.message);await pmRefreshAndRender()}
+ S.pmBusy=null;rerenderMineView();
+}
+async function pmOfferAction(kind,id){
+ if(!S.user){requireLogin();return}
+ const o=S.planetOffers.find(x=>String(x.id)===String(id));if(!o||S.pmBusy)return;
+ if(kind==='accept'&&!await confirmDialog(roadT().pmAccept,
+   roadT().pmAcceptConfirm(o.name,fmtNum(o.price)),roadT().pmAccept))return;
+ S.pmBusy=id;rerenderMineView();
+ try{
+  const d=await api(`/api/market/planets/offers/${id}/${kind}`,{method:'POST',body:'{}'});
+  if(d.wallet)S.wallet=d.wallet;
+  notice(kind==='accept'?roadT().pmAcceptDone:kind==='reject'?roadT().pmRejectDone:roadT().pmOfferCancelDone);
+  await pmRefreshAndRender();
+  if(kind==='accept'&&S.route==='mine'&&S.user)enterMine();
+ }catch(e){notice(roadT().pmFail+' — '+e.message);await pmRefreshAndRender()}
+ S.pmBusy=null;rerenderMineView();
+}
+function renderGuestMine(){
+ const el=$('view-mine');
+ el.innerHTML=`<div class="list-page fade">
+  <div class="kicker">FIRST LIGHT</div><h1>${t().mineTitle}</h1>
+  <p class="desc">${t().guestMine}</p>
+  <div class="actions"><button class="btn gold" id="mineLogin">${t().login}</button>
+  <button class="btn" data-goto-hunt>${t().emptyCta}</button></div>
+  ${planetMarketHTML()}
+  ${dailySectionHTML()}
+  ${eventSectionHTML()}
+  ${telescopeSectionHTML(true)}
+  ${hangarHTML(true)}</div>`;
+ $('mineLogin').onclick=openAuth;
+ bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindPlanetMarket(el);
+ if(!S.pmLoaded&&!S.pmLoading)
+  loadPlanetMarketData().then(()=>{if(S.route==='mine'&&!S.user)renderGuestMine()});
+}
+/* ── 탐사대장 프로필 · 팔로우 · 방명록 ── */
+function normProfile(d,id){
+ const u=d.user||d.profile||d.captain||d;
+ const num=(...ks)=>{for(const k of ks)if(u[k]!=null)return Number(u[k]);return 0};
+ return{id:u.id||id,name:u.name||'—',title:u.title||null,
+  discoveries:num('discoveries','discovery_count','discoveries_count'),
+  claims:num('claims_held','claims','claims_count','held'),
+  score:num('score'),won:num('arrivals_won','wins'),
+  followers:Number(d.followers??u.followers_count??u.followers??0),
+  followingCount:Number(d.following??u.following_count??0),
+  isFollowing:!!(d.is_following??u.is_following),
+  isMe:!!(d.is_self||u.is_me||(S.user&&u.id===S.user.id)),
+  guestbook:(d.guestbook||u.guestbook||d.entries||[]).map(normGuestbook)};
+}
+function normGuestbook(g){
+ return{id:g.id,author_id:g.author_id||g.from_user_id||g.user_id||null,
+  author_name:g.author_name||g.from_name||g.name||'—',
+  body:g.body||g.message||g.content||'',created_at:g.created_at||null,
+  can_delete:!!g.can_delete,
+  is_mine:!!(g.is_mine||(S.user&&(g.author_id===S.user.id||g.user_id===S.user.id)))};
+}
+async function openProfile(id){
+ if(!id)return;
+ S.profile={id,loading:true,data:null,error:null,busy:false};
+ renderProfileModal();
+ try{
+  const d=await api('/api/users/'+encodeURIComponent(id));
+  if(S.profile?.id!==id)return;
+  S.profile.data=normProfile(d,id);S.profile.loading=false;
+ }catch(e){
+  if(S.profile?.id!==id)return;
+  S.profile.error=e;S.profile.loading=false;
+ }
+ renderProfileModal();
+}
+function closeProfile(){
+ S.profile=null;
+ const back=$('profileBack');
+ if(back){back.classList.remove('on');back.innerHTML=''}
+}
+function renderProfileModal(){
+ const rt=roadT();
+ let back=$('profileBack');
+ if(!back){
+  back=document.createElement('div');back.id='profileBack';back.className='profile-back';
+  back.setAttribute('role','dialog');back.setAttribute('aria-modal','true');
+  back.setAttribute('aria-label',rt.profile);
+  document.body.appendChild(back);
+  back.addEventListener('click',e=>{if(e.target===back)closeProfile()});
+ }
+ if(!S.profile){back.classList.remove('on');back.innerHTML='';return}
+ const p=S.profile.data;
+ let inner;
+ if(S.profile.loading)inner=`<p class="desc">${esc(rt.profLoading)}</p>`;
+ else if(S.profile.error||!p)
+  inner=`<p class="desc">${esc(rt.profLoadFail)} — ${esc(S.profile.error?.message||'')}</p>
+   <div class="profile-actions"><button class="btn gold" data-prof-retry>${esc(t().retry)}</button></div>`;
+ else{
+  const busy=S.profile.busy;
+  const followBtn=p.isMe?`<p class="note">${esc(rt.profMe)}</p>`
+   :`<div class="profile-actions"><button class="btn ${p.isFollowing?'':'gold'}" data-prof-follow ${busy?'disabled':''} aria-pressed="${p.isFollowing}">
+      ${esc(p.isFollowing?rt.followingNow+' · '+rt.unfollow:rt.follow)}</button></div>`;
+  const gbRows=p.guestbook.length?p.guestbook.map(g=>`<div class="gb-row">
+     <div class="gb-top"><span class="gb-author">${userLinkHTML(g.author_id,g.author_name)}</span>
+      ${g.created_at?`<span class="gb-when">${esc(dateText(g.created_at))}</span>`:''}
+      ${(g.can_delete||g.is_mine||p.isMe)?`<button type="button" class="gb-del" data-gb-del="${esc(g.id)}" ${busy?'disabled':''}>${esc(rt.gbDelete)}</button>`:''}
+     </div><div class="gb-body">${esc(g.body)}</div></div>`).join('')
+   :`<div class="empty"><p>${esc(rt.gbEmpty)}</p></div>`;
+  const gbForm=p.isMe?`<p class="note" style="margin-top:12px">${esc(rt.gbOwn)}</p>`
+   :S.user?`<form class="gb-form" id="gbForm">
+      <textarea id="gbInput" maxlength="300" placeholder="${esc(rt.gbPh)}" aria-label="${esc(rt.guestbook)}"></textarea>
+      <button class="btn gold" type="submit" ${busy?'disabled':''}>${busy?esc(rt.gbWriting):esc(rt.gbWrite)}</button></form>`
+   :`<p class="note" style="margin-top:12px">${esc(rt.gbGuest)}</p>
+     <div class="profile-actions"><button class="btn gold" data-prof-login>${esc(t().login)}</button></div>`;
+  inner=`<div class="profile-head">
+     <div class="profile-avatar" aria-hidden="true">${rankInitial(p.name)}</div>
+     <div><div class="kicker">${esc(rt.profile)}</div>
+      <h2>${esc(p.name)}<span class="suffix">${esc(t().captainSuffix)}</span></h2>
+      ${p.title?titleChipHTML(p.title):''}
+      <div class="profile-follow-nums">
+       <span>${esc(rt.followers)} <b>${fmtNum(p.followers)}</b></span>
+       <span>${esc(rt.following)} <b>${fmtNum(p.followingCount)}</b></span>
+      </div></div></div>
+    <div class="profile-stats">
+     ${statCell(rt.profFound,fmtNum(p.discoveries))}${statCell(rt.profHeld,fmtNum(p.claims))}
+     ${statCell(rt.profScore,fmtNum(p.score))}${statCell(rt.profWon,fmtNum(p.won))}
+    </div>${followBtn}
+    <h3 class="road-subhead">${esc(rt.guestbook)}<span class="count">${p.guestbook.length}</span></h3>
+    <div class="gb-list">${gbRows}</div>${gbForm}`;
+ }
+ back.innerHTML=`<div class="profile-modal">
+   <button type="button" class="modal-close" data-prof-close aria-label="${esc(rt.close)}">×</button>${inner}</div>`;
+ back.classList.add('on');
+ back.querySelector('[data-prof-close]').onclick=closeProfile;
+ const retry=back.querySelector('[data-prof-retry]');
+ if(retry)retry.onclick=()=>openProfile(S.profile.id);
+ const login=back.querySelector('[data-prof-login]');
+ if(login)login.onclick=()=>{closeProfile();openAuth()};
+ const follow=back.querySelector('[data-prof-follow]');
+ if(follow)follow.onclick=toggleFollow;
+ const form=back.querySelector('#gbForm');
+ if(form)form.onsubmit=e=>{e.preventDefault();postGuestbook()};
+ back.querySelectorAll('[data-gb-del]').forEach(b=>b.onclick=()=>deleteGuestbook(b.dataset.gbDel));
+}
+async function toggleFollow(){
+ const p=S.profile?.data;if(!p||S.profile.busy)return;
+ if(!S.user){closeProfile();requireLogin();return}
+ S.profile.busy=true;renderProfileModal();
+ try{
+  const d=await api('/api/users/'+encodeURIComponent(p.id)+'/follow',{method:'POST',body:'{}'});
+  const now=d.is_following??d.following??!p.isFollowing;
+  p.isFollowing=!!now;
+  if(d.followers!=null)p.followers=Number(d.followers);
+  else p.followers=Math.max(0,p.followers+(now?1:-1));
+  notice(now?roadT().followDone(p.name):roadT().unfollowDone(p.name));
+ }catch(e){notice(e.message)}
+ S.profile.busy=false;renderProfileModal();
+}
+async function postGuestbook(){
+ const p=S.profile?.data;if(!p||S.profile.busy)return;
+ const body=($('gbInput')?.value||'').trim();
+ if(!body){notice(roadT().gbBad);return}
+ S.profile.busy=true;renderProfileModal();
+ try{
+  const d=await api('/api/users/'+encodeURIComponent(p.id)+'/guestbook',{method:'POST',
+   body:JSON.stringify({body,message:body,content:body})});
+  const entry=d.entry||d.guestbook_entry||d;
+  if(entry&&entry.id)p.guestbook.unshift(normGuestbook(entry));
+  else p.guestbook.unshift({id:'tmp-'+Date.now(),author_id:S.user.id,author_name:S.user.name,
+   body,created_at:new Date().toISOString(),is_mine:true});
+  notice(roadT().gbDone);
+ }catch(e){notice(e.message)}
+ S.profile.busy=false;renderProfileModal();
+}
+async function deleteGuestbook(id){
+ const p=S.profile?.data;if(!p||S.profile.busy)return;
+ if(!await confirmDialog(roadT().gbDelete,roadT().gbDeleteConfirm,roadT().gbDelete))return;
+ S.profile.busy=true;renderProfileModal();
+ try{
+  await api('/api/guestbook/'+encodeURIComponent(id),{method:'DELETE'});
+  p.guestbook=p.guestbook.filter(g=>String(g.id)!==String(id));
+  notice(roadT().gbDeleted);
+ }catch(e){notice(e.message)}
+ S.profile.busy=false;renderProfileModal();
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest?.('[data-profile-id]');
+ if(b){e.preventDefault();openProfile(b.dataset.profileId)}
+});
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape')return;
+ if($('confirmBack')?.classList.contains('on'))closeConfirm(false);
+ else if(S.profile)closeProfile();
+ else if(S.notifOpen)closeNotifPanel();
+});
+/* ── 알림센터 ── */
+function normNotif(n){
+ const type=String(n.type||n.kind||'system').toLowerCase();
+ return{id:n.id,type,
+  title:n.title||null,message:n.message||n.body||n.text||null,
+  ref_id:n.ref_id||n.refId||n.planet_id||n.body_id||null,
+  ref_type:n.ref_type||n.ref_kind||null,
+  actor_id:n.actor_id||n.from_user_id||null,actor_name:n.actor_name||n.from_name||null,
+  planet_name:n.planet_name||n.body_name||null,
+  read:!!(n.is_read??n.read??n.read_at),
+  created_at:n.created_at||null};
+}
+async function loadNotifications(silent){
+ if(!S.user){S.notifications=[];S.notifUnread=0;updateNotifBadge();return}
+ try{
+  const d=await api('/api/notifications');
+  S.notifications=(d.notifications||d.items||[]).map(normNotif);
+  S.notifUnread=d.unread_count??d.unread??S.notifications.filter(n=>!n.read).length;
+ }catch(e){
+  if(!silent)notice(roadT().notifLoadFail+' — '+e.message);
+  S.notifError=e;
+ }
+ updateNotifBadge();
+ if(S.notifOpen)renderNotifPanel();
+}
+function updateNotifBadge(){
+ const badge=$('notifBadge'),btn=$('notifBtn');
+ if(!badge||!btn)return;
+ const n=S.user?(S.notifUnread||0):0;
+ badge.hidden=!n;badge.textContent=n>99?'99+':String(n);
+ btn.setAttribute('aria-label',roadT().notif+(n?' · '+roadT().notifUnread(n):''));
+ btn.title=roadT().notif;
+ btn.setAttribute('aria-expanded',String(!!S.notifOpen));
+}
+function notifIcon(type){
+ const kind={arrival:'flag',arrived:'flag',arrival_won:'flag',arrival_lost:'rocket',arrival_overtaken:'rocket',
+  rival:'rocket',rival_launch:'rocket',competition:'rocket',race:'rocket',
+  trade:'credits',market:'credits',offer:'credits',planet_sold:'credits',planet_bought:'credits',
+  planet_royalty:'credits',planet_offer:'credits',planet_offer_accepted:'credits',
+  season:'flag',season_reward:'flag',guestbook:'item',
+  follow:'planet',discovery:'planet'}[type]||'item';
+ return curIcon(kind);
+}
+function notifText(n){
+ if(n.message)return n.message;
+ if(n.title)return n.title;
+ const base=roadT().notifDefault[n.type]||roadT().notifDefault.system;
+ const who=n.actor_name?(S.lang==='ko'?`${n.actor_name} 탐사대장 · `:`Captain ${n.actor_name} · `):'';
+ const where=n.planet_name?`${n.planet_name} · `:'';
+ return who+where+base;
+}
+function renderNotifPanel(){
+ const panel=$('notifPanel');if(!panel)return;
+ const rt=roadT();
+ panel.setAttribute('aria-label',rt.notif);
+ let body;
+ if(!S.user)body=`<div class="notif-empty">${esc(rt.notifGuest)}
+   <div class="actions" style="justify-content:center"><button class="btn gold" data-notif-login>${esc(t().login)}</button></div></div>`;
+ else if(!S.notifications.length)
+  body=`<div class="notif-empty">${esc(S.notifError?rt.notifLoadFail+' — '+(S.notifError.message||''):rt.notifEmpty)}</div>`;
+ else body=`<div class="notif-list">${S.notifications.map(n=>`
+   <button type="button" class="notif-item${n.read?'':' unread'}" data-notif="${esc(n.id)}">
+    <span class="notif-ico">${notifIcon(n.type)}</span>
+    <span class="notif-main"><span class="notif-type">${esc(rt.notifTypes[n.type]||n.type)}</span>
+     <span class="notif-text" style="display:block">${esc(notifText(n))}</span>
+     ${n.created_at?`<span class="notif-when" style="display:block">${esc(dateTimeText(new Date(n.created_at).getTime()))}</span>`:''}
+    </span><span class="notif-dot" aria-hidden="true"></span></button>`).join('')}</div>`;
+ panel.innerHTML=`<div class="notif-head"><h2>${esc(rt.notif)}</h2>
+   ${S.user&&S.notifUnread?`<button class="btn" data-notif-readall>${esc(rt.notifReadAll)}</button>`:''}
+   <button class="help-btn" data-notif-close aria-label="${esc(rt.close)}">×</button></div>${body}`;
+ panel.querySelector('[data-notif-close]').onclick=closeNotifPanel;
+ const login=panel.querySelector('[data-notif-login]');
+ if(login)login.onclick=()=>{closeNotifPanel();openAuth()};
+ const all=panel.querySelector('[data-notif-readall]');
+ if(all)all.onclick=()=>markNotifsRead(S.notifications.filter(n=>!n.read).map(n=>n.id),true);
+ panel.querySelectorAll('[data-notif]').forEach(b=>b.onclick=()=>openNotif(b.dataset.notif));
+}
+function closeNotifPanel(){
+ S.notifOpen=false;
+ const panel=$('notifPanel');if(panel)panel.classList.remove('on');
+ updateNotifBadge();
+}
+async function toggleNotifPanel(){
+ S.notifOpen=!S.notifOpen;
+ const panel=$('notifPanel');
+ if(!S.notifOpen){closeNotifPanel();return}
+ panel.classList.add('on');renderNotifPanel();updateNotifBadge();
+ if(S.user)await loadNotifications(false);
+}
+async function markNotifsRead(ids,all){
+ if(!ids.length)return true;
+ const prev=S.notifications.map(n=>({...n})),prevUnread=S.notifUnread;
+ S.notifications.forEach(n=>{if(ids.includes(n.id))n.read=true});
+ S.notifUnread=S.notifications.filter(n=>!n.read).length;
+ updateNotifBadge();if(S.notifOpen)renderNotifPanel();
+ try{
+  await api('/api/notifications/read',{method:'POST',
+   body:JSON.stringify(all?{ids,all:true}:{ids})});
+  return true;
+ }catch(e){
+  S.notifications=prev;S.notifUnread=prevUnread;
+  updateNotifBadge();if(S.notifOpen)renderNotifPanel();
+  notice(roadT().notifLoadFail+' — '+e.message);
+  return false;
+ }
+}
+async function openNotif(id){
+ const n=S.notifications.find(x=>String(x.id)===String(id));if(!n)return;
+ if(!n.read)markNotifsRead([n.id],false);
+ closeNotifPanel();
+ const uuid=/^[0-9a-f-]{36}$/i;
+ if((n.type==='guestbook'||n.type==='follow')&&(n.actor_id||n.ref_id)){
+  openProfile(n.actor_id||n.ref_id);return;
+ }
+ if(n.type==='season'||n.type==='season_reward'){S.rankPeriod='week';location.hash='#/ranking';return}
+ if(['trade','market','offer','planet_offer','planet_offer_accepted'].includes(n.type)){
+  S.mineFilter={...S.mineFilter,kind:'planetMarket'};
+  if(location.hash==='#/mine')enterMine();else location.hash='#/mine';
+  return;
+ }
+ if(n.ref_id&&uuid.test(n.ref_id)&&(n.ref_type!=='user')){
+  location.hash='#/planet/'+n.ref_id;return;
+ }
+ if(n.ref_id&&n.ref_type==='user'){openProfile(n.ref_id);return}
+ notice(notifText(n));
+}
+$('notifBtn').onclick=toggleNotifPanel;
+document.addEventListener('click',e=>{
+ if(!S.notifOpen)return;
+ if(e.target.closest?.('#notifPanel,#notifBtn'))return;
+ closeNotifPanel();
+});
+/* ── 행성 연대기 · 시세 히스토리 ── */
+function chronicleEvents(){
+ const rt=roadT();
+ const raw=S.detail?.chronicle||S.detail?.events||[];
+ let events=raw.map(e=>({type:String(e.event_type||e.type||'').toLowerCase(),
+  at:e.created_at||e.at||null,who:e.captain_name||e.actor_name||e.user_name||null,
+  who_id:e.user_id||e.actor_id||null,payload:e.payload||{}}));
+ if(!events.length){
+  const d=S.detail?.discovery,claim=S.detail?.claim;
+  if(d)events.push({type:'discovered',at:d.discovered_at,who:d.discoverer_name,who_id:d.discoverer_id,payload:{}});
+  if(claim?.nickname)events.push({type:'nickname',at:null,who:d?.discoverer_name,who_id:d?.discoverer_id,
+   payload:{nickname:claim.nickname}});
+  if(claim?.owner_name)events.push({type:'arrived_won',at:claim.claimed_at,who:claim.owner_name,
+   who_id:claim.owner_id,payload:{}});
+ }
+ return events.sort((a,b)=>new Date(b.at||0)-new Date(a.at||0));
+}
+function chronicleHTML(){
+ const rt=roadT(),events=chronicleEvents();
+ if(!events.length)
+  return`<h3 class="road-subhead">${esc(rt.chronicle)}</h3><div class="empty"><p>${esc(rt.chronicleEmpty)}</p></div>`;
+ const shown=S.chronicleExpanded?events:events.slice(0,6);
+ const rows=shown.map(e=>{
+  const detail=[];
+  if(e.payload?.nickname)detail.push(rt.chrNickname(e.payload.nickname));
+  if(e.payload?.price_credits!=null||e.payload?.price!=null)
+   detail.push(rt.chrPrice(fmtNum(e.payload.price_credits??e.payload.price)));
+  if(e.payload?.rank!=null)detail.push(rt.chrRank(e.payload.rank));
+  return`<div class="chr-row"><div class="chr-label">${esc(rt.chrTypes[e.type]||e.type||'—')}</div>
+   <div class="chr-meta">${e.who?userLinkHTML(e.who_id,e.who)+(S.lang==='ko'?' 탐사대장':''):''}
+    ${e.at?(e.who?' · ':'')+esc(dateText(e.at)):''}
+    ${detail.length?(e.who||e.at?' · ':'')+esc(detail.join(' · ')):''}</div></div>`;
+ }).join('');
+ const more=events.length>6
+  ?`<div class="actions"><button class="btn" data-chr-more>${esc(S.chronicleExpanded?rt.chrLess:rt.chrMore(events.length-6))}</button></div>`:'';
+ return`<h3 class="road-subhead">${esc(rt.chronicle)}<span class="count">${events.length}</span></h3>
+  <div class="chronicle">${rows}</div>${more}`;
+}
+function tradesHTML(){
+ const rt=roadT(),id=S.current?.id;
+ if(!id||!/^[0-9a-f-]{36}$/i.test(id))return'';
+ const cache=S.planetTrades;
+ let body;
+ if(!cache||cache.id!==id||cache.loading)body=`<div class="empty"><p>${esc(t().loading)}</p></div>`;
+ else if(cache.error)body=`<div class="empty"><p>${esc(rt.tradesFail)} — ${esc(cache.error.message||'')}</p>
+   <div class="actions"><button class="btn" data-trades-retry>${esc(t().retry)}</button></div></div>`;
+ else if(!cache.items.length)body=`<div class="empty"><p>${esc(rt.tradesEmpty)}</p></div>`;
+ else body=`<div class="trade-list">${cache.items.slice(0,10).map(tr=>`
+   <div class="trade-row"><span class="tr-price">${curIcon('credits')}${fmtNum(tr.price)}</span>
+    <span>${userLinkHTML(tr.seller_id,tr.seller_name)} → ${userLinkHTML(tr.buyer_id,tr.buyer_name)}</span>
+    ${tr.at?`<span class="tr-when">${esc(dateText(tr.at))}</span>`:''}</div>`).join('')}</div>`;
+ return`<h3 class="road-subhead">${esc(rt.trades)}</h3>${body}`;
+}
+async function loadPlanetTrades(id){
+ S.planetTrades={id,loading:true,items:[],error:null};
+ try{
+  const d=await api('/api/planets/'+encodeURIComponent(id)+'/trades');
+  const raw=d.trades||d.items||d.history||[];
+  S.planetTrades={id,loading:false,error:null,items:raw.map(tr=>({
+   price:Number(tr.price_credits??tr.price??0),
+   seller_id:tr.seller_id||tr.from_user_id||null,seller_name:tr.seller_name||tr.from_name||'—',
+   buyer_id:tr.buyer_id||tr.to_user_id||null,buyer_name:tr.buyer_name||tr.to_name||'—',
+   at:tr.created_at||tr.traded_at||null}))};
+ }catch(e){S.planetTrades={id,loading:false,items:[],error:e}}
+ if(S.route==='planet'&&S.current?.id===id)renderPlanetRoad();
+}
+function renderPlanetRoad(){
+ const el=$('planetRoad');if(!el||!S.current)return;
+ el.innerHTML=chronicleHTML()+tradesHTML();
+ const id=S.current.id;
+ if(id&&/^[0-9a-f-]{36}$/i.test(id)&&(!S.planetTrades||S.planetTrades.id!==id))
+  loadPlanetTrades(id);
+ const more=el.querySelector('[data-chr-more]');
+ if(more)more.onclick=()=>{S.chronicleExpanded=!S.chronicleExpanded;renderPlanetRoad()};
+ const retry=el.querySelector('[data-trades-retry]');
+ if(retry)retry.onclick=()=>{S.planetTrades=null;renderPlanetRoad()};
+}
+/* ── 시즌 보상표 ── */
+function seasonRewardHTML(rk){
+ const rt=roadT();
+ const fallback=[{place:1,reward:{credits:3000,data_shards:300}},
+  {place:2,reward:{credits:1800,data_shards:180}},
+  {place:3,reward:{credits:1200,data_shards:120}},
+  {place:10,reward:{credits:500,data_shards:50}}];
+ const rewards=(rk.seasonRewards&&rk.seasonRewards.length)?rk.seasonRewards:fallback;
+ const rows=rewards.map(r=>{
+  const place=Number(r.place);
+  const label=place===10&&rewards.length<=4?ownT().seasonPlace(10):ownT().seasonPlace(place);
+  return`<tr><td class="place">${esc(label)}</td>
+   <td class="num">${fmtNum(r.reward?.credits??0)}</td>
+   <td class="num">${fmtNum(r.reward?.data_shards??0)}</td></tr>`;
+ }).join('');
+ let prev='';
+ const pv=rk.prevSeason;
+ if(pv&&(pv.my_place!=null||pv.place!=null||pv.my_reward||pv.reward)){
+  prev=`<div class="season-prev"><b>${esc(rt.seasonPrevTitle)}</b><br>
+   ${esc(rt.seasonPrevMine(pv.my_place??pv.place,rewardLine(pv.my_reward||pv.reward)||'—'))}</div>`;
+ }else if(pv&&pv.season){
+  prev=`<div class="season-prev"><b>${esc(rt.seasonPrevTitle)} · ${esc(pv.season)}</b><br>
+   ${esc(pv.paid_count!=null?rt.seasonPrevPaid(pv.paid_count):rt.seasonPrevGuide)}</div>`;
+ }else{
+  prev=`<div class="season-prev"><b>${esc(rt.seasonPrevTitle)}</b><br>${esc(rt.seasonPrevGuide)}</div>`;
+ }
+ return`<div class="season-banner">
+  <h3>${esc(ownT().seasonTitle(rk.season.season))} ${helpBtn('claim',ownT().rankWeek)}</h3>
+  <p>${esc(ownT().seasonSub(dateTimeText(new Date(rk.season.week_ends_at).getTime())))}</p>
+  <h3 class="road-subhead" style="margin-top:16px">${esc(rt.seasonRewards)}</h3>
+  <table class="season-table"><thead><tr>
+   <th>${esc(rt.seasonPlaceCol)}</th><th>${esc(rt.seasonCreditsCol)}</th><th>${esc(rt.seasonShardsCol)}</th>
+  </tr></thead><tbody>${rows}</tbody></table>
+  <p style="margin-top:10px">${esc(rt.seasonPayGuide)}</p>${prev}</div>`;
+}
+
 /* ════════════════ 헤더 · 지갑 · 배너 · 복원 ════════════════ */
 function applySummary(d){
  const num=v=>typeof v==='number'?v:(v?.count??v?.total??0);
@@ -6737,6 +7750,7 @@ function updateHeader(){
   w.innerHTML=guestEn?curChip('rocket',t().secEnroute,guestEn,true):'';
  }
  $('authBtn').textContent=S.user?t().logout:t().login;
+ updateNotifBadge();
 }
 function renderBanner(){
  /* 모바일 기본 접힘: 사용자가 직접 펼치기 전에는 화면 폭 기준으로 판정 (회전/리사이즈 대응) */
@@ -6826,6 +7840,8 @@ async function pollMissions(force){
 function startPolling(){
  clearInterval(S.pollTimer);
  S.pollTimer=setInterval(()=>{if(S.user&&S.enroute.length)pollMissions()},25000);
+ clearInterval(S.notifTimer);
+ S.notifTimer=setInterval(()=>{if(S.user)loadNotifications(true)},60000);
 }
 /* ════════════════ 인증 ════════════════ */
 function updateAuthUI(){
@@ -6867,7 +7883,7 @@ async function afterLogin(user,isSignup){
   const a=await api('/api/attendance',{method:'POST',body:'{}'});
   if(a.claimed)notice(t().attendance(a.streak??1));
  }catch(e){}
- await Promise.all([refreshSummary(),pollMissions(),loadTelescopes()]);
+ await Promise.all([refreshSummary(),pollMissions(),loadTelescopes(),loadNotifications(true)]);
  if(isSignup)notice(t().signupBonus);
  startPolling();
  if(S.route==='mine')enterMine();
@@ -6882,6 +7898,7 @@ $('authBtn').onclick=async()=>{
   S.eventState=null;S.eventOdds=null;S.eventGradeOdds=null;S.eventPity=null;
   S.eventHistory=[];S.eventError=null;S.daily=null;hideEventFx();
   S.rockets=[];S.rocketDefs=[];S.rocketId=null;S.rocketsLoaded=false;S.rocketsLoadError=null;S.listings=[];
+  S.notifications=[];S.notifUnread=0;S.planetOffers=[];closeNotifPanel();updateNotifBadge();
   S.huntDirty=true;updateAuthUI();renderBanner();
   location.hash='#/hunt';enterHunt(true);
   return;
@@ -6979,7 +7996,7 @@ $('brandBtn').onclick=()=>{
 $('langBtn').onclick=()=>{
  S.lang=S.lang==='ko'?'en':'ko';document.documentElement.lang=S.lang;
  $('langBtn').textContent=S.lang==='ko'?'EN':'한국어';
- updateAuthUI();renderNav();renderBanner();lastClueKey='';
+ updateAuthUI();renderNav();renderBanner();lastClueKey='';updateNotifBadge();if(S.notifOpen)renderNotifPanel();if(S.profile)renderProfileModal();
  if(S.route==='hunt')renderHunt();
  else if(S.route==='planet')renderPlanet();
  else if(S.route==='mine')S.user?renderMine():enterMine();
@@ -7024,7 +8041,7 @@ window.__FL={S,scope,enterHunt,openPlanet,captureSignal,enterEvent,drawEvent,ren
     if(a.claimed)notice(t().attendance(a.streak??1));
    }catch(e){}
    S.teleportCores=me.wallet?.teleport_cores??0;if(me.wallet?.energy)S.energy=me.wallet.energy;
-   await Promise.all([refreshSummary(),pollMissions(),loadTelescopes()]);
+   await Promise.all([refreshSummary(),pollMissions(),loadTelescopes(),loadNotifications(true)]);
    startPolling();
   }
  }catch(e){/* 게스트 */}

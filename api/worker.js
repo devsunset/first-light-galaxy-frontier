@@ -262,7 +262,9 @@ export function drawsUntilGuarantee(pityCount, legendaryPity) {
 
 // ───────────────────────── 차트 좌표 (조준 모드, 순수 로직) ─────────────────────────
 //
-// 스캔 신호의 차트 좌표. 정체/실좌표(RA/DEC)는 숨긴 채 조준경 월드 좌표만 준다.
+// 스캔 신호의 차트 좌표. 이름(정체)은 숨기되, 실좌표(RA/DEC)는 관측 단서로
+// 공개하고 차트 배치도 실제 하늘 위치를 따른다 (skyChartCoords 참조).
+// chartCoords(시드 랜덤)는 좌표가 없는 천체의 폴백과 게스트 모드 복제용으로 남긴다.
 // 게스트 모드(서버 스캔 없음)에서도 프론트가 같은 로직을 복제해 쓸 수 있도록
 // 알고리즘을 고정한다: seed 문자열 → FNV-1a32(seedHash, 'chart:' 접두) → mulberry32 PRNG →
 // 후보 (x,y) = -range+2·range·rng() 를 소수 3자리로 반올림해 순서대로 뽑고,
@@ -304,6 +306,81 @@ export function chartCoords(seed, count, { range = CHART_RANGE_DEG, minSep = CHA
     pts.push(best);
   }
   return pts;
+}
+
+/**
+ * 실좌표(RA/DEC, 도) → 차트 좌표. 하늘 전체를 차트 한 장에 펼친다.
+ *  - chart_x: 적경 0h를 가운데로 두고 ±180°를 ±30에 압축 (x = wrap180(ra) / 6)
+ *  - chart_y: 적위 -90°~+90°를 ±30에 압축 (y = dec / 3)
+ * 그래서 신호가 몰리는 하늘(케플러 필드 등)은 차트에서도 몰려 보인다.
+ * 좌표가 없거나 범위를 벗어나면 null.
+ */
+export function raDecToChart(ra, dec, { range = CHART_RANGE_DEG } = {}) {
+  const raNum = Number(ra), decNum = Number(dec);
+  if (ra === null || ra === undefined || dec === null || dec === undefined
+      || !Number.isFinite(raNum) || !Number.isFinite(decNum)
+      || decNum < -90 || decNum > 90) return null;
+  const wrapped = ((raNum + 180) % 360 + 360) % 360 - 180; // [-180, 180)
+  const round3 = v => Math.round(v * 1000) / 1000 + 0;
+  return {
+    chart_x: round3(Math.max(-range, Math.min(range, (wrapped / 180) * range))),
+    chart_y: round3(Math.max(-range, Math.min(range, (decNum / 90) * range))),
+  };
+}
+
+/**
+ * 신호 목록을 실제 RA/DEC 위치에 배치한다 (이론 천체는 생성된 ra/dec 사용).
+ * 마커가 겹쳐 조준할 수 없으면 실제 위치에서 가장 가까운 빈자리로 조금만
+ * 밀어 최소 이격(minSep)을 지킨다. 입력 순서와 무관하게 결정적이다.
+ * 좌표가 없는 신호는 seed 기반 chartCoords 위치를 출발점으로 쓴다.
+ * 반환: 입력과 같은 순서의 [{chart_x, chart_y}]
+ */
+export function skyChartCoords(signals, seed = '', { range = CHART_RANGE_DEG, minSep = CHART_MIN_SEP_DEG } = {}) {
+  const list = signals || [];
+  const fallback = chartCoords(seed, list.length, { range, minSep });
+  const round3 = v => Math.round(v * 1000) / 1000 + 0;
+  const items = list.map((s, i) => ({
+    i,
+    base: raDecToChart(s?.ra, s?.dec, { range }) || fallback[i],
+    key: `${Number(s?.ra) || 0}:${Number(s?.dec) || 0}:${s?.id || i}`,
+  }));
+  // 배치 순서를 좌표순으로 고정해 셔플된 입력에서도 같은 결과가 나온다
+  const ordered = [...items].sort((a, b) =>
+    (a.base.chart_x - b.base.chart_x) || (a.base.chart_y - b.base.chart_y)
+    || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  const placed = [];
+  const out = new Array(list.length);
+  const minDistToPlaced = p => (placed.length
+    ? Math.min(...placed.map(q => Math.hypot(p.chart_x - q.chart_x, p.chart_y - q.chart_y)))
+    : Infinity);
+  for (const item of ordered) {
+    let chosen = null;
+    if (minDistToPlaced(item.base) >= minSep) {
+      chosen = item.base;
+    } else {
+      // 실제 위치를 중심으로 동심원을 넓혀 가며 가장 가까운 빈자리를 찾는다
+      const startAngle = (seedHash(`sky:${item.key}`) % 360) * Math.PI / 180;
+      let best = null, bestMinDist = -1;
+      for (let radius = 1; radius <= range * 2 && !chosen; radius += 1) {
+        const steps = Math.max(12, Math.ceil(radius * 4));
+        for (let k = 0; k < steps; k++) {
+          const angle = startAngle + (k / steps) * Math.PI * 2;
+          const cand = {
+            chart_x: round3(item.base.chart_x + radius * Math.cos(angle)),
+            chart_y: round3(item.base.chart_y + radius * Math.sin(angle)),
+          };
+          if (Math.abs(cand.chart_x) > range || Math.abs(cand.chart_y) > range) continue;
+          const d = minDistToPlaced(cand);
+          if (d >= minSep) { chosen = cand; break; }
+          if (d > bestMinDist) { best = cand; bestMinDist = d; }
+        }
+      }
+      if (!chosen) chosen = best || item.base; // 차트가 꽉 찬 극단 상황: 가장 덜 겹치는 자리
+    }
+    placed.push(chosen);
+    out[item.i] = chosen;
+  }
+  return out;
 }
 
 // ───────────────────────── 이론상 천체 절차 생성 (무한 탐사) ─────────────────────────
@@ -612,6 +689,69 @@ export function validateNickname(raw) {
   return { ok: true, nickname };
 }
 
+// ───────────────────────── 탐사권 거래소 (순수 로직) ─────────────────────────
+//
+// 고정가 등록 + 매수 제안. 수수료 5% = 발견자 로열티 2% + 소각 2% + 시즌 풀 1%.
+// 시즌 풀은 별도 지갑 없이 소각 처리하되 원장에 사유를 나눠 기록한다.
+// 실제 돈 이동은 db/schema.sql execute_planet_trade()가 원자 처리하며,
+// 아래 planetTradeFees()와 반드시 같은 계산이어야 한다.
+export const PLANET_PRICE_MIN = 10;
+export const PLANET_PRICE_MAX = 100_000_000;
+export const PLANET_TRADE_FEE_RATE = 0.05;
+
+/** 거래 가격 검증: 범위 안 정수면 그 값, 아니면 null */
+export function validatePlanetPrice(raw) {
+  const price = Number(raw);
+  if (!Number.isInteger(price) || price < PLANET_PRICE_MIN || price > PLANET_PRICE_MAX) {
+    return null;
+  }
+  return price;
+}
+
+/**
+ * 수수료 분해 (내림 기준). fee = royalty + burn + season_pool 이 항상 성립한다.
+ * 발견자가 없으면 로열티 몫까지 소각되는데, 그 판정은 DB 함수가 한다.
+ */
+export function planetTradeFees(price) {
+  const p = Math.max(0, Math.trunc(Number(price)) || 0);
+  const fee = Math.floor(p * 0.05);
+  const royalty = Math.floor(p * 0.02);
+  const burn = Math.floor(p * 0.02);
+  const seasonPool = fee - royalty - burn;
+  return {
+    price_credits: p,
+    fee_credits: fee,
+    royalty_credits: royalty,
+    burn_credits: burn,
+    season_pool_credits: seasonPool,
+    seller_receives_credits: p - fee,
+  };
+}
+
+// ───────────────────────── 방명록 (순수 로직) ─────────────────────────
+
+export const GUESTBOOK_MAX_LENGTH = 120;
+
+/** 방명록 한 줄 검증: 1~120자, 링크·금칙어·제어문자 금지 (별칭 규칙과 같은 기준) */
+export function validateGuestbookMessage(raw) {
+  const message = String(raw ?? '').trim().replace(/\s+/g, ' ');
+  if (!message) return { ok: false, error: '방명록 내용을 입력해 주세요.' };
+  if ([...message].length > GUESTBOOK_MAX_LENGTH) {
+    return { ok: false, error: `방명록은 ${GUESTBOOK_MAX_LENGTH}자까지 남기실 수 있습니다.` };
+  }
+  if (/[<>&"'`\\/]/.test(message) || /[\u0000-\u001f\u007f]/.test(message)) {
+    return { ok: false, error: '방명록에 사용할 수 없는 문자가 있습니다.' };
+  }
+  if (/https?:|www\.|\.com|\.net|\.kr|\.io|\.gg/i.test(message)) {
+    return { ok: false, error: '방명록에 링크를 넣으실 수 없습니다.' };
+  }
+  const lower = message.toLowerCase();
+  if (NICKNAME_BANNED.some(w => lower.includes(w))) {
+    return { ok: false, error: '사용하실 수 없는 표현이 들어 있습니다. 다듬어서 다시 남겨 주세요.' };
+  }
+  return { ok: true, message };
+}
+
 // ───────────────────────── 키셋 커서 페이지네이션 (순수 로직) ─────────────────────────
 //
 // 커서 = base64url(JSON {ts, id}). ts는 DB가 준 ISO 문자열(마이크로초 포함)을 그대로
@@ -653,6 +793,22 @@ export function parsePageParams(searchParams, { defaultLimit = 20, maxLimit = 50
     if (!cursor) throw new HttpError(400, 'bad_cursor', 'cursor가 올바르지 않습니다.');
   }
   return { limit, cursor };
+}
+
+/** ?limit=&offset= 파싱 (거래소·랭킹용). limit 기본 20·상한 50, 비정상 값은 400. */
+export function parseLimitOffset(searchParams, { defaultLimit = 20, maxLimit = 50 } = {}) {
+  const limitRaw = searchParams.get('limit');
+  const offsetRaw = searchParams.get('offset');
+  if (limitRaw !== null && (!/^\d+$/.test(limitRaw) || Number(limitRaw) < 1)) {
+    throw new HttpError(400, 'bad_pagination', '한 번에 불러올 개수는 1 이상의 정수여야 합니다.');
+  }
+  if (offsetRaw !== null && !/^\d+$/.test(offsetRaw)) {
+    throw new HttpError(400, 'bad_pagination', '건너뛸 개수는 0 이상의 정수여야 합니다.');
+  }
+  return {
+    limit: Math.min(limitRaw === null ? defaultLimit : Number(limitRaw), maxLimit),
+    offset: offsetRaw === null ? 0 : Number(offsetRaw),
+  };
 }
 
 export const MISSION_STATUSES = ['enroute', 'arrived_won', 'arrived_lost', 'recalled', 'failed'];
@@ -1002,6 +1158,8 @@ async function handleChangePassword(request, env) {
 
 async function handleMe(request, env) {
   const user = await requireUser(request, env);
+  // 지난 주 시즌 보상 lazy 정산: 지갑 조회 전에 돌려 보상이 바로 보이게 한다
+  const seasonPaid = await settlePreviousSeason(env);
   const [profiles, wallets, eventStates] = await sqlBatch(env, [
     { query: `SELECT id, email, name, created_at, must_change_password, title_id FROM profiles WHERE id = $1`, params: [user.id] },
     { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`, params: [user.id] },
@@ -1019,6 +1177,8 @@ async function handleMe(request, env) {
               event_tickets: int(es?.tickets) ?? 0, teleport_cores: await teleportCount(env, user.id), energy: await currentEnergy(env, user.id) },
     event_free_available: !es?.last_free_date
       || String(es.last_free_date).slice(0, 10) < new Date().toISOString().slice(0, 10),
+    season_rewards_paid: seasonPaid,
+    notifications_unread: await unreadNotificationCount(env, user.id),
   });
 }
 
@@ -1283,6 +1443,48 @@ async function handleEventDraw(request, env) {
   throw new HttpError(409, 'draw_conflict', '동시 추첨이 겹쳤습니다. 다시 시도하세요.');
 }
 
+// ───────────────────────── 인앱 알림 센터 ─────────────────────────
+//
+// 도착/역전/거래/시즌 보상/방명록/팔로우 소식을 인앱 알림으로 남긴다.
+// 메일 알림은 Resend 키가 등록돼야 하므로 인앱이 먼저다.
+// 알림 실패가 본 흐름(도착 정산·발사 등)을 막지 않도록 오류는 삼키고 로그만 남긴다.
+// dedupeKey가 있으면 같은 사건 알림은 한 번만 쌓인다.
+export const NOTIFICATION_KINDS = [
+  'arrival_won', 'arrival_lost', 'arrival_overtaken', 'rival_launch',
+  'planet_sold', 'planet_bought', 'planet_royalty', 'planet_offer',
+  'planet_offer_accepted', 'season_reward', 'guestbook', 'follow',
+];
+
+async function notify(env, { userId, kind, title, body = '', refId = null, dedupeKey = null }) {
+  if (!userId) return false;
+  try {
+    const rows = await sql(env,
+      `INSERT INTO notifications (user_id, kind, title, body, ref_id, dedupe_key)
+       VALUES ($1,$2,$3,$4,$5,$6)
+       ON CONFLICT (dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING
+       RETURNING id`,
+      [userId, kind, title, body, refId ? String(refId) : null, dedupeKey]);
+    return rows.length > 0;
+  } catch (e) {
+    console.error('notification failed', kind, e.message);
+    return false;
+  }
+}
+
+async function unreadNotificationCount(env, userId) {
+  try {
+    const rows = await sql(env,
+      `SELECT count(*)::int AS n FROM notifications WHERE user_id = $1 AND NOT is_read`,
+      [userId]);
+    return rows[0]?.n ?? 0;
+  } catch { return 0; }
+}
+
+/** 알림·문구에 쓸 행성 표시명: 탐사대 별칭이 있으면 별칭을 앞세운다 */
+function planetDisplayName(name, nickname) {
+  return nickname || name || '행성';
+}
+
 // ───────────────────────── 도착 정산 (lazy settlement) ─────────────────────────
 
 /**
@@ -1299,7 +1501,7 @@ async function settleBody(env, bodyId) {
 
   for (let round = 0; round < 50; round++) {
     const due = await sql(env,
-      `SELECT m.*, b.rarity_tier, d.discoverer_id, c.owner_id
+      `SELECT m.*, b.rarity_tier, b.name AS planet_name, d.discoverer_id, c.owner_id, c.nickname
        FROM missions m
        JOIN celestial_bodies b ON b.id = m.body_id
        LEFT JOIN discoveries d ON d.body_id = m.body_id
@@ -1379,6 +1581,35 @@ async function settleBody(env, bodyId) {
         userId: m.user_id, amount: 1, source: 'arrival',
         key: `event-ticket:arrival:${m.id}`,
       });
+      // 도착 알림 (승리/패배). dedupe키로 정산 재실행에도 한 번만 쌓인다.
+      const displayName = planetDisplayName(m.planet_name, m.nickname);
+      await notify(env, {
+        userId: m.user_id,
+        kind: won ? 'arrival_won' : 'arrival_lost',
+        title: won ? '탐사권을 확보했습니다!' : '아쉽게도 한발 늦었습니다',
+        body: won
+          ? `${displayName}에 가장 먼저 도착했습니다. 탐사권이 탐사대장님의 이름으로 등록되었습니다.`
+          : `${displayName}에는 다른 탐사대가 먼저 도착했습니다. 항행 보상은 지갑에 넣어 드렸으니, 다음 신호를 노려 보세요.`,
+        refId: bodyId,
+        dedupeKey: `arrival:${m.id}`,
+      });
+      if (won) {
+        // 아직 항행 중인 경쟁 탐사대에는 역전 소식을 바로 알린다
+        const rivals = await sql(env,
+          `SELECT DISTINCT user_id FROM missions
+           WHERE body_id = $1 AND status = 'enroute' AND user_id <> $2`,
+          [bodyId, m.user_id]).catch(() => []);
+        for (const rival of rivals) {
+          await notify(env, {
+            userId: rival.user_id,
+            kind: 'arrival_overtaken',
+            title: '경쟁 탐사대가 먼저 도착했습니다',
+            body: `${displayName} 탐사권은 다른 탐사대가 먼저 확보했습니다. 도착하시면 항행 보상을 받으실 수 있습니다.`,
+            refId: bodyId,
+            dedupeKey: `arrival-overtaken:${bodyId}:${rival.user_id}:${m.id}`,
+          });
+        }
+      }
       progressed = true;
     }
     if (!progressed) break;
@@ -1391,6 +1622,7 @@ async function settleAll(env, limit = 100) {
      WHERE status = 'enroute' AND eta_at <= now() LIMIT $1`, [limit]);
   for (const b of bodies) await settleBody(env, b.body_id);
   await reconcileGrants(env);
+  await settlePreviousSeason(env).catch(e => console.error('season settlement failed', e.message));
   return bodies.length;
 }
 
@@ -1444,7 +1676,7 @@ async function materializeTheoretical(env, sector, count, gradeBias = 1) {
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
                $21,$22,$23,$24,$25,$26,$27,$28::jsonb,'released')
        ON CONFLICT (source, source_id) DO UPDATE SET updated_at = now()
-       RETURNING id, distance_ly, eq_temp_k, discovery_method, origin, rarity_score`,
+       RETURNING id, distance_ly, eq_temp_k, discovery_method, origin, rarity_score, ra, dec`,
       [g.source, g.source_id, g.name, g.host_name, g.ra, g.dec, g.distance_pc, g.distance_ly,
        g.radius_earth, g.mass_earth, g.orbital_period_days, g.eq_temp_k, g.discovery_year,
        g.discovery_method, g.discovery_facility, g.system_star_count, g.system_planet_count,
@@ -1602,7 +1834,7 @@ async function handleScan(request, env) {
     // 고등급은 희소하게, 망원경 등급이 높을수록 확률이 오른다 (signalGradeWeights).
     const poolLimit = Math.max(80, plan.observedCount * 16);
     const pool = await sql(env,
-      `SELECT b.id, b.distance_ly, b.eq_temp_k, b.discovery_method, b.origin, b.rarity_score
+      `SELECT b.id, b.distance_ly, b.eq_temp_k, b.discovery_method, b.origin, b.rarity_score, b.ra, b.dec
        FROM celestial_bodies b
        WHERE b.sector_id = $1 AND b.status = 'released' AND b.origin = 'observed'
          AND NOT EXISTS (SELECT 1 FROM discoveries d WHERE d.body_id = b.id)
@@ -1610,7 +1842,7 @@ async function handleScan(request, env) {
     rows = pickSignalsByGrade(pool, plan.observedCount, gradeBias, sector);
     if (rows.length < plan.observedCount) {
       const extraPool = await sql(env,
-        `SELECT b.id, b.distance_ly, b.eq_temp_k, b.discovery_method, b.origin, b.rarity_score
+        `SELECT b.id, b.distance_ly, b.eq_temp_k, b.discovery_method, b.origin, b.rarity_score, b.ra, b.dec
          FROM celestial_bodies b JOIN claims c ON c.body_id = b.id
          WHERE b.sector_id = $1 AND b.status = 'released' AND b.origin = 'observed'
            AND c.owner_id IS NULL
@@ -1644,8 +1876,9 @@ async function handleScan(request, env) {
      VALUES ($1,$2,$3::uuid[]) RETURNING id, expires_at`,
     [user.id, sector, `{${rows.map(r => r.id).join(',')}}`]);
 
-  // 차트 좌표는 scan_id 시드로 결정적 생성 (정체/실좌표는 계속 숨김)
-  const coords = chartCoords(session[0].id, rows.length);
+  // 차트 배치는 실제 하늘 위치(RA/DEC)를 따른다. 이름은 숨기되 좌표는
+  // 관측 단서로 공개한다. 이론 천체는 생성된 ra/dec를 그대로 쓴다.
+  const coords = skyChartCoords(rows, session[0].id);
   return json({
     scan_id: session[0].id,
     sector_id: sector,
@@ -1658,6 +1891,8 @@ async function handleScan(request, env) {
       index: i,
       chart_x: coords[i].chart_x,
       chart_y: coords[i].chart_y,
+      ra: num(r.ra),
+      dec: num(r.dec),
       distance_band: distanceBand(num(r.distance_ly), telescope.clue_level),
       temp_band: tempBand(num(r.eq_temp_k), telescope.clue_level),
       discovery_method: r.discovery_method,
@@ -1695,12 +1930,19 @@ async function planetDetail(env, bodyId, viewerId) {
               LEFT JOIN user_rockets ur ON ur.id = m.user_rocket_id
               WHERE m.body_id = $1 AND m.status = 'enroute'
               ORDER BY m.eta_at ASC LIMIT 5`, params: [bodyId] },
+    // 연대기: 발견·발사·도착·별칭 변경·탐사권 거래가 mission_events에 쌓인다.
+    // 별칭 이력이 잘리지 않도록 넉넉히 가져온다.
     { query: `SELECT e.event_type, e.created_at, p.name AS captain_name, e.payload
               FROM mission_events e LEFT JOIN profiles p ON p.id = e.user_id
-              WHERE e.body_id = $1 ORDER BY e.created_at ASC LIMIT 50`, params: [bodyId] },
+              WHERE e.body_id = $1 ORDER BY e.created_at ASC, e.id ASC LIMIT 200`, params: [bodyId] },
   ]);
   const enrouteCount = await sql(env,
     `SELECT count(*)::int AS n FROM missions WHERE body_id = $1 AND status = 'enroute'`, [bodyId]);
+  const chronicleOut = chronicle.map(e => ({
+    event_type: e.event_type, created_at: e.created_at,
+    captain_name: e.captain_name,
+    payload: typeof e.payload === 'string' ? JSON.parse(e.payload) : e.payload,
+  }));
   return {
     planet: planetOut(r),
     discovery: r.discoverer_id ? {
@@ -1726,11 +1968,16 @@ async function planetDetail(env, bodyId, viewerId) {
       rocket_tier: m.rocket_tier != null ? int(m.rocket_tier) : null,
     })),
     enroute_count: enrouteCount[0].n,
-    chronicle: chronicle.map(e => ({
-      event_type: e.event_type, created_at: e.created_at,
-      captain_name: e.captain_name,
-      payload: typeof e.payload === 'string' ? JSON.parse(e.payload) : e.payload,
-    })),
+    chronicle: chronicleOut,
+    // 별칭 변경 이력만 따로 뽑아 프론트가 바로 표시할 수 있게 한다
+    nickname_history: chronicleOut
+      .filter(e => e.event_type === 'nickname')
+      .map(e => ({
+        nickname: e.payload?.nickname ?? null,
+        previous: e.payload?.previous ?? null,
+        captain_name: e.captain_name,
+        created_at: e.created_at,
+      })),
   };
 }
 
@@ -2263,7 +2510,7 @@ async function handleLaunch(request, env) {
   const rows = await sql(env,
     `SELECT b.id, b.name, b.distance_ly, b.rarity_tier,
             d.discoverer_id, d.window_ends_at,
-            c.owner_id, c.status AS claim_status
+            c.owner_id, c.status AS claim_status, c.nickname
      FROM celestial_bodies b
      LEFT JOIN discoveries d ON d.body_id = b.id
      LEFT JOIN claims c ON c.body_id = b.id
@@ -2372,6 +2619,18 @@ async function handleLaunch(request, env) {
                JSON.stringify({ route, eta_at: eta, speed_factor: speedFactor,
                                 training_boost: trainingBoost })] },
   ]);
+
+  // 내가 처음 포착한 행성에 경쟁 로켓이 떴으면 발견자에게 바로 알린다
+  if (planet.discoverer_id && planet.discoverer_id !== user.id) {
+    await notify(env, {
+      userId: planet.discoverer_id,
+      kind: 'rival_launch',
+      title: '경쟁 로켓이 발사되었습니다',
+      body: `${user.name} 탐사대장님이 ${planetDisplayName(planet.name, planet.nickname)} 탐사권을 노리고 출발했습니다. 먼저 도착하시려면 서둘러 주세요.`,
+      refId: bodyId,
+      dedupeKey: `rival-launch:${mission.id}`,
+    });
+  }
 
   const rivals = await sql(env,
     `SELECT count(*)::int AS n,
@@ -2779,29 +3038,154 @@ const LEADERBOARD_WEEKLY_SQL = `
            COUNT(*) OVER ()::int AS total
     FROM stats
   )`;
-export function seasonInfo(nowMs = Date.now()) {
-  const d = new Date(nowMs);
-  const monday = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
-  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+function seasonInfoForMonday(monday) {
   const ends = new Date(monday.getTime() + 7 * 86400_000);
   return { week_start: monday.toISOString(), week_ends_at: ends.toISOString(),
            season: `S${monday.getUTCFullYear()}-W${String(Math.ceil(((monday - Date.UTC(monday.getUTCFullYear(),0,1)) / 86400_000 + 1) / 7)).padStart(2,'0')}` };
 }
+function weekMonday(nowMs) {
+  const d = new Date(nowMs);
+  const monday = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  return monday;
+}
+export function seasonInfo(nowMs = Date.now()) {
+  return seasonInfoForMonday(weekMonday(nowMs));
+}
+/** 지난 주(정산 대상) 시즌 정보 */
+export function previousSeasonInfo(nowMs = Date.now()) {
+  const monday = weekMonday(nowMs);
+  monday.setUTCDate(monday.getUTCDate() - 7);
+  return seasonInfoForMonday(monday);
+}
+
+/**
+ * 주간 리그 시즌 보상표 (상위 10명). 기존 예고 표시와 같은 금액이다.
+ * 1위 3,000/300 · 2위 1,800/180 · 3위 1,200/120 · 4~10위 500/50 (크레딧/데이터 조각)
+ */
+export function seasonRewardForPlace(place) {
+  const p = Math.trunc(Number(place));
+  if (!Number.isInteger(p) || p < 1 || p > 10) return null;
+  if (p === 1) return { credits: 3000, data_shards: 300 };
+  if (p === 2) return { credits: 1800, data_shards: 180 };
+  if (p === 3) return { credits: 1200, data_shards: 120 };
+  return { credits: 500, data_shards: 50 };
+}
+export const SEASON_REWARD_PLACES = 10;
+
+/**
+ * 지난 주 리그 순위 쿼리: 그 주에 확보해 지금도 보유 중인 탐사권의
+ * 등급 가중 점수(planetScore) 합산. 동점은 보유 수 → 발견 → 도착 승리 순.
+ * 점수가 0인 탐사대장은 보상 대상에서 제외한다.
+ */
+export function seasonRankingQuery(weekStartIso, weekEndsIso) {
+  return {
+    query: `WITH stats AS (
+        SELECT p.id, p.name, p.created_at,
+               (SELECT count(*)::int FROM discoveries d WHERE d.discoverer_id = p.id
+                  AND d.discovered_at >= $1 AND d.discovered_at < $2) AS discoveries,
+               (SELECT count(*)::int FROM claims c WHERE c.owner_id = p.id
+                  AND c.claimed_at >= $1 AND c.claimed_at < $2) AS claims_held,
+               (SELECT COALESCE(sum(${PLANET_SCORE_SQL}), 0)::int
+                  FROM claims c JOIN celestial_bodies b ON b.id = c.body_id
+                 WHERE c.owner_id = p.id
+                   AND c.claimed_at >= $1 AND c.claimed_at < $2) AS score,
+               (SELECT count(*)::int FROM missions m WHERE m.user_id = p.id
+                  AND m.status = 'arrived_won'
+                  AND m.arrived_at >= $1 AND m.arrived_at < $2) AS arrivals_won
+        FROM profiles p
+      )
+      SELECT * FROM stats WHERE score > 0
+      ORDER BY score DESC, claims_held DESC, discoveries DESC, arrivals_won DESC, created_at ASC
+      LIMIT ${SEASON_REWARD_PLACES}`,
+    params: [weekStartIso, weekEndsIso],
+  };
+}
+
+// 정산 완료를 확인한 뒤에는 잠시 다시 묻지 않는다 (isolate 단위 캐시)
+let seasonSettledCache = { weekStart: null, at: 0, info: null };
+
+/**
+ * 지난 주 리그 시즌 보상을 lazy 정산으로 자동 지급한다.
+ * 리그 조회·내 정보 조회·크론에서 호출되며, season_rewards(주+유저 유일)와
+ * reward_grants 멱등키, 알림 dedupe키로 몇 번을 돌려도 한 번만 지급된다.
+ * 실패해도 호출한 API를 막지 않도록 여기서 오류를 삼키고 null을 돌려준다.
+ * 반환: {season, week_start, week_ends_at, paid_count, newly_paid_count, already_settled}
+ */
+async function settlePreviousSeason(env, nowMs = Date.now()) {
+  const prev = previousSeasonInfo(nowMs);
+  if (seasonSettledCache.weekStart === prev.week_start
+      && nowMs - seasonSettledCache.at < 60_000) {
+    return seasonSettledCache.info;
+  }
+  try {
+    const done = await sql(env,
+      `SELECT paid_count FROM season_settlements WHERE week_start = $1`,
+      [prev.week_start]);
+    if (done.length) {
+      const info = { ...prev, paid_count: int(done[0].paid_count) ?? 0,
+                     newly_paid_count: 0, already_settled: true };
+      seasonSettledCache = { weekStart: prev.week_start, at: nowMs, info };
+      return info;
+    }
+    const q = seasonRankingQuery(prev.week_start, prev.week_ends_at);
+    const ranked = await sql(env, q.query, q.params);
+    let newlyPaid = 0;
+    for (let i = 0; i < ranked.length; i++) {
+      const place = i + 1;
+      const reward = seasonRewardForPlace(place);
+      const row = ranked[i];
+      const inserted = await sql(env,
+        `INSERT INTO season_rewards (week_start, season, user_id, place, score, credits, data_shards)
+         VALUES ($1,$2,$3,$4,$5,$6,$7)
+         ON CONFLICT (week_start, user_id) DO NOTHING
+         RETURNING id`,
+        [prev.week_start, prev.season, row.id, place, int(row.score) ?? 0,
+         reward.credits, reward.data_shards]);
+      if (inserted.length) newlyPaid++;
+      // 이미 기록만 있고 지급이 끊긴 경우에도 멱등키로 안전하게 이어서 지급한다
+      await applyGrant(env, {
+        userId: row.id, source: 'season_reward',
+        payload: { credits: reward.credits, data_shards: reward.data_shards, propellant: 0, items: {} },
+        key: `season-reward:${prev.week_start}:${row.id}`,
+      });
+      await notify(env, {
+        userId: row.id,
+        kind: 'season_reward',
+        title: '주간 리그 시즌 보상이 도착했습니다',
+        body: `지난 주 리그 ${place}위를 기록하셨습니다. 보상 크레딧 ${reward.credits.toLocaleString()}개와 데이터 조각 ${reward.data_shards.toLocaleString()}개를 지갑에 넣어 드렸습니다.`,
+        refId: prev.season,
+        dedupeKey: `season-reward:${prev.week_start}:${row.id}`,
+      });
+    }
+    const paidRows = await sql(env,
+      `SELECT count(*)::int AS n FROM season_rewards WHERE week_start = $1`,
+      [prev.week_start]);
+    const paidCount = paidRows[0]?.n ?? ranked.length;
+    await sql(env,
+      `INSERT INTO season_settlements (week_start, season, paid_count)
+       VALUES ($1,$2,$3) ON CONFLICT (week_start) DO NOTHING`,
+      [prev.week_start, prev.season, paidCount]);
+    const info = { ...prev, paid_count: paidCount,
+                   newly_paid_count: newlyPaid, already_settled: false };
+    seasonSettledCache = { weekStart: prev.week_start, at: nowMs, info };
+    return info;
+  } catch (e) {
+    console.error('season settlement failed', e.message);
+    return null;
+  }
+}
+
 /** GET /api/leaderboard?limit=&offset= — 기본 20, 상한 50. total·has_more·me(로그인 시 내 순위) 포함. */
 async function handleLeaderboard(request, env, url) {
-  const limitRaw = url.searchParams.get('limit');
-  const offsetRaw = url.searchParams.get('offset');
-  if (limitRaw !== null && (!/^\d+$/.test(limitRaw) || Number(limitRaw) < 1))
-    throw new HttpError(400, 'bad_pagination', 'limit은 1 이상의 정수여야 합니다.');
-  if (offsetRaw !== null && !/^\d+$/.test(offsetRaw))
-    throw new HttpError(400, 'bad_pagination', 'offset은 0 이상의 정수여야 합니다.');
-  const limit = Math.min(limitRaw === null ? 20 : Number(limitRaw), 50);
-  const offset = offsetRaw === null ? 0 : Number(offsetRaw);
+  const { limit, offset } = parseLimitOffset(url.searchParams);
   const period = url.searchParams.get('period') || 'all';
   if (!['all', 'week'].includes(period))
-    throw new HttpError(400, 'bad_period', 'period는 all 또는 week여야 합니다.');
+    throw new HttpError(400, 'bad_period', '기간은 전체(all) 또는 이번 주(week) 중에서 골라 주세요.');
   const boardSql = period === 'week' ? LEADERBOARD_WEEKLY_SQL : LEADERBOARD_SQL;
   const user = await currentUser(request, env);
+  // 지난 주 시즌 보상 lazy 정산 (실패해도 랭킹 조회는 계속된다)
+  const seasonPaid = await settlePreviousSeason(env);
   const [rows, meRows] = await Promise.all([
     sql(env, `${boardSql}
       SELECT * FROM ranked ORDER BY rank ASC LIMIT $1 OFFSET $2`, [limit + 1, offset]),
@@ -2821,11 +3205,12 @@ async function handleLeaderboard(request, env, url) {
     period,
     season: seasonInfo(),
     season_rewards: [
-      { place: 1, reward: { credits: 3000, data_shards: 300 } },
-      { place: 2, reward: { credits: 1800, data_shards: 180 } },
-      { place: 3, reward: { credits: 1200, data_shards: 120 } },
-      { place: 10, reward: { credits: 500, data_shards: 50 } },
+      { place: 1, reward: seasonRewardForPlace(1) },
+      { place: 2, reward: seasonRewardForPlace(2) },
+      { place: 3, reward: seasonRewardForPlace(3) },
+      { place: 10, reward: seasonRewardForPlace(10) },
     ],
+    season_rewards_paid: seasonPaid,
   });
 }
 
@@ -3180,7 +3565,7 @@ async function handleAchievementClaim(request, env) {
       payload: { ...def.reward, items: {} }, key: `achievement:${user.id}:${def.id}` });
   }
   return json({ claimed: inserted.length > 0, duplicate: inserted.length === 0,
-    reward: def.reward, wallet: await walletOut(env, user.id),
+    reward: def.reward, wallet: user ? await walletOut(env, user.id) : null,
     ...await achievementsPayload(env, user.id) });
 }
 async function handleTitleEquip(request, env) {
@@ -3434,7 +3819,7 @@ export function consumableEffect(effectKo) {
 }
 async function equippedParts(env, userId) {
   const rows = await sql(env,
-    `SELECT e.slot, e.item_id, d.name_ko, d.name_en, d.rarity, d.effect_ko, d.effect_en
+    `SELECT e.slot, e.item_id, d.name_ko, d.name_en, d.tier AS rarity, d.effect_ko, d.effect_en
      FROM user_equipment e JOIN item_defs d ON d.id = e.item_id
      WHERE e.user_id = $1`, [userId]).catch(() => []);
   return rows;
@@ -3503,10 +3888,10 @@ async function handleItemUse(request, env, itemId) {
   if (prev.length) {
     const payload = typeof prev[0].payload === 'string' ? JSON.parse(prev[0].payload) : prev[0].payload;
     return json({ ok: true, duplicate: true, result: payload?.result || null,
-      wallet: await walletOut(env, user.id), equipment: await equipmentState(env, user.id) });
+      wallet: user ? await walletOut(env, user.id) : null, equipment: await equipmentState(env, user.id) });
   }
   const rows = await sql(env,
-    `SELECT d.category, d.rarity, d.name_ko, d.name_en, d.effect_ko, d.effect_en,
+    `SELECT d.category, d.tier AS rarity, d.name_ko, d.name_en, d.effect_ko, d.effect_en,
             COALESCE(i.quantity, 0) AS quantity
      FROM item_defs d LEFT JOIN inventory i ON i.item_id = d.id AND i.user_id = $2
      WHERE d.id = $1`, [itemId, user.id]);
@@ -3560,8 +3945,8 @@ async function handleItemUse(request, env, itemId) {
         repaired_rocket_id: damaged[0]?.id || null, durability_after: repairedTo };
     } else if (item.category === 'box') {
       const pool = await sql(env,
-        `SELECT id, name_ko, name_en, rarity, category, effect_ko, effect_en
-         FROM item_defs WHERE category = ANY($1::text[]) AND rarity = $2
+        `SELECT id, name_ko, name_en, tier AS rarity, category, effect_ko, effect_en
+         FROM item_defs WHERE category = ANY($1::text[]) AND tier = $2
          ORDER BY random() LIMIT 1`, [`{${EQUIP_SLOTS.join(',')}}`, item.rarity]);
       if (!pool.length) throw new Error('box pool empty');
       const part = pool[0];
@@ -3613,7 +3998,7 @@ async function handleItemUse(request, env, itemId) {
     key: grantKey,
   }).catch(() => {});
   return json({ ok: true, result, remaining: int(deducted[0].quantity),
-    wallet: await walletOut(env, user.id),
+    wallet: user ? await walletOut(env, user.id) : null,
     energy: await currentEnergy(env, user.id),
     equipment: await equipmentState(env, user.id) });
 }
@@ -3741,6 +4126,581 @@ async function handleCatalogItems(request, env, url) {
   });
 }
 
+// ───────────────────────── 탐사권 거래소 · 소셜 · 알림 ─────────────────────────
+//
+// 로드맵 구현 (docs/PLAYTEST-20.md): 탐사권 고정가 거래 + 매수 제안 + 시세,
+// 친구/팔로우/방명록, 인앱 알림 센터. 돈이 오가는 처리는 db/schema.sql의
+// buy_planet_listing()/accept_planet_offer()가 원자적으로 맡는다.
+
+const isUuid = v => UUID_RE.test(String(v || ''));
+
+function planetListingOut(r, viewerId) {
+  return {
+    id: r.id, body_id: r.body_id,
+    planet_name: r.planet_name, nickname: r.nickname || null,
+    rarity_tier: r.rarity_tier, signal_grade: signalGrade(r.rarity_score),
+    origin: r.origin || 'observed',
+    seller_id: r.seller_id, seller_name: r.seller_name,
+    discoverer_name: r.discoverer_name || null,
+    price_credits: int(r.price_credits),
+    created_at: r.created_at,
+    is_mine: r.seller_id === viewerId,
+  };
+}
+
+const PLANET_LISTING_SELECT = `
+  SELECT pl.id, pl.body_id, pl.seller_id, pl.price_credits, pl.created_at,
+         b.name AS planet_name, b.rarity_tier, b.rarity_score, b.origin,
+         c.nickname, sp.name AS seller_name, dp.name AS discoverer_name
+  FROM planet_listings pl
+  JOIN celestial_bodies b ON b.id = pl.body_id
+  JOIN claims c ON c.body_id = pl.body_id AND c.owner_id = pl.seller_id
+  JOIN profiles sp ON sp.id = pl.seller_id
+  LEFT JOIN discoveries d ON d.body_id = pl.body_id
+  LEFT JOIN profiles dp ON dp.id = d.discoverer_id`;
+
+export function planetMarketListQuery(limit, offset) {
+  return {
+    query: `${PLANET_LISTING_SELECT}
+            WHERE pl.status = 'active'
+            ORDER BY pl.created_at DESC, pl.id DESC
+            LIMIT $1 OFFSET $2`,
+    params: [limit, offset],
+  };
+}
+
+/** GET /api/market/planets?limit=&offset= — 탐사권 고정가 등록 목록 */
+async function handlePlanetMarketList(request, env, url) {
+  const user = await currentUser(request, env); // 게스트도 매물 조회 가능
+  const { limit, offset } = parseLimitOffset(url.searchParams);
+  const q = planetMarketListQuery(limit + 1, offset);
+  const [rows, counts] = await sqlBatch(env, [
+    q,
+    { query: `SELECT count(*)::int AS n FROM planet_listings pl
+              JOIN claims c ON c.body_id = pl.body_id AND c.owner_id = pl.seller_id
+              WHERE pl.status = 'active'` },
+  ]);
+  const page = rows.slice(0, limit);
+  return json({
+    listings: page.map(r => planetListingOut(r, user?.id ?? null)),
+    total: counts[0]?.n ?? page.length,
+    offset, limit,
+    has_more: rows.length > limit,
+    fee_rate: PLANET_TRADE_FEE_RATE,
+    wallet: user ? await walletOut(env, user.id) : null,
+    server_time: new Date().toISOString(),
+  });
+}
+
+/** POST /api/market/planets {body_id, price_credits} — 보유 탐사권 등록 */
+async function handlePlanetMarketCreate(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('planet-market-list:' + user.id, 30, 3600_000);
+  const body = await readJson(request);
+  const bodyId = String(body.body_id || '');
+  const price = validatePlanetPrice(body.price_credits);
+  if (!isUuid(bodyId)) {
+    throw new HttpError(400, 'bad_request', '등록하실 행성을 골라 주세요.');
+  }
+  if (price === null) {
+    throw new HttpError(400, 'bad_price',
+      `가격은 크레딧 ${PLANET_PRICE_MIN.toLocaleString()}개부터 ${PLANET_PRICE_MAX.toLocaleString()}개 사이의 정수로 정해 주세요.`);
+  }
+  let rows;
+  try {
+    rows = await sql(env,
+      `INSERT INTO planet_listings (body_id, seller_id, price_credits)
+       SELECT body_id, $2, $3 FROM claims
+       WHERE body_id = $1 AND owner_id = $2
+       RETURNING id`,
+      [bodyId, user.id, price]);
+  } catch (e) {
+    if (e.pgCode === '23505') {
+      throw new HttpError(409, 'already_listed', '이미 거래소에 등록하신 행성입니다.');
+    }
+    throw e;
+  }
+  if (!rows.length) {
+    const found = await sql(env,
+      `SELECT b.id, c.owner_id FROM celestial_bodies b
+       LEFT JOIN claims c ON c.body_id = b.id WHERE b.id = $1`, [bodyId]);
+    if (!found.length) throw new HttpError(404, 'planet_not_found', '행성을 찾을 수 없습니다.');
+    throw new HttpError(403, 'not_owner', '보유하신 탐사권만 거래소에 등록하실 수 있습니다.');
+  }
+  const listed = await sql(env,
+    `${PLANET_LISTING_SELECT} WHERE pl.id = $1`, [rows[0].id]);
+  if (!listed.length) { // 등록 직후 바로 판매된 극단적인 경합
+    return json({ listing: { id: rows[0].id, body_id: bodyId, seller_id: user.id,
+                             price_credits: price, is_mine: true } }, 201);
+  }
+  return json({ listing: planetListingOut(listed[0], user.id) }, 201);
+}
+
+const PLANET_TRADE_ERRORS = {
+  listing_not_found: [404, '등록을 찾을 수 없습니다.'],
+  listing_not_active: [409, '이미 판매됐거나 취소된 등록입니다.'],
+  own_listing: [409, '보유하신 탐사권은 직접 구매하실 수 없습니다.'],
+  offer_not_found: [404, '제안을 찾을 수 없습니다.'],
+  not_seller: [403, '탐사권 보유자만 제안을 수락하실 수 있습니다.'],
+  offer_not_pending: [409, '이미 처리된 제안입니다.'],
+  not_claimed: [409, '아직 탐사권이 확보되지 않은 행성입니다.'],
+  not_owner: [409, '판매자가 더 이상 이 탐사권을 보유하고 있지 않습니다.'],
+  own_planet: [409, '보유하신 행성에는 거래하실 수 없습니다.'],
+  bad_price: [400, '가격이 올바르지 않습니다.'],
+  insufficient_credits: [402, '크레딧이 부족합니다. 지갑을 확인해 주세요.'],
+};
+
+function planetTradeOut(r) {
+  return {
+    id: r.out_trade_id, body_id: r.out_body_id,
+    planet_name: r.out_planet_name,
+    seller_id: r.out_seller_id, buyer_id: r.out_buyer_id,
+    discoverer_id: r.out_discoverer_id || null,
+    price_credits: int(r.out_price_credits),
+    fee_credits: int(r.out_fee_credits),
+    royalty_credits: int(r.out_royalty_credits),
+    burn_credits: int(r.out_burn_credits),
+    season_pool_credits: int(r.out_season_pool_credits),
+  };
+}
+
+async function runPlanetTrade(env, fnSql, params) {
+  let rows;
+  try {
+    rows = await sql(env, fnSql, params);
+  } catch (e) {
+    const code = String(e.message || '').trim();
+    const mapped = PLANET_TRADE_ERRORS[code];
+    if (mapped) throw new HttpError(mapped[0], code, mapped[1]);
+    throw e;
+  }
+  return planetTradeOut(rows[0]);
+}
+
+/** POST /api/market/planets/:id/buy — 고정가 등록 원자 구매 */
+async function handlePlanetMarketBuy(request, env, listingId) {
+  const user = await requireUser(request, env);
+  rateLimit('planet-market-buy:' + user.id, 30, 3600_000);
+  const trade = await runPlanetTrade(env,
+    `SELECT * FROM buy_planet_listing($1, $2)`, [listingId, user.id]);
+  return json({
+    ok: true, trade,
+    price_credits: trade.price_credits,
+    fee_credits: trade.fee_credits,
+    royalty_credits: trade.royalty_credits,
+    wallet: user ? await walletOut(env, user.id) : null,
+  });
+}
+
+/** DELETE /api/market/planets/:id — 본인 등록 취소 */
+async function handlePlanetMarketCancel(request, env, listingId) {
+  const user = await requireUser(request, env);
+  const rows = await sql(env,
+    `UPDATE planet_listings SET status = 'cancelled', cancelled_at = now()
+     WHERE id = $1 AND seller_id = $2 AND status = 'active'
+     RETURNING id`, [listingId, user.id]);
+  if (!rows.length) {
+    throw new HttpError(404, 'listing_not_found', '취소하실 수 있는 등록이 없습니다.');
+  }
+  return json({ ok: true, id: rows[0].id });
+}
+
+function planetOfferOut(r) {
+  return {
+    id: r.id, body_id: r.body_id,
+    planet_name: r.planet_name, nickname: r.nickname || null,
+    rarity_tier: r.rarity_tier, signal_grade: signalGrade(r.rarity_score),
+    origin: r.origin || 'observed',
+    buyer_id: r.buyer_id, buyer_name: r.buyer_name,
+    seller_id: r.seller_id, seller_name: r.seller_name,
+    price_credits: int(r.price_credits),
+    status: r.status,
+    created_at: r.created_at,
+    resolved_at: r.resolved_at || null,
+  };
+}
+
+const PLANET_OFFER_SELECT = `
+  SELECT o.id, o.body_id, o.buyer_id, o.seller_id, o.price_credits,
+         o.status, o.created_at, o.resolved_at,
+         b.name AS planet_name, b.rarity_tier, b.rarity_score, b.origin,
+         c.nickname, bp.name AS buyer_name, sp.name AS seller_name
+  FROM planet_offers o
+  JOIN celestial_bodies b ON b.id = o.body_id
+  LEFT JOIN claims c ON c.body_id = o.body_id
+  JOIN profiles bp ON bp.id = o.buyer_id
+  JOIN profiles sp ON sp.id = o.seller_id`;
+
+/** POST /api/market/planets/offers {body_id, price_credits} — 매수 제안 */
+async function handlePlanetOfferCreate(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('planet-offer:' + user.id, 30, 3600_000);
+  const body = await readJson(request);
+  const bodyId = String(body.body_id || '');
+  const price = validatePlanetPrice(body.price_credits);
+  if (!isUuid(bodyId)) {
+    throw new HttpError(400, 'bad_request', '제안하실 행성을 골라 주세요.');
+  }
+  if (price === null) {
+    throw new HttpError(400, 'bad_price',
+      `제안 가격은 크레딧 ${PLANET_PRICE_MIN.toLocaleString()}개부터 ${PLANET_PRICE_MAX.toLocaleString()}개 사이의 정수로 정해 주세요.`);
+  }
+  const found = await sql(env,
+    `SELECT b.name AS planet_name, c.owner_id, c.nickname
+     FROM celestial_bodies b LEFT JOIN claims c ON c.body_id = b.id
+     WHERE b.id = $1`, [bodyId]);
+  if (!found.length) throw new HttpError(404, 'planet_not_found', '행성을 찾을 수 없습니다.');
+  const planet = found[0];
+  if (!planet.owner_id) {
+    throw new HttpError(409, 'not_claimed',
+      '아직 탐사권이 확보되지 않은 행성입니다. 먼저 도착 경주에 참여해 보세요.');
+  }
+  if (planet.owner_id === user.id) {
+    throw new HttpError(409, 'own_planet', '보유하신 행성에는 매수 제안을 하실 수 없습니다.');
+  }
+  let rows;
+  try {
+    // 제안하는 사이 소유자가 바뀌지 않았는지까지 한 문장으로 확인한다
+    rows = await sql(env,
+      `INSERT INTO planet_offers (body_id, buyer_id, seller_id, price_credits)
+       SELECT $1,$2,$3,$4
+       WHERE EXISTS (SELECT 1 FROM claims WHERE body_id = $1 AND owner_id = $3)
+       RETURNING id`,
+      [bodyId, user.id, planet.owner_id, price]);
+  } catch (e) {
+    if (e.pgCode === '23505') {
+      throw new HttpError(409, 'already_offered',
+        '이미 이 행성에 제안하신 가격이 있습니다. 기존 제안을 취소하신 뒤 다시 제안해 주세요.');
+    }
+    throw e;
+  }
+  if (!rows.length) {
+    throw new HttpError(409, 'not_owner',
+      '탐사권 보유자가 방금 바뀌었습니다. 행성 정보를 새로 확인해 주세요.');
+  }
+  await notify(env, {
+    userId: planet.owner_id,
+    kind: 'planet_offer',
+    title: '탐사권 매수 제안이 도착했습니다',
+    body: `${user.name} 탐사대장님이 ${planetDisplayName(planet.planet_name, planet.nickname)} 탐사권을 크레딧 ${price.toLocaleString()}개에 사겠다고 제안하셨습니다. 거래소에서 확인해 주세요.`,
+    refId: bodyId,
+    dedupeKey: `planet-offer:${rows[0].id}`,
+  });
+  const offered = await sql(env,
+    `${PLANET_OFFER_SELECT} WHERE o.id = $1`, [rows[0].id]);
+  return json({ offer: planetOfferOut(offered[0]) }, 201);
+}
+
+/** GET /api/market/planets/offers — 받은 제안 / 보낸 제안 */
+async function handlePlanetOffersList(request, env) {
+  const user = await requireUser(request, env);
+  const [incoming, outgoing] = await sqlBatch(env, [
+    { query: `${PLANET_OFFER_SELECT} WHERE o.seller_id = $1
+              ORDER BY o.created_at DESC, o.id DESC LIMIT 50`, params: [user.id] },
+    { query: `${PLANET_OFFER_SELECT} WHERE o.buyer_id = $1
+              ORDER BY o.created_at DESC, o.id DESC LIMIT 50`, params: [user.id] },
+  ]);
+  return json({
+    incoming: incoming.map(planetOfferOut),
+    outgoing: outgoing.map(planetOfferOut),
+    fee_rate: PLANET_TRADE_FEE_RATE,
+    wallet: user ? await walletOut(env, user.id) : null,
+    server_time: new Date().toISOString(),
+  });
+}
+
+/** POST /api/market/planets/offers/:id/accept — 제안 수락 (원자 거래) */
+async function handlePlanetOfferAccept(request, env, offerId) {
+  const user = await requireUser(request, env);
+  rateLimit('planet-offer-accept:' + user.id, 30, 3600_000);
+  const trade = await runPlanetTrade(env,
+    `SELECT * FROM accept_planet_offer($1, $2)`, [offerId, user.id]);
+  return json({
+    ok: true, trade,
+    price_credits: trade.price_credits,
+    fee_credits: trade.fee_credits,
+    royalty_credits: trade.royalty_credits,
+    wallet: user ? await walletOut(env, user.id) : null,
+  });
+}
+
+/** POST /api/market/planets/offers/:id/reject|cancel — 대기 중인 제안만 */
+async function handlePlanetOfferResolve(request, env, offerId, action) {
+  const user = await requireUser(request, env);
+  const rows = await sql(env,
+    `SELECT id, buyer_id, seller_id, status FROM planet_offers WHERE id = $1`,
+    [offerId]);
+  if (!rows.length) throw new HttpError(404, 'offer_not_found', '제안을 찾을 수 없습니다.');
+  const offer = rows[0];
+  if (action === 'reject' && offer.seller_id !== user.id) {
+    throw new HttpError(403, 'not_seller', '탐사권 보유자만 제안을 거절하실 수 있습니다.');
+  }
+  if (action === 'cancel' && offer.buyer_id !== user.id) {
+    throw new HttpError(403, 'not_buyer', '제안하신 분만 제안을 취소하실 수 있습니다.');
+  }
+  if (offer.status !== 'pending') {
+    throw new HttpError(409, 'offer_not_pending', '이미 처리된 제안입니다.');
+  }
+  const nextStatus = action === 'reject' ? 'rejected' : 'cancelled';
+  const updated = await sql(env,
+    `UPDATE planet_offers SET status = $2, resolved_at = now()
+     WHERE id = $1 AND status = 'pending'
+     RETURNING id, status`, [offerId, nextStatus]);
+  if (!updated.length) {
+    throw new HttpError(409, 'offer_not_pending', '이미 처리된 제안입니다.');
+  }
+  return json({ ok: true, id: offerId, status: nextStatus });
+}
+
+/** GET /api/planets/:id/trades — 탐사권 시세 히스토리 */
+async function handlePlanetTrades(request, env, bodyId, url) {
+  const { limit, offset } = parseLimitOffset(url.searchParams,
+    { defaultLimit: 50, maxLimit: 100 });
+  const [planets, trades, counts] = await sqlBatch(env, [
+    { query: `SELECT id, name FROM celestial_bodies WHERE id = $1`, params: [bodyId] },
+    { query: `SELECT t.id, t.body_id, t.price_credits, t.fee_credits, t.royalty_credits,
+                     t.burn_credits, t.season_pool_credits, t.created_at,
+                     t.seller_id, t.buyer_id,
+                     sp.name AS seller_name, bp.name AS buyer_name
+              FROM planet_trades t
+              JOIN profiles sp ON sp.id = t.seller_id
+              JOIN profiles bp ON bp.id = t.buyer_id
+              WHERE t.body_id = $1
+              ORDER BY t.created_at DESC, t.id DESC
+              LIMIT $2 OFFSET $3`,
+      params: [bodyId, limit + 1, offset] },
+    { query: `SELECT count(*)::int AS n FROM planet_trades WHERE body_id = $1`,
+      params: [bodyId] },
+  ]);
+  if (!planets.length) throw new HttpError(404, 'planet_not_found', '행성을 찾을 수 없습니다.');
+  const page = trades.slice(0, limit);
+  return json({
+    trades: page.map(t => ({
+      id: t.id, body_id: t.body_id,
+      price_credits: int(t.price_credits),
+      fee_credits: int(t.fee_credits),
+      royalty_credits: int(t.royalty_credits),
+      burn_credits: int(t.burn_credits),
+      season_pool_credits: int(t.season_pool_credits),
+      seller_id: t.seller_id, seller_name: t.seller_name,
+      buyer_id: t.buyer_id, buyer_name: t.buyer_name,
+      created_at: t.created_at,
+    })),
+    total: counts[0]?.n ?? page.length,
+    offset, limit,
+    has_more: trades.length > limit,
+  });
+}
+
+function guestbookOut(r, viewerId, profileId) {
+  return {
+    id: r.id,
+    author_id: r.author_id, author_name: r.author_name,
+    message: r.message,
+    created_at: r.created_at,
+    is_mine: !!viewerId && r.author_id === viewerId,
+    can_delete: !!viewerId && (r.author_id === viewerId || profileId === viewerId),
+  };
+}
+
+/** GET /api/users/:id — 탐사대장 프로필 + 팔로우 상태 + 방명록 */
+async function handleUserProfile(request, env, targetId) {
+  const viewer = await currentUser(request, env);
+  const [profiles, follows, guestbook] = await sqlBatch(env, [
+    { query: `SELECT p.id, p.name, p.title_id, p.created_at,
+                     (SELECT count(*)::int FROM discoveries d
+                       WHERE d.discoverer_id = p.id) AS discoveries,
+                     (SELECT count(*)::int FROM claims c
+                       WHERE c.owner_id = p.id) AS claims,
+                     (SELECT COALESCE(sum(${PLANET_SCORE_SQL}), 0)::int
+                        FROM claims c JOIN celestial_bodies b ON b.id = c.body_id
+                       WHERE c.owner_id = p.id) AS score
+              FROM profiles p WHERE p.id = $1`, params: [targetId] },
+    { query: `SELECT
+                (SELECT count(*)::int FROM follows WHERE followee_id = $1) AS followers,
+                (SELECT count(*)::int FROM follows WHERE follower_id = $1) AS following,
+                EXISTS (SELECT 1 FROM follows
+                         WHERE follower_id = $2 AND followee_id = $1) AS is_following`,
+      params: [targetId, viewer?.id ?? null] },
+    { query: `SELECT g.id, g.author_id, g.message, g.created_at, ap.name AS author_name
+              FROM guestbook_entries g JOIN profiles ap ON ap.id = g.author_id
+              WHERE g.profile_id = $1
+              ORDER BY g.created_at DESC, g.id DESC LIMIT 50`, params: [targetId] },
+  ]);
+  if (!profiles.length) {
+    throw new HttpError(404, 'user_not_found', '탐사대장을 찾을 수 없습니다.');
+  }
+  const p = profiles[0];
+  const f = follows[0] || {};
+  return json({
+    user: {
+      id: p.id, name: p.name, title_id: p.title_id || null,
+      title: titleOut(p.title_id),
+      discoveries: int(p.discoveries) ?? 0,
+      claims: int(p.claims) ?? 0,
+      score: int(p.score) ?? 0,
+      created_at: p.created_at,
+    },
+    is_self: !!viewer && viewer.id === targetId,
+    is_following: !!f.is_following,
+    followers: int(f.followers) ?? 0,
+    following: int(f.following) ?? 0,
+    guestbook: guestbook.map(g => guestbookOut(g, viewer?.id, targetId)),
+  });
+}
+
+/** POST /api/users/:id/follow — 팔로우 토글 */
+async function handleFollowToggle(request, env, targetId) {
+  const user = await requireUser(request, env);
+  rateLimit('follow:' + user.id, 60, 3600_000);
+  if (targetId === user.id) {
+    throw new HttpError(400, 'bad_request', '자기 자신은 팔로우하실 수 없습니다.');
+  }
+  const found = await sql(env,
+    `SELECT id, name FROM profiles WHERE id = $1`, [targetId]);
+  if (!found.length) throw new HttpError(404, 'user_not_found', '탐사대장을 찾을 수 없습니다.');
+  const removed = await sql(env,
+    `DELETE FROM follows WHERE follower_id = $1 AND followee_id = $2
+     RETURNING follower_id`, [user.id, targetId]);
+  let following = false;
+  if (!removed.length) {
+    const inserted = await sql(env,
+      `INSERT INTO follows (follower_id, followee_id) VALUES ($1,$2)
+       ON CONFLICT DO NOTHING RETURNING follower_id`, [user.id, targetId]);
+    following = true;
+    if (inserted.length) {
+      const today = new Date().toISOString().slice(0, 10);
+      await notify(env, {
+        userId: targetId,
+        kind: 'follow',
+        title: '새 팔로워가 생겼습니다',
+        body: `${user.name} 탐사대장님이 탐사대장님의 탐사를 팔로우하기 시작했습니다.`,
+        refId: user.id,
+        dedupeKey: `follow:${user.id}:${targetId}:${today}`,
+      });
+    }
+  }
+  const counts = await sql(env,
+    `SELECT (SELECT count(*)::int FROM follows WHERE followee_id = $1) AS followers,
+            (SELECT count(*)::int FROM follows WHERE follower_id = $1) AS following_count`,
+    [targetId]);
+  return json({
+    ok: true, following,
+    followers: counts[0]?.followers ?? 0,
+    following_count: counts[0]?.following_count ?? 0,
+  });
+}
+
+/** POST /api/users/:id/guestbook {message} — 방명록 한 줄 */
+async function handleGuestbookCreate(request, env, targetId) {
+  const user = await requireUser(request, env);
+  rateLimit('guestbook:' + user.id, 20, 3600_000);
+  const body = await readJson(request);
+  const v = validateGuestbookMessage(body.message);
+  if (!v.ok) throw new HttpError(400, 'bad_message', v.error);
+  const found = await sql(env,
+    `SELECT id, name FROM profiles WHERE id = $1`, [targetId]);
+  if (!found.length) throw new HttpError(404, 'user_not_found', '탐사대장을 찾을 수 없습니다.');
+  const rows = await sql(env,
+    `INSERT INTO guestbook_entries (profile_id, author_id, message)
+     VALUES ($1,$2,$3) RETURNING id, created_at`,
+    [targetId, user.id, v.message]);
+  if (targetId !== user.id) {
+    await notify(env, {
+      userId: targetId,
+      kind: 'guestbook',
+      title: '방명록에 새 글이 남았습니다',
+      body: `${user.name} 탐사대장님이 방명록에 한 줄을 남기셨습니다. 프로필에서 확인해 보세요.`,
+      refId: targetId,
+      dedupeKey: `guestbook:${rows[0].id}`,
+    });
+  }
+  return json({
+    ok: true,
+    entry: {
+      id: rows[0].id, author_id: user.id, author_name: user.name,
+      message: v.message, created_at: rows[0].created_at,
+      is_mine: true, can_delete: true,
+    },
+  }, 201);
+}
+
+/** DELETE /api/guestbook/:id — 작성자 또는 방 주인만 */
+async function handleGuestbookDelete(request, env, entryId) {
+  const user = await requireUser(request, env);
+  const rows = await sql(env,
+    `SELECT id, profile_id, author_id FROM guestbook_entries WHERE id = $1`,
+    [entryId]);
+  if (!rows.length) throw new HttpError(404, 'entry_not_found', '방명록 글을 찾을 수 없습니다.');
+  if (rows[0].author_id !== user.id && rows[0].profile_id !== user.id) {
+    throw new HttpError(403, 'forbidden', '작성하신 분이나 방 주인만 지우실 수 있습니다.');
+  }
+  await sql(env, `DELETE FROM guestbook_entries WHERE id = $1`, [entryId]);
+  return json({ ok: true, id: entryId });
+}
+
+/** GET /api/notifications — 인앱 알림 목록 + 읽지 않은 개수 */
+async function handleNotifications(request, env, url) {
+  const user = await requireUser(request, env);
+  const { limit, offset } = parseLimitOffset(url.searchParams,
+    { defaultLimit: 50, maxLimit: 100 });
+  const unreadOnly = ['1', 'true'].includes(url.searchParams.get('unread_only') || '');
+  const [rows, unread] = await sqlBatch(env, [
+    { query: `SELECT id, kind, title, body, ref_id, is_read, created_at
+              FROM notifications
+              WHERE user_id = $1 AND ($4 = false OR NOT is_read)
+              ORDER BY created_at DESC, id DESC
+              LIMIT $2 OFFSET $3`,
+      params: [user.id, limit + 1, offset, unreadOnly] },
+    { query: `SELECT count(*)::int AS n FROM notifications
+              WHERE user_id = $1 AND NOT is_read`, params: [user.id] },
+  ]);
+  const page = rows.slice(0, limit);
+  return json({
+    notifications: page.map(n => ({
+      id: n.id, kind: n.kind, title: n.title, body: n.body,
+      ref_id: n.ref_id || null, is_read: !!n.is_read, created_at: n.created_at,
+    })),
+    unread: unread[0]?.n ?? 0,
+    offset, limit,
+    has_more: rows.length > limit,
+    server_time: new Date().toISOString(),
+  });
+}
+
+/** POST /api/notifications/read {ids?} — 전부 또는 지정한 알림 읽음 처리 */
+async function handleNotificationsRead(request, env) {
+  const user = await requireUser(request, env);
+  const body = await readJson(request);
+  let ids = null;
+  if (body.ids !== undefined && body.ids !== null) {
+    if (!Array.isArray(body.ids)) {
+      throw new HttpError(400, 'bad_request', '읽음 처리하실 알림 목록이 올바르지 않습니다.');
+    }
+    if (body.ids.length) {
+      ids = [...new Set(body.ids.filter(isUuid))].slice(0, 200);
+      if (!ids.length) {
+        throw new HttpError(400, 'bad_request', '읽음 처리하실 알림 목록이 올바르지 않습니다.');
+      }
+    }
+  }
+  const updated = ids
+    ? await sql(env,
+        `UPDATE notifications SET is_read = true, read_at = now()
+         WHERE user_id = $1 AND NOT is_read AND id = ANY($2::uuid[])
+         RETURNING id`,
+        [user.id, `{${ids.join(',')}}`])
+    : await sql(env,
+        `UPDATE notifications SET is_read = true, read_at = now()
+         WHERE user_id = $1 AND NOT is_read
+         RETURNING id`, [user.id]);
+  return json({
+    ok: true,
+    updated: updated.length,
+    unread: await unreadNotificationCount(env, user.id),
+  });
+}
+
 // ───────────────────────── 라우터 ─────────────────────────
 
 async function handleApi(request, env, url) {
@@ -3775,6 +4735,34 @@ async function handleApi(request, env, url) {
   if (method === 'POST' && marketBuyMatch) return handleMarketBuy(request, env, marketBuyMatch[1]);
   const marketMatch = path.match(/^\/api\/market\/rockets\/([0-9a-f-]{36})$/i);
   if (method === 'DELETE' && marketMatch) return handleMarketCancel(request, env, marketMatch[1]);
+  // 탐사권 거래소 (제안 경로가 등록 :id 경로보다 먼저 와야 한다)
+  if (method === 'GET' && path === '/api/market/planets') return handlePlanetMarketList(request, env, url);
+  if (method === 'POST' && path === '/api/market/planets') return handlePlanetMarketCreate(request, env);
+  if (method === 'GET' && path === '/api/market/planets/offers') return handlePlanetOffersList(request, env);
+  if (method === 'POST' && path === '/api/market/planets/offers') return handlePlanetOfferCreate(request, env);
+  const offerActionMatch = path.match(/^\/api\/market\/planets\/offers\/([0-9a-f-]{36})\/(accept|reject|cancel)$/i);
+  if (method === 'POST' && offerActionMatch) {
+    return offerActionMatch[2] === 'accept'
+      ? handlePlanetOfferAccept(request, env, offerActionMatch[1])
+      : handlePlanetOfferResolve(request, env, offerActionMatch[1], offerActionMatch[2]);
+  }
+  const planetBuyMatch = path.match(/^\/api\/market\/planets\/([0-9a-f-]{36})\/buy$/i);
+  if (method === 'POST' && planetBuyMatch) return handlePlanetMarketBuy(request, env, planetBuyMatch[1]);
+  const planetListingMatch = path.match(/^\/api\/market\/planets\/([0-9a-f-]{36})$/i);
+  if (method === 'DELETE' && planetListingMatch) return handlePlanetMarketCancel(request, env, planetListingMatch[1]);
+  const planetTradesMatch = path.match(/^\/api\/planets\/([0-9a-f-]{36})\/trades$/i);
+  if (method === 'GET' && planetTradesMatch) return handlePlanetTrades(request, env, planetTradesMatch[1], url);
+  // 탐사대장 프로필 · 팔로우 · 방명록 · 알림
+  const userFollowMatch = path.match(/^\/api\/users\/([0-9a-f-]{36})\/follow$/i);
+  if (method === 'POST' && userFollowMatch) return handleFollowToggle(request, env, userFollowMatch[1]);
+  const userGuestbookMatch = path.match(/^\/api\/users\/([0-9a-f-]{36})\/guestbook$/i);
+  if (method === 'POST' && userGuestbookMatch) return handleGuestbookCreate(request, env, userGuestbookMatch[1]);
+  const userMatch = path.match(/^\/api\/users\/([0-9a-f-]{36})$/i);
+  if (method === 'GET' && userMatch) return handleUserProfile(request, env, userMatch[1]);
+  const guestbookMatch = path.match(/^\/api\/guestbook\/([0-9a-f-]{36})$/i);
+  if (method === 'DELETE' && guestbookMatch) return handleGuestbookDelete(request, env, guestbookMatch[1]);
+  if (method === 'GET' && path === '/api/notifications') return handleNotifications(request, env, url);
+  if (method === 'POST' && path === '/api/notifications/read') return handleNotificationsRead(request, env);
   if (method === 'POST' && path === '/api/launch') return handleLaunch(request, env);
   if (method === 'GET' && path === '/api/missions') return handleMissions(request, env, url);
   if (method === 'GET' && path === '/api/my/summary') return handleMySummary(request, env);
@@ -3829,7 +4817,7 @@ export default {
           status: 204,
           headers: {
             'Access-Control-Allow-Origin': url.origin,
-            'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+            'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
             'Access-Control-Allow-Headers': 'Content-Type,Authorization',
           },
         });

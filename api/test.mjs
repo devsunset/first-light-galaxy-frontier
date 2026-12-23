@@ -17,6 +17,11 @@ import {
   ACHIEVEMENTS, achievementDef, achievementState, OUTPOST_LEVELS, OUTPOST_THEMES,
   outpostAccrued, attendanceReward, seasonInfo, sanitizeSettings, parseEffectValue, equipmentBonuses,
   blueprintDiscount, discountedCost, collectibleBonusPct, consumableEffect,
+  raDecToChart, skyChartCoords,
+  PLANET_PRICE_MIN, PLANET_PRICE_MAX, validatePlanetPrice, planetTradeFees,
+  validateGuestbookMessage, GUESTBOOK_MAX_LENGTH, parseLimitOffset,
+  previousSeasonInfo, seasonRewardForPlace, SEASON_REWARD_PLACES,
+  seasonRankingQuery, planetMarketListQuery, NOTIFICATION_KINDS,
 } from './worker.js';
 import { readFileSync } from 'node:fs';
 
@@ -697,6 +702,185 @@ check('설계도 할인·수집품 보너스·소모품 효과', () => {
   assert.equal(collectibleBonusPct(99), 16);
   assert.deepEqual(consumableEffect('사용 시 추진제/내구도 회복 +170'),
     { propellant:170, energy:4, repair:170 });
+});
+
+
+// ── 로드맵: 실좌표 배치 ──
+check('실좌표 차트 변환: 적경 0h가 가운데, 적위가 세로축', () => {
+  assert.deepEqual(raDecToChart(0, 0), { chart_x: 0, chart_y: 0 });
+  assert.equal(raDecToChart(90, 45).chart_x, 15);
+  assert.equal(raDecToChart(90, 45).chart_y, 15);
+  assert.equal(raDecToChart(270, -90).chart_x, -15); // 270° = -90°로 접힌다
+  assert.equal(raDecToChart(270, -90).chart_y, -30);
+  assert.equal(raDecToChart(360, 0).chart_x, 0);
+  assert.equal(raDecToChart(null, 10), null);
+  assert.equal(raDecToChart(10, 91), null);
+  assert.equal(raDecToChart('x', 10), null);
+});
+check('신호 배치는 실제 하늘 위치를 따른다', () => {
+  const signals = [
+    { id: 'a', ra: 10, dec: 20 },     // 차트 (1.667, 6.667)
+    { id: 'b', ra: 200, dec: -40 },   // 차트 (-26.667, -13.333)
+    { id: 'c', ra: 300, dec: 60 },    // 차트 (-10, 20)
+  ];
+  const pts = skyChartCoords(signals, 'scan-1');
+  // 서로 멀리 떨어져 있으면 실제 위치 그대로 놓인다
+  assert.deepEqual(pts[0], raDecToChart(10, 20));
+  assert.deepEqual(pts[1], raDecToChart(200, -40));
+  assert.deepEqual(pts[2], raDecToChart(300, 60));
+});
+check('같은 하늘에 몰린 신호도 최소 이격을 지키며 결정적이다', () => {
+  // 케플러 필드처럼 한곳에 몰린 신호 8개
+  const signals = Array.from({ length: 8 }, (_, i) => ({
+    id: 'k' + i, ra: 290 + i * 0.4, dec: 44 + i * 0.3,
+  }));
+  const a = skyChartCoords(signals, 'scan-2');
+  const shuffled = [...signals].reverse();
+  const b = skyChartCoords(shuffled, 'scan-2');
+  // 입력 순서를 바꿔도 같은 신호는 같은 자리에 놓인다
+  for (let i = 0; i < signals.length; i++) {
+    assert.deepEqual(a[i], b[signals.length - 1 - i]);
+  }
+  for (const p of a) {
+    assert.ok(Math.abs(p.chart_x) <= CHART_RANGE_DEG, `x 범위 ${p.chart_x}`);
+    assert.ok(Math.abs(p.chart_y) <= CHART_RANGE_DEG, `y 범위 ${p.chart_y}`);
+  }
+  for (let i = 0; i < a.length; i++) {
+    for (let j = i + 1; j < a.length; j++) {
+      const d = Math.hypot(a[i].chart_x - a[j].chart_x, a[i].chart_y - a[j].chart_y);
+      assert.ok(d >= CHART_MIN_SEP_DEG - 0.001, `이격 ${d} < ${CHART_MIN_SEP_DEG}`);
+    }
+  }
+});
+check('좌표 없는 신호는 시드 폴백으로 배치된다', () => {
+  const pts = skyChartCoords([{ id: 'x' }, { id: 'y', ra: null, dec: null }], 'scan-3');
+  assert.equal(pts.length, 2);
+  for (const p of pts) assert.ok(Math.abs(p.chart_x) <= CHART_RANGE_DEG);
+  assert.deepEqual(skyChartCoords([], 'scan-3'), []);
+});
+
+// ── 로드맵: 탐사권 거래소 ──
+check('탐사권 가격 검증: 10 ~ 100,000,000 정수만', () => {
+  assert.equal(validatePlanetPrice(PLANET_PRICE_MIN), 10);
+  assert.equal(validatePlanetPrice(PLANET_PRICE_MAX), 100_000_000);
+  assert.equal(validatePlanetPrice(9), null);
+  assert.equal(validatePlanetPrice(100_000_001), null);
+  assert.equal(validatePlanetPrice(100.5), null);
+  assert.equal(validatePlanetPrice('5000'), 5000);
+  assert.equal(validatePlanetPrice(null), null);
+  assert.equal(validatePlanetPrice('abc'), null);
+});
+check('거래 수수료 분해: 5% = 로열티 2% + 소각 2% + 시즌 풀 1%', () => {
+  const f = planetTradeFees(10000);
+  assert.deepEqual(f, {
+    price_credits: 10000, fee_credits: 500, royalty_credits: 200,
+    burn_credits: 200, season_pool_credits: 100, seller_receives_credits: 9500,
+  });
+  // 내림이 있어도 합이 항상 맞는다
+  for (const price of [10, 19, 99, 101, 999, 12345, 100_000_000]) {
+    const g = planetTradeFees(price);
+    assert.equal(g.royalty_credits + g.burn_credits + g.season_pool_credits, g.fee_credits, `price ${price}`);
+    assert.equal(g.seller_receives_credits + g.fee_credits, price, `price ${price}`);
+    assert.ok(g.season_pool_credits >= 0, `price ${price}`);
+  }
+  assert.equal(planetTradeFees(10).fee_credits, 0); // 최소 가격은 수수료 0
+});
+check('거래소 목록 쿼리: 활성 등록만, 소유자 일치, 페이지네이션', () => {
+  const q = planetMarketListQuery(21, 40);
+  assert.match(q.query, /pl\.status = 'active'/);
+  assert.match(q.query, /c\.owner_id = pl\.seller_id/);
+  assert.deepEqual(q.params, [21, 40]);
+});
+
+// ── 로드맵: 방명록/페이지네이션 ──
+check('방명록 검증: 길이·링크·금칙어', () => {
+  assert.deepEqual(validateGuestbookMessage('  멋진 탐사 응원합니다!  '),
+    { ok: true, message: '멋진 탐사 응원합니다!' });
+  assert.equal(validateGuestbookMessage('').ok, false);
+  assert.equal(validateGuestbookMessage('   ').ok, false);
+  assert.equal(validateGuestbookMessage('가'.repeat(GUESTBOOK_MAX_LENGTH)).ok, true);
+  assert.equal(validateGuestbookMessage('가'.repeat(GUESTBOOK_MAX_LENGTH + 1)).ok, false);
+  assert.equal(validateGuestbookMessage('https://example.com 놀러 오세요').ok, false);
+  assert.equal(validateGuestbookMessage('www.example.kr').ok, false);
+  assert.equal(validateGuestbookMessage('<script>alert(1)</script>').ok, false);
+  assert.equal(validateGuestbookMessage('운영자 사칭 글').ok, false);
+});
+check('limit/offset 파싱', () => {
+  assert.deepEqual(parseLimitOffset(new URLSearchParams('')), { limit: 20, offset: 0 });
+  assert.deepEqual(parseLimitOffset(new URLSearchParams('limit=5&offset=10')), { limit: 5, offset: 10 });
+  assert.equal(parseLimitOffset(new URLSearchParams('limit=999')).limit, 50);
+  assert.throws(() => parseLimitOffset(new URLSearchParams('limit=0')), e => e.status === 400);
+  assert.throws(() => parseLimitOffset(new URLSearchParams('offset=-1')), e => e.status === 400);
+  assert.throws(() => parseLimitOffset(new URLSearchParams('limit=abc')), e => e.status === 400);
+});
+
+// ── 로드맵: 주간 리그 시즌 보상 ──
+check('지난 주 시즌 정보: 이번 주 월요일에서 7일 전', () => {
+  const now = Date.UTC(2026, 11, 23, 12); // 2026-12-23 수요일
+  const cur = seasonInfo(now);
+  const prev = previousSeasonInfo(now);
+  assert.equal(new Date(prev.week_start).getUTCDay(), 1); // 월요일
+  assert.equal(new Date(cur.week_start) - new Date(prev.week_start), 7 * 86400_000);
+  assert.equal(prev.week_ends_at, cur.week_start);
+  assert.match(prev.season, /^S\d{4}-W\d{2}$/);
+  // 월요일 자정 직후에도 지난 주는 그 직전 주다
+  const monday = Date.parse(cur.week_start);
+  assert.equal(previousSeasonInfo(monday).week_start, prev.week_start);
+  assert.equal(previousSeasonInfo(monday - 1).week_ends_at, prev.week_start);
+});
+check('시즌 보상표: 상위 10명, 기존 예고 금액과 일치', () => {
+  assert.deepEqual(seasonRewardForPlace(1), { credits: 3000, data_shards: 300 });
+  assert.deepEqual(seasonRewardForPlace(2), { credits: 1800, data_shards: 180 });
+  assert.deepEqual(seasonRewardForPlace(3), { credits: 1200, data_shards: 120 });
+  for (let place = 4; place <= SEASON_REWARD_PLACES; place++) {
+    assert.deepEqual(seasonRewardForPlace(place), { credits: 500, data_shards: 50 });
+  }
+  assert.equal(seasonRewardForPlace(0), null);
+  assert.equal(seasonRewardForPlace(11), null);
+  assert.equal(seasonRewardForPlace('x'), null);
+});
+check('시즌 순위 쿼리: 지난 주 구간 + 등급 가중 점수 + 상위 10명', () => {
+  const q = seasonRankingQuery('2026-12-14T00:00:00.000Z', '2026-12-21T00:00:00.000Z');
+  assert.deepEqual(q.params, ['2026-12-14T00:00:00.000Z', '2026-12-21T00:00:00.000Z']);
+  assert.match(q.query, /c\.claimed_at >= \$1 AND c\.claimed_at < \$2/);
+  assert.match(q.query, /WHERE score > 0/);
+  assert.match(q.query, /LIMIT 10/);
+});
+
+// ── 로드맵: 스키마/라우트 계약 (파일 기준 정적 검증) ──
+check('스키마: 로드맵 테이블과 원자 거래 함수가 멱등하게 정의됨', () => {
+  const schema = readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8');
+  for (const table of ['planet_listings', 'planet_offers', 'planet_trades',
+    'follows', 'guestbook_entries', 'notifications', 'season_rewards', 'season_settlements']) {
+    assert.match(schema, new RegExp(`CREATE TABLE IF NOT EXISTS ${table} \\(`), table);
+  }
+  for (const fn of ['execute_planet_trade', 'buy_planet_listing', 'accept_planet_offer']) {
+    assert.match(schema, new RegExp(`CREATE OR REPLACE FUNCTION ${fn}\\(`), fn);
+  }
+  // 이중 등록/중복 제안/중복 시즌 보상을 막는 유일 인덱스
+  assert.match(schema, /planet_listings_active_body_key/);
+  assert.match(schema, /planet_offers_pending_buyer_body_key/);
+  assert.match(schema, /UNIQUE \(week_start, user_id\)/);
+  assert.match(schema, /notifications_dedupe_key/);
+});
+check('라우트: 로드맵 API 계약 경로가 모두 연결됨', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  for (const route of [
+    "'/api/market/planets'", "'/api/market/planets/offers'",
+    "'/api/notifications'", "'/api/notifications/read'",
+  ]) {
+    assert.ok(worker.includes(route), route);
+  }
+  for (const fragment of ['market\\/planets\\/offers', '\\/trades$', '\\/follow$',
+    '\\/guestbook$', 'api\\/guestbook\\/']) {
+    assert.ok(worker.includes(fragment), fragment);
+  }
+  // 알림 종류가 계약 지점(도착/역전/거래/제안/시즌/방명록/팔로우)을 모두 포함
+  for (const kind of ['arrival_won', 'arrival_lost', 'arrival_overtaken', 'rival_launch',
+    'planet_sold', 'planet_bought', 'planet_offer', 'planet_offer_accepted',
+    'season_reward', 'guestbook', 'follow']) {
+    assert.ok(NOTIFICATION_KINDS.includes(kind), kind);
+  }
 });
 
 console.log(`\n${passed} checks passed`);
