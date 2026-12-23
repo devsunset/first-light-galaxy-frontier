@@ -3428,6 +3428,55 @@ html[lang="ko"] .filter-toggle,html[lang="ko"] .b5-chip{letter-spacing:.01em}
  .filter-field input[type="search"]{height:46px;min-height:46px;max-height:46px}
  .filter-expand{height:46px;min-height:46px}
 }
+
+/* QA-FULL 7차: 캡쳐 검수 + 코드 분석 결함 일괄 수정 (2026-12-24) */
+/* 한국어 자간 잔존 전수 축소 */
+html[lang="ko"] .banner-row .b-label,html[lang="ko"] .clue-head,html[lang="ko"] .stamp,
+html[lang="ko"] .celeb-stamp,html[lang="ko"] .reg-stamp,html[lang="ko"] .reg-kicker,
+html[lang="ko"] .market-form label,html[lang="ko"] .data label,html[lang="ko"] .cost-label,
+html[lang="ko"] .price-row .p-label,html[lang="ko"] .stat-head,html[lang="ko"] .cur label,
+html[lang="ko"] .sig-name,html[lang="ko"] .attempt-step,html[lang="ko"] .today-banner .tb-kicker,
+html[lang="ko"] .notif-type,html[lang="ko"] .real-story h4,html[lang="ko"] .ev-pity-tag,
+html[lang="ko"] .pass-cell .pc-label,html[lang="ko"] .podium-role,html[lang="ko"] .rank-rest-head span,
+html[lang="ko"] .btn.craft-btn,html[lang="ko"] .rank-hero-copy .kicker{letter-spacing:.02em!important}
+/* 입력 글자 16px: iOS 포커스 자동 확대 방지 */
+input,select,textarea,.filter-field input[type="search"],.board-search input,.adv-input{font-size:16px!important}
+/* 정거장·용어집 검색창 테마 통일 */
+#stationSearch,#b5GlossQ{background:rgba(10,14,24,.85);color:var(--ink);border:1px solid rgba(var(--accent-rgb),.35);
+ border-radius:12px;padding:0 14px;height:48px;min-height:48px;box-sizing:border-box}
+#b5GlossQ{width:100%}
+/* 도움말 ? 버튼 과대 축소 */
+.help-btn.lg{width:36px;height:36px;font-size:16px;min-height:36px}
+/* 모달 배경 비침 완화 */
+.help-back,.modal-back,.detail-back,.profile-back,.confirm-back{background:rgba(2,3,6,.78)!important;backdrop-filter:blur(6px)}
+/* 우측 스크롤바 상시 노출 완화 */
+.view,.help-body{scrollbar-width:none}
+.view::-webkit-scrollbar,.help-body::-webkit-scrollbar{width:0;height:0}
+/* 가로 칩 행 우측 페이드 힌트 */
+.today-strip,.b5-cat-chips{mask-image:linear-gradient(90deg,#000 92%,transparent)}
+/* 하단 카드 탭바 가림 방지 */
+.list-page,main .view{scroll-padding-bottom:calc(var(--tabbar-h) + 24px)}
+/* 칩·버튼 높이 균일 */
+.today-chip,.b5-cat-chips .btn{min-height:44px;height:44px}
+.cat-tabs button{flex:1 1 0;text-align:center}
+/* 상세 모달 이미지 잘림·수치 카드 */
+.detail-art img{object-fit:contain!important}
+.detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* 랭킹 히어로 잘림 방지 */
+.rank-hero{min-height:170px}
+.rank-hero-copy{padding-bottom:14px}
+/* 도움말 표 가로 넘침 방지 */
+.help-body{overflow-x:hidden}
+.help-table{width:100%;table-layout:auto}
+.help-table th,.help-table td{white-space:normal;word-break:keep-all}
+/* FAB·설치 배너 겹침: 배너 있을 때 FAB 숨김 */
+body:has(#installBanner.on) .b5-fab{display:none!important}
+/* 오프라인 배너 줄바꿈 */
+#offlineBanner{flex-wrap:wrap;row-gap:6px}
+/* 헤더 320px 넘침 방지 */
+@media(max-width:380px){header .icon-btn{width:34px;height:34px;min-height:34px}header{gap:6px}}
+/* 이벤트 3열 카드 줄바꿈 완화 */
+@media(max-width:760px){.ev-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.ev-stat b{word-break:keep-all}}
 </style>
 </head>
 <body data-view="hunt">
@@ -4086,7 +4135,7 @@ async function api(path,opts={}){
  }
  const d=await r.json().catch(()=>({}));
  if(d&&d.server_time)S.clockOffset=new Date(d.server_time).getTime()-Date.now();
- if(!r.ok){const e=new Error(d.message||('HTTP '+r.status));e.status=r.status;e.code=d.code||d.error;throw e}
+ if(!r.ok){if(r.status===401&&S.user){S.user=null;updateAuthUI();notice(S.lang==='ko'?'세션이 만료됐습니다. 다시 로그인해 주세요.':'Session expired. Please sign in again.');openAuth()}const e=new Error(d.message||('HTTP '+r.status));e.status=r.status;e.code=d.code||d.error;throw e}
  return d;
 }
 /* ── 행성 텍스처 (시드 결정적, 썸네일 재사용) ── */
@@ -10430,9 +10479,7 @@ async function afterLogin(user,isSignup){
  await Promise.all([refreshSummary(),pollMissions(),loadTelescopes(),loadNotifications(true)]);
  if(isSignup)notice(t().signupBonus);
  startPolling();
- if(S.route==='mine')enterMine();
- else if(S.route==='event')enterEvent();
- else if(S.route==='hunt')enterHunt(true);
+ routeFromHash(true);
  renderBanner();
 }
 $('authBtn').onclick=async()=>{
@@ -10501,7 +10548,7 @@ function routeFromHash(){
  const h=location.hash.replace(/^#\/?/,'');
  if(h.startsWith('planet/')){
   const id=h.slice(7);
-  if(S.user&&/^[0-9a-f-]{36}$/i.test(id)){
+  if(/^[0-9a-f-]{36}$/i.test(id)){
    if(S.current?.id===id&&S.route==='planet')return;
    openPlanetById(id);return;
   }
@@ -11169,7 +11216,7 @@ const LEGAL_T={
  ko:{terms:{title:'이용약관',body:`
   <h3>1. 서비스 소개</h3><p>FIRST LIGHT: GALAXY FRONTIER(이하 "서비스")는 실제 천문 관측 데이터(NASA Exoplanet Archive, HYG Database)를 기반으로 행성을 발견하고, 로켓 선착 경쟁으로 서비스 내 탐사권을 확보하는 게임입니다. 이론상 천체는 관측 분포를 따라 절차 생성되며 실측 천체와 구분해 표시합니다.</p>
   <h3>2. 탐사권의 성격</h3><p>탐사권은 서비스 안에서만 유효한 게임 내 권리입니다. 실제 천체에 대한 법적 소유권·재산권을 부여하지 않으며, 현금으로 환전할 수 없습니다. 최초 발견자 기록은 서비스 운영 기간 동안 유지됩니다.</p>
-  <h3>3. 계정</h3><p>이메일과 비밀번호 또는 Google 계정으로 가입할 수 있습니다. 계정 정보의 관리 책임은 이용자에게 있으며, 타인의 계정을 도용하거나 부정하게 이용해서는 안 됩니다.</p>
+  <h3>3. 계정</h3><p>Google 계정으로 가입할 수 있습니다. 계정 정보의 관리 책임은 이용자에게 있으며, 타인의 계정을 도용하거나 부정하게 이용해서는 안 됩니다.</p>
   <h3>4. 게임 재화와 아이템</h3><p>크레딧·데이터 조각·추진제 등 게임 재화는 서비스 안에서만 사용되며 현금 가치가 없습니다. 확률형 이벤트의 확률은 화면에 공개됩니다. 속도·성능·발견 확률은 유료로 판매하지 않습니다.</p>
   <h3>5. 금지 행위</h3><ul><li>자동화 프로그램·매크로를 이용한 부정 플레이</li><li>서버 취약점 악용, 데이터 변조 시도</li><li>욕설·혐오 표현이 포함된 별칭·방명록 작성</li><li>타인의 권리를 침해하는 행위</li></ul>
   <h3>6. 서비스 변경·중단</h3><p>운영자는 밸런스 조정, 기능 추가·변경, 점검을 위해 서비스를 일시 중단할 수 있습니다. 중대한 변경은 서비스 안에서 사전에 알립니다.</p>
@@ -12076,8 +12123,8 @@ document.addEventListener('pointerdown',e=>{
 /* 에너지 핍 + 회복 카운트다운 주입 */
 function b5EnergyPips(){
  const host=document.querySelector('#view-hunt .hunt-panel,#view-hunt');if(!host||host.querySelector('.b5-energy'))return;
- const e=typeof curEnergy==='function'?curEnergy():null;if(!e)return;
- const max=e.energy_max||12,now=Math.floor(e.energy??max);
+ const now=typeof curEnergy==='function'?Math.floor(curEnergy()):null;if(now==null)return;
+ const max=S.energy?.energy_max||12;
  const div=document.createElement('div');div.className='b5-energy b5-chip';
  div.innerHTML=`⚡ <span class="b5-energy-pips">${Array.from({length:max},(_,i)=>`<i class="${i<now?'on':''}"></i>`).join('')}</span> ${now}/${max}`;
  div.title=b5t('관측 에너지','Observation energy');host.prepend(div);
@@ -12140,7 +12187,7 @@ document.addEventListener('pointerdown',e=>{
  b5LastTap=now;});
 /* 음성 나침반 (설정 켠 경우) */
 setInterval(()=>{if(!B5.compassVoice||S.route!=='hunt')return;
- try{const locked=scope.lockedIndex;announce(locked>=0?b5t('신호에 고정됐습니다','Signal locked')
+ try{const locked=scope.locked;announce(locked>=0?b5t('신호에 고정됐습니다','Signal locked')
   :b5t('신호를 탐색 중입니다','Searching for signals'))}catch(e){}},6000);
 /* 포착 토글 방식 */
 document.addEventListener('click',e=>{
@@ -12154,7 +12201,7 @@ document.addEventListener('pointerdown',e=>{
  addEventListener('pointermove',mv);addEventListener('pointerup',up);});
 /* 발사 홀드 확인 (설정) */
 document.addEventListener('pointerdown',e=>{
- if(!B5.launchHold)return;const btn=e.target.closest('[data-launch-confirm],#launchConfirmBtn');
+ if(!B5.launchHold)return;const btn=e.target.closest('#confirmLaunchBtn');
  if(!btn)return;e.preventDefault();e.stopPropagation();btn.classList.add('b5-pop');
  const t0=Date.now();const iv=setInterval(()=>{btn.textContent=
   b5t(`점화까지 ${Math.max(0,900-(Date.now()-t0))}ms`,'Igniting…')},50);
@@ -12175,7 +12222,7 @@ function b5SettingsInject(){
   +row('captureToggle','포착 토글 방식','Capture toggle mode')
   +row('launchHold','발사 길게 누르기','Hold to launch')
   +row('compassVoice','음성 나침반 안내','Voice compass')
-  +`<p class="b5-search-hint"><span class="b5-kbd">/</span> ${b5t('검색')} · <span class="b5-kbd">g</span> ${b5t('탐사단','Guild')} · <span class="b5-kbd">n</span> ${b5t('편지','Notes')} · <span class="b5-kbd">e</span> ${b5t('이벤트','Event')}</p>`;
+  +`<p class="b5-search-hint"><span class="b5-kbd">/</span> ${b5t('검색','Search')} · <span class="b5-kbd">g</span> ${b5t('탐사단','Guild')} · <span class="b5-kbd">n</span> ${b5t('편지','Notes')} · <span class="b5-kbd">e</span> ${b5t('이벤트','Event')}</p>`;
  grid.appendChild(box);
  box.querySelectorAll('[data-b5pref]').forEach(inp=>inp.onchange=()=>{
   B5[inp.dataset.b5pref]=inp.checked;b5save();b5ApplyPrefs();
@@ -12336,8 +12383,7 @@ function b5SimInject(){
  <button class="btn" id="b5EnergyBtn">${b5t('계산','Calculate')}</button><p id="b5EnergyOut"></p>`;
  tools.appendChild(div2);
  div2.querySelector('#b5EnergyBtn').onclick=()=>{const need=+div2.querySelector('#b5Need').value||6;
-  const e=typeof curEnergy==='function'?curEnergy():{energy:12};
-  const lack=Math.max(0,need-Math.floor(e.energy||0));
+  const lack=Math.max(0,need-Math.floor(typeof curEnergy==='function'?curEnergy():12));
   div2.querySelector('#b5EnergyOut').textContent=lack===0?b5t('지금 바로 시도할 수 있습니다','Ready now')
    :b5t(`약 ${lack*10}분 뒤 충전됩니다`,`Recharges in ~${lack*10} min`);};
 }
