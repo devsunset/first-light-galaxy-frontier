@@ -632,7 +632,7 @@ body[data-view="hunt"][data-hunt-mode="aim"] .scrim{opacity:.85}
 .wallet{display:flex;gap:7px;flex-wrap:nowrap;justify-content:flex-end;align-items:center}
 .wallet .cur{padding:5px 12px 5px 9px;font-size:13px;background:rgba(8,11,17,.66)}
 .wallet .cur svg{width:15px;height:15px}
-.wallet .cur label{display:none}
+.wallet .cur label{display:inline;font-size:10px;letter-spacing:.04em;color:var(--faint)}
 @media (max-width:1500px){.captain{display:none}}
 @media (max-width:1100px){.wallet .cur{padding:4px 9px 4px 7px;font-size:12px}}
 /* 이벤트 상태 카드 */
@@ -752,7 +752,7 @@ body[data-view="hunt"][data-hunt-mode="aim"] .scrim{opacity:.85}
  font-size:11px;letter-spacing:.16em;text-transform:uppercase}
 .podium-score b{font-size:34px;line-height:1;color:var(--tc);letter-spacing:0;text-shadow:0 0 22px rgba(var(--tc-rgb),.4)}
 .top1 .podium-score b{font-size:42px}
-.podium-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin-top:auto;padding-top:20px}
+.podium-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;margin-top:auto;padding-top:20px}
 .podium-stats .stat-cell{background:rgba(0,0,0,.38);border-color:rgba(var(--tc-rgb),.2)}
 .podium-stats output{font-size:18px}
 .podium-open{margin-top:14px;max-width:19em;font-size:13.5px;line-height:1.7;color:var(--muted)}
@@ -1471,6 +1471,49 @@ section.sec,.mine-section{margin-top:22px}
 .rare-guide .actions{margin-top:10px;flex-wrap:wrap}
 .rare-guide .rg-note{font-size:12.5px;color:#b9ac8d;margin-top:8px}
 @media (max-width:1520px){.wallet .cur:nth-child(3){display:none}}
+
+/* 일일 관측 과제 · 수집률 · 공유 카드 · 훈련 부스트 */
+.training-boost-note{color:var(--gold);font-weight:700}
+.daily-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:10px 0 18px}
+.daily-card{border:1px solid rgba(159,227,242,.28);border-radius:16px;padding:16px;
+ background:linear-gradient(165deg,rgba(24,40,58,.85),rgba(8,12,20,.92))}
+.daily-card.done{border-color:rgba(232,201,122,.65)}
+.daily-card h3{margin:0 0 6px;font-size:16px}
+.daily-card p{margin:0 0 10px;color:var(--muted);font-size:13.5px;line-height:1.55}
+.daily-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.daily-progress{font-family:var(--mono);font-weight:800;color:var(--cyan)}
+.daily-card .btn{width:100%}
+.collection-panel{border:1px solid rgba(159,227,242,.28);border-radius:16px;padding:16px;margin:10px 0 18px;
+ background:linear-gradient(165deg,rgba(24,40,58,.85),rgba(8,12,20,.92))}
+.collection-head{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;margin-bottom:10px}
+.collection-head b{font-size:20px;color:var(--gold)}
+.collection-bar{height:10px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-bottom:14px}
+.collection-bar i{display:block;height:100%;border-radius:99px;
+ background:linear-gradient(90deg,#9fe3f2,#e8c97a);box-shadow:0 0 14px rgba(232,201,122,.55)}
+.collection-grades{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px}
+.collection-grade{border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:9px 10px;text-align:center}
+.collection-grade label{display:block;font-size:11px;letter-spacing:.08em;color:var(--faint);margin-bottom:4px}
+.collection-grade b{font-size:15px}
+.collection-grade span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+.share-actions{display:flex;flex-wrap:wrap;gap:9px;margin:14px 0 4px}
+@media (max-width:760px){.daily-grid{grid-template-columns:1fr}.collection-grades{grid-template-columns:repeat(5,1fr)}}
+/* 헤더 재화 라벨 추가로 좁아진 폭 보정 */
+@media (max-width:1520px){
+ header{gap:10px;padding-inline:18px}
+ .captain{display:none}
+ .brand-text{letter-spacing:.16em}
+ .brand-text small{letter-spacing:.18em}
+ nav.main-nav button{padding:9px 13px}
+ .wallet{gap:5px}
+ .wallet .cur{gap:5px;padding:5px 9px 5px 7px;font-size:12.5px}
+ .wallet .cur label{font-size:9.5px}
+}
+@media (max-width:760px){
+ /* 라벨을 유지하되 티켓 칩은 이벤트 화면에서 확인 (헤더 넘침 방지) */
+ .wallet .cur:nth-child(5){display:none}
+ .wallet{gap:4px}
+ .wallet .cur{gap:4px;padding:4px 8px 4px 6px;font-size:12px}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -1532,11 +1575,28 @@ section.sec,.mine-section{margin-top:22px}
     </div>
     <label for="authEmail" id="authEmailLabel">이메일</label>
     <input id="authEmail" type="email" autocomplete="email" required>
-    <label for="authPassword" id="authPasswordLabel">비밀번호</label>
-    <input id="authPassword" type="password" autocomplete="current-password" required minlength="8">
+    <div id="authPasswordRow">
+      <label for="authPassword" id="authPasswordLabel">비밀번호</label>
+      <input id="authPassword" type="password" autocomplete="current-password" required minlength="8">
+    </div>
     <button class="btn gold" id="authSubmit" type="submit">로그인</button>
     <div class="modal-msg" id="authMsg"></div>
+    <button type="button" class="modal-switch" id="authForgot"></button>
     <button type="button" class="modal-switch" id="authSwitch"></button>
+  </form>
+</div>
+<div class="modal-back" id="pwModal" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+  <form class="modal" id="pwForm">
+    <button type="button" class="modal-close" id="pwClose" aria-label="Close">×</button>
+    <div class="kicker" style="margin-bottom:4px">FIRST LIGHT</div>
+    <h2 id="pwTitle">비밀번호 변경</h2>
+    <p class="sub" id="pwSub"></p>
+    <label for="pwCurrent" id="pwCurrentLabel">현재 비밀번호</label>
+    <input id="pwCurrent" type="password" autocomplete="current-password" required>
+    <label for="pwNew" id="pwNewLabel">새 비밀번호</label>
+    <input id="pwNew" type="password" autocomplete="new-password" required minlength="8">
+    <button class="btn gold" id="pwSubmit" type="submit">변경하기</button>
+    <div class="modal-msg" id="pwMsg"></div>
   </form>
 </div>
 <script>
@@ -1545,13 +1605,13 @@ const I18N={
 ko:{nav:{hunt:"탐사",mine:"내 행성",event:"이벤트",catalog:"도감",ranking:"랭킹"},sector:"섹터 01",huntTitle:"신호를<br>추적하라",
 pick:n=>`신호 ${n}개가 잡혔다. 망원경을 움직여 하나를 중심에 맞춰라.`,gradeLabel:g=>`신호 등급 ${g}/10 — 높을수록 발견 보상 증가`,sectorName:n=>`섹터 ${String(n).padStart(2,"0")}${n>=4?" · 심우주":""}`,sectorPrev:"이전 섹터",sectorNext:"다음 섹터",sectorLocked:(n,req,cur)=>`섹터 ${n} 해금까지 발견 ${req-cur}회 더 필요 (누적 ${req}회)`,sectorDeep:"심우주 — 이론상 천체만 포착된다",sectorMix:"실측 신호 + 이론 신호 혼합",badgeTheoretical:"이론상 천체",badgeObserved:"실측",descTheoretical:p=>`${p.host_name}를 도는 이론상 천체. 실측 카탈로그 너머, 관측 분포를 따르는 절차 생성 세계다.`,impressionTheoretical:"이론 모델 기반 상상도",
 aim:"조준",list:"목록",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
-clueHead:"신호 단서",clueWait:"신호에 가까워지면 단서가 드러난다. 드래그로 패닝, 휠·핀치로 확대.",
+clueHead:"신호 단서",clueWait:"과학 단서(거리대·온도대·발견 방식)는 처음부터 공개됩니다. 보고 골라 조준하세요. 드래그로 패닝, 휠·핀치로 확대.",
 clueNear:"신호가 강해지고 있다…",locked:"락온 — 포착할 수 있다",sigSearch:"탐색 중",sigNear:"접근 중",sigLocked:"락온",sigTapAim:"카드를 누르면 그 신호로 조준이 이동한다.",
 capture:"길게 눌러 포착",captureRate:r=>`발견 성공률 ${r}% · 에너지 1`,
 energyLabel:(e,m)=>`관측 에너지 ${e}/${m}`,energyShort:e=>`에너지 ${e}`,
 captureDone:"신호 포착 완료 — 아직 발견이 아닙니다",
 attemptTitle:"발견을 시도하시겠습니까?",
-attemptDesc:(r,e)=>`성공 확률 ${r}% · 관측 에너지 1 소모 (보유 ${e}). 성공하면 최초 발견자로 기록되고, 실패하면 에너지를 소모하고 신호가 약해집니다.`,
+attemptDesc:(r,e)=>`성공 확률 ${r}% · 관측 에너지 1 소모 (보유 ${e}). 성공하면 탐사대 최초 포착으로 기록되고, 실패하면 에너지를 소모하고 신호가 약해집니다.`,
 attemptGo:"발견 시도",attemptCancel:"신호 놓아주기",
 attemptFail:r=>`발견 실패 — 신호가 약해졌습니다. 분석이 쌓여 다음 성공률이 ${r}%로 오릅니다.`,
 noEnergy:"관측 에너지가 부족합니다. 30분마다 1씩 재생됩니다.",
@@ -1559,7 +1619,7 @@ successRateLabel:r=>`성공률 ${r}%`,captureWait:"신호를 중심에 맞춰라
 hintDir:(d)=>`힌트 — 가장 강한 신호는 ${d} 방향에 있다.`,
 dirs:["북","북동","동","남동","남","남서","서","북서"],
 scanning:"신호 스캔 중…",rescan:"다시 스캔",noSignals:"이 섹터에 남은 신호가 없다.",
-nicknameBy:(nick,by)=>`“${nick}”`,nicknameNamedBy:by=>`명명 — ${by} 탐사대장`,nicknamePlaceholder:"이 세계의 별칭을 지어주세요 (24자 이내)",nicknameSave:"별칭 저장",nicknameHint:"별칭은 최초 발견자만 지을 수 있고, 모든 탐사대장에게 공식명과 함께 표시됩니다. 비우면 삭제됩니다.",nicknameSaved:"별칭이 저장됐습니다.",
+nicknameBy:(nick,by)=>`“${nick}”`,nicknameNamedBy:by=>`명명 — ${by} 탐사대장`,nicknamePlaceholder:"이 세계의 별칭을 지어주세요 (24자 이내)",nicknameSave:"별칭 저장",nicknameHint:"별칭은 탐사대 최초 포착자만 지을 수 있고, 모든 탐사대장에게 공식명과 함께 표시됩니다. 비우면 삭제됩니다.",nicknameSaved:"별칭이 저장됐습니다.",
 teleportBtn:n=>`텔레포트 코어 사용 (보유 ${n})`,teleportBuy:"텔레포트 코어 구매 — 크레딧 30,000 + 조각 1,500",
 teleportConfirm:name=>`${name}로 즉시 텔레포트하시겠습니까? 코어 1개가 소모되고, 사용 시점 기준으로 선착이 판정됩니다.`,
 teleportBuyConfirm:"텔레포트 코어를 크레딧 30,000 + 데이터 조각 1,500에 구매하시겠습니까? 항행 중 사용하면 즉시 도착합니다.",
@@ -1575,8 +1635,8 @@ teleCrafted:name=>`${name} 제작 완료. 장착하면 바로 적용됩니다.`,
 teleEquippedMsg:name=>`${name} 장착 완료. 신호·줌·단서가 바뀌었습니다.`,
 teleGuest:"게스트 데모 망원경입니다. 로그인하면 망원경을 제작·교체할 수 있습니다.",
 desc:(p,y)=>`${p.host_name}를 도는 실제 행성. 이 세계의 빛은 ${y}년에 출발해, 지금 막 당신의 망원경에 닿았다.`,
-discoveredByName:(n,d)=>`최초 발견 — ${n} 탐사대장${d?" — "+d:""}`,
-discoveredByGuest:"최초 발견 — 당신 (게스트 탐사)",
+discoveredByName:(n,d)=>`탐사대 최초 포착 — ${n} 탐사대장${d?" — "+d:""}`,
+discoveredByGuest:"탐사대 최초 포착 — 당신 (게스트 탐사)",
 ownerName:n=>`탐사권 보유 — ${n}`,arrived:"ARRIVED — 탐사권 확보",
 launch:"로켓 발사",launchEta:d=>`로켓 발사 — 예상 항행 ${d}`,
 launchEtaRocket:(n,d,a)=>`로켓 발사 — ${n} · ${d} · ${a} 도착`,again:"다른 신호 사냥",toMine:"내 행성 보기",
@@ -1595,8 +1655,8 @@ arrivalAt:d=>`도착 예정 ${d}`,elapsed:d=>`항행 경과 ${d}`,
 cineKicker:"발사 완료 — 항행 시작",cineEta:d=>`도착 예정<br>${d}`,
 windowUntil:d=>`발견자 전용 발사 윈도우 — ${d}까지 다른 탐사대는 발사할 수 없다.`,
 celebKicker:"RARE DISCOVERY",celebTitle:g=>`${g}등급 희귀 행성 발견!`,
-celebSub:name=>`${name} — 최초 발견자로 영원히 기록됩니다.`,
-celebStamp:g=>`등급 ${g} · 최초 발견`,soundOn:"🔊 축하 사운드 켜짐",soundOff:"🔇 축하 사운드 켜기",
+celebSub:name=>`${name} — 탐사대 최초 포착 기록으로 영원히 남습니다.`,
+celebStamp:g=>`등급 ${g} · 최초 포착`,soundOn:"🔊 축하 사운드 켜짐",soundOff:"🔇 축하 사운드 켜기",
 rareGuideTitle:g=>`🎉 ${g}등급 희귀 행성을 발견하셨습니다!`,
 rareGuideDesc:"발견자 이름은 영원히 남지만, 탐사권은 먼저 도착한 탐사대가 가져갑니다. 윈도우가 끝나기 전에 빠른 로켓으로 선착하세요.",
 rareGuideWindow:"발견자 전용 윈도우 남은 시간",
@@ -1639,12 +1699,16 @@ cancelDone:"등록을 취소했다.",marketFail:"거래에 실패했다",
 noListable:"등록 가능한 로켓이 없다 (준비 완료·미등록 로켓만 가능).",
 warp:"실제 거리와 빛 도달 시간은 관측 데이터입니다. 게임 항행은 가상의 워프 항행으로 시간을 압축합니다.",
 labels:["거리","반지름","질량","공전 주기","평형 온도"],hour:"시간",min:"분",sec:"초",day:"일",ly:"광년",
-impression:"데이터 기반 상상도",discovered:"발견",
+impression:"데이터 기반 상상도",discovered:"실제 발견",
 methods:{"Transit":"통과 · Transit","Radial Velocity":"시선속도 · Radial Velocity","Imaging":"직접촬영 · Imaging","Transit Timing Variations":"통과시각변동 · Transit Timing Variations"},
 rarity:{common:"일반",rare:"희귀",epic:"에픽",legendary:"전설"},
 login:"로그인",signup:"회원가입",logout:"로그아웃",email:"이메일",password:"비밀번호",captainName:"탐사대장 이름",
 authSub:"탐사 기록과 탐사권을 계정에 보관합니다. 로그인 없이 게스트 탐사도 계속할 수 있습니다.",
 toSignup:"계정이 없나요? 회원가입",toLogin:"이미 계정이 있나요? 로그인",
+forgotPw:"비밀번호를 잊으셨나요?",forgotTitle:"비밀번호 찾기",forgotSubmit:"임시 비밀번호 발송",
+forgotSub:"가입하신 이메일로 임시 비밀번호를 보내드립니다. 로그인 후 새 비밀번호로 변경해 주세요.",
+changePw:"비밀번호 변경",changePwSub:"임시 비밀번호로 로그인하셨습니다. 새 비밀번호로 변경해 주세요.",
+currentPw:"현재 비밀번호",newPw:"새 비밀번호",changeSubmit:"변경하기",pwChanged:"비밀번호가 변경되었습니다.",
 authPending:"백엔드 연결 준비 중입니다. 지금은 게스트 탐사로 계속할 수 있습니다.",
 authWorking:"연결 중…",captainSuffix:" 탐사대장",guest:"게스트",
 walletLine:(c,p,s,tk)=>`크레딧 <b>${c}</b> · 추진제 <b>${p}</b> · 조각 <b>${s}</b>${tk!=null?` · 티켓 <b>${tk}</b>`:''}`,
@@ -1664,9 +1728,9 @@ emptyCta:"신호 사냥하러 가기",
 guestMine:"내 행성 기록은 계정에 보관된다. 로그인하면 발견·항행·보유 기록이 여기에 모인다.",
 windowLeft:d=>`발사 윈도우 ${d} 남음`,windowClosed:"발사 윈도우 종료 — 누구나 발사 가능",
 claimedAt:d=>`${d} 확보`,discoveredAt:d=>`${d} 발견`,etaShort:d=>`${d} 도착`,
-rankTitle:"랭킹",rankSub:"탐사권 보유 순. 발견은 이름으로 남고, 소유는 도착으로 정해진다.",
+rankTitle:"랭킹",rankSub:"보유 행성 등급 가중 점수 순 (등급 제곱 합산, 이론 천체는 절반). 고등급 세계를 확보할수록 순위가 오른다.",
 rankNums:(c,d,w)=>`<span class="unit">보유 <b>${c}</b></span> · <span class="unit">발견 <b>${d}</b></span> · <span class="unit">도착 승리 <b>${w}</b></span>`,
-rankEmpty:"아직 기록이 없다. 첫 발견자가 랭킹의 첫 줄이 된다.",
+rankEmpty:"아직 기록이 없다. 첫 포착자가 랭킹의 첫 줄이 된다.",
 rankKicker:"GALAXY FRONTIER · 명예의 전당",rankCaptains:"탐사대장",rankTotalHeld:"확보된 세계",rankTotalFound:"발견 기록",
 rankChampion:"챔피언",rankPlace:n=>`${n}위`,rankPodium:"상위 탐사대장",rankRest:"전체 순위",rankRestCount:(n,total)=>total!=null&&total>n?`${n} / ${total}명의 탐사대장`:`${n}명의 탐사대장`,rankMyPlace:"내 순위",
 rankOpenSeat:"빈 자리",rankOpenSeatSub:"다음 탐사대장의 이름이 이곳에 새겨진다.",
@@ -1701,17 +1765,39 @@ badgeOwned:"보유 중",badgeFound:"발견 기록",badgePast:"지난 항행",bad
 badgeLocked:"미보유",badgeDemo:"데모",badgeMine:"내 등록",
 rankHeld:"보유",rankFound:"발견",rankWon:"도착 승리",rankMe:"나",
 curCredits:"크레딧",curShards:"조각",curPropellant:"추진제",curTickets:"티켓",
-probLabel:"확률",rewardLabel:"보상"},
+probLabel:"확률",rewardLabel:"보상",
+trainingBoost:"첫 항행 훈련 부스트",
+trainingBoostNote:"첫 항행 훈련 부스트 적용 — 계정 첫 발사는 항행 시간이 최대 30분으로 압축됩니다.",
+trainingBoostApplied:"첫 항행 훈련 부스트 적용 — 최대 30분 안에 도착합니다.",
+dailyTitle:"일일 관측 과제",dailySub:"오늘(UTC) 탐사 행동으로 완료하는 과제입니다. 보상은 하루 한 번씩 수령할 수 있습니다.",
+dailyQuests:{discover_planet:["행성 발견 1회","신호를 포착해 행성을 발견하세요."],observe_event:["심우주 이벤트 관측 1회","무료 기회나 티켓으로 이벤트를 관측하세요."],launch_rocket:["로켓 발사 1회","발견한 행성으로 로켓을 발사하세요."]},
+dailyClaim:"보상 수령",dailyClaimed:"수령 완료",dailyProgress:(p,t)=>`${p} / ${t}`,
+dailyGuest:"일일 관측 과제는 로그인한 탐사대장에게 매일 주어집니다. 발견·이벤트 관측·발사로 크레딧을 모으세요.",
+dailyDone:r=>`일일 과제 보상 수령 — ${r}`,dailyFail:"과제 보상 수령에 실패했다",
+collectionTitle:"행성 수집률",collectionSub:"실측 카탈로그 대비 수집 현황입니다. 이론상 천체는 분모에서 제외됩니다.",
+collectionLine:(d,total,pct)=>`발견 ${d} / ${total} (${pct}%)`,collectionHeld:(h,pct)=>`보유 ${h} (${pct}%)`,
+collectionGrade:g=>`등급 ${g}`,collectionCols:["등급","카탈로그","발견","보유"],
+shareCopy:"공유 카드 복사",shareImage:"공유 카드 이미지",
+shareCopied:"공유 카드가 클립보드에 복사됐습니다.",shareCopyFail:"복사에 실패했습니다. 브라우저 권한을 확인해 주세요.",
+shareDownloaded:"공유 카드 이미지를 저장했습니다.",
+shareTitle:"FIRST LIGHT: GALAXY FRONTIER — 탐사 기록",shareNickname:n=>`별칭 “${n}”`,
+shareCoords:(ra,dec)=>`RA ${ra} · DEC ${dec}`,shareDistance:(d,y)=>`거리 ${d}광년 · 빛 출발 ${y}년`,
+shareMethod:m=>`발견 방식: ${m}`,shareActual:(y,m)=>`실제 발견 ${y} · ${m}`,
+shareTheoretical:"이론상 천체 (실측 카탈로그 너머)",
+shareCaptain:n=>`탐사대 최초 포착: ${n} 탐사대장`,shareGuestCaptain:"탐사대 최초 포착: 게스트 탐사",
+actualDiscovery:(y,m)=>`실제 발견 ${y} · ${m}`,
+rankScore:"점수",curEnergy:"에너지",
+discoveryReward:(c,sh)=>`발견 보상 — 크레딧 +${c} · 데이터 조각 +${sh}`},
 en:{nav:{hunt:"HUNT",mine:"MY WORLDS",event:"EVENT",catalog:"CATALOG",ranking:"RANKING"},sector:"SECTOR 01",huntTitle:"Chase<br>the signal",
 pick:n=>`${n} signals caught. Move the telescope and center one.`,gradeLabel:g=>`Signal grade ${g}/10 — higher grade, bigger discovery reward`,sectorName:n=>`SECTOR ${String(n).padStart(2,"0")}${n>=4?" · DEEP SPACE":""}`,sectorPrev:"Previous sector",sectorNext:"Next sector",sectorLocked:(n,req,cur)=>`${req-cur} more discoveries to unlock sector ${n} (${req} total)`,sectorDeep:"Deep space — theoretical bodies only",sectorMix:"Observed + theoretical signals",badgeTheoretical:"THEORETICAL",badgeObserved:"OBSERVED",descTheoretical:p=>`A theoretical world around ${p.host_name} — procedurally generated beyond the observed catalog, following real exoplanet distributions.`,impressionTheoretical:"Artist's impression from theory",
 aim:"AIM",list:"LIST",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
-clueHead:"SIGNAL CLUES",clueWait:"Clues surface as you close in. Drag to pan, wheel or pinch to zoom.",
+clueHead:"SIGNAL CLUES",clueWait:"Science clues (distance band, temperature band, method) are open from the start. Compare and aim. Drag to pan, wheel or pinch to zoom.",
 clueNear:"The signal is strengthening…",locked:"LOCKED ON — ready to capture",sigSearch:"SEARCHING",sigNear:"CLOSING IN",sigLocked:"LOCKED",sigTapAim:"Tap a card to swing the telescope to that signal.",
 capture:"HOLD TO CAPTURE",captureRate:r=>`Discovery chance ${r}% · 1 energy`,
 energyLabel:(e,m)=>`Observation energy ${e}/${m}`,energyShort:e=>`Energy ${e}`,
 captureDone:"Signal captured — not yet a discovery",
 attemptTitle:"Attempt discovery?",
-attemptDesc:(r,e)=>`${r}% success chance · costs 1 observation energy (${e} held). Success records you as first discoverer; failure spends the energy and weakens the signal.`,
+attemptDesc:(r,e)=>`${r}% success chance · costs 1 observation energy (${e} held). Success records your expedition's first capture; failure spends the energy and weakens the signal.`,
 attemptGo:"Attempt discovery",attemptCancel:"Release signal",
 attemptFail:r=>`Discovery failed — the signal weakened. Analysis raises the next chance to ${r}%.`,
 noEnergy:"Not enough observation energy. It regenerates 1 per 30 minutes.",
@@ -1719,7 +1805,7 @@ successRateLabel:r=>`${r}% chance`,captureWait:"CENTER THE SIGNAL",captureHelp:"
 hintDir:(d)=>`Hint — the strongest signal lies to the ${d}.`,
 dirs:["north","northeast","east","southeast","south","southwest","west","northwest"],
 scanning:"Scanning signals…",rescan:"RESCAN",noSignals:"No signals remain in this sector.",
-nicknameBy:(nick,by)=>`“${nick}”`,nicknameNamedBy:by=>`Named by Captain ${by}`,nicknamePlaceholder:"Name this world (up to 24 characters)",nicknameSave:"Save name",nicknameHint:"Only the first discoverer can name it. The name is shown to every captain alongside the official designation. Leave empty to remove.",nicknameSaved:"Name saved.",
+nicknameBy:(nick,by)=>`“${nick}”`,nicknameNamedBy:by=>`Named by Captain ${by}`,nicknamePlaceholder:"Name this world (up to 24 characters)",nicknameSave:"Save name",nicknameHint:"Only the captain who first captured it can name it. The name is shown to every captain alongside the official designation. Leave empty to remove.",nicknameSaved:"Name saved.",
 teleportBtn:n=>`Use Teleport Core (${n} held)`,teleportBuy:"Buy Teleport Core — 30,000 credits + 1,500 shards",
 teleportConfirm:name=>`Teleport to ${name} now? One core is consumed and first-arrival is judged at this moment.`,
 teleportBuyConfirm:"Buy a Teleport Core for 30,000 credits + 1,500 data shards? Use it in transit to arrive instantly.",
@@ -1735,8 +1821,8 @@ teleCrafted:name=>`${name} crafted. Equip it to apply its power.`,
 teleEquippedMsg:name=>`${name} equipped. Signals, zoom and clues updated.`,
 teleGuest:"Guest demo telescope. Log in to craft and swap telescopes.",
 desc:(p,y)=>`A real planet orbiting ${p.host_name}. Its light left in ${y} and has only now reached your telescope.`,
-discoveredByName:(n,d)=>`First discovered by ${n}${d?" — "+d:""}`,
-discoveredByGuest:"First discovered by you (guest expedition)",
+discoveredByName:(n,d)=>`First captured by Captain ${n}'s expedition${d?" — "+d:""}`,
+discoveredByGuest:"First captured by you (guest expedition)",
 ownerName:n=>`Claim held by ${n}`,arrived:"ARRIVED — CLAIM SECURED",
 launch:"LAUNCH ROCKET",launchEta:d=>`LAUNCH — EST. ${d}`,
 launchEtaRocket:(n,d,a)=>`LAUNCH — ${n} · ${d} · ARRIVES ${a}`,again:"HUNT ANOTHER SIGNAL",toMine:"MY WORLDS",
@@ -1755,8 +1841,8 @@ arrivalAt:d=>`Arrives ${d}`,elapsed:d=>`Elapsed ${d}`,
 cineKicker:"LAUNCHED — VOYAGE BEGUN",cineEta:d=>`Arrival<br>${d}`,
 windowUntil:d=>`Discoverer-only launch window — no rival can launch until ${d}.`,
 celebKicker:"RARE DISCOVERY",celebTitle:g=>`GRADE ${g} RARE WORLD FOUND!`,
-celebSub:name=>`${name} — recorded forever as its first discoverer.`,
-celebStamp:g=>`GRADE ${g} · FIRST DISCOVERY`,soundOn:"🔊 Celebration sound on",soundOff:"🔇 Turn on celebration sound",
+celebSub:name=>`${name} — recorded forever as your expedition's first capture.`,
+celebStamp:g=>`GRADE ${g} · FIRST CAPTURE`,soundOn:"🔊 Celebration sound on",soundOff:"🔇 Turn on celebration sound",
 rareGuideTitle:g=>`🎉 You discovered a grade ${g} rare world!`,
 rareGuideDesc:"Your name as discoverer lasts forever, but the claim goes to whoever arrives first. Launch a fast rocket before your window closes.",
 rareGuideWindow:"Discoverer-only window remaining",
@@ -1799,12 +1885,16 @@ cancelDone:"Listing cancelled.",marketFail:"Trade failed",
 noListable:"No listable rocket (must be ready and unlisted).",
 warp:"Distance and light-travel time are real observations. In-game transit compresses time via fictional warp travel.",
 labels:["DISTANCE","RADIUS","MASS","PERIOD","EQ. TEMP"],hour:"h",min:"m",sec:"s",day:"d",ly:"ly",
-impression:"Artist's impression from data",discovered:"DISCOVERED",
+impression:"Artist's impression from data",discovered:"ACTUALLY DISCOVERED",
 methods:{"Transit":"Transit","Radial Velocity":"Radial Velocity","Imaging":"Imaging","Transit Timing Variations":"Transit Timing Variations"},
 rarity:{common:"COMMON",rare:"RARE",epic:"EPIC",legendary:"LEGENDARY"},
 login:"LOG IN",signup:"SIGN UP",logout:"LOG OUT",email:"EMAIL",password:"PASSWORD",captainName:"CAPTAIN NAME",
 authSub:"Keep your expedition record and claims in your account. You can also keep exploring as a guest.",
 toSignup:"No account yet? Sign up",toLogin:"Already have an account? Log in",
+forgotPw:"Forgot your password?",forgotTitle:"RESET PASSWORD",forgotSubmit:"SEND TEMPORARY PASSWORD",
+forgotSub:"We will email a temporary password to your account address. Please change it after logging in.",
+changePw:"CHANGE PASSWORD",changePwSub:"You logged in with a temporary password. Please set a new one.",
+currentPw:"CURRENT PASSWORD",newPw:"NEW PASSWORD",changeSubmit:"CHANGE",pwChanged:"Your password has been changed.",
 authPending:"Backend connection is being prepared. You can keep exploring as a guest for now.",
 authWorking:"Connecting…",captainSuffix:" · Captain",guest:"GUEST",
 walletLine:(c,p,s,tk)=>`CREDITS <b>${c}</b> · PROPELLANT <b>${p}</b> · SHARDS <b>${s}</b>${tk!=null?` · TICKETS <b>${tk}</b>`:''}`,
@@ -1824,9 +1914,9 @@ emptyCta:"HUNT A SIGNAL",
 guestMine:"Your record lives in your account. Log in and your discoveries, voyages, and claims gather here.",
 windowLeft:d=>`Launch window ${d} left`,windowClosed:"Launch window closed — open to all",
 claimedAt:d=>`Claimed ${d}`,discoveredAt:d=>`Discovered ${d}`,etaShort:d=>`Arrives ${d}`,
-rankTitle:"Ranking",rankSub:"Ordered by worlds held. Discovery leaves a name; arrival decides ownership.",
+rankTitle:"Ranking",rankSub:"Ordered by grade-weighted score of held worlds (grade squared, theoretical bodies count half). Higher-grade worlds raise your rank.",
 rankNums:(c,d,w)=>`<span class="unit">HELD <b>${c}</b></span> · <span class="unit">FOUND <b>${d}</b></span> · <span class="unit">WON <b>${w}</b></span>`,
-rankEmpty:"No record yet. The first discoverer becomes the first line.",
+rankEmpty:"No record yet. The first capture becomes the first line.",
 rankKicker:"GALAXY FRONTIER · HALL OF FAME",rankCaptains:"CAPTAINS",rankTotalHeld:"WORLDS HELD",rankTotalFound:"DISCOVERIES",
 rankChampion:"CHAMPION",rankPlace:n=>`NO. ${n}`,rankPodium:"TOP CAPTAINS",rankRest:"FULL RANKING",rankRestCount:(n,total)=>total!=null&&total>n?`${n} / ${total} CAPTAINS`:`${n} CAPTAINS`,rankMyPlace:"MY RANK",
 rankOpenSeat:"OPEN SEAT",rankOpenSeatSub:"The next captain's name will be carved here.",
@@ -1861,18 +1951,40 @@ badgeOwned:"HELD",badgeFound:"DISCOVERED",badgePast:"PAST VOYAGE",badgeReady:"RE
 badgeLocked:"NOT OWNED",badgeDemo:"DEMO",badgeMine:"YOUR LISTING",
 rankHeld:"HELD",rankFound:"FOUND",rankWon:"WON",rankMe:"YOU",
 curCredits:"CREDITS",curShards:"SHARDS",curPropellant:"PROPELLANT",curTickets:"TICKETS",
-probLabel:"ODDS",rewardLabel:"REWARD"}};
+probLabel:"ODDS",rewardLabel:"REWARD",
+trainingBoost:"First-voyage training boost",
+trainingBoostNote:"First-voyage training boost active — your account's first launch is compressed to at most 30 minutes.",
+trainingBoostApplied:"First-voyage training boost applied — arrival within 30 minutes.",
+dailyTitle:"Daily observation quests",dailySub:"Quests completed by today's (UTC) exploration. Each reward can be claimed once a day.",
+dailyQuests:{discover_planet:["Discover 1 planet","Capture a signal and discover a planet."],observe_event:["Observe 1 deep-space event","Use the free chance or a ticket to observe an event."],launch_rocket:["Launch 1 rocket","Launch a rocket to a discovered planet."]},
+dailyClaim:"CLAIM REWARD",dailyClaimed:"CLAIMED",dailyProgress:(p,t)=>`${p} / ${t}`,
+dailyGuest:"Daily observation quests are given to signed-in captains every day. Earn credits by discovering, observing events, and launching.",
+dailyDone:r=>`Daily quest reward claimed — ${r}`,dailyFail:"Failed to claim the quest reward",
+collectionTitle:"Planet collection",collectionSub:"Collection against the observed catalog. Theoretical bodies are excluded from the denominator.",
+collectionLine:(d,total,pct)=>`Discovered ${d} / ${total} (${pct}%)`,collectionHeld:(h,pct)=>`Held ${h} (${pct}%)`,
+collectionGrade:g=>`Grade ${g}`,collectionCols:["GRADE","CATALOG","FOUND","HELD"],
+shareCopy:"Copy share card",shareImage:"Share card image",
+shareCopied:"Share card copied to the clipboard.",shareCopyFail:"Copy failed. Check your browser permissions.",
+shareDownloaded:"Share card image saved.",
+shareTitle:"FIRST LIGHT: GALAXY FRONTIER — Expedition record",shareNickname:n=>`Nickname “${n}”`,
+shareCoords:(ra,dec)=>`RA ${ra} · DEC ${dec}`,shareDistance:(d,y)=>`Distance ${d} ly · light departed ${y}`,
+shareMethod:m=>`Discovery method: ${m}`,shareActual:(y,m)=>`Actually discovered ${y} · ${m}`,
+shareTheoretical:"Theoretical body (beyond the observed catalog)",
+shareCaptain:n=>`First captured by Captain ${n}'s expedition`,shareGuestCaptain:"First captured by a guest expedition",
+actualDiscovery:(y,m)=>`Actually discovered ${y} · ${m}`,
+rankScore:"SCORE",curEnergy:"ENERGY",
+discoveryReward:(c,sh)=>`Discovery reward — +${c} credits · +${sh} data shards`}};
 const $=id=>document.getElementById(id);
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const S={lang:'ko',user:null,wallet:null,summary:null,enroute:[],clockOffset:0,
- route:'hunt',huntMode:'aim',telescope:null,telescopes:[],teleportCores:0,energy:{energy:12,energy_max:12},guestEnergy:{energy:12,at:Date.now()},huntDirty:true,signals:[],scanId:null,guestPool:[],sector:1,guestDiscoveries:0,bannerOpen:true,
+ route:'hunt',huntMode:'aim',telescope:null,telescopes:[],teleportCores:0,energy:{energy:12,energy_max:12},guestEnergy:{energy:12,at:Date.now()},huntDirty:true,signals:[],scanId:null,guestPool:[],sector:1,guestDiscoveries:0,bannerOpen:!matchMedia('(max-width:760px)').matches,bannerTouched:false,
  current:null,detail:null,launchState:'idle',myMission:null,rivals:[],rivalsCount:0,
  rockets:[],rocketDefs:[],rocketId:null,guestRocketTier:6,craftBusy:null,
  rocketsLoaded:false,rocketsLoading:false,rocketsLoadError:null,
  listings:[],marketBusy:null,
  routeChoice:'safe',accel:true,transit:null,pollTimer:null,
  mineCache:null,authMode:'login',
- eventState:null,eventOdds:null,eventGradeOdds:null,eventPity:null,eventHistory:[],
+ eventState:null,eventOdds:null,eventGradeOdds:null,eventPity:null,eventHistory:[],daily:null,dailyBusy:null,
  eventLoading:false,eventError:null,eventBusy:false,eventBusySource:null,
  eventGuest:{tickets:3,free_available:true,pity_count:0,legendary_pity:0,total_draws:0,history:[]}};
 /* 게스트 데모 로켓: 전 등급 가상 보유 (서버 rocket_defs 미러) */
@@ -1942,7 +2054,7 @@ function curIcon(kind){
  return `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[kind]||paths.item}</svg>`;
 }
 function curChip(kind,label,value,hot=false){
- return `<span class="cur${hot?' hot':''}">${curIcon(kind)}<label>${esc(label)}</label><b>${value}</b></span>`;
+ return `<span class="cur${hot?' hot':''}" title="${esc(label)}" aria-label="${esc(label)} ${esc(String(value))}">${curIcon(kind)}<label>${esc(label)}</label><b>${value}</b></span>`;
 }
 function statBar(label,valueText,pct,cls=''){
  return `<div class="stat"><div class="stat-head"><span>${esc(label)}</span><b>${valueText}</b></div>
@@ -2466,7 +2578,7 @@ let lastClueKey='';
 const SIG_COLORS=[['#9fe3f2','159,227,242'],['#dcbd85','220,189,133'],['#b3a1d6','179,161,214'],['#8fd6a8','143,214,168'],['#e8a2b8','232,162,184'],['#a8c8ec','168,200,236'],['#e6c98f','230,201,143']];
 function signalCardHTML(sg,i,revealed,status){
  const[sc,rgb]=SIG_COLORS[i%SIG_COLORS.length];
- const stat=(label,val)=>`<span class="sig-stat"><label>${label}</label><b class="${revealed?'':'masked'}">${revealed?esc(val):'···'}</b></span>`;
+ const stat=(label,val)=>`<span class="sig-stat"><label>${label}</label><b>${esc(val)}</b></span>`;
  const cls='sig-card'+(scope.locked===i?' locked':scope.nearest===i&&S.huntMode==='aim'?' nearest':'');
  return`<button type="button" class="${cls}" data-sig="${i}" style="--sc:${sc};--sc-rgb:${rgb}"
    aria-label="${t().signal} ${'ABCDEFG'[i]}">
@@ -2494,10 +2606,8 @@ function updateClueBox(force){
  const key=scope.stage+'|'+scope.nearest+'|'+scope.locked+'|'+scope.hinted+'|'+S.lang;
  if(!force&&key===lastClueKey)return;lastClueKey=key;
  if(!S.signals.length){box.innerHTML=`<div class="clue-head">${t().clueHead}</div><p class="clue-hint">${t().clueWait}</p>`;return}
- const cards=S.signals.map((sg,i)=>{
-  const revealed=scope.locked===i||(i===scope.nearest&&scope.stage>=2);
-  return signalCardHTML(sg,i,revealed,sigStatus(i));
- }).join('');
+ /* 과학 단서(거리대/온도대/발견 방식)는 락온 전에도 처음부터 공개한다 */
+ const cards=S.signals.map((sg,i)=>signalCardHTML(sg,i,true,sigStatus(i))).join('');
  let foot;
  if(scope.stage===3)foot=t().locked;
  else if(scope.stage===2)foot=t().clueNear;
@@ -2613,6 +2723,7 @@ async function attemptDiscovery(index){
    }
    S.huntDirty=true;
    S.justDiscovered={grade:d.signal_grade||sig.grade||1,planetId:d.planet?.id,at:Date.now()};
+   if(d.reward)notice(t().discoveryReward(fmtNum(d.reward.credits||0),fmtNum(d.reward.data_shards||0)));
    openPlanet(d.planet,d);
    celebrateDiscovery(S.justDiscovered.grade,d.planet?.name);
   }else{
@@ -3290,6 +3401,8 @@ function openPlanet(planet,detail){
  showView('planet');
  renderPlanet();
  if(S.user)refreshLaunchRockets();
+ if(S.user&&!S.summary)refreshSummary().then(()=>{
+  if(S.route==='planet'&&S.launchState==='idle')renderLaunchZone()});
  if(S.user&&planet.id)refreshPlanetDetail(planet.id);
 }
 async function openPlanetById(id){
@@ -3356,11 +3469,18 @@ function planetKicker(p){
   theo?t().impressionTheoretical:t().impression].filter(Boolean);
  return units.map(u=>`<span class="unit">${esc(u)}</span>`).join('<span class="sep">·</span>');
 }
+function actualDiscoveryText(p){
+ /* 실측 행성은 실제 발견 연도·방식을 병기해 '최초 포착'과 구분한다 */
+ if(!p||isTheoretical(p)||!p.discovery_year)return'';
+ return t().actualDiscovery(p.discovery_year,methodText(p.discovery_method));
+}
 function discovererLine(){
  const d=S.detail?.discovery;
  if(!d)return'';
- if(d.guest)return t().discoveredByGuest;
- return t().discoveredByName(d.discoverer_name||'—',dateText(d.discovered_at));
+ const base=d.guest?t().discoveredByGuest
+  :t().discoveredByName(d.discoverer_name||'—',dateText(d.discovered_at));
+ const actual=actualDiscoveryText(S.current);
+ return actual?base+' · '+actual:base;
 }
 function dataBarHTML(p){
  const L=t().labels;
@@ -3428,12 +3548,20 @@ function baseFactor(){
  const rocket=selectedRocket();
  return (rocket?.race_speed_factor||1)*discovererBonus();
 }
+function trainingBoostAvailable(){
+ return !!(S.user&&S.summary?.training_boost_available);
+}
 function estimateFor(rocketFactor,route){
  const hours=durationHours(S.current.distance_ly,
   rocketFactor*discovererBonus()*ROUTE_EXPECTED[route]);
- const accel=S.user?1:(S.accel?3600:1);
- const sec=hours*3600/accel;
+ const accel=S.user?1:(S.accel?3600:1); // 게스트는 기존 데모 가속 유지
+ let sec=hours*3600/accel;
+ if(trainingBoostAvailable())sec=Math.min(sec,1800); // 첫 항행 최대 30분 (서버 판정 미러)
  return{sec,arrival:nowMs()+sec*1000};
+}
+function trainingBoostNoteHTML(){
+ return trainingBoostAvailable()
+  ?`<p class="note training-boost-note">${esc(t().trainingBoostNote)}</p>`:'';
 }
 function routeEstimate(route){
  return estimateFor(selectedRocket()?.race_speed_factor||1,route);
@@ -3496,6 +3624,10 @@ function renderPlanet(){
    ${nicknameHTML()}
    <p class="desc">${esc(isTheoretical(p)?t().descTheoretical(p):t().desc(p,year))}</p>
    <div class="discoverer">${esc(discovererLine())}</div>
+   <div class="share-actions">
+    <button class="btn" id="shareCopyBtn">${esc(t().shareCopy)}</button>
+    <button class="btn" id="shareImageBtn">${esc(t().shareImage)}</button>
+   </div>
    <div id="rareGuide"></div>
    <div id="launchZone"></div>
    <div class="status" id="planetStatus" role="status"></div>
@@ -3506,6 +3638,7 @@ function renderPlanet(){
  renderLaunchZone(blocker);
  renderRareGuide();
  bindNicknameEdit();
+ bindShareCard();
  tickPlanetStatus();
 }
 /* 발견 직후 유도: 희귀 등급이면 윈도우 카운트다운 + 빠른 로켓/제작/텔레포트 안내.
@@ -3592,7 +3725,7 @@ function renderLaunchZone(blocker){
   zone.innerHTML=`${launchPickerHTML()}
    <div class="actions launch-actions">
    <button class="btn gold" id="launchBtn" ${loading||!rocket?'disabled':''}>${esc(launchLabel)}</button>
-   <button class="btn" id="againBtn">${t().again}</button></div>${windowNote}`;
+   <button class="btn" id="againBtn">${t().again}</button></div>${trainingBoostNoteHTML()}${windowNote}`;
   bindRocketOptions();
   $('launchBtn').onclick=enterConfirm;
  }
@@ -3708,6 +3841,7 @@ function confirmHTML(launching){
   ${S.user?'':`<p class="note">${t().guestRocketNote}</p>`}
   <div class="c-label">${t().route}</div>
   <div class="route-list" role="radiogroup" aria-label="${t().route}">${routes}</div>
+  ${trainingBoostNoteHTML()}
   <div class="confirm-meta">
    <span class="unit">${esc(costLine)}</span><br>
    <span class="unit">${rivals>0?esc(t().rivals(rivals)):t().noRivals}</span><br>
@@ -3745,6 +3879,8 @@ async function doLaunch(){
     idempotency_key:S.detail._idem,route:S.routeChoice})});
    mission=d.mission;rank=d.rank??null;rivalsCount=d.rivals_enroute??rivalsCount;
    mission.rank=rank;
+   if(d.training_boost)notice(t().trainingBoostApplied);
+   if(S.summary)S.summary.training_boost_available=false;
    S.enroute=[mission,...S.enroute.filter(m=>m.id!==mission.id)];
    refreshSummary();
   }else{
@@ -3856,6 +3992,159 @@ async function onTransitArrived(){
  await pollMissions(true);
  if(S.route==='planet'&&S.current)await refreshPlanetDetail(S.current.id);
 }
+/* ════════════════ 발견 공유 카드 ════════════════ */
+function fmtRA(deg){
+ if(deg==null||!Number.isFinite(+deg))return'—';
+ const total=((+deg)%360+360)%360/15,h=Math.floor(total),
+  m=Math.floor((total-h)*60),sec=Math.floor(((total-h)*60-m)*60);
+ const pad=n=>String(n).padStart(2,'0');
+ return `${pad(h)}h ${pad(m)}m ${pad(sec)}s`;
+}
+function fmtDec(deg){
+ if(deg==null||!Number.isFinite(+deg))return'—';
+ const sign=+deg<0?'−':'+',a=Math.abs(+deg),d=Math.floor(a),m=Math.floor((a-d)*60);
+ return `${sign}${String(d).padStart(2,'0')}° ${String(m).padStart(2,'0')}′`;
+}
+function lightDepartureYear(p){
+ if(p?.distance_ly==null)return null;
+ const nowFrac=1970+Date.now()/(365.25*86400000);
+ return Math.floor(nowFrac-(+p.distance_ly));
+}
+function shareCardLines(){
+ const p=S.current;if(!p)return[];
+ const nick=S.detail?.claim?.nickname||p.nickname||null;
+ const disc=S.detail?.discovery;
+ const lines=[t().shareTitle,p.name];
+ if(nick)lines.push(t().shareNickname(nick));
+ lines.push(t().shareCoords(fmtRA(p.ra),fmtDec(p.dec)));
+ if(p.distance_ly!=null)
+  lines.push(t().shareDistance((+p.distance_ly).toFixed(1),lightDepartureYear(p)));
+ if(isTheoretical(p))lines.push(t().shareTheoretical);
+ else if(p.discovery_year)lines.push(t().shareActual(p.discovery_year,methodText(p.discovery_method)));
+ else if(p.discovery_method)lines.push(t().shareMethod(methodText(p.discovery_method)));
+ if(disc?.guest)lines.push(t().shareGuestCaptain);
+ else if(disc?.discoverer_name)lines.push(t().shareCaptain(disc.discoverer_name));
+ else if(S.user)lines.push(t().shareCaptain(S.user.name));
+ return lines;
+}
+async function copyShareCard(){
+ const text=shareCardLines().join('\n');
+ try{
+  if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text);
+  else{
+   const ta=document.createElement('textarea');
+   ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+   document.body.appendChild(ta);ta.select();
+   const ok=document.execCommand('copy');ta.remove();
+   if(!ok)throw new Error('copy failed');
+  }
+  notice(t().shareCopied);
+ }catch(e){notice(t().shareCopyFail)}
+}
+function downloadShareCard(){
+ const lines=shareCardLines();if(!lines.length)return;
+ const cv=document.createElement('canvas');cv.width=1200;cv.height=630;
+ const x=cv.getContext('2d');
+ const bg=x.createLinearGradient(0,0,1200,630);
+ bg.addColorStop(0,'#0a1424');bg.addColorStop(.6,'#05080f');bg.addColorStop(1,'#120e04');
+ x.fillStyle=bg;x.fillRect(0,0,1200,630);
+ /* 별: 행성 시드 기반 결정적 배치 */
+ let seed=Math.abs(Math.trunc(S.current?.visual_seed||12345))||12345;
+ const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+ for(let i=0;i<220;i++){
+  x.fillStyle=`rgba(255,255,255,${.25+rnd()*.75})`;
+  x.beginPath();x.arc(rnd()*1200,rnd()*630,rnd()*1.8+.4,0,7);x.fill();
+ }
+ /* 행성 */
+ const hue=Math.floor(rnd()*360);
+ const pg=x.createRadialGradient(930,215,30,980,265,190);
+ pg.addColorStop(0,`hsl(${hue} 70% 82%)`);pg.addColorStop(.55,`hsl(${hue} 55% 48%)`);
+ pg.addColorStop(1,`hsl(${hue} 60% 16%)`);
+ x.fillStyle=pg;x.beginPath();x.arc(980,265,175,0,7);x.fill();
+ x.strokeStyle='rgba(232,201,122,.75)';x.lineWidth=3;
+ x.beginPath();x.ellipse(980,265,245,62,-.32,0,7);x.stroke();
+ x.fillStyle='#e8c97a';x.font='700 27px monospace';
+ x.fillText(lines[0],70,105);
+ x.fillStyle='#ffffff';x.font='800 64px sans-serif';
+ x.fillText(lines[1],68,190,680);
+ x.font='400 31px sans-serif';x.fillStyle='#dbe7f5';
+ lines.slice(2).forEach((line,i)=>x.fillText(line,70,262+i*52,700));
+ const a=document.createElement('a');
+ a.download=(S.current?.name||'first-light').replace(/[^\w-]+/g,'_')+'-share-card.png';
+ a.href=cv.toDataURL('image/png');a.click();
+ notice(t().shareDownloaded);
+}
+function bindShareCard(){
+ const copy=$('shareCopyBtn'),img=$('shareImageBtn');
+ if(copy)copy.onclick=copyShareCard;
+ if(img)img.onclick=downloadShareCard;
+}
+
+/* ════════════════ 일일 관측 과제 ════════════════ */
+const DAILY_FALLBACK=[
+ {id:'discover_planet',target:1,progress:0,completed:false,claimed:false,reward:{credits:150,data_shards:10}},
+ {id:'observe_event',target:1,progress:0,completed:false,claimed:false,reward:{credits:100,propellant:100}},
+ {id:'launch_rocket',target:1,progress:0,completed:false,claimed:false,reward:{credits:150,propellant:50}}];
+async function loadDaily(){
+ if(!S.user)return;
+ try{const d=await api('/api/daily');S.daily=d.quests||null}
+ catch(e){/* 구버전 API에서는 과제 카드만 안내로 유지 */}
+}
+function dailySectionHTML(){
+ const quests=S.user?(S.daily||DAILY_FALLBACK):DAILY_FALLBACK;
+ const cards=quests.map(q=>{
+  const [name,desc]=t().dailyQuests[q.id]||[q.id,''];
+  const canClaim=S.user&&q.completed&&!q.claimed&&S.dailyBusy!==q.id;
+  const btn=!S.user?''
+   :q.claimed?`<button class="btn" disabled>${esc(t().dailyClaimed)}</button>`
+   :`<button class="btn${q.completed?' gold':''}" data-daily-claim="${esc(q.id)}" ${canClaim?'':'disabled'}>${esc(t().dailyClaim)}</button>`;
+  return`<article class="daily-card${q.completed?' done':''}">
+   <h3>${esc(name)}</h3><p>${esc(desc)}</p>
+   <div class="daily-meta"><span class="daily-progress">${esc(t().dailyProgress(q.progress??0,q.target??1))}</span>
+   ${rewardChips(q.reward)}</div>${btn}</article>`;
+ }).join('');
+ return`<div class="section-head"><h2>${esc(t().dailyTitle)}</h2></div>
+  <p class="note" style="margin:0 0 4px">${esc(S.user?t().dailySub:t().dailyGuest)}</p>
+  <div class="daily-grid">${cards}</div>`;
+}
+function bindDaily(root){
+ root.querySelectorAll('[data-daily-claim]').forEach(b=>{
+  b.onclick=()=>claimDaily(b.dataset.dailyClaim);
+ });
+}
+async function claimDaily(questId){
+ if(S.dailyBusy)return;
+ S.dailyBusy=questId;renderMine();
+ try{
+  const d=await api('/api/daily/claim',{method:'POST',body:JSON.stringify({quest_id:questId})});
+  if(d.quests)S.daily=d.quests;
+  if(d.wallet){S.wallet={...S.wallet,...d.wallet};updateHeader()}
+  if(d.claimed)notice(t().dailyDone(rewardText(d.reward)));
+ }catch(e){notice(t().dailyFail+' — '+e.message)}
+ S.dailyBusy=null;
+ if(S.route==='mine')renderMine();
+}
+
+/* ════════════════ 행성 수집률 ════════════════ */
+function collectionSectionHTML(){
+ const c=S.summary?.collection;
+ if(!c)return'';
+ const grades=(c.by_grade||[]).map(g=>`<div class="collection-grade">
+  <label>${esc(t().collectionGrade(g.grade))}</label><b>${fmtNum(g.discovered)}</b>
+  <span>/ ${fmtNum(g.catalog)} · ${esc(t().rankHeld)} ${fmtNum(g.held)}</span></div>`).join('');
+ return`<div class="section-head"><h2>${esc(t().collectionTitle)}</h2></div>
+  <p class="note" style="margin:0 0 4px">${esc(t().collectionSub)}</p>
+  <div class="collection-panel">
+   <div class="collection-head">
+    <b>${esc(t().collectionLine(fmtNum(c.discovered),fmtNum(c.catalog_total),c.discovered_pct))}</b>
+    <span>${esc(t().collectionHeld(fmtNum(c.held),c.held_pct))}</span>
+   </div>
+   <div class="collection-bar" role="progressbar" aria-valuenow="${c.discovered_pct}" aria-valuemin="0" aria-valuemax="100">
+    <i style="width:${Math.min(100,Math.max(0,c.discovered_pct))}%"></i></div>
+   <div class="collection-grades">${grades}</div>
+  </div>`;
+}
+
 /* ════════════════ 내 행성 ════════════════ */
 function normItem(it){
  const p=it.planet||it.body||it;
@@ -4136,6 +4425,7 @@ async function enterMine(){
    <p class="desc">${t().guestMine}</p>
    <div class="actions"><button class="btn gold" id="mineLogin">${t().login}</button>
    <button class="btn" data-goto-hunt>${t().emptyCta}</button></div>
+   ${dailySectionHTML()}
    ${eventSectionHTML()}
    ${telescopeSectionHTML(true)}
    ${hangarHTML(true)}</div>`;
@@ -4151,7 +4441,7 @@ async function enterMine(){
    api('/api/my/claims'),
    api('/api/my/discoveries'),
    api('/api/rockets').catch(()=>null),
-   api('/api/market/rockets').catch(()=>null),loadTelescopes()]);
+   api('/api/market/rockets').catch(()=>null),loadTelescopes(),loadDaily()]);
   if(summary)applySummary(summary);
   if(rocketData){
    S.rockets=rocketData.rockets||[];S.rocketsLoaded=true;ensureRocketSelection();
@@ -4196,6 +4486,8 @@ function renderMine(){
    ${curChip('flag',t().secClaims,fmtNum(sum.claims))}
    ${curChip('rocket',t().secEnroute,fmtNum(sum.enroute),sum.enroute>0)}
   </div>`:''}
+  ${dailySectionHTML()}
+  ${collectionSectionHTML()}
   ${eventSectionHTML()}
   ${telescopeSectionHTML(false)}
   ${hangarHTML(false)}
@@ -4225,7 +4517,7 @@ function renderMine(){
  if(mm)mm.onclick=()=>{S.marketShown=(S.marketShown||12)+12;renderMine()};
  const listForm=$('listForm');
  if(listForm)listForm.onsubmit=e=>{e.preventDefault();marketAction('list')};
- bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindTeleport(el);tickCountdowns();
+ bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindTeleport(el);bindDaily(el);tickCountdowns();
 }
 async function loadMoreMine(kind,btn){
  const cursor=S.mineCache.cursors[kind];if(!cursor)return;
@@ -4831,7 +5123,8 @@ function rankInitial(name){
  return esc((String(name||'?').trim().charAt(0)||'?').toUpperCase());
 }
 function rankStatsHTML(r){
- return statCell(t().rankHeld,fmtNum(r?.claims_held??0))+
+ return statCell(t().rankScore,fmtNum(r?.score??0))+
+  statCell(t().rankHeld,fmtNum(r?.claims_held??0))+
   statCell(t().rankFound,fmtNum(r?.discoveries??0))+
   statCell(t().rankWon,fmtNum(r?.arrivals_won??0));
 }
@@ -4869,7 +5162,7 @@ function podiumCardHTML(r,place){
   <div class="podium-name" title="${esc(r.name)}">${esc(r.name)}</div>
   <div class="podium-role">${esc(t().captainSuffix.trim().replace(/^·\s*/,''))}</div>
   ${me?`<span class="badge owned podium-me">${esc(t().rankMe)}</span>`:''}
-  <div class="podium-score"><span>${esc(t().rankHeld)}</span><b>${fmtNum(r.claims_held??0)}</b></div>
+  <div class="podium-score"><span>${esc(t().rankScore)}</span><b>${fmtNum(r.score??0)}</b></div>
   <div class="podium-stats">${rankStatsHTML(r)}</div>
  </article>`;
 }
@@ -4936,7 +5229,9 @@ function applySummary(d){
  const num=v=>typeof v==='number'?v:(v?.count??v?.total??0);
  S.summary={discoveries:num(d.discoveries??d.discoveries_count),claims:num(d.claims??d.claims_count),enroute:num(d.enroute??d.enroute_count),
   event_tickets:d.event_tickets??d.wallet?.event_tickets??null,
-  event_free_available:d.event_free_available??null};
+  event_free_available:d.event_free_available??null,
+  training_boost_available:d.training_boost_available??null,
+  collection:d.collection??null};
  if(d.wallet)S.wallet=d.wallet;
  if(S.eventState&&S.summary.event_tickets!=null){
   S.eventState.tickets=S.summary.event_tickets;
@@ -4962,7 +5257,7 @@ function updateHeader(){
    curChip('credits',t().curCredits,fmtNum(S.wallet?.credits??0))+
    curChip('propellant',t().curPropellant,fmtNum(S.wallet?.propellant??0))+
    curChip('data_shards',t().curShards,fmtNum(S.wallet?.data_shards??0))+
-   curChip('propellant',t().energyShort(curEnergy()),(S.energy?.energy??12)+'/12')+
+   curChip('propellant',t().curEnergy,(S.energy?.energy??12)+'/12')+
    (tickets==null?'':curChip('event_ticket',t().curTickets,fmtNum(tickets)))+
    (en?curChip('rocket',t().secEnroute,en,true):'');
  }else{
@@ -4974,6 +5269,8 @@ function updateHeader(){
  $('authBtn').textContent=S.user?t().logout:t().login;
 }
 function renderBanner(){
+ /* 모바일 기본 접힘: 사용자가 직접 펼치기 전에는 화면 폭 기준으로 판정 (회전/리사이즈 대응) */
+ if(!S.bannerTouched)S.bannerOpen=!matchMedia('(max-width:760px)').matches;
  const el=$('banner');
  const list=S.user?S.enroute:(S.myMission?.guest?[S.myMission]:[]);
  if(!list.length||S.route==='planet'){el.innerHTML='';return}
@@ -4994,7 +5291,7 @@ function renderBanner(){
      <span class="b-toggle">${S.bannerOpen?t().bannerCollapse+' ▴':t().bannerExpand+' ▾'}</span></button>`
   :'')+(S.bannerOpen||sorted.length<=1?`<div class="banner-rows">${rows}</div>`:'');
  const tg=$('bannerToggle');
- if(tg)tg.onclick=()=>{S.bannerOpen=!S.bannerOpen;renderBanner()};
+ if(tg)tg.onclick=()=>{S.bannerTouched=true;S.bannerOpen=!S.bannerOpen;renderBanner()};
  el.querySelectorAll('[data-banner]').forEach(b=>{
   b.onclick=()=>{
    if(S.user)location.hash='#/planet/'+b.dataset.banner;
@@ -5062,24 +5359,38 @@ function startPolling(){
 }
 /* ════════════════ 인증 ════════════════ */
 function updateAuthUI(){
- $('authTitle').textContent=S.authMode==='login'?t().login:t().signup;
- $('authSubmit').textContent=S.authMode==='login'?t().login:t().signup;
- $('authSub').textContent=t().authSub;
+ const forgot=S.authMode==='forgot';
+ $('authTitle').textContent=forgot?t().forgotTitle:(S.authMode==='login'?t().login:t().signup);
+ $('authSubmit').textContent=forgot?t().forgotSubmit:(S.authMode==='login'?t().login:t().signup);
+ $('authSub').textContent=forgot?t().forgotSub:t().authSub;
  $('authNameLabel').textContent=t().captainName;
  $('authEmailLabel').textContent=t().email;
  $('authPasswordLabel').textContent=t().password;
  $('authSwitch').textContent=S.authMode==='login'?t().toSignup:t().toLogin;
+ $('authForgot').textContent=t().forgotPw;
+ $('authForgot').hidden=forgot||S.authMode!=='login';
  $('authNameRow').hidden=S.authMode!=='signup';
+ $('authPasswordRow').hidden=forgot;
+ $('authPassword').required=!forgot;
  $('authPassword').autocomplete=S.authMode==='login'?'current-password':'new-password';
  updateHeader();
 }
-function openAuth(){$('authMsg').textContent='';$('authModal').classList.add('on');$('authEmail').focus()}
+function openPwChange(){
+ $('pwTitle').textContent=t().changePw;
+ $('pwSub').textContent=t().changePwSub;
+ $('pwCurrentLabel').textContent=t().currentPw;
+ $('pwNewLabel').textContent=t().newPw;
+ $('pwSubmit').textContent=t().changeSubmit;
+ $('pwMsg').textContent='';$('pwCurrent').value='';$('pwNew').value='';
+ $('pwModal').classList.add('on');$('pwCurrent').focus();
+}
+function openAuth(){if(S.authMode==='forgot')S.authMode='login';updateAuthUI();$('authMsg').textContent='';$('authModal').classList.add('on');$('authEmail').focus()}
 async function afterLogin(user,isSignup){
  S.user={id:user.id,name:user.name||user.email?.split('@')[0]||'captain',email:user.email};
  if(user.wallet){S.wallet=user.wallet;S.teleportCores=user.wallet.teleport_cores??0;if(user.wallet.energy)S.energy=user.wallet.energy}
  S.huntDirty=true;S.mineCache=null;
  S.eventState=null;S.eventOdds=null;S.eventGradeOdds=null;S.eventPity=null;
- S.eventHistory=[];S.eventError=null;hideEventFx();
+ S.eventHistory=[];S.eventError=null;S.daily=null;hideEventFx();
  updateAuthUI();
  /* 출석 보상 수령 표시 */
  try{
@@ -5099,7 +5410,7 @@ $('authBtn').onclick=async()=>{
   try{await fetch('/api/auth/logout',{method:'POST'})}catch(e){}
   S.user=null;S.wallet=null;S.summary=null;S.enroute=[];S.mineCache=null;
   S.eventState=null;S.eventOdds=null;S.eventGradeOdds=null;S.eventPity=null;
-  S.eventHistory=[];S.eventError=null;hideEventFx();
+  S.eventHistory=[];S.eventError=null;S.daily=null;hideEventFx();
   S.rockets=[];S.rocketDefs=[];S.rocketId=null;S.rocketsLoaded=false;S.rocketsLoadError=null;S.listings=[];
   S.huntDirty=true;updateAuthUI();renderBanner();
   location.hash='#/hunt';enterHunt(true);
@@ -5111,16 +5422,41 @@ $('authClose').onclick=()=>$('authModal').classList.remove('on');
 $('authModal').addEventListener('click',e=>{if(e.target.id==='authModal')$('authModal').classList.remove('on')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('authModal').classList.remove('on')});
 $('authSwitch').onclick=()=>{S.authMode=S.authMode==='login'?'signup':'login';$('authMsg').textContent='';updateAuthUI()};
+$('authForgot').onclick=()=>{S.authMode='forgot';$('authMsg').textContent='';updateAuthUI();$('authEmail').focus()};
+$('pwClose').onclick=()=>$('pwModal').classList.remove('on');
+$('pwModal').addEventListener('click',e=>{if(e.target.id==='pwModal')$('pwModal').classList.remove('on')});
+$('pwForm').onsubmit=async e=>{
+ e.preventDefault();$('pwMsg').textContent=t().authWorking;$('pwSubmit').disabled=true;
+ try{
+  await api('/api/auth/change-password',{method:'POST',body:JSON.stringify({
+   current_password:$('pwCurrent').value,new_password:$('pwNew').value})});
+  $('pwModal').classList.remove('on');
+  if(S.user)S.user.must_change_password=false;
+  notice(t().pwChanged);
+ }catch(err){
+  $('pwMsg').textContent=err.message&&err.message.length<140?err.message:t().authPending;
+ }
+ $('pwSubmit').disabled=false;
+};
 $('authForm').onsubmit=async e=>{
  e.preventDefault();$('authMsg').textContent=t().authWorking;$('authSubmit').disabled=true;
  try{
-  const body={email:$('authEmail').value.trim(),password:$('authPassword').value};
-  if(S.authMode==='signup'&&$('authName').value.trim())body.name=$('authName').value.trim();
-  const d=await api('/api/auth/'+S.authMode,{method:'POST',body:JSON.stringify(body)});
-  $('authModal').classList.remove('on');
-  /* 지갑 표시를 위해 me 조회 (가입 보상 반영) */
-  const me=await api('/api/auth/me').catch(()=>d);
-  await afterLogin(me,S.authMode==='signup');
+  if(S.authMode==='forgot'){
+   const d=await api('/api/auth/forgot-password',{method:'POST',
+    body:JSON.stringify({email:$('authEmail').value.trim()})});
+   $('authMsg').textContent=d.message||'';
+   S.authMode='login';updateAuthUI();
+   $('authMsg').textContent=d.message||'';
+  }else{
+   const body={email:$('authEmail').value.trim(),password:$('authPassword').value};
+   if(S.authMode==='signup'&&$('authName').value.trim())body.name=$('authName').value.trim();
+   const d=await api('/api/auth/'+S.authMode,{method:'POST',body:JSON.stringify(body)});
+   $('authModal').classList.remove('on');
+   /* 지갑 표시를 위해 me 조회 (가입 보상 반영) */
+   const me=await api('/api/auth/me').catch(()=>d);
+   await afterLogin(me,S.authMode==='signup');
+   if(me.must_change_password||d.must_change_password)openPwChange();
+  }
  }catch(err){
   $('authMsg').textContent=err.message&&err.message.length<140?err.message:t().authPending;
  }

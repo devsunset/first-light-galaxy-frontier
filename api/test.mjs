@@ -11,7 +11,9 @@ import {
   variantCraftCost, propellantCostFor, eventRocketChance, pickEventVariant,
   generateTheoreticalBody, sectorSignalPlan, sectorUnlockRequirement, validateNickname,
   signalGrade, discoveryShardReward, telescopeSignalCount, distanceBand, tempBand, TELEPORT_PRICE, captureSuccessRate, regeneratedEnergy, ENERGY_MAX,
-  signalGradeWeights, rollSignalGrade, pickSignalsByGrade,
+  signalGradeWeights, rollSignalGrade, pickSignalsByGrade, generateTempPassword,
+  discoveryCreditReward, trainingBoostDurationSec, TRAINING_BOOST_MAX_SEC,
+  planetScore, DAILY_QUESTS, dailyQuestDef, dailyQuestState, collectionOut,
 } from './worker.js';
 import { readFileSync } from 'node:fs';
 
@@ -529,6 +531,86 @@ check('관측 에너지 재생: 30분당 1, 상한 12', () => {
   assert.equal(regeneratedEnergy(5, t0, t0 + 30 * 60_000), 6);
   assert.equal(regeneratedEnergy(5, t0, t0 + 10 * 3600_000), ENERGY_MAX);
   assert.equal(regeneratedEnergy(12, t0, t0 + 3600_000), 12);
+});
+
+check('임시 비밀번호: 16자, 혼동 문자 제외, 매번 다름', () => {
+  const seen = new Set();
+  for (let i = 0; i < 200; i++) {
+    const p = generateTempPassword();
+    assert.equal(p.length, 16);
+    assert.match(p, /^[ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789]{16}$/);
+    seen.add(p);
+  }
+  assert.equal(seen.size, 200);
+});
+
+// ── 플레이테스트 20인 회의 개선 ──
+check('발견 크레딧 보상: 등급 제곱 비례, 고등급이 확실히 큼', () => {
+  assert.equal(discoveryCreditReward(1), 15);
+  assert.equal(discoveryCreditReward(3), 75);
+  assert.equal(discoveryCreditReward(5), 175);
+  assert.equal(discoveryCreditReward(10), 600);
+  for (let g = 1; g < 10; g++) {
+    assert.ok(discoveryCreditReward(g + 1) > discoveryCreditReward(g));
+    // 볼록: 등급이 오를수록 증가폭도 커진다 (저등급 파밍 역전 해소)
+    if (g > 1) {
+      assert.ok(discoveryCreditReward(g + 1) - discoveryCreditReward(g)
+        > discoveryCreditReward(g) - discoveryCreditReward(g - 1));
+    }
+  }
+  assert.equal(discoveryCreditReward(0), 15);   // 하한 clamp
+  assert.equal(discoveryCreditReward(99), 600); // 상한 clamp
+});
+
+check('첫 항행 훈련 부스트: 첫 발사만 최대 30분으로 압축', () => {
+  assert.equal(TRAINING_BOOST_MAX_SEC, 1800);
+  assert.equal(trainingBoostDurationSec(14.8 * 3600, true), 1800); // TRAPPIST-1 e
+  assert.equal(trainingBoostDurationSec(600, true), 600);          // 이미 짧으면 그대로
+  assert.equal(trainingBoostDurationSec(14.8 * 3600, false), 14.8 * 3600); // 두 번째부터 현행
+  assert.equal(trainingBoostDurationSec(0, true), 0);
+});
+
+check('일일 관측 과제 3종: 정의/진행도/수령 상태', () => {
+  assert.equal(DAILY_QUESTS.length, 3);
+  assert.deepEqual(DAILY_QUESTS.map(q => q.id),
+    ['discover_planet', 'observe_event', 'launch_rocket']);
+  for (const q of DAILY_QUESTS) {
+    assert.equal(q.target, 1);
+    assert.ok(q.reward.credits > 0, q.id); // 크레딧 중심 보상
+  }
+  assert.equal(dailyQuestDef('discover_planet').id, 'discover_planet');
+  assert.equal(dailyQuestDef('nope'), null);
+  const fresh = dailyQuestState({}, []);
+  assert.ok(fresh.every(q => q.progress === 0 && !q.completed && !q.claimed));
+  const done = dailyQuestState(
+    { discover_planet: 3, observe_event: 1, launch_rocket: 0 }, ['discover_planet']);
+  assert.deepEqual(done.map(q => [q.progress, q.completed, q.claimed]),
+    [[1, true, true], [1, true, false], [0, false, false]]); // 진행도는 목표에서 clamp
+});
+
+check('랭킹 점수: 등급 제곱, 이론 천체는 절반(올림)', () => {
+  assert.equal(planetScore(0, 'observed'), 1);      // G1
+  assert.equal(planetScore(25, 'observed'), 9);     // G3
+  assert.equal(planetScore(83, 'observed'), 100);   // G10
+  assert.equal(planetScore(83, 'theoretical'), 50);
+  assert.equal(planetScore(25, 'theoretical'), 5);  // ceil(9/2)
+  // 고등급 1개 > 저등급 여러 개 (수량전 해소)
+  assert.ok(planetScore(83, 'observed') > 9 * planetScore(25, 'observed'));
+});
+
+check('수집률 집계: 빈 등급 채움 + 비율 계산', () => {
+  const c = collectionOut([
+    { grade: 1, catalog: 100, discovered: 10, held: 4 },
+    { grade: 10, catalog: 5, discovered: 1, held: 1 },
+  ]);
+  assert.equal(c.by_grade.length, 10);
+  assert.deepEqual(c.by_grade[0], { grade: 1, catalog: 100, discovered: 10, held: 4 });
+  assert.deepEqual(c.by_grade[4], { grade: 5, catalog: 0, discovered: 0, held: 0 });
+  assert.equal(c.catalog_total, 105);
+  assert.equal(c.discovered, 11);
+  assert.equal(c.held, 5);
+  assert.equal(c.discovered_pct, 10.5);
+  assert.equal(collectionOut([]).discovered_pct, 0); // 카탈로그 0이어도 0으로 안전
 });
 
 console.log(`\n${passed} checks passed`);

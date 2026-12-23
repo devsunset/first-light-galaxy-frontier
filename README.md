@@ -36,6 +36,14 @@ React + Three.js PWA / Cloudflare Pages·Workers·KV / Neon Postgres+Auth / GitH
     (조회 시 lazy settlement), `GET /api/planets/:id`,
     `GET /api/leaderboard`, `POST /api/attendance`, `GET /api/inventory`,
     `GET /api/health`
+  - 플레이테스트 20인 회의 개선 (docs/PLAYTEST-20.md, 스키마 변경 없음):
+    첫 항행 훈련 부스트(계정 첫 발사 최대 30분, 서버 판정·`training_boost`),
+    일일 관측 과제 3종(`GET /api/daily`, `POST /api/daily/claim`,
+    reward_grants 멱등키), 발견 보상 크레딧 등급 제곱 비례(G1 15~G10 600),
+    랭킹 등급 가중 점수(보유 등급 제곱 합산, 이론 천체 절반, `score`),
+    수집률(`GET /api/my/summary`의 `collection`: 실측 카탈로그 대비
+    발견/보유·등급별), 신호 과학 단서 상시 공개, 공유 카드,
+    "탐사대 최초 포착" 표기+실제 발견 연도 병기.
   - 심우주 이벤트: `GET /api/events`(티켓/천장/확률표/이력),
     `POST /api/events/draw`(멱등키, 서버 RNG). 현금 뽑기 없음 — 티켓은
     가입 3장 + 발견/출석/도착 시 1장, 하루 1회 무료 기회. 확률 공개

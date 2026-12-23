@@ -932,3 +932,6 @@ CREATE TABLE IF NOT EXISTS capture_attempts (
   created_at   timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE scan_sessions ADD COLUMN IF NOT EXISTS fail_counts jsonb NOT NULL DEFAULT '{}'::jsonb;
+
+-- 비밀번호 찾기: 임시 비밀번호로 로그인 시 변경 안내 플래그
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS must_change_password boolean NOT NULL DEFAULT false;

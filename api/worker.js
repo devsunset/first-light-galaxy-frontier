@@ -13,6 +13,7 @@
 //     비밀번호 PBKDF2-HMAC-SHA256(WebCrypto), 세션 JWT HS256 HttpOnly 쿠키.
 //     로그아웃은 쿠키 삭제 방식이라 토큰 강제 폐기는 불가하다 (만료 30일).
 // 환경변수(시크릿): DATABASE_URL, JWT_SECRET. 선택: PBKDF2_ITERATIONS.
+// 비밀번호 찾기 메일: RESEND_API_KEY, MAIL_FROM (둘 다 있어야 발송 가능).
 //
 // 판정 원칙 (TRD 11장): 서버 권위, ETA 스냅샷 고정, 승자는 eta_at 최솟값,
 // 도착 처리는 arrival_attempts + claims CAS + reward_grants 멱등키로 중복 방지.
@@ -460,6 +461,71 @@ export function signalGrade(rarityScore) {
 export function discoveryShardReward(grade) {
   return 20 + Math.min(10, Math.max(1, Math.trunc(Number(grade)) || 1)) * 10;
 }
+/**
+ * 발견 보상 크레딧 (플레이테스트 20인 회의: 발견 크레딧 0 → 경제 병목).
+ * 등급 제곱 비례라 고등급이 확실히 크다: G1 15 · G3 75 · G5 175 · G7 315 · G10 600.
+ * 저등급 파밍보다 고등급 도전이 유리해지도록 볼록하게 설계했다.
+ */
+export function discoveryCreditReward(grade) {
+  const g = Math.min(10, Math.max(1, Math.trunc(Number(grade)) || 1));
+  return 10 * g + 5 * g * g;
+}
+
+/**
+ * 첫 항행 훈련 부스트: 계정 첫 발사(기존 미션 0건)는 항행 시간을 최대 30분으로
+ * 압축해 첫 세션 안에 소유 경험을 준다. 이후 항행은 현실 시간 그대로 유지.
+ */
+export const TRAINING_BOOST_MAX_SEC = 30 * 60;
+export function trainingBoostDurationSec(durationSec, isFirstLaunch) {
+  const sec = Math.max(0, Number(durationSec) || 0);
+  return isFirstLaunch ? Math.min(sec, TRAINING_BOOST_MAX_SEC) : sec;
+}
+
+/**
+ * 랭킹 점수: 보유 행성 1개의 등급 가중 점수 (등급 제곱, G1=1 … G10=100).
+ * 보유 개수 수량전이 아니라 고등급 보유가 순위를 정한다.
+ * 이론상 천체는 실측 카탈로그 수집 가치와 차등해 절반(올림)으로 친다.
+ */
+export function planetScore(rarityScore, origin) {
+  const g = signalGrade(rarityScore);
+  return origin === 'theoretical' ? Math.ceil((g * g) / 2) : g * g;
+}
+/** signalGrade()의 SQL 미러 (별칭 b의 rarity_score 기준). planetScore와 반드시 동기화. */
+const GRADE_SQL = `(1 + (COALESCE(b.rarity_score, 0) >= 15)::int
+  + (COALESCE(b.rarity_score, 0) >= 22)::int + (COALESCE(b.rarity_score, 0) >= 28)::int
+  + (COALESCE(b.rarity_score, 0) >= 34)::int + (COALESCE(b.rarity_score, 0) >= 40)::int
+  + (COALESCE(b.rarity_score, 0) >= 46)::int + (COALESCE(b.rarity_score, 0) >= 52)::int
+  + (COALESCE(b.rarity_score, 0) >= 60)::int + (COALESCE(b.rarity_score, 0) >= 70)::int)`;
+/** planetScore()의 SQL 미러 (별칭 b 기준) */
+const PLANET_SCORE_SQL = `(CASE WHEN b.origin = 'theoretical'
+  THEN ceil((${GRADE_SQL}) * (${GRADE_SQL}) / 2.0)::int
+  ELSE (${GRADE_SQL}) * (${GRADE_SQL}) END)`;
+
+// ───────────────────────── 일일 관측 과제 ─────────────────────────
+//
+// 오늘(UTC) 행동 기반 3종. 진행도는 기존 테이블(발견/이벤트 추첨/미션)에서
+// 집계하고, 수령은 reward_grants 멱등키(daily:{user}:{date}:{quest})로
+// 중복 수령을 막는다. 별도 테이블 없이 스키마 변경 없이 동작한다.
+export const DAILY_QUESTS = [
+  { id: 'discover_planet', target: 1, reward: { credits: 150, data_shards: 10, propellant: 0 } },
+  { id: 'observe_event', target: 1, reward: { credits: 100, data_shards: 0, propellant: 100 } },
+  { id: 'launch_rocket', target: 1, reward: { credits: 150, data_shards: 0, propellant: 50 } },
+];
+export function dailyQuestDef(questId) {
+  return DAILY_QUESTS.find(q => q.id === questId) || null;
+}
+/** counts {discover_planet, observe_event, launch_rocket}, claimedIds Set/배열 → 과제 상태 배열 */
+export function dailyQuestState(counts = {}, claimedIds = []) {
+  const claimed = new Set(claimedIds);
+  return DAILY_QUESTS.map(q => {
+    const progress = Math.max(0, Math.trunc(Number(counts[q.id])) || 0);
+    return {
+      id: q.id, target: q.target, progress: Math.min(progress, q.target),
+      completed: progress >= q.target, claimed: claimed.has(q.id),
+      reward: { ...q.reward },
+    };
+  });
+}
 
 // ───────────────────────── 신호 등급 발생 확률 ─────────────────────────
 //
@@ -522,9 +588,9 @@ export function pickSignalsByGrade(candidates, count, gradeBias = 1, sector = 1,
   return picked;
 }
 
-// ───────────────────────── 행성 별칭 (최초 발견자 명명) ─────────────────────────
+// ───────────────────────── 행성 별칭 (탐사대 최초 포착자 명명) ─────────────────────────
 //
-// 별칭은 공식명이 아니라 탐사대 명칭이다. 최초 발견자만 지을 수 있고,
+// 별칭은 공식명이 아니라 탐사대 명칭이다. 탐사대 최초 포착자만 지을 수 있고,
 // 모든 사용자에게 공식명과 함께 "명명: {발견자} 탐사대장"으로 공유 표시된다.
 const NICKNAME_BANNED = ['admin', 'administrator', '운영자', '관리자', 'official', '공식',
   '시발', '씨발', '병신', '개새끼', '좆', 'fuck', 'shit', 'bitch'];
@@ -837,7 +903,7 @@ async function handleLogin(request, env) {
   const body = await readJson(request);
   const { email, password } = validateCredentials(body);
   const rows = await sql(env,
-    `SELECT id, email, name, password_hash FROM profiles WHERE lower(email) = $1`, [email]);
+    `SELECT id, email, name, password_hash, must_change_password FROM profiles WHERE lower(email) = $1`, [email]);
   const profile = rows[0];
   // 타이밍 공격 완화: 계정이 없어도 검증 비용을 치른다
   const ok = await verifyPassword(password, profile?.password_hash ||
@@ -845,13 +911,99 @@ async function handleLogin(request, env) {
   if (!profile || !ok) throw new HttpError(401, 'bad_credentials', '이메일 또는 비밀번호가 올바르지 않습니다.');
   await sql(env, `UPDATE profiles SET last_login_at = now() WHERE id = $1`, [profile.id]);
   const cookie = await sessionCookie(env, profile, request);
-  return json({ id: profile.id, email: profile.email, name: profile.name }, 200, { 'Set-Cookie': cookie });
+  return json({ id: profile.id, email: profile.email, name: profile.name,
+    must_change_password: !!profile.must_change_password }, 200, { 'Set-Cookie': cookie });
+}
+
+/** 임시 비밀번호 생성: 혼동 문자 제외 16자 (약 95비트). 로그 금지. */
+export function generateTempPassword() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return [...bytes].map(b => chars[b % chars.length]).join('');
+}
+
+async function sendTempPasswordMail(env, email, tempPassword) {
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: env.MAIL_FROM,
+      to: [email],
+      subject: '[FIRST LIGHT] 임시 비밀번호 안내',
+      text: [
+        'FIRST LIGHT: GALAXY FRONTIER 비밀번호 초기화 요청을 받았습니다.',
+        '',
+        `임시 비밀번호: ${tempPassword}`,
+        '',
+        '이 임시 비밀번호로 로그인하신 뒤, 반드시 새 비밀번호로 변경해 주세요.',
+        '본인이 요청하지 않으셨다면 이 메일을 무시해 주세요. 기존 비밀번호는 이미 임시 비밀번호로 교체되었습니다.',
+      ].join('\n'),
+    }),
+  });
+  if (!res.ok) throw new Error(`Resend HTTP ${res.status}`);
+}
+
+/**
+ * 비밀번호 찾기: 임시 비밀번호를 메일로 보내고 해시를 교체한다.
+ * 계정 존재 여부는 응답으로 노출하지 않는다 (없는 계정도 같은 성공 응답).
+ * 메일 설정이 없으면 계정 조회 전에 503으로 정직하게 알린다.
+ * 발송에 성공한 뒤에만 해시를 교체해, 발송 실패 시 기존 비밀번호가 유지된다.
+ */
+async function handleForgotPassword(request, env) {
+  rateLimit('forgot-ip:' + (request.headers.get('CF-Connecting-IP') || 'local'), 5, 3600_000);
+  const body = await readJson(request);
+  const email = String(body.email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'bad_email', '이메일 형식이 올바르지 않습니다.');
+  rateLimit('forgot-email:' + email, 3, 3600_000);
+  if (!env.RESEND_API_KEY || !env.MAIL_FROM) {
+    throw new HttpError(503, 'mail_not_configured', '메일 발송이 아직 설정되지 않았습니다. 운영자에게 문의해 주세요.');
+  }
+  const rows = await sql(env, `SELECT id FROM profiles WHERE lower(email) = $1`, [email]);
+  const generic = { ok: true, message: '가입된 이메일이면 임시 비밀번호를 발송했습니다. 메일함을 확인해 주세요.' };
+  if (!rows[0]) return json(generic);
+  const tempPassword = generateTempPassword();
+  try {
+    await sendTempPasswordMail(env, email, tempPassword);
+  } catch (e) {
+    // 임시 비밀번호 자체는 절대 로그에 남기지 않는다
+    console.error('temp password mail failed:', e.message);
+    throw new HttpError(502, 'mail_send_failed', '메일 발송에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+  }
+  const iterations = Number(env.PBKDF2_ITERATIONS) || 100000;
+  const passwordHash = await hashPassword(tempPassword, iterations);
+  await sql(env,
+    `UPDATE profiles SET password_hash = $2, must_change_password = true WHERE id = $1`,
+    [rows[0].id, passwordHash]);
+  return json(generic);
+}
+
+/** 비밀번호 변경: 현재 비밀번호 확인 후 교체, 임시 비밀번호 플래그 해제 */
+async function handleChangePassword(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('change-pw:' + user.id, 10, 3600_000);
+  const body = await readJson(request);
+  const current = String(body.current_password || '');
+  const next = String(body.new_password || '');
+  if (next.length < 8) throw new HttpError(400, 'weak_password', '새 비밀번호는 8자 이상이어야 합니다.');
+  const rows = await sql(env, `SELECT password_hash FROM profiles WHERE id = $1`, [user.id]);
+  if (!rows[0]) throw new HttpError(401, 'unauthorized', '세션이 유효하지 않습니다.');
+  const ok = await verifyPassword(current, rows[0].password_hash);
+  if (!ok) throw new HttpError(401, 'bad_credentials', '현재 비밀번호가 올바르지 않습니다.');
+  const iterations = Number(env.PBKDF2_ITERATIONS) || 100000;
+  const passwordHash = await hashPassword(next, iterations);
+  await sql(env,
+    `UPDATE profiles SET password_hash = $2, must_change_password = false WHERE id = $1`,
+    [user.id, passwordHash]);
+  return json({ ok: true, message: '비밀번호가 변경되었습니다.' });
 }
 
 async function handleMe(request, env) {
   const user = await requireUser(request, env);
   const [profiles, wallets, eventStates] = await sqlBatch(env, [
-    { query: `SELECT id, email, name, created_at FROM profiles WHERE id = $1`, params: [user.id] },
+    { query: `SELECT id, email, name, created_at, must_change_password FROM profiles WHERE id = $1`, params: [user.id] },
     { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`, params: [user.id] },
     { query: `SELECT tickets, last_free_date FROM event_state WHERE user_id = $1`, params: [user.id] },
   ]);
@@ -860,6 +1012,7 @@ async function handleMe(request, env) {
   const es = eventStates[0];
   return json({
     id: profiles[0].id, email: profiles[0].email, name: profiles[0].name,
+    must_change_password: !!profiles[0].must_change_password,
     wallet: { credits: int(w.credits), data_shards: int(w.data_shards), propellant: int(w.propellant),
               event_tickets: int(es?.tickets) ?? 0, teleport_cores: await teleportCount(env, user.id), energy: await currentEnergy(env, user.id) },
     event_free_available: !es?.last_free_date
@@ -1671,6 +1824,10 @@ async function handleDiscover(request, env) {
      JSON.stringify({ scan_id: scanId, signal_index: index })]);
 
   const isFirstDiscoverer = inserted.length > 0;
+  const discoveryReward = isFirstDiscoverer ? {
+    credits: discoveryCreditReward(grade),
+    data_shards: discoveryShardReward(grade),
+  } : null;
   if (isFirstDiscoverer) {
     await sqlBatch(env, [
       { query: `INSERT INTO claims (body_id, status) VALUES ($1,'discovered_unclaimed')
@@ -1682,7 +1839,7 @@ async function handleDiscover(request, env) {
     ]);
     await applyGrant(env, {
       userId: user.id, source: 'discovery',
-      payload: { credits: 0, data_shards: discoveryShardReward(signalGrade(planet.rarity_score)), propellant: 0, items: {} },
+      payload: { credits: discoveryReward.credits, data_shards: discoveryReward.data_shards, propellant: 0, items: {} },
       key: `discover:${bodyId}:${user.id}`,
     });
     await grantEventTickets(env, {
@@ -1693,7 +1850,8 @@ async function handleDiscover(request, env) {
   await settleBody(env, bodyId);
   const detail = await planetDetail(env, bodyId, user.id);
   return json({ ...detail, success: true, success_rate: rate, signal_grade: grade,
-    energy: await currentEnergy(env, user.id), is_first_discoverer: isFirstDiscoverer });
+    energy: await currentEnergy(env, user.id), is_first_discoverer: isFirstDiscoverer,
+    reward: discoveryReward });
 }
 
 // ───────────────────────── 로켓 / 발사 / 미션 ─────────────────────────
@@ -2069,7 +2227,14 @@ async function handleLaunch(request, env) {
     const fresh = await sql(env,
       `SELECT m.*, b.name AS body_name FROM missions m
        JOIN celestial_bodies b ON b.id = m.body_id WHERE m.id = $1`, [existing[0].id]);
-    return json({ mission: missionOut(fresh[0]), deduplicated: true });
+    // 멱등 재시도에서도 첫 항행이었는지 표시 (계정 미션이 이 1건뿐이면 첫 항행)
+    const total = await sql(env,
+      `SELECT count(*)::int AS n FROM missions WHERE user_id = $1`, [user.id]);
+    const wasFirst = total[0].n <= 1;
+    return json({
+      mission: { ...missionOut(fresh[0]), training_boost: wasFirst },
+      training_boost: wasFirst, deduplicated: true,
+    });
   }
 
   await settleBody(env, bodyId);
@@ -2114,7 +2279,13 @@ async function handleLaunch(request, env) {
   const rFactor = routeFactor(route, `${user.id}:${idempotencyKey}`);
   const discovererBonus = inWindow && planet.discoverer_id === user.id ? 1.05 : 1;
   const speedFactor = num(rocket.race_speed_factor) * rFactor * discovererBonus;
-  const durationSec = durationHours(num(planet.distance_ly), speedFactor) * 3600;
+  // 첫 항행 훈련 부스트: 계정 첫 발사(기존 미션 0건)는 최대 30분으로 압축.
+  // 판정은 서버에서만 한다 (클라이언트 표시용 training_boost_available과 별개).
+  const priorMissions = await sql(env,
+    `SELECT count(*)::int AS n FROM missions WHERE user_id = $1`, [user.id]);
+  const trainingBoost = priorMissions[0].n === 0;
+  const durationSec = trainingBoostDurationSec(
+    durationHours(num(planet.distance_ly), speedFactor) * 3600, trainingBoost);
   const eta = new Date(now.getTime() + durationSec * 1000).toISOString();
 
   // 로켓 잠금 (ready + 쿨다운 종료 + 거래소 미등록일 때만)
@@ -2177,7 +2348,8 @@ async function handleLaunch(request, env) {
     { query: `INSERT INTO mission_events (mission_id, body_id, user_id, event_type, payload)
               VALUES ($1,$2,$3,'launched',$4::jsonb)`,
       params: [mission.id, bodyId, user.id,
-               JSON.stringify({ route, eta_at: eta, speed_factor: speedFactor })] },
+               JSON.stringify({ route, eta_at: eta, speed_factor: speedFactor,
+                                training_boost: trainingBoost })] },
   ]);
 
   const rivals = await sql(env,
@@ -2187,7 +2359,8 @@ async function handleLaunch(request, env) {
     [bodyId, eta, mission.id]);
 
   return json({
-    mission: { ...missionOut(mission), body_name: planet.name },
+    mission: { ...missionOut(mission), body_name: planet.name, training_boost: trainingBoost },
+    training_boost: trainingBoost,
     rank: rivals[0].ahead + 1,
     rivals_enroute: rivals[0].n,
     discoverer_bonus: discovererBonus > 1,
@@ -2220,11 +2393,55 @@ function paginate(rows, limit, idOf) {
   return { page, next_cursor };
 }
 
+/**
+ * 실측 카탈로그 수집 현황 (등급별): 카탈로그 총수 / 내 발견 / 내 보유.
+ * 이론상 천체는 카탈로그가 무한하므로 수집률 분모에서 제외한다.
+ */
+export function collectionQuery(userId) {
+  return {
+    query: `SELECT g.grade,
+              count(*)::int AS catalog,
+              count(d.body_id)::int AS discovered,
+              count(c.body_id)::int AS held
+            FROM (SELECT b.id, ${GRADE_SQL} AS grade
+                  FROM celestial_bodies b
+                  WHERE b.origin = 'observed' AND b.status = 'released') g
+            LEFT JOIN discoveries d ON d.body_id = g.id AND d.discoverer_id = $1
+            LEFT JOIN claims c ON c.body_id = g.id AND c.owner_id = $1
+            GROUP BY g.grade ORDER BY g.grade`,
+    params: [userId],
+  };
+}
+/** 등급별 행 → 수집률 요약 (빈 등급 채움, 비율은 % 소수 1자리) */
+export function collectionOut(rows) {
+  const byGrade = [];
+  for (let grade = 1; grade <= 10; grade++) {
+    const r = (rows || []).find(x => int(x.grade) === grade);
+    byGrade.push({
+      grade,
+      catalog: int(r?.catalog) ?? 0,
+      discovered: int(r?.discovered) ?? 0,
+      held: int(r?.held) ?? 0,
+    });
+  }
+  const sum = k => byGrade.reduce((a, g) => a + g[k], 0);
+  const catalog = sum('catalog'), discovered = sum('discovered'), held = sum('held');
+  const pct = n => (catalog ? Math.round((n / catalog) * 1000) / 10 : 0);
+  return {
+    catalog_total: catalog,
+    discovered, held,
+    discovered_pct: pct(discovered),
+    held_pct: pct(held),
+    by_grade: byGrade,
+  };
+}
+
 export function mySummaryQueries(userId) {
   return [
     { query: `SELECT
                 (SELECT count(*)::int FROM discoveries WHERE discoverer_id = $1) AS discoveries_count,
                 (SELECT count(*)::int FROM claims WHERE owner_id = $1) AS claims_count,
+                (SELECT count(*)::int FROM missions WHERE user_id = $1) AS missions_count,
                 (SELECT count(*)::int FROM missions WHERE user_id = $1 AND status = 'enroute') AS enroute_count,
                 (SELECT count(*)::int FROM missions WHERE user_id = $1 AND status = 'arrived_won') AS arrived_won_count,
                 (SELECT count(*)::int FROM discoveries d
@@ -2239,18 +2456,23 @@ export function mySummaryQueries(userId) {
       params: [userId] },
     { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`,
       params: [userId] },
+    collectionQuery(userId),
   ];
 }
 
 async function handleMySummary(request, env) {
   const user = await requireUser(request, env);
   // sqlBatch 1회 왕복 (lazy settlement는 my/missions·my/discoveries·my/claims가 수행)
-  const [counts, wallets] = await sqlBatch(env, mySummaryQueries(user.id));
+  const [counts, wallets, collectionRows] = await sqlBatch(env, mySummaryQueries(user.id));
   const c = counts[0] || {};
   const w = wallets[0] || { credits: 0, data_shards: 0, propellant: 0 };
   return json({
     discoveries_count: int(c.discoveries_count) ?? 0,
     claims_count: int(c.claims_count) ?? 0,
+    missions_count: int(c.missions_count) ?? 0,
+    // 첫 항행 훈련 부스트 가능 여부 (표시용. 실제 판정은 발사 시 서버가 다시 한다)
+    training_boost_available: (int(c.missions_count) ?? 0) === 0,
+    collection: collectionOut(collectionRows),
     enroute_count: int(c.enroute_count) ?? 0,
     arrived_won_count: int(c.arrived_won_count) ?? 0,
     unclaimed_discoveries_count: int(c.unclaimed_discoveries_count) ?? 0,
@@ -2455,7 +2677,7 @@ async function handleNickname(request, env, bodyId) {
      WHERE d.body_id = $1`, [bodyId]);
   if (!rows.length) throw new HttpError(404, 'undiscovered', '아직 발견되지 않은 행성입니다.');
   if (rows[0].discoverer_id !== user.id) {
-    throw new HttpError(403, 'not_discoverer', '별칭은 최초 발견자만 지을 수 있습니다.');
+    throw new HttpError(403, 'not_discoverer', '별칭은 탐사대 최초 포착자만 지을 수 있습니다.');
   }
   if ((rows[0].prev_nickname || null) !== v.nickname) {
     await sqlBatch(env, [
@@ -2481,16 +2703,21 @@ async function handlePlanet(request, env, bodyId) {
   return json(detail);
 }
 
+// 랭킹 정렬: 보유 행성 등급 가중 점수(score) 우선, 동점 시 보유 수 → 발견 → 도착 승리.
+// score는 planetScore()의 SQL 미러(PLANET_SCORE_SQL) 합산: 등급 제곱, 이론 천체는 절반.
 const LEADERBOARD_SQL = `
   WITH stats AS (
     SELECT p.id, p.name, p.created_at,
            (SELECT count(*)::int FROM discoveries d WHERE d.discoverer_id = p.id) AS discoveries,
            (SELECT count(*)::int FROM claims c WHERE c.owner_id = p.id) AS claims_held,
+           (SELECT COALESCE(sum(${PLANET_SCORE_SQL}), 0)::int
+              FROM claims c JOIN celestial_bodies b ON b.id = c.body_id
+             WHERE c.owner_id = p.id) AS score,
            (SELECT count(*)::int FROM missions m WHERE m.user_id = p.id AND m.status = 'arrived_won') AS arrivals_won
     FROM profiles p
   ), ranked AS (
     SELECT *, ROW_NUMBER() OVER (
-             ORDER BY claims_held DESC, discoveries DESC, arrivals_won DESC, created_at ASC
+             ORDER BY score DESC, claims_held DESC, discoveries DESC, arrivals_won DESC, created_at ASC
            )::int AS rank,
            COUNT(*) OVER ()::int AS total
     FROM stats
@@ -2498,6 +2725,7 @@ const LEADERBOARD_SQL = `
 function leaderboardOut(r) {
   return {
     rank: int(r.rank), id: r.id, name: r.name,
+    score: int(r.score) ?? 0,
     discoveries: int(r.discoveries), claims_held: int(r.claims_held),
     arrivals_won: int(r.arrivals_won),
   };
@@ -2563,6 +2791,79 @@ async function handleAttendance(request, env) {
   return json({ claimed: inserted.length > 0, streak, total });
 }
 
+// ───────────────────────── 일일 관측 과제 ─────────────────────────
+
+/** 오늘(UTC) 과제 진행도 + 수령 여부. 수령 기록은 reward_grants 멱등키가 원본이다. */
+async function dailyState(env, userId) {
+  const today = new Date().toISOString().slice(0, 10);
+  const start = `${today}T00:00:00.000Z`;
+  const end = new Date(Date.parse(start) + 86400_000).toISOString();
+  const [counts, grants] = await sqlBatch(env, [
+    { query: `SELECT
+                (SELECT count(*)::int FROM discoveries
+                  WHERE discoverer_id = $1 AND discovered_at >= $2 AND discovered_at < $3)
+                  AS discover_planet,
+                (SELECT count(*)::int FROM event_draws
+                  WHERE user_id = $1 AND created_at >= $2 AND created_at < $3)
+                  AS observe_event,
+                (SELECT count(*)::int FROM missions
+                  WHERE user_id = $1 AND launched_at >= $2 AND launched_at < $3)
+                  AS launch_rocket`,
+      params: [userId, start, end] },
+    { query: `SELECT idempotency_key FROM reward_grants
+              WHERE user_id = $1 AND source = 'daily_quest'
+                AND idempotency_key LIKE $2`,
+      params: [userId, `daily:${userId}:${today}:%`] },
+  ]);
+  const claimedIds = grants.map(g => String(g.idempotency_key).split(':').pop());
+  return { date: today, quests: dailyQuestState(counts[0] || {}, claimedIds) };
+}
+
+async function handleDaily(request, env) {
+  const user = await requireUser(request, env);
+  const state = await dailyState(env, user.id);
+  return json({ ...state, server_time: new Date().toISOString() });
+}
+
+/**
+ * POST /api/daily/claim {quest_id}
+ * 완료 판정은 서버 집계로 다시 하고, 지급은 reward_grants 멱등키로 한 번만 반영된다.
+ * 이미 수령한 과제는 duplicate:true로 멱등하게 응답한다 (재지급 없음).
+ */
+async function handleDailyClaim(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('daily-claim:' + user.id, 60, 3600_000);
+  const body = await readJson(request);
+  const def = dailyQuestDef(String(body.quest_id || ''));
+  if (!def) throw new HttpError(400, 'bad_quest', '알 수 없는 과제입니다.');
+  const state = await dailyState(env, user.id);
+  const quest = state.quests.find(q => q.id === def.id);
+  if (quest.claimed) {
+    return json({ claimed: false, duplicate: true, quest, ...state,
+                  server_time: new Date().toISOString() });
+  }
+  if (!quest.completed) {
+    throw new HttpError(409, 'quest_incomplete', '아직 완료하지 않은 과제입니다.');
+  }
+  await applyGrant(env, {
+    userId: user.id, source: 'daily_quest',
+    payload: { ...def.reward, items: {} },
+    key: `daily:${user.id}:${state.date}:${def.id}`,
+  });
+  const [after, wallets] = await Promise.all([
+    dailyState(env, user.id),
+    sql(env, `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`, [user.id]),
+  ]);
+  const w = wallets[0] || { credits: 0, data_shards: 0, propellant: 0 };
+  return json({
+    claimed: true, duplicate: false,
+    quest: after.quests.find(q => q.id === def.id),
+    reward: { ...def.reward },
+    ...after,
+    wallet: { credits: int(w.credits), data_shards: int(w.data_shards), propellant: int(w.propellant) },
+    server_time: new Date().toISOString(),
+  });
+}
 
 async function teleportCount(env, userId) {
   const rows = await sql(env,
@@ -2823,6 +3124,8 @@ async function handleApi(request, env, url) {
     });
   }
   if (method === 'GET' && path === '/api/auth/me') return handleMe(request, env);
+  if (method === 'POST' && path === '/api/auth/forgot-password') return handleForgotPassword(request, env);
+  if (method === 'POST' && path === '/api/auth/change-password') return handleChangePassword(request, env);
   if (method === 'POST' && path === '/api/scan') return handleScan(request, env);
   if (method === 'POST' && path === '/api/discover') return handleDiscover(request, env);
   if (method === 'GET' && path === '/api/rockets') return handleRockets(request, env);
@@ -2844,6 +3147,8 @@ async function handleApi(request, env, url) {
   if (method === 'GET' && planetMatch) return handlePlanet(request, env, planetMatch[1]);
   if (method === 'GET' && path === '/api/leaderboard') return handleLeaderboard(request, env, url);
   if (method === 'POST' && path === '/api/attendance') return handleAttendance(request, env);
+  if (method === 'GET' && path === '/api/daily') return handleDaily(request, env);
+  if (method === 'POST' && path === '/api/daily/claim') return handleDailyClaim(request, env);
   if (method === 'GET' && path === '/api/inventory') return handleInventory(request, env);
   if (method === 'GET' && path === '/api/telescopes') return handleTelescopes(request, env);
   if (method === 'POST' && path === '/api/telescopes/craft') return handleTelescopeCraft(request, env);
