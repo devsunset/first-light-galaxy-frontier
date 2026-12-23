@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=IBM+Plex+Mono:wght@300;400&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#040508;--ink:#e6e9ee;--muted:#9aa5b5;--faint:#5c6675;--line:rgba(230,233,238,.16);--gold:#d3b47c;--cyan:#8fd8e8}
+:root{--bg:#040508;--ink:#e6e9ee;--muted:#bcc5d3;--faint:#93a0b2;--line:rgba(230,233,238,.16);--gold:#d3b47c;--cyan:#8fd8e8}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,sans-serif;font-weight:300;overflow:hidden}
@@ -23,34 +23,35 @@ body{background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pre
 main{position:relative;z-index:3;height:100dvh;display:flex;flex-direction:column;padding:clamp(20px,4vw,54px)}
 header{display:flex;justify-content:space-between;align-items:flex-start}
 .brand{font-family:"Cormorant Garamond",serif;font-size:clamp(15px,1.6vw,21px);letter-spacing:.42em;font-weight:400;white-space:nowrap}
-.brand small{display:block;font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.34em;color:var(--faint);margin-top:7px}
+.brand small{display:block;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.34em;color:var(--muted);margin-top:7px}
 .lang{background:none;border:1px solid var(--line);color:var(--muted);font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.25em;padding:9px 14px;cursor:pointer;border-radius:2px}
 .lang:hover{color:var(--ink);border-color:rgba(230,233,238,.45)}
 .stage{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:min(680px,92vw);container-type:inline-size}
-.kicker{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.38em;color:var(--muted);text-transform:uppercase;margin-bottom:18px}
+.kicker{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.34em;color:#c9d2df;text-transform:uppercase;margin-bottom:18px}
 h1{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:clamp(44px,9.5cqw,104px);line-height:1.02;white-space:nowrap;letter-spacing:.01em}
 .desc{margin-top:22px;font-size:clamp(14px,2.2cqw,17px);line-height:1.85;color:#c6cdd8;max-width:34em}
 .discoverer{margin-top:20px;font-family:"Cormorant Garamond",serif;font-style:italic;font-size:clamp(16px,2.6cqw,21px);color:var(--muted)}
-.stamp{display:inline-block;margin-top:18px;border:1px solid var(--gold);color:var(--gold);font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.32em;padding:9px 14px 9px 17px;opacity:0;transform:scale(1.25) rotate(-2deg);transition:opacity .35s,transform .35s}
+.stamp{display:inline-block;margin-top:18px;border:1px solid var(--gold);color:var(--gold);font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.3em;padding:10px 15px 10px 18px;opacity:0;transform:scale(1.25) rotate(-2deg);transition:opacity .35s,transform .35s}
 .stamp.on{opacity:1;transform:scale(1) rotate(-2deg)}
 .signals{margin-top:34px;border-top:1px solid var(--line)}
 .signal{display:flex;justify-content:space-between;gap:16px;width:100%;background:none;border:none;border-bottom:1px solid var(--line);color:var(--ink);padding:17px 2px;cursor:pointer;text-align:left;font-family:inherit;min-height:52px}
 .signal:hover .sig-name{color:var(--cyan)}
-.sig-name{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.3em}
-.sig-meta{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted);letter-spacing:.08em;white-space:nowrap}
+.sig-name{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.3em}
+.sig-meta{font-family:"IBM Plex Mono",monospace;font-size:12px;color:#c9d2df;letter-spacing:.08em;white-space:nowrap}
 .actions{margin-top:30px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
 .btn{background:none;border:1px solid rgba(230,233,238,.5);color:var(--ink);font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.3em;padding:14px 22px 14px 25px;cursor:pointer;border-radius:2px;text-transform:uppercase}
 .btn:hover{background:rgba(230,233,238,.08)}
 .btn.gold{border-color:var(--gold);color:var(--gold)}
 .btn:disabled{opacity:.35;cursor:default}
-.toggle{display:flex;align-items:center;gap:9px;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.22em;color:var(--muted);cursor:pointer;user-select:none}
+.toggle{display:flex;align-items:center;gap:9px;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.2em;color:#c9d2df;cursor:pointer;user-select:none}
 .toggle input{accent-color:var(--gold)}
 .status{margin-top:22px;font-size:15px;color:var(--gold);min-height:1.5em}
-.note{margin-top:8px;font-size:12px;color:var(--faint);line-height:1.7;max-width:36em}
+.note{margin-top:8px;font-size:13px;color:var(--muted);line-height:1.7;max-width:36em}
 .data{border-top:1px solid var(--line);padding-top:18px;display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
 .data div+div{border-left:1px solid var(--line);padding-left:14px}
-.data label{display:block;font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.3em;color:var(--faint);text-transform:uppercase;margin-bottom:8px;white-space:nowrap}
-.data output{font-family:"IBM Plex Mono",monospace;font-size:clamp(13px,1.7vw,19px);white-space:nowrap}
+.data label{display:block;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.24em;color:#aeb9ca;text-transform:uppercase;margin-bottom:9px;white-space:nowrap}
+.data output{font-family:"IBM Plex Mono",monospace;font-size:clamp(16px,2vw,22px);color:#f2f5f9;white-space:nowrap}
+.data-hint{grid-column:1/-1;font-size:13px;color:var(--muted);letter-spacing:.06em;padding:4px 0 6px}
 #scanline{position:fixed;left:0;right:0;height:1px;background:var(--cyan);box-shadow:0 0 18px var(--cyan);opacity:0;z-index:5;pointer-events:none}
 #beam{position:fixed;left:16vw;bottom:0;width:2px;height:0;background:linear-gradient(to top,transparent,#fff);box-shadow:0 0 22px #fff;opacity:0;z-index:4;pointer-events:none}
 .fade{animation:fade .9s ease both}
@@ -63,6 +64,21 @@ h1{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:clamp(44px,9
   .data div+div{border-left:none;padding-left:0}
   h1{font-size:clamp(38px,11cqw,64px)}
 }
+.header-actions{display:flex;gap:10px;align-items:center}
+.captain{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.18em;color:var(--gold);white-space:nowrap}
+.modal-back{position:fixed;inset:0;background:rgba(2,3,5,.72);backdrop-filter:blur(3px);z-index:20;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-back.on{display:flex}
+.modal{width:min(420px,94vw);border:1px solid rgba(230,233,238,.28);background:rgba(6,8,12,.96);padding:38px 36px 32px;border-radius:2px;position:relative}
+.modal h2{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:34px;margin:10px 0 6px}
+.modal .sub{font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:26px}
+.modal label{display:block;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.24em;color:#aeb9ca;text-transform:uppercase;margin:18px 0 8px}
+.modal input{width:100%;background:none;border:none;border-bottom:1px solid rgba(230,233,238,.35);color:var(--ink);font-size:16px;padding:10px 2px;outline:none;font-family:inherit}
+.modal input:focus{border-bottom-color:var(--gold)}
+.modal .btn{width:100%;margin-top:30px}
+.modal-msg{margin-top:18px;font-size:13px;line-height:1.7;color:var(--gold);min-height:1.4em}
+.modal-switch{margin-top:14px;background:none;border:none;color:var(--muted);font-size:13px;cursor:pointer;padding:6px 0;font-family:inherit}
+.modal-switch:hover{color:var(--ink)}
+.modal-close{position:absolute;top:12px;right:14px;background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:8px;line-height:1}
 @media (prefers-reduced-motion:reduce){.fade{animation:none}.stamp{transition:none}}
 </style>
 </head>
@@ -75,11 +91,26 @@ h1{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:clamp(44px,9
 <main>
   <header>
     <div class="brand">FIRST LIGHT<small>GALAXY FRONTIER</small></div>
-    <button class="lang" id="langBtn">EN</button>
+    <div class="header-actions"><span class="captain" id="captain" hidden></span><button class="lang" id="authBtn">로그인</button><button class="lang" id="langBtn">EN</button></div>
   </header>
   <section class="stage" id="stage"></section>
   <footer class="data" id="dataBar"></footer>
 </main>
+<div class="modal-back" id="authModal" role="dialog" aria-modal="true">
+  <form class="modal" id="authForm">
+    <button type="button" class="modal-close" id="authClose" aria-label="Close">×</button>
+    <div class="kicker" id="authKicker">FIRST LIGHT</div>
+    <h2 id="authTitle">로그인</h2>
+    <p class="sub" id="authSub"></p>
+    <label for="authEmail" id="authEmailLabel">이메일</label>
+    <input id="authEmail" type="email" autocomplete="email" required>
+    <label for="authPassword" id="authPasswordLabel">비밀번호</label>
+    <input id="authPassword" type="password" autocomplete="current-password" required minlength="8">
+    <button class="btn gold" id="authSubmit" type="submit">로그인</button>
+    <div class="modal-msg" id="authMsg"></div>
+    <button type="button" class="modal-switch" id="authSwitch"></button>
+  </form>
+</div>
 <script>
 const I18N={
 ko:{sector:"섹터 01 — 신호 사냥",pick:"신호 세 개가 잡혔다. 하나를 골라 추적해라.",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
@@ -88,14 +119,22 @@ discoveredBy:"최초 발견 — sunset 탐사대장",launch:"로켓 발사",agai
 transit:(r,eta,n)=>`현재 ${r}위 · 도착까지 ${eta} · 경쟁 로켓 ${n}개 항행 중`,
 arrived:"ARRIVED — 탐사권 확보",owner:"탐사권 보유 — sunset",accel:"데모 가속 ×3600",
 warp:"실제 거리와 빛 도달 시간은 관측 데이터입니다. 게임 항행은 가상의 워프 항행으로 시간을 압축합니다.",
-labels:["거리","반지름","질량","공전 주기","평형 온도"],hour:"시간",min:"분",sec:"초",ly:"광년",impression:"데이터 기반 상상도"},
+labels:["거리","반지름","질량","공전 주기","평형 온도"],hour:"시간",min:"분",sec:"초",ly:"광년",impression:"데이터 기반 상상도",
+dataHint:"신호를 선택하면 관측 데이터가 표시됩니다.",login:"로그인",signup:"회원가입",logout:"로그아웃",email:"이메일",password:"비밀번호",
+authSub:"탐사 기록과 탐사권을 계정에 보관합니다. 로그인 없이 게스트 탐사도 계속할 수 있습니다.",
+toSignup:"계정이 없나요? 회원가입",toLogin:"이미 계정이 있나요? 로그인",authPending:"백엔드 연결 준비 중입니다. 지금은 게스트 탐사로 계속할 수 있습니다.",
+authWorking:"연결 중…",captainSuffix:" 탐사대장"},
 en:{sector:"SECTOR 01 — SIGNAL HUNT",pick:"Three signals caught. Choose one to chase.",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
 desc:(p,y)=>`A real planet orbiting ${p.host_name}. Its light left in ${y} and has only now reached your telescope.`,
 discoveredBy:"First discovered by sunset",launch:"LAUNCH ROCKET",again:"HUNT ANOTHER SIGNAL",confirm:"This voyage cannot be undone.",
 transit:(r,eta,n)=>`Rank ${r} · ETA ${eta} · ${n} rival rockets in transit`,
 arrived:"ARRIVED — CLAIM SECURED",owner:"Claim held by sunset",accel:"DEMO ACCEL ×3600",
 warp:"Distance and light-travel time are real observations. In-game transit compresses time via fictional warp travel.",
-labels:["DISTANCE","RADIUS","MASS","PERIOD","EQ. TEMP"],hour:"h",min:"m",sec:"s",ly:"ly",impression:"Artist's impression from data"}};
+labels:["DISTANCE","RADIUS","MASS","PERIOD","EQ. TEMP"],hour:"h",min:"m",sec:"s",ly:"ly",impression:"Artist's impression from data",
+dataHint:"Select a signal to reveal its observation data.",login:"LOG IN",signup:"SIGN UP",logout:"LOG OUT",email:"EMAIL",password:"PASSWORD",
+authSub:"Keep your expedition record and claims in your account. You can also keep exploring as a guest.",
+toSignup:"No account yet? Sign up",toLogin:"Already have an account? Log in",authPending:"Backend connection is being prepared. You can keep exploring as a guest for now.",
+authWorking:"Connecting…",captainSuffix:" · Captain"}};
 let lang='ko',planets=[],signals=[],current=null,state='hunt',transit=null,rot=0;
 const $=id=>document.getElementById(id),t=()=>I18N[lang];
 const fmt=(v,u,d=2)=>v==null?t().unknown:`${(+v).toFixed(d)} ${u}`;
@@ -180,8 +219,8 @@ function drawTraj(){
 }
 function dataBar(p){
   const L=t().labels;
-  const vals=p?[fmt(p.distance_ly,t().ly,1),fmt(p.radius_earth,'R⊕'),fmt(p.mass_earth,'M⊕',3),fmt(p.orbital_period_days,'d',3),fmt(p.eq_temp_k,'K',1)]
-    :['—','—','—','—','—'];
+  if(!p){$('dataBar').innerHTML=`<div class="data-hint">${t().dataHint}</div>`;return}
+  const vals=[fmt(p.distance_ly,t().ly,1),fmt(p.radius_earth,'R⊕'),fmt(p.mass_earth,'M⊕',3),fmt(p.orbital_period_days,'d',3),fmt(p.eq_temp_k,'K',1)];
   $('dataBar').innerHTML=L.map((l,i)=>`<div><label>${l}</label><output>${vals[i]}</output></div>`).join('');
 }
 function pickSignals(){
@@ -265,9 +304,49 @@ function arrive(){
     <div class="discoverer" style="margin-top:14px">${t().owner}</div>`;
   $('againBtn').disabled=false;
 }
+/* auth (backend: /api/auth/*, Neon Auth 연동 예정) */
+let authMode='login',captainName=null;
+function updateAuthUI(){
+  $('authBtn').textContent=captainName?t().logout:t().login;
+  $('captain').hidden=!captainName;
+  if(captainName)$('captain').textContent=captainName+t().captainSuffix;
+  $('authTitle').textContent=authMode==='login'?t().login:t().signup;
+  $('authSubmit').textContent=authMode==='login'?t().login:t().signup;
+  $('authSub').textContent=t().authSub;
+  $('authEmailLabel').textContent=t().email;
+  $('authPasswordLabel').textContent=t().password;
+  $('authSwitch').textContent=authMode==='login'?t().toSignup:t().toLogin;
+  $('authPassword').autocomplete=authMode==='login'?'current-password':'new-password';
+}
+$('authBtn').onclick=async()=>{
+  if(captainName){try{await fetch('/api/auth/logout',{method:'POST'})}catch(e){}
+    captainName=null;updateAuthUI();return}
+  $('authMsg').textContent='';$('authModal').classList.add('on');$('authEmail').focus();
+};
+$('authClose').onclick=()=>$('authModal').classList.remove('on');
+$('authModal').addEventListener('click',e=>{if(e.target.id==='authModal')$('authModal').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('authModal').classList.remove('on')});
+$('authSwitch').onclick=()=>{authMode=authMode==='login'?'signup':'login';$('authMsg').textContent='';updateAuthUI()};
+$('authForm').onsubmit=async e=>{
+  e.preventDefault();$('authMsg').textContent=t().authWorking;$('authSubmit').disabled=true;
+  try{
+    const r=await fetch('/api/auth/'+authMode,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email:$('authEmail').value.trim(),password:$('authPassword').value})});
+    if(!r.ok)throw new Error(r.status);
+    const d=await r.json().catch(()=>({}));
+    captainName=d.name||d.email?.split('@')[0]||$('authEmail').value.split('@')[0];
+    $('authModal').classList.remove('on');updateAuthUI();
+  }catch(err){$('authMsg').textContent=t().authPending}
+  $('authSubmit').disabled=false;
+};
+fetch('/api/auth/me').then(r=>r.ok?r.json():null).then(d=>{
+  if(d&&(d.name||d.email)){captainName=d.name||d.email.split('@')[0];updateAuthUI()}
+}).catch(()=>{});
+updateAuthUI();
 $('langBtn').onclick=()=>{
   lang=lang==='ko'?'en':'ko';document.documentElement.lang=lang;
   $('langBtn').textContent=lang==='ko'?'EN':'한국어';
+  updateAuthUI();
   if(state==='hunt')renderHunt();else if(current)renderPlanet();
 };
 function loop(now){drawStars(now);rot+=.00035;if(texture)drawPlanet();drawTraj();requestAnimationFrame(loop)}
