@@ -4626,9 +4626,12 @@ function chartCoords(seedStr,count=5){
  while(pts.length<count)pts.push({x:-20+pts.length*18,y:14-pts.length*13});
  return pts;
 }
+let _scopeRectCache=null,_scopeRectAt=0,_scopeRectEl=null;
 function scopeMetrics(){
  const c=$('scope');if(!c)return null;
- const rect=c.getBoundingClientRect();
+ const nowM=performance.now();
+ if(_scopeRectEl!==c||nowM-_scopeRectAt>200){_scopeRectCache=c.getBoundingClientRect();_scopeRectAt=nowM;_scopeRectEl=c}
+ const rect=_scopeRectCache;
  const w=Math.max(200,rect.width),h=Math.max(200,rect.height);
  const R=Math.min(w,h)/2;
  return{c,w,h,cx:w/2,cy:h/2,size:Math.max(w,h),R,ppd:R/34*scope.zoom,
@@ -4750,7 +4753,7 @@ function drawVectorStar(x,px,py,r,col,alpha,spikeLen){
   x.moveTo(px-spikeLen,py);x.lineTo(px+spikeLen,py);
   x.moveTo(px,py-spikeLen);x.lineTo(px,py+spikeLen);x.stroke();
  }
- if(r>1.15){
+ if(r>1.8){
   const gr=r*4.2;
   x.globalAlpha=alpha*.32;
   x.drawImage(glowSprite(col),px-gr,py-gr,gr*2,gr*2);
@@ -4763,7 +4766,7 @@ function drawDeepLayers(x,CX,CY,W,H,ppd,cRa,cDec,viewDeg,now){
  const zoom=scope.zoom;
  viewDeg=Math.max(viewDeg,(W/2)/ppd,(H/2)/ppd)+2;
  /* 심우주 천체: 성운/은하 — 확대할수록 드러나고 크기도 함께 커진다 */
- if(zoom>1.6){
+ if(zoom>1.6&&!(innerWidth<760&&scope.dragging)){
   const fade=smooth01((zoom-1.6)/2.4),cell=3.2;
   const i0=Math.floor((cRa-viewDeg-2)/cell),i1=Math.floor((cRa+viewDeg+2)/cell);
   const j0=Math.floor((cDec-viewDeg-2)/cell),j1=Math.floor((cDec+viewDeg+2)/cell);
@@ -4797,7 +4800,7 @@ function drawDeepLayers(x,CX,CY,W,H,ppd,cRa,cDec,viewDeg,now){
   }
  }
  /* 심층 별 레이어: 보이는 셀만 순회 (컬링), 레이어별 페이드인 */
- let budget=1800;
+ let budget=innerWidth<760?650:1400;
  for(let L=0;L<DEEP_LAYERS.length&&budget>0;L++){
   const lay=DEEP_LAYERS[L];
   const fade=smooth01((zoom-lay.reveal*.8)/(lay.reveal*.8));
@@ -4831,7 +4834,7 @@ function drawDeepLayers(x,CX,CY,W,H,ppd,cRa,cDec,viewDeg,now){
 function drawScope(now){
  const m=scopeMetrics();if(!m)return;
  const{c,w:W,h:H,cx:CX,cy:CY,R,ppd,rect}=m;
- const dpr=Math.min(innerWidth<760?1.75:2,devicePixelRatio||1);
+ const dpr=Math.min(innerWidth<760?(rect?1.25:1.5):2,devicePixelRatio||1);
  if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){
   c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
  const x=c.getContext('2d');
@@ -4945,10 +4948,9 @@ function drawScope(now){
   const core=isLock?4.2:isNear?2.6+strength*1.6:2.2;
   /* 헤일로 */
   const haloR=(isLock?46:16+strength*22)*(hintBoost?1.35:1);
-  const halo=x.createRadialGradient(px,py,0,px,py,haloR);
-  halo.addColorStop(0,isLock?'rgba(159,227,242,.40)':`rgba(170,205,238,${.06+strength*.16})`);
-  halo.addColorStop(1,'rgba(170,205,238,0)');
-  x.fillStyle=halo;x.beginPath();x.arc(px,py,haloR,0,7);x.fill();
+  x.globalAlpha=isLock?.4:.06+strength*.16;
+  x.drawImage(glowSprite(isLock?'#9fe3f2':'#aacdee'),px-haloR,py-haloR,haloR*2,haloR*2);
+  x.globalAlpha=1;
   /* 흔적 펄스 링 (1단계 이상) */
   if(isNear&&d<=320){
    const pr=REDUCED?30:18+((now/26+i*40)%64);
@@ -5037,9 +5039,11 @@ function drawScope(now){
  }
  /* 비네트 */
  const vr=Math.hypot(W,H)/2;
- const vg=x.createRadialGradient(CX,CY,vr*.55,CX,CY,vr);
- vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(.82,'rgba(0,0,0,.28)');vg.addColorStop(1,'rgba(0,0,0,.78)');
- x.fillStyle=vg;x.fillRect(0,0,W,H);
+ if(!drawScope._vg||drawScope._vgKey!==W+'x'+H){drawScope._vgKey=W+'x'+H;
+  const vg=x.createRadialGradient(CX,CY,vr*.55,CX,CY,vr);
+  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(.82,'rgba(0,0,0,.28)');vg.addColorStop(1,'rgba(0,0,0,.78)');
+  drawScope._vg=vg}
+ x.fillStyle=drawScope._vg;x.fillRect(0,0,W,H);
  x.restore();
  /* 포착 진행 아크 (조준경 중심) */
  if(scope.captureHold>0){
@@ -5067,12 +5071,16 @@ function readoutText(){
 let lastReadoutAt=0;
 function updateReadout(){
  const el=$('readout');if(!el)return;
- const nowR=performance.now();if(nowR-lastReadoutAt<120)return;lastReadoutAt=nowR;
+ const nowR=performance.now();if(nowR-lastReadoutAt<250)return;lastReadoutAt=nowR;
  const r=readoutText();
  const heading=((scope.cx%360)+360)%360;
  const card=(S.lang==='ko'?['북','북동','동','남동','남','남서','서','북서']:['N','NE','E','SE','S','SW','W','NW'])[Math.round(heading/45)%8];
- el.innerHTML=`<span>${S.lang==='ko'?'방위':'AZ'} <b>${card} ${Math.round(heading)}°</b></span><span>RA <b>${r.ra}</b></span><span>DEC <b>${r.dec}</b></span>`+
-  `<span>MAG <b>${r.mag}</b></span><span>FOV <b>${r.fov}</b></span><span class="snr">SNR <b>${r.snr}</b></span>`;
+ const vals=[`${card} ${Math.round(heading)}°`,r.ra,r.dec,r.mag,r.fov,r.snr];
+ if(el._vals?.length!==6||el._lang!==S.lang){el._lang=S.lang;
+  el.innerHTML=`<span>${S.lang==='ko'?'방위':'AZ'} <b></b></span><span>RA <b></b></span><span>DEC <b></b></span>`+
+   `<span>MAG <b></b></span><span>FOV <b></b></span><span class="snr">SNR <b></b></span>`;
+  el._vals=[...el.querySelectorAll('b')].map(b=>({b,v:''}))}
+ vals.forEach((v,i)=>{if(el._vals[i].v!==v){el._vals[i].v=v;el._vals[i].b.textContent=v}});
  el.classList.toggle('locked',scope.locked>=0);
 }
 let lastClueKey='';
@@ -5128,8 +5136,10 @@ function onLockChange(){
  updateClueBox(true);
  if(scope.locked>=0){announce(t().locked+' — '+t().signal+' '+'ABCDEFG'[scope.locked]);sfx('lock');haptic(18)}
 }
+let _capBtn=null;
 function updateCaptureBtn(){
- const btn=$('captureBtn');if(!btn)return;
+ if(!_capBtn||!_capBtn.isConnected)_capBtn=$('captureBtn');
+ const btn=_capBtn;if(!btn)return;
  const locked=scope.locked>=0;
  const label=locked&&S.signals[scope.locked]
   ?t().capture+' · '+t().captureRate(Math.round(signalRate(S.signals[scope.locked])*100))
@@ -5504,7 +5514,7 @@ function celebrateDiscovery(grade,planetName){
   if(celebRaf)cancelAnimationFrame(celebRaf);celebRaf=null},duration);
  if(REDUCED)return; // 배너/스탬프만 정적으로 표시
  const canvas=box.querySelector('canvas'),ctx=canvas.getContext('2d');
- const dpr=Math.min(innerWidth<760?1.75:2,devicePixelRatio||1);
+ const dpr=Math.min(innerWidth<760?1.5:2,devicePixelRatio||1);
  canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;ctx.scale(dpr,dpr);
  const colors=['#ffd76a','#ffe9b0','#9fe3f2','#f0b26a','#e8a2b8','#ffffff'];
  const bursts=grade>=10?12:grade>=9?8:grade>=8?5:3;
@@ -5813,7 +5823,7 @@ function bindScopeInput(){
   b.addEventListener('pointerup',stop);b.addEventListener('pointerleave',stop);b.addEventListener('pointercancel',stop);
   b.addEventListener('click',e=>e.stopPropagation());
  }
- let lastX=0,lastY=0,lastT=0;
+ let lastX=0,lastY=0,lastT=0,pendX=0,pendY=0,lastMoveAt=0;
  c.addEventListener('pointerdown',e=>{
   c.setPointerCapture(e.pointerId);
   scope.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -5834,15 +5844,20 @@ function bindScopeInput(){
    if(scope.pinchD>0)scope.zoom=scope.zoomTarget=clamp(scope.zoom*d/scope.pinchD,.5,scopeZoomMax());
    scope.pinchD=d;return;
   }
-  const dx=e.clientX-lastX,dy=e.clientY-lastY;
-  const now=performance.now(),dt=Math.max(1,now-lastT)/1000;
+  pendX+=e.clientX-lastX;pendY+=e.clientY-lastY;
+  lastX=e.clientX;lastY=e.clientY;
+  const now=performance.now();
+  if(now-lastMoveAt<8)return; /* 프레임보다 잦은 이동은 합쳐서 한 번에 적용 */
+  lastMoveAt=now;
+  const dx=pendX,dy=pendY;pendX=pendY=0;
+  const dt=Math.max(1,now-lastT)/1000;
   scope.cx-=dx/m.ppd;
   const decLo=-85-scope.field.dec,decHi=85-scope.field.dec;
   const edgeDist=Math.min(scope.cy-decLo,decHi-scope.cy);
   const resist=edgeDist<6?Math.max(.18,edgeDist/6):1; /* 극지방 탄성 저항 */
   scope.cy=clamp(scope.cy+dy/m.ppd*resist,decLo,decHi);
   scope.vx=-dx/m.ppd/dt;scope.vy=dy/m.ppd/dt;
-  lastX=e.clientX;lastY=e.clientY;lastT=now;
+  lastT=now;
  });
  const release=e=>{
   scope.pointers.delete(e.pointerId);
@@ -12208,11 +12223,14 @@ function loop(now){
  requestAnimationFrame(loop); /* 예외가 나도 다음 프레임은 예약돼 있어야 한다 */
  const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
  try{
- drawStars(now);
+ if(!document.body.classList.contains('scope-full-open'))drawStars(now);
  rot+=S.route==='hunt'?.00012:.00035;
  if(texture&&document.body.dataset.view!=='mine'&&document.body.dataset.view!=='ranking'&&document.body.dataset.view!=='event'&&document.body.dataset.view!=='catalog')drawPlanet();
  if(S.route==='hunt'&&S.huntMode==='aim'&&$('scope')){
-  scopeStep(dt);drawScope(now);
+  scopeStep(dt);
+  const scopeActive=scope.dragging||scope.vx||scope.vy||scope.keys.size||scope.fly||
+   scope.zoom!==scope.zoomTarget||scope.captureHold>0||scope.capturing;
+  if(scopeActive||now-(loop._scopeAt||0)>=66){loop._scopeAt=now;drawScope(now)}
  }
  drawTraj(now);
  }catch(e){/* 캔버스 한 프레임 실패로 전체 애니메이션을 죽이지 않는다 */}
@@ -12373,7 +12391,7 @@ setTimeout(b5InjectPanels,1200);
 (function(){
  const origDraw=drawScope;
  drawScope=function(now){origDraw(now);
-  try{const cv=document.querySelector('#scopeCanvas,canvas.scope-canvas,.scope-wrap canvas');if(!cv)return;
+  try{if(!drawScope._cv||!drawScope._cv.isConnected)drawScope._cv=document.querySelector('#scopeCanvas,canvas.scope-canvas,.scope-wrap canvas');const cv=drawScope._cv;if(!cv)return;
    const x=cv.getContext('2d');const W=cv.width,H=cv.height,CX=W/2,CY=H/2;
    const sp=Math.hypot(scope.vx||0,scope.vy||0);
    if(sp>2&&!REDUCED){x.save();x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=1;

@@ -164,3 +164,6 @@
     수정: 행성 정지, 그림자 축소, 로딩바 transform scaleX 2.4s 완만하게,
     contain:strict, prefers-reduced-motion 시 정지.
 - 검증: 인라인 JS node --check 통과, node api/test.mjs 통과. 브라우저 실측은 부모 몫.
+
+## 12차 조준경 전체화면 성능
+65. 모바일 DPR 상한 전체화면 1.25/일반 1.5, 심층 별 예산 1800→650(모바일), 별 글로우 임계 상향, 신호 헤일로 그라데이션→캐시 스프라이트, 비네트 그라데이션 캐시, 드래그 중 성운 생략, 판독값 DOM 재사용+250ms 스로틀, 포인터 이동 coalescing(8ms), 전체화면 시 배경 별 렌더 중단, 정지 시 조준경 15fps, metrics rect 200ms 캐시.
