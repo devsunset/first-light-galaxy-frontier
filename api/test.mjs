@@ -2,6 +2,7 @@
 import assert from 'node:assert';
 import {
   durationHours, softCapHours, windowHours, propellantCost, routeFactor,
+  voyageBaseSec, voyageDurationSec, rollVoyageEvent, VOYAGE_MIN_SEC, VOYAGE_MAX_SEC,
   decideArrivals, rewardFor, hashPassword, verifyPassword, signJwt, verifyJwt,
   chartCoords, CHART_RANGE_DEG, CHART_MIN_SEP_DEG,
   encodeCursor, decodeCursor, parsePageParams, parseMissionStatusParam,
@@ -1312,3 +1313,18 @@ check('REVIEW100: 별명 검증', () => {
 });
 
 console.log(`\n${passed} checks passed`);
+
+
+// 항행 시간: 몇 초 ~ 최대 48시간, 로켓 속도로 단축, 우주 날씨 랜덤
+check('voyage near planet is seconds', () => assert.ok(voyageBaseSec(4.24, 'common') < 3600));
+check('voyage far planet capped at 48h', () => assert.ok(voyageBaseSec(100000, 'legendary') <= VOYAGE_MAX_SEC));
+check('voyage min floor', () => assert.ok(voyageDurationSec(0.01, 'common', 10, 0.01).sec >= VOYAGE_MIN_SEC));
+check('voyage faster rocket is shorter', () =>
+  assert.ok(voyageDurationSec(124, 'rare', 1.52, 0.5).sec < voyageDurationSec(124, 'rare', 1, 0.5).sec));
+check('voyage warp window much shorter', () =>
+  assert.ok(voyageDurationSec(580, 'epic', 1, 0.01).sec < voyageDurationSec(580, 'epic', 1, 0.5).sec / 5));
+check('voyage events cover range', () => {
+  assert.equal(rollVoyageEvent(0.01).id, 'warp_window');
+  assert.equal(rollVoyageEvent(0.99).id, 'deep_turbulence');
+});
+console.log('voyage checks passed');

@@ -3435,6 +3435,22 @@ function rewardChips(reward){
 /* 서버 공식 미러 (api/worker.js durationHours/propellantCost) */
 const softCap=(h,cap=168)=>cap*Math.tanh(h/cap);
 const durationHours=(ly,factor=1)=>softCap(1.6*Math.pow(Math.max(.01,ly||.01),.6)/Math.max(.1,factor));
+/* 항행 시간 미러: 가까운 행성 몇 초 ~ 먼 행성 최대 48시간, 발사마다 우주 날씨 */
+const VOYAGE_MIN_SEC=8,VOYAGE_MAX_SEC=48*3600;
+function voyageBaseSec(ly,rarity){
+ const t=Math.min(1,Math.max(0,Math.log10(Math.max(.01,ly||.01)+1)/Math.log10(3001)));
+ const mul={common:.7,rare:1,epic:1.45,legendary:2.1}[rarity]??1;
+ return Math.min(VOYAGE_MAX_SEC,Math.max(VOYAGE_MIN_SEC,
+  12*Math.pow(VOYAGE_MAX_SEC/12,Math.pow(t,1.12))*mul));
+}
+function rollVoyageEvent(r=Math.random()){
+ if(r<.05)return{id:'warp_window',mul:.05,label_ko:'워프 창 개방!',label_en:'Warp window open!'};
+ if(r<.25)return{id:'solar_tailwind',mul:.5,label_ko:'태양풍 순풍',label_en:'Solar tailwind'};
+ if(r<.75)return{id:'calm',mul:1,label_ko:'잔잔한 항로',label_en:'Calm route'};
+ if(r<.95)return{id:'headwind',mul:1.6,label_ko:'성간 역풍',label_en:'Interstellar headwind'};
+ return{id:'deep_turbulence',mul:2.3,label_ko:'심우주 난류',label_en:'Deep-space turbulence'};
+}
+const voyageClamp=sec=>Math.round(Math.min(VOYAGE_MAX_SEC,Math.max(VOYAGE_MIN_SEC,sec)));
 const propellantCost=r=>({common:100,rare:200,epic:400,legendary:800}[r]??100);
 const ROUTE_EXPECTED={safe:1,gravity:1.045,solar:1.062}; /* 기대 속도배율 */
 function announce(msg){$('live').textContent=msg}
@@ -5209,12 +5225,13 @@ function trainingBoostAvailable(){
  return !!(S.user&&S.summary?.training_boost_available);
 }
 function estimateFor(rocketFactor,route){
- const hours=durationHours(S.current.distance_ly,
-  rocketFactor*discovererBonus()*ROUTE_EXPECTED[route]);
- const accel=S.user?1:(S.accel?3600:1); // 게스트는 기존 데모 가속 유지
- let sec=hours*3600/accel;
- if(trainingBoostAvailable())sec=Math.min(sec,1800); // 첫 항행 최대 30분 (서버 판정 미러)
- return{sec,arrival:nowMs()+sec*1000};
+ const factor=rocketFactor*discovererBonus()*ROUTE_EXPECTED[route];
+ const base=voyageBaseSec(S.current.distance_ly,S.current.rarity_tier)/Math.max(.1,factor);
+ const accel=S.user?1:(S.accel?3600:1);
+ let sec=voyageClamp(base)/accel;
+ if(trainingBoostAvailable())sec=Math.min(sec,1800);
+ const lo=voyageClamp(base*.05)/accel, hi=voyageClamp(base*2.3)/accel;
+ return{sec,arrival:nowMs()+sec*1000,rangeLo:lo,rangeHi:hi};
 }
 function trainingBoostNoteHTML(){
  return trainingBoostAvailable()
@@ -5389,7 +5406,11 @@ function renderLaunchZone(blocker){
   zone.innerHTML=`${launchPickerHTML()}
    <div class="actions launch-actions">
    <button class="btn gold" id="launchBtn" ${loading||!rocket?'disabled':''}>${esc(launchLabel)}</button>
-   <button class="btn" id="againBtn">${t().again}</button></div>${trainingBoostNoteHTML()}${windowNote}`;
+   <button class="btn" id="againBtn">${t().again}</button></div>
+   <p class="note">${S.lang==='ko'
+    ?`항행 시간은 거리·희귀도·로켓 속도와 발사 순간 우주 날씨로 정해집니다. 예상 ${etaText(est.sec)} · 범위 ${etaText(est.rangeLo)}~${etaText(est.rangeHi)} (워프 창이 열리면 단숨에 도착합니다)`
+    :`Voyage time depends on distance, rarity, rocket speed and space weather at launch. Expected ${etaText(est.sec)} · range ${etaText(est.rangeLo)}–${etaText(est.rangeHi)}`}</p>
+   ${trainingBoostNoteHTML()}${windowNote}`;
   bindRocketOptions();
   $('launchBtn').onclick=enterConfirm;
  }
@@ -5543,6 +5564,9 @@ async function doLaunch(){
     idempotency_key:S.detail._idem,route:S.routeChoice})});
    mission=d.mission;rank=d.rank??null;rivalsCount=d.rivals_enroute??rivalsCount;
    mission.rank=rank;
+   if(d.voyage_event)setTimeout(()=>notice((S.lang==='ko'?'우주 날씨: ':'Space weather: ')
+    +(S.lang==='ko'?d.voyage_event.label_ko:d.voyage_event.label_en)
+    +(d.voyage_sec?' · '+(S.lang==='ko'?'항행 ':'Voyage ')+etaText(d.voyage_sec):'')),900);
    if(d.training_boost)notice(t().trainingBoostApplied);
    if(S.summary)S.summary.training_boost_available=false;
    S.enroute=[mission,...S.enroute.filter(m=>m.id!==mission.id)];
@@ -5606,9 +5630,11 @@ function guestLaunch(){
  const factor={safe:1,gravity:Math.random()<.5?1.06:1.03,
   solar:Math.random()<.25?.96:1.10}[S.routeChoice];
  const rocketFactor=selectedRocket()?.race_speed_factor||1;
- const hours=durationHours(p.distance_ly,factor*rocketFactor*1.05);
+ const ev=rollVoyageEvent();
  const accel=S.accel?3600:1;
- const totalSec=hours*3600/accel;
+ const totalSec=voyageClamp(voyageBaseSec(p.distance_ly,p.rarity_tier)*ev.mul/(factor*rocketFactor*1.05))/accel;
+ setTimeout(()=>notice((S.lang==='ko'?'우주 날씨: ':'Space weather: ')+(S.lang==='ko'?ev.label_ko:ev.label_en)
+  +' · '+(S.lang==='ko'?'항행 ':'Voyage ')+etaText(totalSec)),900);
  const launched=Date.now(),eta=launched+totalSec*1000;
  const rivals=[{progress:.02,speed:.82},{progress:0,speed:.94},{progress:.05,speed:.71}]
   .map((r,i)=>({launched:launched-r.progress*totalSec*1000/r.speed,

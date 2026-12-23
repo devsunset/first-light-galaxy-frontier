@@ -37,6 +37,35 @@ export function durationHours(distanceLy, speedFactor) {
   return softCapHours((1.6 * Math.pow(ly, 0.6)) / factor);
 }
 
+/**
+ * 항행 시간: 가까운 행성은 몇 초, 먼 행성은 최대 48시간.
+ * 거리(로그 스케일)와 희귀도로 기본 시간을 정하고, 발사마다 우주 날씨를 굴린다.
+ * 로켓 속도배율이 시간을 나눈다 (빠른 로켓 = 단축).
+ */
+export const VOYAGE_MIN_SEC = 8;
+export const VOYAGE_MAX_SEC = 48 * 3600;
+export function voyageBaseSec(distanceLy, rarityTier) {
+  const ly = Math.max(0.01, Number(distanceLy) || 0.01);
+  const t = Math.min(1, Math.max(0, Math.log10(ly + 1) / Math.log10(3001)));
+  const rarityMul = { common: 0.7, rare: 1, epic: 1.45, legendary: 2.1 }[rarityTier] ?? 1;
+  const base = 12 * Math.pow(VOYAGE_MAX_SEC / 12, Math.pow(t, 1.12)) * rarityMul;
+  return Math.min(VOYAGE_MAX_SEC, Math.max(VOYAGE_MIN_SEC, base));
+}
+/** 발사 순간 우주 날씨: 같은 행성도 매번 다른 항행이 된다. */
+export function rollVoyageEvent(rand = Math.random()) {
+  if (rand < 0.05) return { id: 'warp_window', mul: 0.05, label_ko: '워프 창 개방!', label_en: 'Warp window open!' };
+  if (rand < 0.25) return { id: 'solar_tailwind', mul: 0.5, label_ko: '태양풍 순풍', label_en: 'Solar tailwind' };
+  if (rand < 0.75) return { id: 'calm', mul: 1, label_ko: '잔잔한 항로', label_en: 'Calm route' };
+  if (rand < 0.95) return { id: 'headwind', mul: 1.6, label_ko: '성간 역풍', label_en: 'Interstellar headwind' };
+  return { id: 'deep_turbulence', mul: 2.3, label_ko: '심우주 난류', label_en: 'Deep-space turbulence' };
+}
+export function voyageDurationSec(distanceLy, rarityTier, speedFactor, rand = Math.random()) {
+  const factor = Math.max(0.1, Number(speedFactor) || 1);
+  const ev = rollVoyageEvent(rand);
+  const sec = voyageBaseSec(distanceLy, rarityTier) * ev.mul / factor;
+  return { sec: Math.round(Math.min(VOYAGE_MAX_SEC, Math.max(VOYAGE_MIN_SEC, sec))), event: ev };
+}
+
 /** 발견자 전용 발사 윈도우 (시간) */
 export function windowHours(rarityTier) {
   return { common: 2, rare: 6, epic: 12, legendary: 24 }[rarityTier] ?? 2;
@@ -3271,8 +3300,8 @@ async function handleLaunch(request, env) {
   const priorMissions = await sql(env,
     `SELECT count(*)::int AS n FROM missions WHERE user_id = $1`, [user.id]);
   const trainingBoost = priorMissions[0].n === 0;
-  const durationSec = trainingBoostDurationSec(
-    durationHours(num(planet.distance_ly), speedFactor) * 3600, trainingBoost);
+  const voyage = voyageDurationSec(num(planet.distance_ly), planet.rarity_tier, speedFactor);
+  const durationSec = trainingBoostDurationSec(voyage.sec, trainingBoost);
   const eta = new Date(now.getTime() + durationSec * 1000).toISOString();
 
   // 로켓 잠금 + 추진제 차감 + 미션 생성 + 원장/연대기를 한 문장으로 원자 처리.
@@ -3413,6 +3442,8 @@ async function handleLaunch(request, env) {
     rank: rivals[0].ahead + 1,
     rivals_enroute: rivals[0].n,
     discoverer_bonus: discovererBonus > 1,
+    voyage_event: voyage.event,
+    voyage_sec: durationSec,
   }, 201);
 }
 
