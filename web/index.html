@@ -3835,6 +3835,34 @@ textarea:-webkit-autofill,select:-webkit-autofill{
  transition:background-color 9999s ease-in-out 0s}
 input[type="checkbox"],input[type="radio"]{accent-color:var(--accent)}
 input[type="range"]{accent-color:var(--accent);background:transparent;border:none;box-shadow:none}
+
+/* 관측 에너지: 탐사 패널 헤더 행 안에 정렬 (패널 밖으로 떠 보이지 않게) */
+.hunt-panel-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+ align-items:center;column-gap:10px;row-gap:8px;min-width:0}
+.hunt-panel-head .sector-badge{justify-self:start;min-width:0}
+.hunt-energy-slot{display:flex;justify-content:flex-end;min-width:0;min-height:38px}
+.hunt-panel-head .help-btn{position:static!important;justify-self:end;margin:0;
+ width:38px;height:38px;min-width:38px;min-height:38px;font-size:16px}
+.hunt-energy-slot .b5-energy{width:auto;max-width:100%;min-width:0;margin:0;
+ padding:8px 11px;gap:6px;white-space:nowrap}
+.hunt-energy-slot .b5-energy-label{font-size:12.5px}
+.hunt-energy-slot .b5-energy-icon{width:16px;height:16px;font-size:13px}
+.hunt-energy-slot .b5-energy-pips{flex:0 1 72px;gap:2px;min-width:34px}
+.hunt-energy-slot .b5-energy-pips i{min-width:2px}
+.hunt-energy-slot .b5-energy b{font-variant-numeric:tabular-nums}
+.hunt-energy-slot .b5-energy-help{margin-left:0;flex:none}
+@media(max-width:640px){
+ .hunt-panel-head{grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"sector help" "energy energy"}
+ .hunt-panel-head .sector-badge{grid-area:sector;max-width:100%;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .hunt-panel-head .help-btn{grid-area:help}
+ .hunt-energy-slot{grid-area:energy;justify-content:stretch}
+ .hunt-energy-slot .b5-energy{width:100%;justify-content:flex-start}
+ .hunt-energy-slot .b5-energy-pips{flex:1 1 auto;max-width:none}
+ .hunt-energy-slot .b5-energy-help{margin-left:auto}
+ .hunt-panel h1{padding-right:0}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -5855,15 +5883,18 @@ function bindSectorNav(){
 function huntShell(inner){
  return`<div class="hunt-grid fade">
   <div class="hunt-panel">
-   <span class="sector-badge"><span class="dot" aria-hidden="true"></span><span class="unit">${esc(t().sectorName(S.sector))}</span><span class="sep">·</span><span class="unit">${S.huntMode==='aim'?t().aim:t().list}</span></span>
-   ${helpBtn('signal-grade',t().clueHead)}
+   <div class="hunt-panel-head">
+    <span class="sector-badge"><span class="dot" aria-hidden="true"></span><span class="unit">${esc(t().sectorName(S.sector))}</span><span class="sep">·</span><span class="unit">${S.huntMode==='aim'?t().aim:t().list}</span></span>
+    <span class="hunt-energy-slot" aria-live="polite"></span>
+    ${helpBtn('signal-grade',t().clueHead)}
+   </div>
    <h1 aria-label="${S.lang==='ko'?'신호를 추적하세요':'Chase the signal'}">${t().huntTitle}</h1>
    <p class="desc">${esc(t().pick(Math.min(10,sectorPlan(S.sector).count+curTelescope().signal_bonus)))}</p>
    ${todayBannerHTML()}
    ${todayStripHTML()}
    ${sectorNavHTML()}
    <div class="scope-chip"><span>${esc(t().teleChip(telescopeName(curTelescope()),curTelescope().tier))}</span>
-    <span class="grow"></span><span>${esc(t().energyLabel(curEnergy(),12))}</span>
+    <span class="grow"></span>
     <span>${esc(t().teleMaxSector(curTelescope().max_sector))} · ${esc(t().teleZoom(effectiveZoom(curTelescope())))}</span>
     <button id="teleChangeBtn" type="button">${esc(t().teleChange)}</button></div>
    <p class="star-credit">${S.lang==='ko'?'배경 별: HYG 실측 카탈로그 · 등급 6.0 이하 실제 별 5,070개':'Stars: HYG measured catalog · 5,070 real stars (mag ≤ 6.0)'}</p>
@@ -12560,7 +12591,11 @@ document.addEventListener('pointerdown',e=>{
  addEventListener('pointermove',mv);addEventListener('pointerup',up);});
 /* 에너지 핍 + 회복 카운트다운 주입 */
 function b5EnergyPips(){
- const host=document.querySelector('#view-hunt .hunt-panel,#view-hunt');if(!host||host.querySelector('.b5-energy'))return;
+ const panel=document.querySelector('#view-hunt .hunt-panel');
+ const host=panel?.querySelector('.hunt-energy-slot');
+ if(!host||host.querySelector('.b5-energy'))return;
+ /* 이전 버전이 패널 밖에 붙인 에너지 알약이 남아 있으면 제거 */
+ document.querySelectorAll('#view-hunt > .b5-energy').forEach(el=>el.remove());
  const now=typeof curEnergy==='function'?Math.floor(curEnergy()):null;if(now==null)return;
  const max=S.energy?.energy_max||12;
  const div=document.createElement('button');div.type='button';div.className='b5-energy b5-chip';
@@ -12568,7 +12603,7 @@ function b5EnergyPips(){
  div.title=b5t('발견 시도 1회당 1 소모 · 30분마다 1 재생 (게스트 데모 90초마다 1)','1 per discovery attempt · regenerates 1 per 30 min (guest demo: 90s)');
  div.setAttribute('aria-label',div.title);
  div.addEventListener('click',()=>{if(typeof openHelp==='function')openHelp('energy')});
- host.prepend(div);
+ host.replaceChildren(div);
 }
 /* 시즌 디비전 / 탐사단 목표 / 수집 세트 패널 */
 async function b5Panel(viewId,path,render){
