@@ -5,6 +5,7 @@ import {
   voyageBaseSec, voyageDurationSec, rollVoyageEvent, VOYAGE_MIN_SEC, VOYAGE_MAX_SEC,
   stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL,
   validateNoteInput, NOTE_MAX_LENGTH, NOTE_DAILY_SEND, NOTE_DAILY_RECEIVE,
+  divisionForScore, guildGoalState, collectionSetState, setBonusForEquipped, voyageRiskLabel, streakMilestone,
   decideArrivals, rewardFor, hashPassword, verifyPassword, signJwt, verifyJwt,
   chartCoords, CHART_RANGE_DEG, CHART_MIN_SEP_DEG,
   encodeCursor, decodeCursor, parsePageParams, parseMissionStatusParam,
@@ -1370,3 +1371,16 @@ check('note phone rejected', () =>
   assert.equal(validateNoteInput({ body: '연락해 010-1234-5678' }).ok, false));
 check('note limits sane', () => assert.ok(NOTE_DAILY_SEND >= 1 && NOTE_DAILY_RECEIVE >= 1));
 console.log('note checks passed');
+
+// BATCH5 검증
+check('division bronze start', () => assert.equal(divisionForScore(0).id, 'bronze'));
+check('division gold at 1500', () => assert.equal(divisionForScore(1500).id, 'gold'));
+check('division next remaining', () => assert.equal(divisionForScore(1400).next.remaining, 100));
+check('division master no next', () => assert.equal(divisionForScore(99999).next, null));
+check('guild goal tier1 done', () => assert.equal(guildGoalState(10, 3)[0].done, true));
+check('guild goal progress capped', () => assert.equal(guildGoalState(999, 999)[2].progress_pct, 100));
+check('collection set done', () => assert.equal(collectionSetState({ rockets_all_tiers: 6 })[0].done, true));
+check('set bonus full', () => assert.equal(setBonusForEquipped(['lens','sensor','filter','mount','analyzer','antenna']).success_bonus_pct, 3));
+check('voyage risk warp', () => assert.equal(voyageRiskLabel(100, 0.05), 'warp'));
+check('streak milestone', () => assert.equal(streakMilestone(5).remaining, 2));
+console.log('batch5 checks passed');

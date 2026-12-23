@@ -3132,6 +3132,37 @@ input[type=search]::-webkit-search-cancel-button{cursor:pointer}
 @media(max-width:380px){.today-chip{font-size:12px;padding:8px 10px}}
 @media(min-width:761px){.note-card:hover{border-color:rgba(var(--accent-rgb),.55);transform:translateY(-3px)}}
 .note-card{transition:transform .2s ease,border-color .2s ease}
+
+/* BATCH5 */
+.b5-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid rgba(var(--accent-rgb),.45);border-radius:999px;background:rgba(var(--accent-rgb),.1);color:var(--accent-text);font-size:12px}
+.b5-panel{border:1px solid rgba(var(--accent-rgb),.35);border-radius:18px;padding:16px;margin:14px 0;background:linear-gradient(160deg,rgba(var(--accent-rgb),.09),rgba(10,14,28,.72))}
+.b5-panel h3{margin:0 0 8px;font-size:17px}
+.b5-bar{height:10px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+.b5-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent-lo),var(--accent-bright));transition:width .6s}
+.b5-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.b5-stat{border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px}
+.b5-stat b{display:block;font-size:18px}
+.b5-fab{position:fixed;right:16px;bottom:96px;z-index:60;width:52px;height:52px;border-radius:50%;border:1px solid rgba(var(--accent-rgb),.6);background:rgba(8,12,24,.9);color:var(--accent-text);font-size:20px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.b5-toast-extra{font-size:12px;opacity:.85}
+.b5-energy-pips{display:flex;gap:4px;align-items:center}
+.b5-energy-pips i{width:14px;height:8px;border-radius:3px;background:rgba(255,255,255,.15)}
+.b5-energy-pips i.on{background:var(--accent-bright);box-shadow:0 0 8px rgba(var(--accent-bright-rgb),.7)}
+.b5-locked-art{filter:grayscale(1) brightness(.45) contrast(1.2)}
+.b5-shake{animation:b5shake .35s}
+@keyframes b5shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.b5-pop{animation:b5pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes b5pop{from{transform:scale(.86);opacity:0}}
+.b5-fadein{animation:b5fade .5s}
+@keyframes b5fade{from{opacity:0;transform:translateY(8px)}}
+body.b5-colorblind .sig-grade,body.b5-colorblind .rar-badge{outline:2px dashed currentColor;outline-offset:2px}
+body.b5-large-text{font-size:18px}
+body.b5-large-text .btn{min-height:52px}
+body.b5-reduce-fx *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+.b5-kbd{border:1px solid rgba(255,255,255,.35);border-bottom-width:3px;border-radius:6px;padding:1px 7px;font-family:monospace}
+.b5-search-hint{opacity:.65;font-size:11px}
+.b5-bottom-cta{position:sticky;bottom:84px;z-index:5}
+@media(max-width:760px){.b5-fab{bottom:88px}.b5-grid{grid-template-columns:1fr 1fr}}
+@media(orientation:landscape) and (max-height:500px){.b5-panel{padding:10px}}
 </style>
 </head>
 <body data-view="hunt">
@@ -11702,6 +11733,416 @@ document.addEventListener('click',e=>{
  if(S.user)loadDaily().then(()=>{if(S.route==='hunt')renderHunt()}).catch(()=>{});
  setTimeout(()=>{if(S.route==='hunt')startTour(false)},900);
 })();
+
+/* ===== BATCH5 enhancements (301~500) ===== */
+const B5=(()=>{try{return JSON.parse(localStorage.getItem('fl-b5')||'{}')}catch(e){return{}}})();
+const b5save=()=>{try{localStorage.setItem('fl-b5',JSON.stringify(B5))}catch(e){}};
+const b5ko=()=>S.lang==='ko';
+const b5t=(ko,en)=>b5ko()?ko:en;
+function b5ApplyPrefs(){
+ document.body.classList.toggle('b5-colorblind',!!B5.colorblind);
+ document.body.classList.toggle('b5-large-text',!!B5.largeText);
+ document.body.classList.toggle('b5-reduce-fx',!!B5.reduceFx||REDUCED);
+}
+b5ApplyPrefs();
+/* 접근성·성능: 숨은 탭 렌더 절전 표시, 이미지 지연 디코딩 */
+document.addEventListener('visibilitychange',()=>{document.body.classList.toggle('b5-hidden',document.hidden)});
+function b5EnhanceImages(root=document){
+ root.querySelectorAll('img:not([data-b5img])').forEach(img=>{img.dataset.b5img=1;img.loading=img.loading||'lazy';img.decoding='async';
+  if(!img.alt&&img.closest('.gcard'))img.alt=b5t('카드 이미지','Card image');
+  img.addEventListener('error',()=>{img.classList.add('b5-locked-art')},{once:true});});
+ root.querySelectorAll('.gcard.locked img,.gcard .locked img').forEach(i=>i.classList.add('b5-locked-art'));
+}
+/* 맨 위로 FAB + 단축키 도움말 */
+const b5Fab=document.createElement('button');b5Fab.className='b5-fab';b5Fab.textContent='↑';
+b5Fab.setAttribute('aria-label',b5t('맨 위로','Back to top'));b5Fab.style.display='none';
+b5Fab.onclick=()=>scrollTo({top:0,behavior:REDUCED?'auto':'smooth'});document.body.appendChild(b5Fab);
+addEventListener('scroll',()=>{b5Fab.style.display=scrollY>700?'block':'none'},{passive:true});
+/* 키보드: / 검색, g 탐사단, n 편지, s 정거장, e 이벤트 */
+addEventListener('keydown',e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey)return;
+ const tag=(e.target.tagName||'').toLowerCase();
+ if(tag==='input'||tag==='textarea'||tag==='select'||e.target.isContentEditable)return;
+ if(e.key==='/'){const q=document.querySelector('input[type="search"],input[placeholder*="검색"],input[placeholder*="Search"]');
+  if(q){e.preventDefault();q.focus();q.select&&q.select()}}
+ else if(e.key==='g')location.hash='#/guild';
+ else if(e.key==='n')location.hash='#/notes';
+ else if(e.key==='e')location.hash='#/event';
+ else if(e.key==='b')location.hash='#/board';
+});
+/* 모바일 키보드 보정 */
+if(window.visualViewport){visualViewport.addEventListener('resize',()=>{
+ const kb=Math.max(0,innerHeight-visualViewport.height);
+ document.documentElement.style.setProperty('--b5-kb',kb+'px');
+ document.body.classList.toggle('b5-kb-open',kb>120);});}
+/* 당겨서 새로고침 (목록 화면) */
+let b5PullY=null;
+addEventListener('touchstart',e=>{if(scrollY<=0)b5PullY=e.touches[0].clientY},{passive:true});
+addEventListener('touchend',e=>{if(b5PullY==null)return;
+ const dy=e.changedTouches[0].clientY-b5PullY;b5PullY=null;
+ if(dy>110&&scrollY<=0){notice(b5t('새로고침 중…','Refreshing…'));routeFromHash&&routeFromHash();}},{passive:true});
+/* 바텀시트 드래그 닫기 */
+document.addEventListener('pointerdown',e=>{
+ const card=e.target.closest('.detail-card,.modal-card');if(!card||innerWidth>760)return;
+ if(e.clientY-card.getBoundingClientRect().top>56)return;
+ const y0=e.clientY;let dy=0;
+ const mv=ev=>{dy=Math.max(0,ev.clientY-y0);card.style.transform=`translateY(${dy}px)`};
+ const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);
+  card.style.transform='';if(dy>110){const c=card.querySelector('button');document.querySelector('.detail-back.on,.modal-back.on')?.click()}};
+ addEventListener('pointermove',mv);addEventListener('pointerup',up);});
+/* 에너지 핍 + 회복 카운트다운 주입 */
+function b5EnergyPips(){
+ const host=document.querySelector('#view-hunt .hunt-panel,#view-hunt');if(!host||host.querySelector('.b5-energy'))return;
+ const e=typeof curEnergy==='function'?curEnergy():null;if(!e)return;
+ const max=e.energy_max||12,now=Math.floor(e.energy??max);
+ const div=document.createElement('div');div.className='b5-energy b5-chip';
+ div.innerHTML=`⚡ <span class="b5-energy-pips">${Array.from({length:max},(_,i)=>`<i class="${i<now?'on':''}"></i>`).join('')}</span> ${now}/${max}`;
+ div.title=b5t('관측 에너지','Observation energy');host.prepend(div);
+}
+/* 시즌 디비전 / 탐사단 목표 / 수집 세트 패널 */
+async function b5Panel(viewId,path,render){
+ const view=$(viewId);if(!view||view.querySelector('[data-b5panel="'+path+'"]'))return;
+ const box=document.createElement('section');box.className='b5-panel b5-fadein';box.dataset.b5panel=path;
+ box.innerHTML=`<h3>${b5t('불러오는 중…','Loading…')}</h3>`;view.appendChild(box);
+ try{const d=await api(path);box.innerHTML=render(d)}catch(e){box.innerHTML=`<h3>${b5t('준비 중입니다','Coming soon')}</h3>`}
+}
+function b5DivisionHTML(d){const v=d.division||{};
+ return `<h3>🏆 ${b5t('시즌 디비전','Season Division')} · ${b5ko()?v.name_ko:v.name_en}</h3>
+ <div class="b5-bar"><i style="width:${v.progress_pct||0}%"></i></div>
+ <p>${b5t('이번 주 점수','Weekly score')} ${fmtNum(v.score||0)}${v.next?` · ${b5ko()?v.next.name_ko:v.next.name_en} ${b5t('까지','in')} ${fmtNum(v.next.remaining)}`:''}</p>
+ <div class="b5-grid">${(d.divisions||[]).map(x=>`<div class="b5-stat"><b>${b5ko()?x.name_ko:x.name_en}</b>${fmtNum(x.min)}+</div>`).join('')}</div>`}
+function b5GuildGoalHTML(d){return `<h3>🎯 ${b5t('탐사단 공동 목표','Guild Weekly Goal')}</h3>
+ <div class="b5-grid">${(d.tiers||[]).map(g=>`<div class="b5-stat"><b>${g.tier}${b5t('단계','')} ${g.done?'✓':''}</b>
+ ${b5t('발견','Discoveries')} ${g.discoveries_now}/${g.discoveries} · ${b5t('도착','Arrivals')} ${g.arrivals_now}/${g.arrivals}
+ <div class="b5-bar"><i style="width:${g.progress_pct}%"></i></div></div>`).join('')}</div>
+ ${d.guest?`<p>${b5t('로그인 후 탐사단에 가입하면 공동 목표가 시작됩니다.','Join a guild after login to start the goal.')}</p>`:''}`}
+function b5SetsHTML(d){return `<h3>🧩 ${b5t('수집 세트','Collection Sets')}</h3>
+ <div class="b5-grid">${(d.sets||[]).map(s=>`<div class="b5-stat"><b>${b5ko()?s.name_ko:s.name_en} ${s.done?'✓':''}</b>
+ ${s.now}/${s.need}<div class="b5-bar"><i style="width:${s.progress_pct}%"></i></div></div>`).join('')}</div>`}
+function b5InjectPanels(){
+ if(S.route==='ranking')b5Panel('view-ranking','/api/season/division',b5DivisionHTML);
+ if(S.route==='guild')b5Panel('view-guild','/api/guilds/goal',b5GuildGoalHTML);
+ if(S.route==='catalog'||S.route==='mine')b5Panel('view-'+S.route,'/api/collection/sets',b5SetsHTML);
+ if(S.route==='hunt')b5EnergyPips();
+ b5EnhanceImages();
+}
+new MutationObserver(()=>{clearTimeout(window.__b5t);window.__b5t=setTimeout(b5InjectPanels,250)})
+ .observe(document.body,{childList:true,subtree:true});
+setTimeout(b5InjectPanels,1200);
+/* 조준경 손맛: 속도 스트레칭 오버레이 + 자석 안내선 + 홀드 십자선 수축 */
+(function(){
+ const origDraw=drawScope;
+ drawScope=function(now){origDraw(now);
+  try{const cv=document.querySelector('#scopeCanvas,canvas.scope-canvas,.scope-wrap canvas');if(!cv)return;
+   const x=cv.getContext('2d');const W=cv.width,H=cv.height,CX=W/2,CY=H/2;
+   const sp=Math.hypot(scope.vx||0,scope.vy||0);
+   if(sp>2&&!REDUCED){x.save();x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=1;
+    for(let i=0;i<26;i++){const px=(i*197.3)%W,py=(i*131.7)%H;
+     x.beginPath();x.moveTo(px,py);x.lineTo(px-(scope.vx)*2.2,py+(scope.vy)*2.2);x.stroke()}x.restore()}
+   const hold=scope.captureHold||0;
+   if(hold>0){x.save();x.strokeStyle='rgba(var(--accent-bright-rgb),.9)';
+    const gap=26-16*Math.min(1,hold);x.lineWidth=2;
+    [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dx,dy])=>{x.beginPath();
+     x.moveTo(CX+dx*gap,CY+dy*gap);x.lineTo(CX+dx*(gap+16),CY+dy*(gap+16));x.stroke()});
+    x.beginPath();x.arc(CX,CY,34-10*hold+Math.sin(now/90)*2,0,7);x.stroke();x.restore()}
+  }catch(e){}};
+})();
+/* 더블탭 줌 단계 토글 */
+let b5LastTap=0;
+document.addEventListener('pointerdown',e=>{
+ if(!e.target.closest('.scope-wrap'))return;const now=Date.now();
+ if(now-b5LastTap<320){const max=typeof scopeZoomMax==='function'?scopeZoomMax():24;
+  scope.zoomTarget=scope.zoomTarget>max/2?1:Math.min(max,scope.zoomTarget*3);
+  if(typeof haptic==='function')haptic(12);}
+ b5LastTap=now;});
+/* 음성 나침반 (설정 켠 경우) */
+setInterval(()=>{if(!B5.compassVoice||S.route!=='hunt')return;
+ try{const locked=scope.lockedIndex;announce(locked>=0?b5t('신호에 고정됐습니다','Signal locked')
+  :b5t('신호를 탐색 중입니다','Searching for signals'))}catch(e){}},6000);
+/* 포착 토글 방식 */
+document.addEventListener('click',e=>{
+ if(!B5.captureToggle)return;const btn=e.target.closest('#captureBtn');if(!btn||btn.disabled)return;
+ if(scope.captureHold>0){holdCancel()}else{holdBegin()}},true);
+/* 행성 드래그 회전 */
+document.addEventListener('pointerdown',e=>{
+ const wrap=e.target.closest('.planet-wrap,.planet-stage,#planetCanvas');if(!wrap||S.route!=='planet')return;
+ let lx=e.clientX;const mv=ev=>{if(window.S)S.planetRot=(S.planetRot||0)+(ev.clientX-lx)*.005;lx=ev.clientX};
+ const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};
+ addEventListener('pointermove',mv);addEventListener('pointerup',up);});
+/* 발사 홀드 확인 (설정) */
+document.addEventListener('pointerdown',e=>{
+ if(!B5.launchHold)return;const btn=e.target.closest('[data-launch-confirm],#launchConfirmBtn');
+ if(!btn)return;e.preventDefault();e.stopPropagation();btn.classList.add('b5-pop');
+ const t0=Date.now();const iv=setInterval(()=>{btn.textContent=
+  b5t(`점화까지 ${Math.max(0,900-(Date.now()-t0))}ms`,'Igniting…')},50);
+ const cancel=()=>{clearInterval(iv);btn.textContent=b5t('길게 눌러 발사','Hold to launch')};
+ const up=()=>{removeEventListener('pointerup',up);cancel();
+  if(Date.now()-t0>=900&&typeof doLaunch==='function')doLaunch()};
+ addEventListener('pointerup',up);},true);
+/* 설정 확장 주입 */
+function b5SettingsInject(){
+ const grid=document.querySelector('.settings-grid,.settings-body');if(!grid||grid.querySelector('.b5-settings'))return;
+ const box=document.createElement('div');box.className='b5-settings b5-panel';
+ const row=(key,ko,en)=>`<label style="display:flex;justify-content:space-between;gap:12px;padding:8px 0">
+  <span>${b5t(ko,en)}</span><input type="checkbox" data-b5pref="${key}" ${B5[key]?'checked':''}></label>`;
+ box.innerHTML=`<h3>${b5t('접근성·손맛','Accessibility & Feel')}</h3>`
+  +row('colorblind','색약 보조 표시','Colorblind assist')
+  +row('largeText','큰 글자','Large text')
+  +row('reduceFx','연출 줄이기','Reduce effects')
+  +row('captureToggle','포착 토글 방식','Capture toggle mode')
+  +row('launchHold','발사 길게 누르기','Hold to launch')
+  +row('compassVoice','음성 나침반 안내','Voice compass')
+  +`<p class="b5-search-hint"><span class="b5-kbd">/</span> ${b5t('검색')} · <span class="b5-kbd">g</span> ${b5t('탐사단','Guild')} · <span class="b5-kbd">n</span> ${b5t('편지','Notes')} · <span class="b5-kbd">e</span> ${b5t('이벤트','Event')}</p>`;
+ grid.appendChild(box);
+ box.querySelectorAll('[data-b5pref]').forEach(inp=>inp.onchange=()=>{
+  B5[inp.dataset.b5pref]=inp.checked;b5save();b5ApplyPrefs();
+  notice(b5t('설정이 적용됐습니다','Setting applied'));});
+}
+new MutationObserver(()=>b5SettingsInject()).observe(document.body,{childList:true,subtree:true});
+/* 튜토리얼 행동 힌트 */
+new MutationObserver(()=>{const tour=$('tourRoot');
+ if(tour&&tour.classList.contains('on')&&!tour.querySelector('.b5-tour-hint')){
+  const d=document.createElement('div');d.className='b5-tour-hint b5-chip';
+  d.textContent=b5t('직접 드래그해 하늘을 돌려보세요','Try dragging to rotate the sky');
+  tour.appendChild(d);}}).observe(document.body,{childList:true,subtree:true,attributes:true});
+/* 공유: Web Share API 우선 */
+document.addEventListener('click',async e=>{
+ const btn=e.target.closest('[data-share],.share-btn');if(!btn||!navigator.share)return;
+ try{await navigator.share({title:document.title,url:location.href})}catch(err){}},true);
+/* 오프라인 큐 안내 + 복귀 동기화 */
+addEventListener('offline',()=>notice(b5t('오프라인입니다. 연결되면 자동 동기화합니다.','Offline. Will sync when back.')));
+addEventListener('online',()=>{notice(b5t('다시 연결됐습니다','Back online'));routeFromHash&&routeFromHash()});
+/* 프레임 품질 자동 조절 표시 */
+let b5Frames=0,b5FrameT=performance.now();
+(function b5Fps(now){requestAnimationFrame(b5Fps);if(document.hidden)return;b5Frames++;
+ if(now-b5FrameT>4000){const fps=b5Frames*1000/(now-b5FrameT);b5Frames=0;b5FrameT=now;
+  document.body.classList.toggle('b5-low-fps',fps<30);
+  if(fps<24&&!B5.reduceFx){B5.reduceFx=true;b5save();b5ApplyPrefs();
+   notice(b5t('부드러운 플레이를 위해 연출을 줄였습니다','Effects reduced for smoothness'))}}})(performance.now());
+
+/* BATCH5 tools */
+function b5ToolsHTML(){
+ return `<h3>🧭 ${b5t('탐사 도구','Explorer Tools')}</h3><div class="b5-grid">
+ <div class="b5-stat"><b>${b5t('항행 계산기','Voyage Calculator')}</b>
+  <label>${b5t('거리(광년)','Distance (ly)')} <input id="b5Ly" type="number" value="124" min="1" max="3000"></label>
+  <label>${b5t('로켓 속도','Rocket speed')} <input id="b5Spd" type="number" value="1.19" step="0.01" min="1" max="1.52"></label>
+  <button class="btn" id="b5VoyBtn">${b5t('계산','Calculate')}</button><p id="b5VoyOut"></p></div>
+ <div class="b5-stat"><b>${b5t('거래 수수료','Market Fee')}</b>
+  <label>${b5t('가격','Price')} <input id="b5Price" type="number" value="10000" min="0"></label>
+  <button class="btn" id="b5FeeBtn">${b5t('계산','Calculate')}</button><p id="b5FeeOut"></p></div>
+ <div class="b5-stat"><b>${b5t('개인 탐사 로그','Personal Log')}</b>
+  <textarea id="b5Log" rows="4" placeholder="${b5t('메모를 남기세요','Write a memo')}"></textarea>
+  <button class="btn" id="b5LogBtn">${b5t('저장','Save')}</button><p id="b5LogOut"></p></div>
+ <div class="b5-stat"><b>${b5t('오늘의 별자리','Constellation Guide')}</b><p id="b5Const"></p>
+  <button class="btn" id="b5ConstBtn">${b5t('다른 별자리','Next')}</button></div>
+ </div>`;
+}
+const B5_CONST=[['오리온','Orion','겨울 하늘의 사냥꾼, 베텔게우스와 리겔'],['백조','Cygnus','은하수를 가로지르는 십자가, 데네브'],
+['전갈','Scorpius','붉은 안타레스의 심장'],['카시오페이아','Cassiopeia','W자 모양의 여왕'],['큰곰','Ursa Major','북두칠성의 고향'],
+['사자','Leo','레굴루스가 이끄는 봄의 사자'],['처녀','Virgo','스피카의 푸른 빛'],['물병','Aquarius','가을 하늘의 물병']];
+let b5ConstIdx=new Date().getDate()%B5_CONST.length;
+function b5BindTools(box){
+ const q=id=>box.querySelector('#'+id);
+ q('b5VoyBtn').onclick=()=>{const ly=+q('b5Ly').value||124,sp=+q('b5Spd').value||1;
+  const base=voyageBaseSec(ly,'rare');q('b5VoyOut').textContent=
+   `${b5t('예상','Estimate')} ${etaText(base/sp)} · ${b5t('워프 창','Warp window')} ${etaText(base*.05/sp)} · ${b5t('난류','Turbulence')} ${etaText(base*2.3/sp)}`;};
+ q('b5FeeBtn').onclick=()=>{const p=+q('b5Price').value||0,fee=Math.floor(p*.06);
+  q('b5FeeOut').textContent=`${b5t('수수료 6%','Fee 6%')} ${fmtNum(fee)} · ${b5t('수령','You receive')} ${fmtNum(p-fee)}`;};
+ q('b5Log').value=localStorage.getItem('fl-b5-log')||'';
+ q('b5LogBtn').onclick=()=>{localStorage.setItem('fl-b5-log',q('b5Log').value);
+  q('b5LogOut').textContent=b5t('저장됐습니다','Saved')+' · '+new Date().toLocaleTimeString();};
+ const showC=()=>{const c=B5_CONST[b5ConstIdx%B5_CONST.length];
+  q('b5Const').textContent=`${b5ko()?c[0]:c[1]} — ${c[2]}`};
+ showC();q('b5ConstBtn').onclick=()=>{b5ConstIdx++;showC()};
+}
+function b5InjectTools(){
+ if(S.route!=='catalog'&&S.route!=='mine')return;
+ const view=$('view-'+S.route);if(!view||view.querySelector('.b5-tools'))return;
+ const box=document.createElement('section');box.className='b5-panel b5-tools';box.innerHTML=b5ToolsHTML();
+ view.appendChild(box);b5BindTools(box);
+}
+new MutationObserver(()=>{clearTimeout(window.__b5tools);window.__b5tools=setTimeout(b5InjectTools,300)})
+ .observe(document.body,{childList:true,subtree:true});
+/* 일일 체크리스트 (로컬) */
+function b5DailyChecklist(){
+ if(S.route!=='hunt')return;const view=$('view-hunt');
+ if(!view||view.querySelector('.b5-checklist'))return;
+ const today=new Date().toISOString().slice(0,10);
+ let state={};try{state=JSON.parse(localStorage.getItem('fl-b5-check')||'{}')}catch(e){}
+ if(state.date!==today)state={date:today,done:{}};
+ const items=[['scan',b5t('신호 스캔','Scan signals')],['discover',b5t('행성 발견 시도','Attempt discovery')],
+  ['note',b5t('유리병 편지 확인','Check bottle notes')],['guild',b5t('탐사단 확인','Check guild')]];
+ const box=document.createElement('section');box.className='b5-panel b5-checklist';
+ box.innerHTML=`<h3>✅ ${b5t('오늘의 탐사 체크리스트','Daily Explorer Checklist')}</h3>`+
+  items.map(([k,label])=>`<label style="display:block;padding:6px 0">
+   <input type="checkbox" data-b5check="${k}" ${state.done[k]?'checked':''}> ${label}</label>`).join('');
+ view.appendChild(box);
+ box.querySelectorAll('[data-b5check]').forEach(c=>c.onchange=()=>{
+  state.done[c.dataset.b5check]=c.checked;localStorage.setItem('fl-b5-check',JSON.stringify(state));
+  if(items.every(([k])=>state.done[k]))notice(b5t('오늘 체크리스트 완료!','Daily checklist complete!'));});
+}
+new MutationObserver(()=>{clearTimeout(window.__b5chk);window.__b5chk=setTimeout(b5DailyChecklist,400)})
+ .observe(document.body,{childList:true,subtree:true});
+
+/* BATCH5 session/visit/compare/export */
+(function(){
+ const today=new Date().toISOString().slice(0,10);
+ let v={};try{v=JSON.parse(localStorage.getItem('fl-b5-visit')||'{}')}catch(e){}
+ if(v.last!==today){const y=new Date(Date.now()-864e5).toISOString().slice(0,10);
+  v.streak=v.last===y?(v.streak||0)+1:1;v.last=today;v.days=(v.days||0)+1;
+  localStorage.setItem('fl-b5-visit',JSON.stringify(v));
+  setTimeout(()=>notice(b5t(`연속 방문 ${v.streak}일째입니다`,'Visit streak '+v.streak)),2500);}
+ window.__b5Visit=v;
+})();
+let b5Clicks=0,b5Routes=new Set(),b5Start=Date.now();
+document.addEventListener('click',()=>b5Clicks++,true);
+setInterval(()=>{b5Routes.add(S.route)},1000);
+function b5SessionHTML(){
+ const mins=Math.max(1,Math.round((Date.now()-b5Start)/60000));
+ return `<h3>📊 ${b5t('이번 세션','This Session')}</h3><div class="b5-grid">
+ <div class="b5-stat"><b>${mins}${b5t('분','m')}</b>${b5t('탐사 시간','Time')}</div>
+ <div class="b5-stat"><b>${b5Clicks}</b>${b5t('조작 횟수','Actions')}</div>
+ <div class="b5-stat"><b>${b5Routes.size}</b>${b5t('방문 화면','Screens visited')}</div>
+ <div class="b5-stat"><b>${window.__b5Visit?.streak||1}${b5t('일','d')}</b>${b5t('연속 방문','Visit streak')}</div></div>
+ <button class="btn" id="b5Export">${b5t('내 기록 내보내기 (JSON)','Export my data (JSON)')}</button>`;
+}
+function b5InjectSession(){
+ if(S.route!=='mine')return;const view=$('view-mine');
+ if(!view||view.querySelector('.b5-session'))return;
+ const box=document.createElement('section');box.className='b5-panel b5-session';box.innerHTML=b5SessionHTML();
+ view.appendChild(box);
+ box.querySelector('#b5Export').onclick=()=>{
+  const data={exported_at:new Date().toISOString(),prefs:B5,log:localStorage.getItem('fl-b5-log')||'',
+   visit:window.__b5Visit,session:{clicks:b5Clicks,routes:[...b5Routes]}};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download='first-light-my-data.json';a.click();URL.revokeObjectURL(a.href);};
+}
+new MutationObserver(()=>{clearTimeout(window.__b5ses);window.__b5ses=setTimeout(b5InjectSession,350)})
+ .observe(document.body,{childList:true,subtree:true});
+/* 도감 빠른 필터 칩 */
+function b5CatalogChips(){
+ if(S.route!=='catalog')return;const view=$('view-catalog');
+ if(!view||view.querySelector('.b5-cat-chips'))return;
+ const bar=document.createElement('div');bar.className='b5-cat-chips';bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:10px 0';
+ const chips=[[b5t('전체','All'),()=>true],[b5t('전설','Legendary'),c=>/전설|legendary/i.test(c.textContent)],
+  [b5t('보유 중','Owned'),c=>/보유|owned/i.test(c.textContent)],
+  [b5t('고속 로켓','Fast rockets'),c=>{const m=c.textContent.match(/×\s*(1\.\d+)/);return m&&+m[1]>=1.3}]];
+ chips.forEach(([label,fn])=>{const b=document.createElement('button');b.className='btn';b.textContent=label;
+  b.onclick=()=>{view.querySelectorAll('.gcard').forEach(c=>c.style.display=fn(c)?'':'none');
+   notice(label+' · '+[...view.querySelectorAll('.gcard')].filter(c=>c.style.display!=='none').length)};
+  bar.appendChild(b)});
+ view.prepend(bar);
+}
+new MutationObserver(()=>{clearTimeout(window.__b5cat);window.__b5cat=setTimeout(b5CatalogChips,350)})
+ .observe(document.body,{childList:true,subtree:true});
+/* 성공률 시뮬레이터 + 강화 계산기 + 에너지 플래너 (도구 확장) */
+function b5SimInject(){
+ const tools=document.querySelector('.b5-tools .b5-grid');
+ if(!tools||tools.querySelector('.b5-sim'))return;
+ const div=document.createElement('div');div.className='b5-stat b5-sim';
+ div.innerHTML=`<b>${b5t('발견 성공 시뮬레이터','Discovery Simulator')}</b>
+ <label>${b5t('성공률 %','Rate %')} <input id="b5Rate" type="number" value="45" min="1" max="100"></label>
+ <button class="btn" id="b5SimBtn">${b5t('100회 시뮬레이션','Simulate 100')}</button><p id="b5SimOut"></p>`;
+ tools.appendChild(div);
+ div.querySelector('#b5SimBtn').onclick=()=>{const r=(+div.querySelector('#b5Rate').value||45)/100;
+  let ok=0;for(let i=0;i<100;i++)if(Math.random()<r)ok++;
+  div.querySelector('#b5SimOut').textContent=`${ok}/100 · ${b5t('기대 시도','Expected tries')} ${(1/r).toFixed(1)}`;};
+ const div2=document.createElement('div');div2.className='b5-stat';
+ div2.innerHTML=`<b>${b5t('에너지 플래너','Energy Planner')}</b>
+ <label>${b5t('필요 에너지','Energy needed')} <input id="b5Need" type="number" value="6" min="1" max="12"></label>
+ <button class="btn" id="b5EnergyBtn">${b5t('계산','Calculate')}</button><p id="b5EnergyOut"></p>`;
+ tools.appendChild(div2);
+ div2.querySelector('#b5EnergyBtn').onclick=()=>{const need=+div2.querySelector('#b5Need').value||6;
+  const e=typeof curEnergy==='function'?curEnergy():{energy:12};
+  const lack=Math.max(0,need-Math.floor(e.energy||0));
+  div2.querySelector('#b5EnergyOut').textContent=lack===0?b5t('지금 바로 시도할 수 있습니다','Ready now')
+   :b5t(`약 ${lack*10}분 뒤 충전됩니다`,`Recharges in ~${lack*10} min`);};
+}
+new MutationObserver(()=>{clearTimeout(window.__b5sim);window.__b5sim=setTimeout(b5SimInject,400)})
+ .observe(document.body,{childList:true,subtree:true});
+/* 최근 본 행성 + 북마크 */
+setInterval(()=>{if(S.route==='planet'&&S.current?.name){
+ let rec=[];try{rec=JSON.parse(localStorage.getItem('fl-b5-recent')||'[]')}catch(e){}
+ if(rec[0]!==S.current.name){rec=[S.current.name,...rec.filter(x=>x!==S.current.name)].slice(0,8);
+  localStorage.setItem('fl-b5-recent',JSON.stringify(rec));}}},3000);
+function b5RecentInject(){
+ if(S.route!=='mine')return;const view=$('view-mine');
+ if(!view||view.querySelector('.b5-recent'))return;
+ let rec=[];try{rec=JSON.parse(localStorage.getItem('fl-b5-recent')||'[]')}catch(e){}
+ if(!rec.length)return;
+ const box=document.createElement('section');box.className='b5-panel b5-recent';
+ box.innerHTML=`<h3>🕘 ${b5t('최근 본 행성','Recently Viewed')}</h3>`+
+  rec.map(n=>`<span class="b5-chip">${esc(n)}</span>`).join(' ');
+ view.appendChild(box);
+}
+new MutationObserver(()=>{clearTimeout(window.__b5rec);window.__b5rec=setTimeout(b5RecentInject,450)})
+ .observe(document.body,{childList:true,subtree:true});
+
+/* BATCH5 glossary/weather/compare/compact */
+const B5_GLOSSARY=[['광년','빛이 1년 동안 가는 거리, 약 9.46조 km'],['적색편이','멀어지는 천체의 빛이 붉게 늘어나는 현상'],
+['트랜짓','행성이 별 앞을 지나며 빛을 가리는 현상'],['시선속도','행성의 중력으로 별이 흔들리는 속도를 재는 방식'],
+['평형온도','행성이 받는 별빛과 내보내는 열이 균형을 이루는 온도'],['생명체 거주 가능 영역','액체 물이 존재할 수 있는 거리 범위'],
+['중력 어시스트','행성의 중력을 이용해 속도를 얻는 항법'],['태양풍','태양에서 흘러나오는 하전 입자의 흐름'],
+['워프 창','항행 시간을 크게 줄이는 가상의 시공간 통로'],['데이터 조각','관측 데이터에서 얻는 제작 재료']];
+function b5GlossaryInject(){
+ const tools=document.querySelector('.b5-tools .b5-grid');
+ if(!tools||tools.querySelector('.b5-glossary'))return;
+ const div=document.createElement('div');div.className='b5-stat b5-glossary';
+ div.innerHTML=`<b>📖 ${b5t('우주 용어집','Space Glossary')}</b>
+ <input id="b5GlossQ" type="search" placeholder="${b5t('용어 검색','Search terms')}">
+ <div id="b5GlossOut"></div>`;
+ tools.appendChild(div);
+ const render=q=>{div.querySelector('#b5GlossOut').innerHTML=B5_GLOSSARY
+  .filter(([k,v])=>!q||k.includes(q)||v.includes(q))
+  .map(([k,v])=>`<p><b>${k}</b> — ${v}</p>`).join('')||b5t('결과 없음','No results')};
+ render('');div.querySelector('#b5GlossQ').oninput=e=>render(e.target.value.trim());
+ const w=document.createElement('div');w.className='b5-stat';
+ w.innerHTML=`<b>🌌 ${b5t('우주 날씨 분포','Space Weather Odds')}</b>`+
+  [[b5t('워프 창','Warp window'),5,'×0.05'],[b5t('태양풍 순풍','Tailwind'),20,'×0.5'],
+   [b5t('잔잔한 항로','Calm'),50,'×1'],[b5t('성간 역풍','Headwind'),20,'×1.6'],
+   [b5t('심우주 난류','Turbulence'),5,'×2.3']]
+  .map(([n,p,m])=>`<p>${n} ${m} · ${p}%</p><div class="b5-bar"><i style="width:${p*2}%"></i></div>`).join('');
+ tools.appendChild(w);
+}
+new MutationObserver(()=>{clearTimeout(window.__b5glo);window.__b5glo=setTimeout(b5GlossaryInject,500)})
+ .observe(document.body,{childList:true,subtree:true});
+/* 행성-지구 비교 패널 */
+function b5PlanetCompare(){
+ if(S.route!=='planet'||!S.current)return;const view=$('view-planet');
+ if(!view||view.querySelector('.b5-compare'))return;
+ const p=S.current;const box=document.createElement('section');box.className='b5-panel b5-compare';
+ const row=(label,val,earth)=>`<div class="b5-stat"><b>${val}</b>${label} · ${b5t('지구','Earth')} ${earth}</div>`;
+ box.innerHTML=`<h3>🌍 ${b5t('지구와 비교','Compared with Earth')}</h3><div class="b5-grid">`
+  +row(b5t('반지름','Radius'),p.radius_earth?p.radius_earth.toFixed(2)+' R⊕':'—','1 R⊕')
+  +row(b5t('질량','Mass'),p.mass_earth?p.mass_earth.toFixed(2)+' M⊕':'—','1 M⊕')
+  +row(b5t('공전주기','Orbital period'),p.orbital_period_days?p.orbital_period_days.toFixed(1)+b5t('일','d'):'—','365'+b5t('일','d'))
+  +row(b5t('평형온도','Eq. temp'),p.eq_temp_k?Math.round(p.eq_temp_k)+'K':'—','288K')
+  +row(b5t('거리','Distance'),p.distance_ly?p.distance_ly.toFixed(1)+' ly':'—','—')
+  +row(b5t('빛 출발','Light left'),p.distance_ly?Math.round(new Date().getFullYear()-p.distance_ly)+b5t('년',''):'—','—')
+  +`</div>`;
+ view.appendChild(box);
+}
+new MutationObserver(()=>{clearTimeout(window.__b5cmp);window.__b5cmp=setTimeout(b5PlanetCompare,500)})
+ .observe(document.body,{childList:true,subtree:true});
+/* 컴팩트 모드 + 검색 기록 */
+document.addEventListener('change',e=>{
+ if(e.target.matches('input[type="search"]')&&e.target.value.trim()){
+  let h=[];try{h=JSON.parse(localStorage.getItem('fl-b5-search')||'[]')}catch(err){}
+  h=[e.target.value.trim(),...h.filter(x=>x!==e.target.value.trim())].slice(0,10);
+  localStorage.setItem('fl-b5-search',JSON.stringify(h));}});
+addEventListener('keydown',e=>{if(e.key==='c'&&!e.metaKey&&!e.ctrlKey){
+ const tag=(e.target.tagName||'').toLowerCase();if(tag==='input'||tag==='textarea')return;
+ B5.compact=!B5.compact;b5save();document.body.classList.toggle('b5-compact',!!B5.compact);
+ notice(B5.compact?b5t('컴팩트 모드 켜짐','Compact on'):b5t('컴팩트 모드 꺼짐','Compact off'));}});
+document.body.classList.toggle('b5-compact',!!B5.compact);
+const b5Style=document.createElement('style');
+b5Style.textContent='.b5-compact .gcard{padding:8px}.b5-compact .b5-panel{padding:10px;margin:8px 0}';
+document.head.appendChild(b5Style);
+/* 브레드크럼 */
+setInterval(()=>{const names={hunt:'탐사',planet:'행성',mine:'내 탐사',ranking:'랭킹',event:'이벤트',
+ catalog:'도감',board:'게시판',shop:'상점',guild:'탐사단',station:'우주정거장',notes:'유리병 편지'};
+ document.title=(names[S.route]||'FIRST LIGHT')+' · FIRST LIGHT: GALAXY FRONTIER';},2000);
+
 </script>
 <div id="installBanner" role="dialog" aria-label="앱 설치 안내" hidden>
   <img src="/icons/icon-192.png" alt="" aria-hidden="true">

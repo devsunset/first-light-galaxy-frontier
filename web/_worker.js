@@ -7415,6 +7415,99 @@ async function handleNoteBlock(request, env, noteId) {
   return json({ ok: true });
 }
 
+// ── BATCH5: 시즌 디비전 · 탐사단 공동 목표 · 수집 세트 ──
+export const DIVISIONS = [
+  { id: 'bronze', name_ko: '브론즈', name_en: 'Bronze', min: 0 },
+  { id: 'silver', name_ko: '실버', name_en: 'Silver', min: 500 },
+  { id: 'gold', name_ko: '골드', name_en: 'Gold', min: 1500 },
+  { id: 'platinum', name_ko: '플래티넘', name_en: 'Platinum', min: 3500 },
+  { id: 'diamond', name_ko: '다이아몬드', name_en: 'Diamond', min: 7000 },
+  { id: 'master', name_ko: '마스터', name_en: 'Master', min: 12000 },
+];
+export function divisionForScore(score) {
+  const s = Math.max(0, Number(score) || 0);
+  let cur = DIVISIONS[0], next = null;
+  for (let i = 0; i < DIVISIONS.length; i++) {
+    if (s >= DIVISIONS[i].min) { cur = DIVISIONS[i]; next = DIVISIONS[i + 1] || null; }
+  }
+  return { ...cur, score: s, next: next ? { ...next, remaining: next.min - s } : null,
+    progress_pct: next ? Math.min(100, Math.round((s - cur.min) / (next.min - cur.min) * 100)) : 100 };
+}
+export const GUILD_GOAL_TIERS = [
+  { tier: 1, discoveries: 10, arrivals: 3, reward: { credits: 500, data_shards: 50 } },
+  { tier: 2, discoveries: 30, arrivals: 10, reward: { credits: 1500, data_shards: 150, propellant: 200 } },
+  { tier: 3, discoveries: 80, arrivals: 30, reward: { credits: 4000, data_shards: 400, propellant: 600 } },
+];
+export function guildGoalState(discoveries, arrivals) {
+  const d = Math.max(0, int(discoveries) ?? 0), a = Math.max(0, int(arrivals) ?? 0);
+  return GUILD_GOAL_TIERS.map(g => ({ ...g, discoveries_now: d, arrivals_now: a,
+    done: d >= g.discoveries && a >= g.arrivals,
+    progress_pct: Math.min(100, Math.round(Math.min(d / g.discoveries, a / g.arrivals) * 100)) }));
+}
+export const COLLECTION_SETS = [
+  { id: 'rockets_all_tiers', name_ko: '전 등급 로켓', name_en: 'All Rocket Tiers', need: 6, reward: { credits: 2000 } },
+  { id: 'telescopes_10', name_ko: '망원경 10종', name_en: '10 Telescopes', need: 10, reward: { data_shards: 200 } },
+  { id: 'items_25', name_ko: '아이템 25종', name_en: '25 Items', need: 25, reward: { credits: 1500, propellant: 300 } },
+  { id: 'planets_10', name_ko: '행성 10개 소유', name_en: 'Own 10 Planets', need: 10, reward: { credits: 3000, data_shards: 300 } },
+];
+export function collectionSetState(counts) {
+  return COLLECTION_SETS.map(s => { const now = Math.max(0, int(counts?.[s.id]) ?? 0);
+    return { ...s, now, done: now >= s.need, progress_pct: Math.min(100, Math.round(now / s.need * 100)) }; });
+}
+export function setBonusForEquipped(categories) {
+  const distinct = new Set((categories || []).filter(Boolean)).size;
+  return { distinct, success_bonus_pct: distinct >= 6 ? 3 : distinct >= 4 ? 2 : distinct >= 2 ? 1 : 0 };
+}
+export function voyageRiskLabel(sec, eventMul) {
+  if (eventMul <= 0.1) return 'warp';
+  if (sec >= 86400) return 'expedition';
+  if (sec >= 3600) return 'long';
+  if (sec >= 600) return 'medium';
+  return 'short';
+}
+export function streakMilestone(streak) {
+  const s = Math.max(0, int(streak) ?? 0);
+  const marks = [3, 7, 14, 30, 60, 100];
+  const next = marks.find(m => m > s) || null;
+  return { streak: s, next, remaining: next ? next - s : 0 };
+}
+async function handleSeasonDivision(request, env) {
+  const user = await optionalUser(request, env);
+  let score = 0;
+  if (user) {
+    const rows = await sql(env,
+      `SELECT (SELECT count(*)::int FROM discoveries WHERE discoverer_id = $1 AND discovered_at >= ${WEEK_START_SQL}) * 100
+            + (SELECT count(*)::int FROM missions WHERE user_id = $1 AND status = 'arrived_won' AND arrived_at >= ${WEEK_START_SQL}) * 250 AS score`,
+      [user.id]);
+    score = int(rows[0]?.score) ?? 0;
+  }
+  return json({ season: seasonInfo(), division: divisionForScore(score), divisions: DIVISIONS, guest: !user });
+}
+async function handleGuildGoal(request, env) {
+  const user = await optionalUser(request, env);
+  if (!user) return json({ guest: true, tiers: guildGoalState(0, 0) });
+  const mem = await sql(env, `SELECT guild_id FROM guild_members WHERE user_id = $1`, [user.id]);
+  if (!mem.length) return json({ guild: null, tiers: guildGoalState(0, 0) });
+  const rows = await sql(env,
+    `SELECT (SELECT count(*)::int FROM discoveries d JOIN guild_members gm ON gm.user_id = d.discoverer_id
+              WHERE gm.guild_id = $1 AND d.discovered_at >= ${WEEK_START_SQL}) AS discoveries,
+            (SELECT count(*)::int FROM missions m JOIN guild_members gm ON gm.user_id = m.user_id
+              WHERE gm.guild_id = $1 AND m.status = 'arrived_won' AND m.arrived_at >= ${WEEK_START_SQL}) AS arrivals`,
+    [mem[0].guild_id]);
+  return json({ guild_id: mem[0].guild_id, tiers: guildGoalState(rows[0]?.discoveries, rows[0]?.arrivals) });
+}
+async function handleCollectionSets(request, env) {
+  const user = await optionalUser(request, env);
+  if (!user) return json({ guest: true, sets: collectionSetState({}) });
+  const rows = await sql(env,
+    `SELECT (SELECT count(DISTINCT tier)::int FROM user_rockets WHERE user_id = $1) AS rockets_all_tiers,
+            (SELECT count(DISTINCT telescope_id)::int FROM user_telescopes WHERE user_id = $1) AS telescopes_10,
+            (SELECT count(DISTINCT item_id)::int FROM inventory WHERE user_id = $1 AND quantity > 0) AS items_25,
+            (SELECT count(*)::int FROM claims WHERE owner_id = $1) AS planets_10`,
+    [user.id]).catch(() => [{}]);
+  return json({ sets: collectionSetState(rows[0] || {}) });
+}
+
 // ───────────────────────── 라우터 ─────────────────────────
 
 async function handleApi(request, env, url) {
@@ -7463,6 +7556,9 @@ async function handleApi(request, env, url) {
     if (noteMatch[2] === 'report') return handleNoteReport(request, env, noteMatch[1]);
     return handleNoteBlock(request, env, noteMatch[1]);
   }
+  if (method === 'GET' && path === '/api/season/division') return handleSeasonDivision(request, env);
+  if (method === 'GET' && path === '/api/guilds/goal') return handleGuildGoal(request, env);
+  if (method === 'GET' && path === '/api/collection/sets') return handleCollectionSets(request, env);
   if (method === 'GET' && path === '/api/stations') return handleStations(request, env, url);
   if (method === 'POST' && path === '/api/stations') return handleStationBuild(request, env);
   if (method === 'POST' && path === '/api/stations/upgrade') return handleStationUpgrade(request, env);
