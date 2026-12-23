@@ -3915,20 +3915,26 @@ input[type="range"]{accent-color:var(--accent);background:transparent;border:non
  text-overflow:ellipsis;line-height:1.45;margin-top:2px}
 
 /* 21차: 데스크톱 탐사 균형 배치 + 포착 바/체크리스트 정리 */
+/* 22차: 데스크톱 탐사 영역이 헤더·항행 배너 아래 뷰포트를 가득 채움 */
 @media(min-width:1025px){
- #view-hunt{overflow:hidden}
- .hunt-grid{width:min(1320px,100%);height:100%;margin-inline:auto;
-  grid-template-columns:minmax(400px,460px) minmax(0,1fr);
-  gap:clamp(28px,3vw,44px);padding:14px clamp(24px,3vw,40px) 22px;align-items:center}
- .hunt-panel{width:100%;max-height:100%}
- .scope-side{width:100%;height:100%;justify-content:center}
- .scope-wrap{width:min(100%,720px,calc(100dvh - 264px));margin-block:34px}
- .capture-row{bottom:18px;width:min(520px,88%);max-width:88%;
+ body[data-view="hunt"] main{padding-bottom:0}
+ #view-hunt{overflow:hidden;padding-bottom:0}
+ .hunt-grid{width:min(1480px,100%);height:100%;margin-inline:auto;
+  grid-template-columns:minmax(420px,480px) minmax(0,1fr);
+  gap:clamp(28px,3vw,48px);padding:10px clamp(24px,3vw,44px) 14px;align-items:stretch}
+ .hunt-panel{width:100%;height:100%;max-height:none;overflow-y:auto}
+ .scope-side{width:100%;height:100%;min-height:0;justify-content:center;container-type:size}
+ .scope-wrap{width:min(100%,880px,calc(100dvh - 218px));
+  width:min(100cqw,880px,calc(100cqh - 40px));margin-block:20px}
+ .scope-wrap::after,.scope-hardware{inset:-20px}
+ .scope-wrap::after{-webkit-mask:radial-gradient(circle,transparent 0 calc(50% - 21px),#000 calc(50% - 20px));
+  mask:radial-gradient(circle,transparent 0 calc(50% - 21px),#000 calc(50% - 20px))}
+ .capture-row{bottom:14px;width:min(560px,88%);max-width:88%;
   flex-direction:column;gap:7px;padding:10px 12px 12px;border-radius:24px}
  .capture-help{display:block;order:-1;text-align:center;font-size:11px;
   letter-spacing:.08em;line-height:1.35}
  .capture-btn{width:100%;min-width:0}
- .scope-zoom{right:16px;bottom:146px}
+ .scope-zoom{right:16px;bottom:142px}
  .hunt-panel .b5-checklist{margin:14px 0 4px;padding:14px 16px;
   border:1px solid rgba(var(--accent-rgb),.28);border-radius:18px;
   background:linear-gradient(160deg,rgba(var(--accent-rgb),.08),rgba(5,7,11,.55))}
