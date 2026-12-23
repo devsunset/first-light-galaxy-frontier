@@ -3179,6 +3179,9 @@ input[type=search]::-webkit-search-cancel-button{cursor:pointer}
 .b5-stat b{display:block;font-size:18px}
 .b5-fab{position:fixed;right:16px;bottom:96px;z-index:60;width:52px;height:52px;border-radius:50%;border:1px solid rgba(var(--accent-rgb),.6);background:rgba(8,12,24,.9);color:var(--accent-text);font-size:20px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .b5-toast-extra{font-size:12px;opacity:.85}
+.b5-energy{display:flex;gap:8px;align-items:center;width:100%;cursor:pointer;font:inherit;color:inherit;text-align:left}
+.b5-energy-label{font-weight:700;white-space:nowrap}
+.b5-energy-help{margin-left:auto;width:20px;height:20px;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;font-size:12px;opacity:.8}
 .b5-energy-pips{display:flex;gap:4px;align-items:center}
 .b5-energy-pips i{width:14px;height:8px;border-radius:3px;background:rgba(255,255,255,.15)}
 .b5-energy-pips i.on{background:var(--accent-bright);box-shadow:0 0 8px rgba(var(--accent-bright-rgb),.7)}
@@ -12560,9 +12563,12 @@ function b5EnergyPips(){
  const host=document.querySelector('#view-hunt .hunt-panel,#view-hunt');if(!host||host.querySelector('.b5-energy'))return;
  const now=typeof curEnergy==='function'?Math.floor(curEnergy()):null;if(now==null)return;
  const max=S.energy?.energy_max||12;
- const div=document.createElement('div');div.className='b5-energy b5-chip';
- div.innerHTML=`<span class="b5-energy-icon" aria-hidden="true">⚡</span><span class="b5-energy-pips">${Array.from({length:max},(_,i)=>`<i class="${i<now?'on':''}"></i>`).join('')}</span> ${now}/${max}`;
- div.title=b5t('관측 에너지','Observation energy');host.prepend(div);
+ const div=document.createElement('button');div.type='button';div.className='b5-energy b5-chip';
+ div.innerHTML=`<span class="b5-energy-label">${b5t('관측 에너지','Observation energy')}</span><span class="b5-energy-icon" aria-hidden="true">⚡</span><span class="b5-energy-pips" aria-hidden="true">${Array.from({length:max},(_,i)=>`<i class="${i<now?'on':''}"></i>`).join('')}</span> <b>${now}/${max}</b><span class="b5-energy-help" aria-hidden="true">?</span>`;
+ div.title=b5t('발견 시도 1회당 1 소모 · 30분마다 1 재생 (게스트 데모 90초마다 1)','1 per discovery attempt · regenerates 1 per 30 min (guest demo: 90s)');
+ div.setAttribute('aria-label',div.title);
+ div.addEventListener('click',()=>{if(typeof openHelp==='function')openHelp('energy')});
+ host.prepend(div);
 }
 /* 시즌 디비전 / 탐사단 목표 / 수집 세트 패널 */
 async function b5Panel(viewId,path,render){
