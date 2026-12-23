@@ -1071,8 +1071,10 @@ async function planetDetail(env, bodyId, viewerId) {
   if (!rows.length) return null;
   const r = rows[0];
   const [enroute, chronicle] = await sqlBatch(env, [
-    { query: `SELECT m.id, m.user_id, p.name AS captain_name, m.launched_at, m.eta_at
+    { query: `SELECT m.id, m.user_id, p.name AS captain_name, m.launched_at, m.eta_at,
+                     ur.tier AS rocket_tier
               FROM missions m JOIN profiles p ON p.id = m.user_id
+              LEFT JOIN user_rockets ur ON ur.id = m.user_rocket_id
               WHERE m.body_id = $1 AND m.status = 'enroute'
               ORDER BY m.eta_at ASC LIMIT 5`, params: [bodyId] },
     { query: `SELECT e.event_type, e.created_at, p.name AS captain_name, e.payload
@@ -1099,6 +1101,7 @@ async function planetDetail(env, bodyId, viewerId) {
     enroute: enroute.map(m => ({
       mission_id: m.id, captain_name: m.captain_name,
       launched_at: m.launched_at, eta_at: m.eta_at, is_mine: m.user_id === viewerId,
+      rocket_tier: m.rocket_tier != null ? int(m.rocket_tier) : null,
     })),
     enroute_count: enrouteCount[0].n,
     chronicle: chronicle.map(e => ({
@@ -1922,21 +1925,54 @@ async function handlePlanet(request, env, bodyId) {
   return json(detail);
 }
 
-async function handleLeaderboard(request, env) {
-  const rows = await sql(env,
-    `SELECT p.id, p.name,
-            (SELECT count(*)::int FROM discoveries d WHERE d.discoverer_id = p.id) AS discoveries,
-            (SELECT count(*)::int FROM claims c WHERE c.owner_id = p.id) AS claims_held,
-            (SELECT count(*)::int FROM missions m WHERE m.user_id = p.id AND m.status = 'arrived_won') AS arrivals_won
-     FROM profiles p
-     ORDER BY claims_held DESC, discoveries DESC, arrivals_won DESC, p.created_at ASC
-     LIMIT 50`);
+const LEADERBOARD_SQL = `
+  WITH stats AS (
+    SELECT p.id, p.name, p.created_at,
+           (SELECT count(*)::int FROM discoveries d WHERE d.discoverer_id = p.id) AS discoveries,
+           (SELECT count(*)::int FROM claims c WHERE c.owner_id = p.id) AS claims_held,
+           (SELECT count(*)::int FROM missions m WHERE m.user_id = p.id AND m.status = 'arrived_won') AS arrivals_won
+    FROM profiles p
+  ), ranked AS (
+    SELECT *, ROW_NUMBER() OVER (
+             ORDER BY claims_held DESC, discoveries DESC, arrivals_won DESC, created_at ASC
+           )::int AS rank,
+           COUNT(*) OVER ()::int AS total
+    FROM stats
+  )`;
+function leaderboardOut(r) {
+  return {
+    rank: int(r.rank), id: r.id, name: r.name,
+    discoveries: int(r.discoveries), claims_held: int(r.claims_held),
+    arrivals_won: int(r.arrivals_won),
+  };
+}
+/** GET /api/leaderboard?limit=&offset= — 기본 20, 상한 50. total·has_more·me(로그인 시 내 순위) 포함. */
+async function handleLeaderboard(request, env, url) {
+  const limitRaw = url.searchParams.get('limit');
+  const offsetRaw = url.searchParams.get('offset');
+  if (limitRaw !== null && (!/^\d+$/.test(limitRaw) || Number(limitRaw) < 1))
+    throw new HttpError(400, 'bad_pagination', 'limit은 1 이상의 정수여야 합니다.');
+  if (offsetRaw !== null && !/^\d+$/.test(offsetRaw))
+    throw new HttpError(400, 'bad_pagination', 'offset은 0 이상의 정수여야 합니다.');
+  const limit = Math.min(limitRaw === null ? 20 : Number(limitRaw), 50);
+  const offset = offsetRaw === null ? 0 : Number(offsetRaw);
+  const user = await currentUser(request, env);
+  const [rows, meRows] = await Promise.all([
+    sql(env, `${LEADERBOARD_SQL}
+      SELECT * FROM ranked ORDER BY rank ASC LIMIT $1 OFFSET $2`, [limit + 1, offset]),
+    user
+      ? sql(env, `${LEADERBOARD_SQL} SELECT * FROM ranked WHERE id = $1`, [user.id])
+      : Promise.resolve([]),
+  ]);
+  const page = rows.slice(0, limit);
+  const total = rows.length ? int(rows[0].total) : (meRows.length ? int(meRows[0].total) : offset);
   return json({
-    leaderboard: rows.map((r, i) => ({
-      rank: i + 1, id: r.id, name: r.name,
-      discoveries: int(r.discoveries), claims_held: int(r.claims_held),
-      arrivals_won: int(r.arrivals_won),
-    })),
+    leaderboard: page.map(leaderboardOut),
+    total,
+    offset,
+    limit,
+    has_more: rows.length > limit,
+    me: meRows.length ? leaderboardOut(meRows[0]) : null,
   });
 }
 
@@ -2129,7 +2165,7 @@ async function handleApi(request, env, url) {
   if (method === 'GET' && path === '/api/my/claims') return handleMyClaims(request, env, url);
   if (method === 'GET' && path === '/api/my/missions') return handleMissions(request, env, url, { paginated: true });
   if (method === 'GET' && planetMatch) return handlePlanet(request, env, planetMatch[1]);
-  if (method === 'GET' && path === '/api/leaderboard') return handleLeaderboard(request, env);
+  if (method === 'GET' && path === '/api/leaderboard') return handleLeaderboard(request, env, url);
   if (method === 'POST' && path === '/api/attendance') return handleAttendance(request, env);
   if (method === 'GET' && path === '/api/inventory') return handleInventory(request, env);
   if (method === 'GET' && path === '/api/catalog/rockets') return handleCatalogRockets(request, env, url);

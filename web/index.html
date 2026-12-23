@@ -22,7 +22,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:1px solid 
 body[data-view="hunt"] #planetWrap{right:-34vmin;top:calc(100dvh - 58vmin);transform:none;width:82vmin;height:82vmin;opacity:.5}
 body[data-view="mine"] #planetWrap,body[data-view="ranking"] #planetWrap,body[data-view="event"] #planetWrap{opacity:0}
 #planet{width:100%;height:100%}
-#traj{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#traj{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 .scrim{position:fixed;inset:0;z-index:2;background:linear-gradient(90deg,rgba(4,5,8,.88) 0%,rgba(4,5,8,.55) 42%,rgba(4,5,8,0) 68%);pointer-events:none;transition:opacity .6s}
 body[data-view="hunt"] .scrim,body[data-view="mine"] .scrim,body[data-view="ranking"] .scrim,body[data-view="event"] .scrim{opacity:.35}
 .scrim-top{position:fixed;left:0;right:0;top:0;height:132px;z-index:3;pointer-events:none;background:linear-gradient(180deg,rgba(4,5,8,.92),rgba(4,5,8,.55) 55%,rgba(4,5,8,0))}
@@ -82,13 +82,47 @@ h1.xlong{font-size:clamp(30px,4.2vw,56px)}
 /* ── 탐사: 조준 모드 ── */
 #view-hunt{overflow:hidden}
 .hunt-grid{height:100%;display:grid;grid-template-columns:minmax(300px,440px) minmax(0,1fr);gap:clamp(16px,3vw,48px);padding:6px clamp(20px,4vw,54px) clamp(16px,3vh,34px);align-items:center}
-.hunt-panel{min-width:0;position:relative;z-index:2;text-shadow:0 1px 14px rgba(0,0,0,.85)}
-.hunt-panel h1{font-size:clamp(40px,4.6vw,68px)}
-.mode-toggle{margin-top:26px;display:flex;gap:26px}
-.mode-toggle button{background:none;border:none;border-bottom:1px solid transparent;font-family:var(--mono);font-size:12px;letter-spacing:.26em;color:var(--faint);cursor:pointer;padding:12px 2px;min-height:44px;text-transform:uppercase}
-.mode-toggle button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--cyan)}
-.clue-box{margin-top:24px;border-top:1px solid var(--line);padding-top:18px;min-height:104px}
-.clue-head{font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:var(--faint);text-transform:uppercase;margin-bottom:12px}
+.hunt-panel{min-width:0;position:relative;z-index:2;max-height:100%;overflow-y:auto;scrollbar-width:none;
+ padding:clamp(22px,3vh,34px) clamp(22px,2.2vw,32px);border-radius:24px;
+ background:linear-gradient(155deg,rgba(30,42,60,.55),rgba(10,14,22,.62) 46%,rgba(6,8,13,.78));
+ border:1px solid rgba(200,216,238,.22);
+ box-shadow:0 34px 90px rgba(0,0,0,.62),0 6px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(0,0,0,.55);
+ backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
+.hunt-panel::-webkit-scrollbar{display:none}
+.hunt-panel::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:radial-gradient(ellipse 90% 46% at 18% -6%,rgba(159,227,242,.16),transparent 60%),
+  radial-gradient(ellipse 70% 40% at 96% 108%,rgba(220,189,133,.12),transparent 62%),
+  linear-gradient(112deg,transparent 30%,rgba(255,255,255,.045) 46%,transparent 60%)}
+.hunt-panel>*{position:relative}
+.sector-badge{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11.5px;letter-spacing:.3em;
+ color:#e8eff8;text-transform:uppercase;padding:9px 16px 9px 13px;border-radius:999px;
+ background:linear-gradient(180deg,rgba(46,62,86,.75),rgba(14,20,30,.8));
+ border:1px solid rgba(200,216,238,.34);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 20px rgba(0,0,0,.4)}
+.sector-badge .dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);
+ box-shadow:0 0 0 3px rgba(159,227,242,.18),0 0 14px rgba(159,227,242,.9);animation:sigPulse 2.2s ease-in-out infinite}
+.sector-badge .sep{color:var(--gold)}
+@keyframes sigPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.65}}
+.hunt-panel h1{font-size:clamp(36px,3.6vw,50px);margin-top:14px;
+ background:linear-gradient(168deg,#ffffff 8%,#dbe9f6 42%,#9fc6dd 72%,#dcbd85 118%);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 3px 22px rgba(120,190,230,.28)) drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.hunt-panel .desc{margin-top:16px;text-shadow:0 1px 10px rgba(0,0,0,.7)}
+.mode-toggle{margin-top:18px;display:inline-flex;gap:4px;padding:5px;border-radius:999px;
+ background:linear-gradient(180deg,rgba(4,6,10,.72),rgba(16,24,38,.72));
+ border:1px solid rgba(200,216,238,.24);
+ box-shadow:inset 0 2px 8px rgba(0,0,0,.65),inset 0 -1px 0 rgba(255,255,255,.08),0 10px 24px rgba(0,0,0,.4)}
+.mode-toggle button{background:transparent;border:1px solid transparent;border-radius:999px;font-family:var(--mono);
+ font-size:12.5px;font-weight:600;letter-spacing:.24em;color:var(--faint);cursor:pointer;padding:11px 26px 11px 29px;
+ min-height:44px;text-transform:uppercase;transition:color .25s,background .25s,box-shadow .25s,transform .15s}
+.mode-toggle button:hover{color:var(--ink)}
+.mode-toggle button:active{transform:translateY(1px)}
+.mode-toggle button[aria-pressed="true"]{color:#10151f;
+ background:linear-gradient(180deg,#f3dfae,#dcbd85 55%,#b9955a);
+ border-color:rgba(255,240,205,.65);
+ box-shadow:0 6px 18px rgba(220,189,133,.35),inset 0 1px 0 rgba(255,255,255,.75),inset 0 -2px 4px rgba(120,88,30,.45)}
+.clue-box{margin-top:18px}
+.clue-head{font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:#c9d6e8;text-transform:uppercase;margin-bottom:12px;text-shadow:0 1px 8px rgba(0,0,0,.8)}
 .clue-line{font-family:var(--mono);font-size:14px;letter-spacing:.06em;color:#dde5f0;line-height:2;opacity:0;transition:opacity .6s}
 .clue-line .unit{white-space:nowrap}
 .clue-hint{font-size:14px;color:var(--muted);line-height:1.8}
@@ -131,12 +165,54 @@ body[data-view="hunt"][data-hunt-mode="aim"] .scrim{opacity:.85}
 .capture-btn .arc{position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none}
 .capture-btn .arc circle{fill:none;stroke:var(--cyan);stroke-width:2.5;stroke-dasharray:176;stroke-dashoffset:176}
 .capture-help{font-family:var(--mono);font-size:12.5px;letter-spacing:.12em;color:#e2eaf5;text-transform:uppercase;white-space:nowrap}
-.signals{margin-top:30px;border-top:1px solid var(--line)}
-.signal{display:flex;justify-content:space-between;align-items:center;gap:18px;width:100%;background:linear-gradient(90deg,rgba(10,14,22,.55),rgba(10,14,22,0));border:none;border-bottom:1px solid var(--line);color:var(--ink);padding:20px 10px;cursor:pointer;text-align:left;min-height:64px;transition:background .25s,padding-left .25s}
-.signal:hover,.signal:focus-visible{background:linear-gradient(90deg,rgba(143,216,232,.13),rgba(143,216,232,0));padding-left:18px;outline:none}
-.sig-name{font-family:var(--mono);font-size:15px;letter-spacing:.28em;font-weight:500;white-space:nowrap}
-.sig-meta{font-family:var(--mono);font-size:13px;color:#dde5f0;letter-spacing:.04em;line-height:1.9;text-align:right}
-.sig-meta .unit{white-space:nowrap}
+.signals{margin-top:20px;display:flex;flex-direction:column;gap:12px}
+.sig-card{--sc:#9fe3f2;--sc-rgb:159,227,242;position:relative;display:grid;grid-template-columns:46px minmax(0,1fr);
+ gap:4px 14px;width:100%;text-align:left;color:var(--ink);cursor:pointer;padding:13px 16px;border-radius:17px;
+ background:linear-gradient(150deg,rgba(var(--sc-rgb),.13),rgba(12,17,26,.78) 52%,rgba(7,10,16,.88));
+ border:1px solid rgba(var(--sc-rgb),.3);
+ box-shadow:0 16px 36px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.13),inset 0 -14px 26px rgba(0,0,0,.35);
+ transition:transform .22s ease,border-color .22s,box-shadow .22s,background .22s}
+.sig-card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:linear-gradient(115deg,rgba(255,255,255,.09),transparent 42%)}
+.sig-card:hover,.sig-card:focus-visible{transform:translateY(-3px);border-color:rgba(var(--sc-rgb),.62);outline:none;
+ box-shadow:0 24px 48px rgba(0,0,0,.55),0 0 26px rgba(var(--sc-rgb),.16),inset 0 1px 0 rgba(255,255,255,.18)}
+.sig-card.nearest{border-color:rgba(var(--sc-rgb),.72);
+ box-shadow:0 20px 44px rgba(0,0,0,.52),0 0 30px rgba(var(--sc-rgb),.22),inset 0 1px 0 rgba(255,255,255,.16)}
+.sig-card.locked{border-color:var(--gold);
+ background:linear-gradient(150deg,rgba(220,189,133,.2),rgba(20,17,10,.85) 55%,rgba(10,9,6,.9));
+ box-shadow:0 22px 50px rgba(0,0,0,.55),0 0 38px rgba(220,189,133,.34),inset 0 1px 0 rgba(255,244,214,.3)}
+.sig-orb{grid-row:1/3;align-self:center;position:relative;width:46px;height:46px;border-radius:50%;
+ display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:17px;font-weight:600;color:#0b1018;
+ background:radial-gradient(circle at 32% 28%,#ffffff,rgba(var(--sc-rgb),.95) 42%,rgba(var(--sc-rgb),.45) 78%,rgba(var(--sc-rgb),.2));
+ box-shadow:0 8px 20px rgba(0,0,0,.5),0 0 20px rgba(var(--sc-rgb),.45),inset 0 -6px 12px rgba(0,0,0,.28),inset 0 3px 6px rgba(255,255,255,.65)}
+.sig-orb::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:1px solid rgba(var(--sc-rgb),.4);
+ animation:sigRing 2.6s ease-out infinite}
+@keyframes sigRing{0%{transform:scale(.82);opacity:.9}70%{transform:scale(1.12);opacity:0}100%{opacity:0}}
+.sig-card.locked .sig-orb{background:radial-gradient(circle at 32% 28%,#fffdf4,#f3dfae 42%,#dcbd85 78%,#a97f3f);
+ box-shadow:0 8px 22px rgba(0,0,0,.5),0 0 28px rgba(220,189,133,.65),inset 0 -6px 12px rgba(90,64,18,.4),inset 0 3px 6px rgba(255,255,255,.8)}
+.sig-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.sig-name{font-family:var(--mono);font-size:14.5px;letter-spacing:.26em;font-weight:600;white-space:nowrap}
+.sig-status{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;white-space:nowrap;
+ padding:5px 10px;border-radius:999px;color:var(--sc);border:1px solid rgba(var(--sc-rgb),.45);
+ background:rgba(4,6,10,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.sig-card.locked .sig-status{color:#ffe9bb;border-color:rgba(220,189,133,.75);background:rgba(52,40,16,.7)}
+.sig-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:7px}
+.sig-stat{padding:6px 9px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(0,0,0,.32));
+ border:1px solid rgba(200,216,238,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.07);min-width:0}
+.sig-stat label{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.22em;color:var(--faint);
+ text-transform:uppercase;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sig-stat b{font-family:var(--mono);font-size:12.5px;font-weight:600;color:#eef3fa;white-space:nowrap;
+ overflow:hidden;text-overflow:ellipsis;display:block}
+.sig-stat b.masked{color:rgba(167,179,196,.55);letter-spacing:.3em}
+.sig-strength{grid-column:1/3;height:5px;margin-top:8px;border-radius:99px;overflow:hidden;
+ background:rgba(0,0,0,.55);box-shadow:inset 0 1px 3px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.06)}
+.sig-strength i{display:block;height:100%;width:4%;border-radius:99px;
+ background:linear-gradient(90deg,rgba(var(--sc-rgb),.35),var(--sc));
+ box-shadow:0 0 12px rgba(var(--sc-rgb),.8);transition:width .35s ease}
+.sig-card.locked .sig-strength i{background:linear-gradient(90deg,#b9955a,#ffe9bb);box-shadow:0 0 14px rgba(220,189,133,.9)}
+.clue-foot{margin-top:14px;font-size:13.5px;color:#d5deeb;line-height:1.75;text-shadow:0 1px 8px rgba(0,0,0,.8)}
+@media (prefers-reduced-motion:reduce){.sig-card,.sig-card:hover{transition:none;transform:none}
+ .sig-orb::after,.sector-badge .dot{animation:none}}
 /* ── 행성 / 발사 ── */
 #view-planet .planet-scroll{min-height:100%;display:flex;flex-direction:column;padding:6px clamp(20px,4vw,54px) 0}
 .planet-stage{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:min(680px,92vw);padding:24px 0 96px}
@@ -787,10 +863,20 @@ body[data-view="hunt"][data-hunt-mode="aim"] .scrim{opacity:.85}
   .scrim{background:linear-gradient(180deg,rgba(4,5,8,.2),rgba(4,5,8,.84) 56%)}
   #view-hunt{overflow-y:auto}
   .hunt-grid{display:flex;flex-direction:column;align-items:stretch;gap:10px;height:auto;min-height:100%;padding:4px 20px 18px}
-  .hunt-panel h1{font-size:30px;line-height:1.15}
-  .hunt-panel .kicker{margin-bottom:8px;font-size:11px}
-  .mode-toggle{margin-top:6px}
-  .clue-box{margin-top:6px;min-height:0;padding-top:10px}
+  .hunt-panel{padding:18px 16px;border-radius:20px;max-height:none;overflow:visible;
+   background:linear-gradient(155deg,rgba(24,34,50,.88),rgba(8,11,18,.92) 55%,rgba(5,7,11,.95))}
+  body[data-view="hunt"] #planetWrap{opacity:.14}
+  .hunt-grid{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .hunt-panel h1{font-size:32px;line-height:1.15;margin-top:14px}
+  .sector-badge{font-size:10.5px;padding:8px 13px 8px 11px}
+  .mode-toggle{margin-top:16px}
+  .mode-toggle button{padding:10px 20px 10px 23px}
+  .clue-box{margin-top:16px}
+  .signals{gap:10px;margin-top:14px}
+  .sig-card{grid-template-columns:44px minmax(0,1fr);padding:12px 13px;border-radius:15px}
+  .sig-orb{width:44px;height:44px;font-size:15px}
+  .sig-stat{padding:7px 8px}
+  .sig-stat b{font-size:11.5px}
   .clue-line{line-height:1.8}
   .scope-side{gap:10px}
   .scope-wrap{width:min(92vw,52dvh)}
@@ -1048,7 +1134,7 @@ ko:{nav:{hunt:"탐사",mine:"내 행성",event:"이벤트",catalog:"도감",rank
 pick:"신호 세 개가 잡혔다. 망원경을 움직여 하나를 중심에 맞춰라.",
 aim:"조준",list:"목록",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
 clueHead:"신호 단서",clueWait:"신호에 가까워지면 단서가 드러난다. 드래그로 패닝, 휠·핀치로 확대.",
-clueNear:"신호가 강해지고 있다…",locked:"락온 — 포착할 수 있다",
+clueNear:"신호가 강해지고 있다…",locked:"락온 — 포착할 수 있다",sigSearch:"탐색 중",sigNear:"접근 중",sigLocked:"락온",sigTapAim:"카드를 누르면 그 신호로 조준이 이동한다.",
 capture:"길게 눌러 포착",captureWait:"신호를 중심에 맞춰라",captureHelp:"700ms 길게 누르기 · Space",
 hintDir:(d)=>`힌트 — 가장 강한 신호는 ${d} 방향에 있다.`,
 dirs:["북","북동","동","남동","남","남서","서","북서"],
@@ -1068,7 +1154,7 @@ expectedArrival:"예상 도착",rivals:n=>`경쟁 로켓 ${n}개 항행 중`,noR
 costLine:(c,b)=>`추진제 ${c} 소모 (보유 ${b})`,costGuest:c=>`추진제 ${c} (게스트는 차감 없음)`,
 irreversible:"이 항행은 되돌릴 수 없습니다.",confirmLaunch:"발사 확정",cancel:"취소",
 launching:"발사 중…",launchFail:"발사에 실패했다",
-enrouteBtn:r=>`항행 중 — 현재 ${r}위`,enrouteBtnNoRank:"항행 중",
+enrouteBtn:r=>`항행 중 — 현재 ${r}위`,enrouteBtnNoRank:"항행 중",myRocket:r=>`내 로켓 · ${r}위`,originLabel:"출발",
 transit:(r,eta,n)=>`현재 ${r}위 · 도착까지 ${eta} · 경쟁 로켓 ${n}개 항행 중`,
 arrivalAt:d=>`도착 예정 ${d}`,elapsed:d=>`항행 경과 ${d}`,
 cineKicker:"발사 완료 — 항행 시작",cineEta:d=>`도착 예정<br>${d}`,
@@ -1126,7 +1212,7 @@ summaryLine:(d,c,e)=>`<span class="unit">발견 <b>${d}</b></span> · <span clas
 secEnroute:"항행 중",secClaims:"보유 중",secDiscoveries:"발견 기록",secPast:"지난 항행",
 roleDiscoverer:"발견자 — 나",roleOwner:"보유자 — 나",roleEnroute:r=>`항행 중${r?` · 현재 ${r}위`:""}`,
 ownerIs:n=>`보유자 — ${n}`,discovererIs:n=>`발견자 — ${n}`,
-ctaLaunch:"지금 발사",ctaEnroute:"항행 보기",ctaView:"행성 보기",more:"더 보기",
+ctaLaunch:"지금 발사",ctaEnroute:"항행 보기",ctaView:"행성 보기",more:"더 보기",andMore:n=>`외 ${n}대`,
 emptyEnroute:"항행 중인 로켓이 없다.",emptyClaims:"아직 확보한 행성이 없다. 먼저 도착한 탐사대가 탐사권을 가져간다.",
 emptyDiscoveries:"아직 발견 기록이 없다. 신호를 포착하면 여기에 남는다.",
 emptyCta:"신호 사냥하러 가기",
@@ -1137,7 +1223,7 @@ rankTitle:"랭킹",rankSub:"탐사권 보유 순. 발견은 이름으로 남고,
 rankNums:(c,d,w)=>`<span class="unit">보유 <b>${c}</b></span> · <span class="unit">발견 <b>${d}</b></span> · <span class="unit">도착 승리 <b>${w}</b></span>`,
 rankEmpty:"아직 기록이 없다. 첫 발견자가 랭킹의 첫 줄이 된다.",
 rankKicker:"GALAXY FRONTIER · 명예의 전당",rankCaptains:"탐사대장",rankTotalHeld:"확보된 세계",rankTotalFound:"발견 기록",
-rankChampion:"챔피언",rankPlace:n=>`${n}위`,rankPodium:"상위 탐사대장",rankRest:"전체 순위",rankRestCount:n=>`${n}명의 탐사대장`,
+rankChampion:"챔피언",rankPlace:n=>`${n}위`,rankPodium:"상위 탐사대장",rankRest:"전체 순위",rankRestCount:(n,total)=>total!=null&&total>n?`${n} / ${total}명의 탐사대장`:`${n}명의 탐사대장`,rankMyPlace:"내 순위",
 rankOpenSeat:"빈 자리",rankOpenSeatSub:"다음 탐사대장의 이름이 이곳에 새겨진다.",
 loadFail:"불러오지 못했다.",retry:"다시 시도",loading:"불러오는 중…",
 scopeLabel:"망원경 조준경. 방향키로 이동, +/- 확대, 신호 락온 후 Space를 길게 눌러 포착.",
@@ -1175,7 +1261,7 @@ en:{nav:{hunt:"HUNT",mine:"MY WORLDS",event:"EVENT",catalog:"CATALOG",ranking:"R
 pick:"Three signals caught. Move the telescope and center one.",
 aim:"AIM",list:"LIST",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
 clueHead:"SIGNAL CLUES",clueWait:"Clues surface as you close in. Drag to pan, wheel or pinch to zoom.",
-clueNear:"The signal is strengthening…",locked:"LOCKED ON — ready to capture",
+clueNear:"The signal is strengthening…",locked:"LOCKED ON — ready to capture",sigSearch:"SEARCHING",sigNear:"CLOSING IN",sigLocked:"LOCKED",sigTapAim:"Tap a card to swing the telescope to that signal.",
 capture:"HOLD TO CAPTURE",captureWait:"CENTER THE SIGNAL",captureHelp:"HOLD 700ms · SPACE",
 hintDir:(d)=>`Hint — the strongest signal lies to the ${d}.`,
 dirs:["north","northeast","east","southeast","south","southwest","west","northwest"],
@@ -1195,7 +1281,7 @@ expectedArrival:"EXPECTED ARRIVAL",rivals:n=>`${n} rival rockets in transit`,noR
 costLine:(c,b)=>`Propellant ${c} (you hold ${b})`,costGuest:c=>`Propellant ${c} (not charged for guests)`,
 irreversible:"This voyage cannot be undone.",confirmLaunch:"CONFIRM LAUNCH",cancel:"CANCEL",
 launching:"LAUNCHING…",launchFail:"Launch failed",
-enrouteBtn:r=>`IN TRANSIT — RANK ${r}`,enrouteBtnNoRank:"IN TRANSIT",
+enrouteBtn:r=>`IN TRANSIT — RANK ${r}`,enrouteBtnNoRank:"IN TRANSIT",myRocket:r=>`MY ROCKET · #${r}`,originLabel:"ORIGIN",
 transit:(r,eta,n)=>`Rank ${r} · ETA ${eta} · ${n} rival rockets in transit`,
 arrivalAt:d=>`Arrives ${d}`,elapsed:d=>`Elapsed ${d}`,
 cineKicker:"LAUNCHED — VOYAGE BEGUN",cineEta:d=>`Arrival<br>${d}`,
@@ -1253,7 +1339,7 @@ summaryLine:(d,c,e)=>`<span class="unit">DISCOVERED <b>${d}</b></span> · <span 
 secEnroute:"In transit",secClaims:"Held",secDiscoveries:"Discovery record",secPast:"Past voyages",
 roleDiscoverer:"Discoverer — you",roleOwner:"HELD BY YOU",roleEnroute:r=>`IN TRANSIT${r?` · RANK ${r}`:""}`,
 ownerIs:n=>`Held by ${n}`,discovererIs:n=>`Discovered by ${n}`,
-ctaLaunch:"LAUNCH NOW",ctaEnroute:"VIEW VOYAGE",ctaView:"VIEW WORLD",more:"LOAD MORE",
+ctaLaunch:"LAUNCH NOW",ctaEnroute:"VIEW VOYAGE",ctaView:"VIEW WORLD",more:"LOAD MORE",andMore:n=>`+${n} MORE`,
 emptyEnroute:"No rockets in transit.",emptyClaims:"No worlds held yet. The first to arrive takes the claim.",
 emptyDiscoveries:"No discoveries yet. Capture a signal and it will be recorded here.",
 emptyCta:"HUNT A SIGNAL",
@@ -1264,7 +1350,7 @@ rankTitle:"Ranking",rankSub:"Ordered by worlds held. Discovery leaves a name; ar
 rankNums:(c,d,w)=>`<span class="unit">HELD <b>${c}</b></span> · <span class="unit">FOUND <b>${d}</b></span> · <span class="unit">WON <b>${w}</b></span>`,
 rankEmpty:"No record yet. The first discoverer becomes the first line.",
 rankKicker:"GALAXY FRONTIER · HALL OF FAME",rankCaptains:"CAPTAINS",rankTotalHeld:"WORLDS HELD",rankTotalFound:"DISCOVERIES",
-rankChampion:"CHAMPION",rankPlace:n=>`NO. ${n}`,rankPodium:"TOP CAPTAINS",rankRest:"FULL RANKING",rankRestCount:n=>`${n} CAPTAINS`,
+rankChampion:"CHAMPION",rankPlace:n=>`NO. ${n}`,rankPodium:"TOP CAPTAINS",rankRest:"FULL RANKING",rankRestCount:(n,total)=>total!=null&&total>n?`${n} / ${total} CAPTAINS`:`${n} CAPTAINS`,rankMyPlace:"MY RANK",
 rankOpenSeat:"OPEN SEAT",rankOpenSeatSub:"The next captain's name will be carved here.",
 loadFail:"Could not load.",retry:"RETRY",loading:"Loading…",
 scopeLabel:"Telescope scope. Arrow keys to pan, +/- to zoom, hold Space to capture when locked on.",
@@ -1553,7 +1639,7 @@ function drawStars(now){
    줌 1에서 조준경 반지름 = 34° 시야. 신호 단계는 중심까지의 픽셀 거리로 판정. */
 const scope={cx:0,cy:0,zoom:1,vx:0,vy:0,dragging:false,pointers:new Map(),pinchD:0,
  nearest:-1,nearestD:1e9,locked:-1,snr:2,stage:0,startedAt:0,hinted:false,
- captureHold:0,capturing:false,keys:new Set(),noise:[],stars:[]};
+ captureHold:0,capturing:false,keys:new Set(),noise:[],stars:[],fly:null};
 function scopeInitWorld(seedStr){
  const r=rng(hashStr(seedStr||'sector1'));
  scope.noise=Array.from({length:46},()=>({x:(r()*2-1)*34,y:(r()*2-1)*34,ph:r()*7,s:.7+r()*1.3}));
@@ -1561,7 +1647,7 @@ function scopeInitWorld(seedStr){
   return{x:(r()*2-1)*46,y:(r()*2-1)*46,s:.4+m*1.7,a:.25+m*.75,ph:r()*7,
    col:starCols[Math.floor(r()*starCols.length)]}});
  scope.cx=0;scope.cy=0;scope.zoom=1;scope.vx=scope.vy=0;scope.locked=-1;scope.nearest=-1;
- scope.startedAt=performance.now();scope.hinted=false;scope.captureHold=0;
+ scope.startedAt=performance.now();scope.hinted=false;scope.captureHold=0;scope.fly=null;
 }
 function chartCoords(seedStr,count=3){
  /* 결정적 차트 좌표 생성 + 최소 이격 15° 보장 (서버 chart_x/y 없을 때 폴백) */
@@ -1585,6 +1671,13 @@ function sigScreen(sig,m){
  return[m.R+(sig.chart_x-scope.cx)*m.ppd, m.R-(sig.chart_y-scope.cy)*m.ppd];
 }
 function scopeStep(dt){
+ /* 카드 클릭 → 해당 신호로 조준 이동 */
+ if(scope.fly&&!scope.dragging&&scope.keys.size===0){
+  const k=REDUCED?1:1-Math.pow(.004,dt);
+  scope.cx+=(scope.fly.x-scope.cx)*k;scope.cy+=(scope.fly.y-scope.cy)*k;
+  scope.vx=scope.vy=0;
+  if(Math.hypot(scope.fly.x-scope.cx,scope.fly.y-scope.cy)<.05)scope.fly=null;
+ }
  /* 관성 + 키보드 + 자석 보조 */
  if(!scope.dragging){
   scope.cx+=scope.vx*dt;scope.cy+=scope.vy*dt;
@@ -1800,27 +1893,47 @@ function updateReadout(){
  el.classList.toggle('locked',scope.locked>=0);
 }
 let lastClueKey='';
+const SIG_COLORS=[['#9fe3f2','159,227,242'],['#dcbd85','220,189,133'],['#b3a1d6','179,161,214']];
+function signalCardHTML(sg,i,revealed,status){
+ const[sc,rgb]=SIG_COLORS[i%3];
+ const stat=(label,val)=>`<span class="sig-stat"><label>${label}</label><b class="${revealed?'':'masked'}">${revealed?esc(val):'···'}</b></span>`;
+ const cls='sig-card'+(scope.locked===i?' locked':scope.nearest===i&&S.huntMode==='aim'?' nearest':'');
+ return`<button type="button" class="${cls}" data-sig="${i}" style="--sc:${sc};--sc-rgb:${rgb}"
+   aria-label="${t().signal} ${'ABC'[i]}">
+  <span class="sig-orb" aria-hidden="true">${'ABC'[i]}</span>
+  <span class="sig-top"><span class="sig-name">${t().signal} ${'ABC'[i]}</span>
+   <span class="sig-status">${status}</span></span>
+  <span class="sig-stats">
+   ${stat(t().dist,sg.distBand+' '+t().ly)}
+   ${stat(t().temp,sg.tempBand)}
+   ${stat(t().method,methodText(sg.method))}
+  </span>
+  <span class="sig-strength" aria-hidden="true"><i></i></span>
+ </button>`;
+}
+function sigStatus(i){
+ if(scope.locked===i)return t().sigLocked;
+ if(i===scope.nearest&&scope.stage>=1)return t().sigNear;
+ return t().sigSearch;
+}
 function updateClueBox(force){
  const box=$('clueBox');if(!box)return;
  const sig=S.signals[scope.nearest];
- const key=scope.stage+'|'+scope.nearest+'|'+scope.hinted+'|'+S.lang;
+ const key=scope.stage+'|'+scope.nearest+'|'+scope.locked+'|'+scope.hinted+'|'+S.lang;
  if(!force&&key===lastClueKey)return;lastClueKey=key;
- if(!sig){box.innerHTML=`<div class="clue-head">${t().clueHead}</div><p class="clue-hint">${t().clueWait}</p>`;return}
- const letter='ABC'[scope.nearest];
- let html=`<div class="clue-head">${t().clueHead} — ${t().signal} ${letter}</div>`;
- if(scope.stage===0){
-  html+=`<p class="clue-hint">${scope.hinted?hintText():t().clueWait}</p>`;
- }else if(scope.stage===1){
-  html+=`<p class="clue-hint">${t().clueNear}${scope.hinted?'<br>'+hintText():''}</p>`;
- }else{
-  const op=scope.stage===3?1:.75;
-  html+=`<div class="clue-line" style="opacity:${op}">
-   <span class="unit">${t().dist} ${esc(sig.distBand)} ${t().ly}</span> ·
-   <span class="unit">${t().temp} ${esc(sig.tempBand)}</span><br>
-   <span class="unit">${t().method} ${esc(methodText(sig.method))}</span></div>
-   <p class="clue-hint" style="margin-top:8px">${scope.stage===3?t().locked:t().clueNear}</p>`;
- }
- box.innerHTML=html;
+ if(!S.signals.length){box.innerHTML=`<div class="clue-head">${t().clueHead}</div><p class="clue-hint">${t().clueWait}</p>`;return}
+ const cards=S.signals.map((sg,i)=>{
+  const revealed=scope.locked===i||(i===scope.nearest&&scope.stage>=2);
+  return signalCardHTML(sg,i,revealed,sigStatus(i));
+ }).join('');
+ let foot;
+ if(scope.stage===3)foot=t().locked;
+ else if(scope.stage===2)foot=t().clueNear;
+ else if(scope.stage===1)foot=t().clueNear+(scope.hinted?' '+hintText():'');
+ else foot=(scope.hinted?hintText():t().clueWait);
+ box.innerHTML=`<div class="clue-head">${t().clueHead}</div>
+  <div class="signals" style="margin-top:0">${cards}</div>
+  <p class="clue-foot">${esc(foot)}<br>${t().sigTapAim}</p>`;
 }
 function hintText(){
  const sig=S.signals[scope.nearest];if(!sig)return'';
@@ -1842,7 +1955,12 @@ function updateCaptureBtn(){
  btn.classList.toggle('gold',locked);
  const arc=btn.querySelector('.arc circle');
  if(arc)arc.style.strokeDashoffset=String(176*(1-clamp(scope.captureHold,0,1)));
- if(scope.stage!==updateCaptureBtn._stage){updateCaptureBtn._stage=scope.stage;updateClueBox()}
+ updateClueBox();
+ document.querySelectorAll('.sig-card').forEach((card,i)=>{
+  const bar=card.querySelector('.sig-strength i');if(!bar)return;
+  const d=S.signals[i]?S.signals[i]._d:1e9;
+  bar.style.width=(scope.locked===i?100:clamp(100-d/4.2,3,96))+'%';
+ });
 }
 /* 포착: 700ms 길게 누르기 */
 let holdStart=0,holdRaf=null;
@@ -1940,7 +2058,7 @@ async function enterHunt(force){
 function huntShell(inner){
  return`<div class="hunt-grid fade">
   <div class="hunt-panel">
-   <div class="kicker"><span class="unit">${t().sector}</span><span class="sep">—</span><span class="unit">${S.huntMode==='aim'?t().aim:t().list}</span></div>
+   <span class="sector-badge"><span class="dot" aria-hidden="true"></span><span class="unit">${t().sector}</span><span class="sep">·</span><span class="unit">${S.huntMode==='aim'?t().aim:t().list}</span></span>
    <h1>${t().huntTitle}</h1>
    <p class="desc">${t().pick}</p>
    <div class="mode-toggle" role="group" aria-label="mode">
@@ -1972,16 +2090,10 @@ function renderHunt(){
  lastClueKey='';
  if(S.huntMode==='list'){
   $('view-hunt').innerHTML=huntShell(`
-   <div class="signals">${S.signals.map((sg,i)=>`
-    <button class="signal" data-i="${i}">
-     <span class="sig-name">${t().signal} ${'ABC'[i]}</span>
-     <span class="sig-meta"><span class="unit">${t().dist} ${esc(sg.distBand)} ${t().ly}</span> ·
-      <span class="unit">${t().temp} ${esc(sg.tempBand)}</span><br>
-      <span class="unit">${esc(methodText(sg.method))}</span></span>
-    </button>`).join('')}</div>`);
+   <div class="signals">${S.signals.map((sg,i)=>signalCardHTML(sg,i,true,t().sigLocked)).join('')}</div>`);
   bindModeToggle();
-  document.querySelectorAll('.signal').forEach(b=>{
-   b.onclick=()=>{scope.locked=+b.dataset.i;captureSignal(+b.dataset.i)};
+  document.querySelectorAll('.sig-card').forEach(b=>{
+   b.onclick=()=>{scope.locked=+b.dataset.sig;captureSignal(+b.dataset.sig)};
   });
   return;
  }
@@ -1998,7 +2110,14 @@ function renderHunt(){
     </button>
    </div>
   </div>`;
- bindModeToggle();bindScopeInput();updateClueBox(true);updateReadout();updateCaptureBtn();
+ bindModeToggle();bindScopeInput();
+ $('clueBox').addEventListener('click',e=>{
+  const card=e.target.closest('.sig-card');if(!card)return;
+  const sg=S.signals[+card.dataset.sig];if(!sg||scope.capturing)return;
+  scope.fly={x:sg.chart_x,y:sg.chart_y};scope.vx=scope.vy=0;
+  const c=$('scope');if(c)c.focus({preventScroll:true});
+ });
+ updateClueBox(true);updateReadout();updateCaptureBtn();
 }
 function bindScopeInput(){
  const c=$('scope');if(!c)return;
@@ -2006,7 +2125,7 @@ function bindScopeInput(){
  c.addEventListener('pointerdown',e=>{
   c.setPointerCapture(e.pointerId);
   scope.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  scope.dragging=true;scope.vx=scope.vy=0;
+  scope.dragging=true;scope.vx=scope.vy=0;scope.fly=null;
   lastX=e.clientX;lastY=e.clientY;lastT=performance.now();
   if(scope.pointers.size===2){
    const pts=[...scope.pointers.values()];
@@ -2070,38 +2189,118 @@ function bindScopeInput(){
 /* ════════════════ 궤적 (항행) ════════════════ */
 function trajPoint(k,off){
  const w=innerWidth,h=innerHeight;
- const x0=w*.08,y0=h*1.02,x1=w*.78,y1=h*.42;
+ const x0=w*.10,y0=h*.93,x1=w*.74,y1=h*.40;
  return[x0+(x1-x0)*k, y0+(y1-y0)*Math.pow(k,1.55)-Math.sin(k*Math.PI)*h*.07+off];
+}
+const rocketImgs={};
+function rocketImg(tier){
+ tier=clamp(tier||1,1,6);
+ if(!rocketImgs[tier]){const im=new Image();im.src=`assets/rocket-t${tier}.webp`;rocketImgs[tier]=im}
+ return rocketImgs[tier];
+}
+function trajAngle(k,off){
+ const[ax,ay]=trajPoint(Math.max(0,k-.012),off),[bx,by]=trajPoint(Math.min(1,k+.012),off);
+ return Math.atan2(by-ay,bx-ax);
+}
+function drawShip(x,px,py,angle,size,tier,glow,now,mine){
+ /* 엔진 글로우 (진행 반대 방향) */
+ const ex=px-Math.cos(angle)*size*.52,ey=py-Math.sin(angle)*size*.52;
+ const flick=REDUCED?1:.82+.18*Math.sin(now/90);
+ const g=x.createRadialGradient(ex,ey,0,ex,ey,size*.95*flick);
+ g.addColorStop(0,`rgba(255,236,190,${.95*glow})`);
+ g.addColorStop(.28,`rgba(255,170,80,${.55*glow})`);
+ g.addColorStop(1,'rgba(255,140,60,0)');
+ x.fillStyle=g;x.beginPath();x.arc(ex,ey,size*.95*flick,0,7);x.fill();
+ /* 외곽 헤일로 */
+ const halo=x.createRadialGradient(px,py,0,px,py,size*1.15);
+ halo.addColorStop(0,`rgba(190,225,255,${.34*glow})`);halo.addColorStop(1,'rgba(190,225,255,0)');
+ x.fillStyle=halo;x.beginPath();x.arc(px,py,size*1.15,0,7);x.fill();
+ /* 로켓 이미지: 원형 클립 + 진행 방향 회전 (이미지 기수가 위쪽) */
+ const img=rocketImg(tier),r=size/2;
+ x.save();x.translate(px,py);x.rotate(angle+Math.PI/2);
+ x.beginPath();x.arc(0,0,r,0,7);x.clip();
+ if(img.complete&&img.naturalWidth)x.drawImage(img,-r,-r,size,size);
+ else{const bg=x.createRadialGradient(0,-r*.3,0,0,0,r);
+  bg.addColorStop(0,'#dfe9f5');bg.addColorStop(1,'#3a4a61');x.fillStyle=bg;x.fillRect(-r,-r,size,size)}
+ const shade=x.createLinearGradient(0,-r,0,r);
+ shade.addColorStop(0,'rgba(255,255,255,.14)');shade.addColorStop(.55,'rgba(255,255,255,0)');
+ shade.addColorStop(1,'rgba(0,0,0,.38)');
+ x.fillStyle=shade;x.fillRect(-r,-r,size,size);
+ x.restore();
+ x.beginPath();x.arc(px,py,r,0,7);
+ x.strokeStyle=mine?'rgba(255,233,187,.95)':'rgba(200,214,232,.75)';
+ x.lineWidth=mine?2.4:1.6;
+ x.shadowColor=mine?'rgba(220,189,133,.9)':'rgba(159,227,242,.55)';
+ x.shadowBlur=mine?22:12;x.stroke();x.shadowBlur=0;
+}
+function drawLabel(x,px,py,text,gold){
+ x.font='600 12px "IBM Plex Mono",monospace';
+ const w=x.measureText(text).width+22,h=24;
+ const lx=clamp(px-w/2,8,innerWidth-w-8),ly=Math.max(8,py-h-10);
+ x.beginPath();x.roundRect(lx,ly,w,h,12);
+ x.fillStyle=gold?'rgba(52,40,16,.88)':'rgba(6,10,16,.82)';x.fill();
+ x.strokeStyle=gold?'rgba(220,189,133,.85)':'rgba(180,198,220,.5)';x.lineWidth=1;x.stroke();
+ x.fillStyle=gold?'#ffe9bb':'#dbe6f4';x.textAlign='center';x.textBaseline='middle';
+ x.fillText(text,lx+w/2,ly+h/2+.5);
+}
+function strokeTraj(x,from,to,off,style,width,dash){
+ x.beginPath();x.setLineDash(dash||[]);x.strokeStyle=style;x.lineWidth=width;x.lineCap='round';
+ for(let s=0;s<=70;s++){const k=from+(to-from)*s/70;const[px,py]=trajPoint(k,off);
+  s?x.lineTo(px,py):x.moveTo(px,py)}
+ x.stroke();x.setLineDash([]);
 }
 function drawTraj(now){
  const c=$('traj'),x=c.getContext('2d');
  if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}
  x.clearRect(0,0,c.width,c.height);
  if(S.route!=='planet'||!S.transit)return;
- const tr=S.transit;
- /* 계획 궤적 전체 (희미하게) — 진행률 0이어도 항행이 보인다 */
- x.beginPath();x.setLineDash([2,7]);x.strokeStyle='rgba(159,227,242,.30)';x.lineWidth=1.2;
- for(let s=0;s<=80;s++){const[px,py]=trajPoint(s/80,0);s?x.lineTo(px,py):x.moveTo(px,py)}
- x.stroke();x.setLineDash([]);
- /* 경쟁 궤적 */
- (tr.rivals||[]).forEach((rv,i)=>{
-  x.beginPath();x.setLineDash([5,7]);x.strokeStyle='rgba(160,170,185,.5)';x.lineWidth=1.3;
-  for(let s=0;s<=60;s++){const[px,py]=trajPoint(s/60*rv.progress,(i-1)*46);s?x.lineTo(px,py):x.moveTo(px,py)}
-  x.stroke();x.setLineDash([]);
-  const[px,py]=trajPoint(rv.progress,(i-1)*46);
-  x.fillStyle='rgba(190,200,215,.9)';x.beginPath();x.arc(px,py,3,0,7);x.fill();
- });
- /* 내 궤적: 경과 구간 밝게 + 함선 마커 펄스 */
+ const tr=S.transit,mobile=innerWidth<760;
  const prog=clamp(tr.displayProgress??tr.progress,0,1);
- x.beginPath();x.strokeStyle='rgba(240,246,255,.95)';x.lineWidth=2;
- for(let s=0;s<=80;s++){const[px,py]=trajPoint(s/80*Math.max(prog,.004),0);s?x.lineTo(px,py):x.moveTo(px,py)}
- x.stroke();
- const[px,py]=trajPoint(Math.max(prog,.004),0);
- const pulse=REDUCED?26:24+7*Math.sin(now/480);
- const g=x.createRadialGradient(px,py,0,px,py,pulse);
- g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.3,'rgba(220,238,255,.45)');g.addColorStop(1,'rgba(220,238,255,0)');
- x.fillStyle=g;x.beginPath();x.arc(px,py,pulse,0,7);x.fill();
- x.fillStyle='#fff';x.beginPath();x.arc(px,py,3.2,0,7);x.fill();
+ const myProg=Math.max(prog,.012);
+ /* 남은 구간: 밝은 점선 */
+ strokeTraj(x,myProg,1,0,'rgba(159,227,242,.55)',2,[3,9]);
+ /* 지나온 구간: 빛나는 항적 (겹쳐 그려 글로우) */
+ strokeTraj(x,0,myProg,0,'rgba(120,200,240,.20)',11);
+ strokeTraj(x,0,myProg,0,'rgba(190,232,255,.55)',5);
+ strokeTraj(x,0,myProg,0,'rgba(255,255,255,.98)',2.2);
+ /* 항적 입자 */
+ if(!REDUCED)for(let i=0;i<26;i++){
+  const k=myProg-(i/26)*Math.min(myProg,.16);if(k<0)break;
+  const[px,py]=trajPoint(k,0);
+  const tw=.35+.65*Math.abs(Math.sin(now/420+i*1.7));
+  x.fillStyle=`rgba(210,240,255,${(1-i/26)*.85*tw})`;
+  x.beginPath();x.arc(px+(Math.sin(i*37.3)*5),py+(Math.cos(i*23.7)*5),2.4-i*.06,0,7);x.fill();
+ }
+ /* 출발점 마커 */
+ const[sx,sy]=trajPoint(0,0);
+ const sg=x.createRadialGradient(sx,sy,0,sx,sy,30);
+ sg.addColorStop(0,'rgba(160,210,255,.9)');sg.addColorStop(1,'rgba(160,210,255,0)');
+ x.fillStyle=sg;x.beginPath();x.arc(sx,sy,30,0,7);x.fill();
+ x.fillStyle='#eaf4ff';x.beginPath();x.arc(sx,sy,4.5,0,7);x.fill();
+ drawLabel(x,sx,sy-16,t().originLabel,false);
+ /* 도착 지점 링 (행성 방향) */
+ const[dx,dy]=trajPoint(1,0);
+ x.beginPath();x.arc(dx,dy,15+3*Math.sin(now/520),0,7);
+ x.strokeStyle='rgba(220,189,133,.8)';x.lineWidth=1.8;x.stroke();
+ x.fillStyle='rgba(255,233,187,.95)';x.beginPath();x.arc(dx,dy,3.6,0,7);x.fill();
+ /* 경쟁 로켓: 작게 + 이름/순위 라벨 */
+ (tr.rivals||[]).slice(0,4).forEach((rv,i)=>{
+  const off=(i-1)*54,rp=Math.max(clamp(rv.progress||0,0,1),.012);
+  strokeTraj(x,0,rp,off,'rgba(170,185,205,.4)',3.5);
+  strokeTraj(x,rp,1,off,'rgba(170,185,205,.28)',1.4,[3,8]);
+  const[px,py]=trajPoint(rp,off);
+  drawShip(x,px,py,trajAngle(rp,off),mobile?40:48,rv.tier||1,.55,now+i*300,false);
+  drawLabel(x,px,py-(mobile?24:28),(rv.rank?rv.rank+'위 · ':'')+(rv.name||'RIVAL'),false);
+ });
+ /* 내 로켓: 크게, 흔들림 + 펄스 */
+ const[px,py]=trajPoint(myProg,0);
+ const ang=trajAngle(myProg,0);
+ const bob=REDUCED?0:Math.sin(now/640)*3.2;
+ const bx=px+Math.cos(ang+Math.PI/2)*bob,by=py+Math.sin(ang+Math.PI/2)*bob;
+ const size=mobile?72:96;
+ const pulse=REDUCED?1:.92+.08*Math.sin(now/480);
+ drawShip(x,bx,by,ang,size*pulse,tr.tier||1,1,now,true);
+ drawLabel(x,bx,by-size*.62,t().myRocket(tr.rank??1),true);
 }
 /* ════════════════ 행성 화면 + 발사 상태 기계 ════════════════ */
 function openPlanet(planet,detail){
@@ -2137,9 +2336,12 @@ async function refreshPlanetDetail(id){
   const d=await api('/api/planets/'+id);
   if(!S.current||S.current.id!==id)return;
   S.detail=d;S.current=d.planet;
-  S.rivals=(d.enroute||[]).filter(r=>!r.is_mine).map(r=>({
-   launched:new Date(r.launched_at).getTime(),eta:new Date(r.eta_at).getTime(),progress:0}));
+  S.rivals=(d.enroute||[]).map((r,i)=>({...r,rank:i+1}))
+   .filter(r=>!r.is_mine).map(r=>({
+   launched:new Date(r.launched_at).getTime(),eta:new Date(r.eta_at).getTime(),progress:0,
+   name:r.captain_name,tier:r.rocket_tier||1,rank:r.rank}));
   S.rivalsCount=d.enroute_count??S.rivals.length;
+  if(S.transit)S.transit.rivals=S.rivals;
   const mineEnroute=(d.enroute||[]).find(r=>r.is_mine);
   if(mineEnroute&&!S.myMission){
    attachMission({id:mineEnroute.mission_id,body_id:id,body_name:d.planet.name,
@@ -2153,7 +2355,8 @@ function attachMission(m){
  S.myMission=m;
  const launched=new Date(m.launched_at).getTime(),eta=new Date(m.eta_at).getTime();
  S.transit={missionId:m.id,launched,eta,progress:0,displayProgress:null,
-  rank:m.rank??null,rivals:S.rivals||[],guest:!!m.guest,accel:m.accel||1};
+  rank:m.rank??null,rivals:S.rivals||[],guest:!!m.guest,accel:m.accel||1,
+  tier:m.rocket_tier||selectedRocket()?.tier||S.guestRocketTier||1};
  if(m.rank==null&&S.user)refreshRank();
 }
 async function refreshRank(){
@@ -2521,8 +2724,9 @@ function guestLaunch(){
  const totalSec=hours*3600/accel;
  const launched=Date.now(),eta=launched+totalSec*1000;
  const rivals=[{progress:.02,speed:.82},{progress:0,speed:.94},{progress:.05,speed:.71}]
-  .map(r=>({launched:launched-r.progress*totalSec*1000/r.speed,
-            eta:launched+(1-r.progress)*totalSec*1000/r.speed,progress:r.progress}));
+  .map((r,i)=>({launched:launched-r.progress*totalSec*1000/r.speed,
+            eta:launched+(1-r.progress)*totalSec*1000/r.speed,progress:r.progress,
+            name:'RIVAL '+(i+1),tier:1+i,rank:i+2}));
  S.rivals=rivals;
  return{id:'guest-'+Date.now(),body_id:p.id,body_name:p.name,status:'enroute',
   route:S.routeChoice,launched_at:new Date(launched).toISOString(),
@@ -2673,13 +2877,13 @@ function paintThumbs(root,items){
   drawThumb(cv,n);
  });
 }
-function sectionHTML(title,items,kind,emptyText,cursor){
+function sectionHTML(title,items,kind,emptyText,cursor,total){
  const body=items.length
   ?`<div class="card-grid">${items.map(n=>mineRow(n,kind)).join('')}</div>`+
    (cursor?`<div class="actions"><button class="btn" data-more="${kind}">${t().more}</button></div>`:'')
   :`<div class="empty"><p>${emptyText}</p>
      <div class="actions"><button class="btn" data-goto-hunt>${t().emptyCta}</button></div></div>`;
- return`<div class="section-head"><h2>${title}</h2><span class="count">${items.length}</span></div>${body}`;
+ return`<div class="section-head"><h2>${title}</h2><span class="count">${total!=null&&total>items.length?items.length+" / "+total:items.length}</span></div>${body}`;
 }
 function hangarHTML(guest=false){
  /* 격납고: 전 등급 카드 — 일러스트, 속도 바, 통계, 제작 비용 */
@@ -2704,7 +2908,9 @@ function hangarHTML(guest=false){
    :mine.length?(anyReady?`<span class="badge ready">${esc(t().ownedCount(mine.length))}</span>`
                           :`<span class="badge busy">${esc(t().ownedCount(mine.length))}</span>`)
    :`<span class="badge">${esc(t().badgeLocked)}</span>`;
-  const statusLine=mine.length?mine.map(r=>rocketStatusText(r)).join(' · ')
+  const statusLine=mine.length
+   ?mine.slice(0,3).map(r=>rocketStatusText(r)).join(' · ')
+    +(mine.length>3?' · '+t().andMore(mine.length-3):'')
    :(guest?t().demoTier:t().notOwned);
   const history=mine.map(r=>{
    const parts=[];
@@ -2719,7 +2925,7 @@ function hangarHTML(guest=false){
   const notes=[];
   if(needsTier)notes.push(`<div class="gc-note warn">${esc(t().craftNeedsTier(needsTier))}</div>`);
   if(totalDist>0)notes.push(`<div class="gc-note">${esc(t().statTotalDist)} ${fmtNum(Math.round(totalDist))} ${t().ly}</div>`);
-  if(history.length)notes.push(`<div class="gc-note">${history.map(esc).join('<br>')}</div>`);
+  if(history.length)notes.push(`<div class="gc-note">${history.slice(0,3).map(esc).join('<br>')}${history.length>3?'<br>'+esc(t().andMore(history.length-3)):''}</div>`);
   return`<article class="gcard tier-${d.tier}${mine.length||guest?'':' locked'}">
    ${rocketArtHTML(d.tier,`<div class="gc-top"><span class="tier-chip">TIER ${d.tier}</span>${badge}</div>`)}
    <div class="gc-name">${esc(rocketName(d))}</div>
@@ -2771,7 +2977,8 @@ async function craftRocket(tier){
 }
 function marketHTML(){
  const w=S.wallet||{credits:0};
- const cards=S.listings.map(l=>{
+ const shown=S.marketShown||12;
+ const cards=S.listings.slice(0,shown).map(l=>{
   const r=l.rocket;
   const short=Math.max(0,l.price_credits-(w.credits||0));
   const busy=S.marketBusy===l.id;
@@ -2819,7 +3026,8 @@ function marketHTML(){
  return`<div class="section-head"><h2>${t().market}</h2><span class="count">${S.listings.length}</span></div>
   <p class="note" style="margin:0 0 8px">${t().marketSub}</p>
   <div class="currency-bar">${curChip('credits',t().curCredits,fmtNum(w.credits||0))}</div>
-  ${S.listings.length?`<div class="card-grid">${cards}</div>`
+  ${S.listings.length?`<div class="card-grid">${cards}</div>`+
+    (S.listings.length>shown?`<div class="actions"><button class="btn" data-market-more>${t().more} (${shown} / ${S.listings.length})</button></div>`:'')
     :`<div class="empty"><p>${t().marketEmpty}</p></div>`}
   ${form}`;
 }
@@ -2896,7 +3104,7 @@ async function enterMine(){
    enroute:(enroute.items||enroute.missions||[]).map(normItem),
    claims:(claims.items||[]).map(normItem),
    discoveries:(disc.items||[]).map(normItem),
-   cursors:{claims:claims.next_cursor||null,discoveries:disc.next_cursor||null}};
+   cursors:{claims:claims.next_cursor||null,discoveries:disc.next_cursor||null,past:null}};
   S.enroute=(enroute.items||enroute.missions||[]);
   updateHeader();renderBanner();
   renderMine();
@@ -2904,8 +3112,10 @@ async function enterMine(){
   api('/api/my/missions?status=arrived').then(d=>{
    const past=(d.items||d.missions||[]).map(normItem)
     .filter(n=>n.status==='arrived_won'||n.status==='arrived_lost');
-   if(past.length&&S.route==='mine'&&S.mineCache){
-    S.mineCache.past=past;renderMine();
+   if(S.mineCache){
+    S.mineCache.past=past;
+    S.mineCache.cursors.past=d.next_cursor||null;
+    if(past.length&&S.route==='mine')renderMine();
    }
   }).catch(()=>{});
  }catch(e){
@@ -2931,9 +3141,9 @@ function renderMine(){
   ${hangarHTML(false)}
   ${marketHTML()}
   ${sectionHTML(t().secEnroute,c.enroute,'enroute',t().emptyEnroute)}
-  ${sectionHTML(t().secClaims,c.claims,'claims',t().emptyClaims,c.cursors.claims)}
-  ${sectionHTML(t().secDiscoveries,c.discoveries,'discoveries',t().emptyDiscoveries,c.cursors.discoveries)}
-  ${c.past?.length?sectionHTML(t().secPast,c.past,'past',''):''}
+  ${sectionHTML(t().secClaims,c.claims,'claims',t().emptyClaims,c.cursors.claims,sum?.claims)}
+  ${sectionHTML(t().secDiscoveries,c.discoveries,'discoveries',t().emptyDiscoveries,c.cursors.discoveries,sum?.discoveries)}
+  ${c.past?.length?sectionHTML(t().secPast,c.past,'past','',c.cursors.past):''}
  </div>`;
  paintThumbs(el,[...c.enroute,...c.claims,...c.discoveries,...(c.past||[])]);
  el.querySelectorAll('[data-open]').forEach(b=>{
@@ -2951,6 +3161,8 @@ function renderMine(){
  el.querySelectorAll('[data-cancel-listing]').forEach(b=>{
   b.onclick=()=>marketAction('cancel',b.dataset.cancelListing);
  });
+ const mm=el.querySelector('[data-market-more]');
+ if(mm)mm.onclick=()=>{S.marketShown=(S.marketShown||12)+12;renderMine()};
  const listForm=$('listForm');
  if(listForm)listForm.onsubmit=e=>{e.preventDefault();marketAction('list')};
  bindGotoHunt(el);bindGotoEvent(el);tickCountdowns();
@@ -2959,8 +3171,13 @@ async function loadMoreMine(kind,btn){
  const cursor=S.mineCache.cursors[kind];if(!cursor)return;
  btn.disabled=true;btn.textContent=t().loading;
  try{
-  const d=await api(`/api/my/${kind}?cursor=${encodeURIComponent(cursor)}`);
-  S.mineCache[kind].push(...(d.items||[]).map(normItem));
+  const path=kind==='past'
+   ?`/api/my/missions?status=arrived&cursor=${encodeURIComponent(cursor)}`
+   :`/api/my/${kind}?cursor=${encodeURIComponent(cursor)}`;
+  const d=await api(path);
+  let items=(d.items||[]).map(normItem);
+  if(kind==='past')items=items.filter(n=>n.status==='arrived_won'||n.status==='arrived_lost');
+  S.mineCache[kind].push(...items);
   S.mineCache.cursors[kind]=d.next_cursor||null;
   renderMine();
  }catch(e){notice(e.message);btn.disabled=false;btn.textContent=t().more}
@@ -3546,7 +3763,7 @@ function rankHeroHTML(desc,rows=null){
  </section>`;
 }
 function podiumCardHTML(r,place){
- const me=!!(r&&S.user&&r.name===S.user.name);
+ const me=!!(r&&S.user&&(r.id?r.id===S.user.id:r.name===S.user.name));
  const crown=place===1?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 1.8-9L10 12l2-7 2 7 5.2-4L21 17Z" fill="rgba(232,201,122,.2)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 20h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`:'';
  const placeLabel=place===1?t().rankChampion:t().rankPlace(place);
  if(!r){
@@ -3569,7 +3786,7 @@ function podiumCardHTML(r,place){
  </article>`;
 }
 function rankRowHTML(r){
- const me=!!(S.user&&r.name===S.user.name);
+ const me=!!(S.user&&(r.id?r.id===S.user.id:r.name===S.user.name));
  return`<article class="rank-card${me?' me':''}" aria-label="${esc(t().rankPlace(r.rank))} · ${esc(r.name)}">
   <div class="rank-number">${esc(r.rank)}</div>
   <div class="rank-avatar" aria-hidden="true">${rankInitial(r.name)}</div>
@@ -3582,22 +3799,49 @@ async function enterRanking(){
  const el=$('view-ranking');
  el.innerHTML=`<div class="list-page ranking-page fade">${rankHeroHTML(t().loading)}</div>`;
  try{
-  const d=await api('/api/leaderboard');
-  const rows=d.leaderboard||d.items||[];
-  const podium=[0,1,2].map(i=>podiumCardHTML(rows[i]||null,i+1)).join('');
-  const rest=rows.slice(3);
-  el.innerHTML=`<div class="list-page ranking-page fade">
-   ${rankHeroHTML(t().rankSub,rows)}
-   <section class="rank-podium" aria-label="${esc(t().rankPodium)}">${podium}</section>
-   ${rows.length?'':`<div class="empty rank-empty-note"><p>${esc(t().rankEmpty)}</p></div>`}
-   ${rest.length?`<div class="rank-rest-head"><h2>${esc(t().rankRest)}</h2><span>${esc(t().rankRestCount(rows.length))}</span></div>
-   <section class="rank-rest" aria-label="${esc(t().rankRest)}">${rest.map(rankRowHTML).join('')}</section>`:''}
-  </div>`;
+  const d=await api('/api/leaderboard?limit=20&offset=0');
+  S.rank={rows:d.leaderboard||d.items||[],total:d.total??null,
+   hasMore:!!d.has_more,me:d.me||null,busy:false};
+  renderRanking();
  }catch(e){
   el.innerHTML=`<div class="list-page ranking-page fade">${rankHeroHTML(e.message||t().loadFail)}
    <div class="actions"><button class="btn" id="rankRetry">${esc(t().retry)}</button></div></div>`;
   $('rankRetry').onclick=enterRanking;
  }
+}
+function renderRanking(){
+ const el=$('view-ranking'),rk=S.rank;if(!rk)return;
+ const rows=rk.rows;
+ const podium=[0,1,2].map(i=>podiumCardHTML(rows[i]||null,i+1)).join('');
+ const rest=rows.slice(3);
+ const meLoaded=rk.me&&rows.some(r=>r.id===rk.me.id);
+ const meRow=rk.me&&!meLoaded
+  ?`<div class="rank-rest-head"><h2>${esc(t().rankMyPlace)}</h2><span>${esc(t().rankPlace(rk.me.rank))}</span></div>
+    <section class="rank-rest">${rankRowHTML(rk.me)}</section>`:'';
+ el.innerHTML=`<div class="list-page ranking-page fade">
+   ${rankHeroHTML(t().rankSub,rows)}
+   <section class="rank-podium" aria-label="${esc(t().rankPodium)}">${podium}</section>
+   ${rows.length?'':`<div class="empty rank-empty-note"><p>${esc(t().rankEmpty)}</p></div>`}
+   ${meRow}
+   ${rest.length||rk.hasMore?`<div class="rank-rest-head"><h2>${esc(t().rankRest)}</h2><span>${esc(t().rankRestCount(rows.length,rk.total))}</span></div>
+   <section class="rank-rest" aria-label="${esc(t().rankRest)}">${rest.map(rankRowHTML).join('')}</section>
+   ${rk.hasMore?`<div class="actions"><button class="btn" id="rankMore" ${rk.busy?'disabled':''}>${rk.busy?t().loading:t().more+' ('+rows.length+(rk.total!=null?' / '+rk.total:'')+')'}</button></div>`:''}`:''}
+  </div>`;
+ const more=$('rankMore');
+ if(more)more.onclick=loadMoreRanking;
+}
+async function loadMoreRanking(){
+ const rk=S.rank;if(!rk||rk.busy||!rk.hasMore)return;
+ rk.busy=true;renderRanking();
+ try{
+  const d=await api(`/api/leaderboard?limit=20&offset=${rk.rows.length}`);
+  const seen=new Set(rk.rows.map(r=>r.id));
+  rk.rows.push(...(d.leaderboard||[]).filter(r=>!seen.has(r.id)));
+  rk.total=d.total??rk.total;rk.hasMore=!!d.has_more;
+  if(d.me)rk.me=d.me;
+ }catch(e){notice(e.message)}
+ rk.busy=false;
+ if(S.route==='ranking')renderRanking();
 }
 /* ════════════════ 헤더 · 지갑 · 배너 · 복원 ════════════════ */
 function applySummary(d){
