@@ -4090,6 +4090,436 @@ input[type="range"]{accent-color:var(--accent);background:transparent;border:non
 .scope-wrap .capture-row,.scope-full .scope-wrap .capture-row{
  left:50%!important;right:auto!important;margin-left:0!important;margin-right:0!important;
  translate:none!important;transform:translateX(-50%)!important}
+
+/* 29차: 데스크톱 결함 전면 수정 (본문 열 중앙·카드 불투명·정렬 통일) */
+/* 본문 열: 스크롤바 자리까지 양쪽 균형 잡아 화면 정중앙에 둔다 */
+.view{scrollbar-gutter:stable both-edges}
+.list-page{width:min(1240px,100%);margin-inline:auto;box-sizing:border-box}
+.view>.b5-panel,.view>.b5-cat-chips{width:min(1240px,100%);margin-inline:auto;box-sizing:border-box}
+/* 행성 배경 약화 + 카드 불투명: 목록 화면에서는 배경이 카드 뒤로 비치지 않게 */
+body[data-view="catalog"] #planetWrap,body[data-view="board"] #planetWrap,
+body[data-view="shop"] #planetWrap,body[data-view="guild"] #planetWrap,
+body[data-view="station"] #planetWrap,body[data-view="notes"] #planetWrap{opacity:.12}
+body[data-view="mine"] .scrim,body[data-view="ranking"] .scrim,body[data-view="event"] .scrim,
+body[data-view="catalog"] .scrim,body[data-view="board"] .scrim,body[data-view="shop"] .scrim,
+body[data-view="guild"] .scrim,body[data-view="station"] .scrim,body[data-view="notes"] .scrim{opacity:.82}
+.gcard{background-color:#0a0f18}
+.empty,.filter-bar,.b5-panel,.ev-status>div,.cos-card,.ach-card,.note-card,
+.report-card,.tele-card,.station-map,.season-banner,.attend-panel{background-color:rgba(7,10,16,.96)}
+/* 빈 박스 축소 + 문구·버튼 중앙 정렬 (치우침 제거) */
+.empty{padding:22px 24px;margin-top:14px;text-align:center}
+.empty p{margin-inline:auto;max-width:38em}
+.empty .actions{justify-content:center;margin-top:16px}
+.station-map{height:150px}
+.station-map .note{margin:0}
+/* 탐사 모드 토글: 패널 전체폭, 버튼 균등 */
+.mode-toggle{display:flex;width:100%;box-sizing:border-box}
+.mode-toggle button{flex:1 1 0;white-space:nowrap;padding-inline:8px}
+/* 필터 바: 라벨 있는 칸과 토글·초기화 버튼의 아래선 정렬, 체크박스 정상 크기 */
+.filter-row{align-items:flex-end}
+.filter-toggle,.filter-reset{height:48px;min-height:48px;align-self:flex-end;white-space:nowrap}
+.filter-bar input[type="checkbox"]{width:22px;height:22px;min-height:22px;flex:none}
+.filter-meta{align-items:center}
+/* 카드 그리드 빈 칸: 남은 열을 접어 카드가 행을 채운다 */
+.card-grid,.cos-grid,.ach-grid{grid-template-columns:repeat(auto-fit,minmax(min(262px,100%),1fr))}
+.card-grid.small{grid-template-columns:repeat(auto-fit,minmax(min(228px,100%),1fr))}
+.cos-grid{grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}
+/* 제작·구매 버튼 줄바꿈 방지 + 재화 라벨 */
+.gc-cta .btn,.tele-card .btn,.cos-foot .btn{white-space:nowrap;letter-spacing:.02em;
+ padding-inline:10px;overflow:hidden;text-overflow:ellipsis}
+.tele-card .btn{font-size:13px}
+.cost{white-space:nowrap}
+.cost-row{display:flex;flex-wrap:wrap;gap:6px 14px}
+.price-row .p-val small{font-size:12px;font-weight:600;color:var(--muted)}
+/* 이벤트 카드: 빈 하단 제거 + 자간 완화 */
+#view-event .card-grid,#view-event .grade-grid{align-items:start}
+.ev-status>div{display:flex;flex-direction:column}
+.ev-status .sub{margin-top:auto;padding-top:10px}
+.ev-status label,.ev-status .sub,.clue-head{letter-spacing:.04em}
+.ev-status .sub{font-family:var(--sans);font-size:13px;line-height:1.6}
+.grade-card .prob-big{letter-spacing:0}
+.ev-card .gc-desc{letter-spacing:0}
+/* 도감 탭 한 줄 균등 + 빠른 필터 칩 위치·라벨 */
+.cat-tabs{width:min(680px,100%)}
+.cat-tabs button{flex:1 1 0;white-space:nowrap;padding-inline:10px}
+.board-tools .cat-tabs{width:auto}
+.b5-cat-chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 0;
+ overflow-x:visible;mask-image:none;-webkit-mask-image:none}
+.b5-cat-chips-label{font-size:12.5px;font-weight:800;color:var(--accent-text);
+ letter-spacing:.04em;margin-right:2px;white-space:nowrap}
+.b5-cat-chips .btn{min-height:42px;height:42px;padding:8px 16px}
+/* 아이템 효과 말줄임 해제(최대 2줄) + 배지가 이미지를 가리지 않게 한 줄 유지 */
+.gc-trait{min-height:0}
+.gc-trait span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;
+ -webkit-box-orient:vertical;overflow:hidden;line-height:1.5}
+.gcard .gc-sub{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;
+ -webkit-box-orient:vertical;overflow:hidden}
+.gc-art .gc-top{flex-wrap:nowrap;align-items:flex-start}
+.gc-art .tier-chip{max-width:64%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gc-art .badge{flex:none;font-size:10.5px;padding:3px 8px}
+.gc-art.rocket-art img{transform:scale(1.14);object-position:center 58%}
+.gcard:hover .gc-art.rocket-art img{transform:scale(1.2)}
+.gc-art.item-art img{transform:none}
+.gcard:hover .gc-art.item-art img{transform:scale(1.04)}
+/* 상세 모달: 데스크톱 폭 확대 + 좌우 분할로 검은 여백 제거 + 수치 빈 칸 제거 */
+.detail-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.detail-grid>div:last-child:nth-child(odd){grid-column:auto}
+@media(min-width:761px){
+ .detail-card{width:min(920px,94vw)}
+ .detail-card.detail-split{display:flex;align-items:stretch;padding:0;overflow:hidden}
+ .detail-card.detail-split::before{display:none}
+ .detail-split .detail-art{flex:0 0 40%;height:auto;min-height:540px;margin:0;border-radius:0}
+ .detail-split .detail-art img{object-fit:cover!important;width:100%;height:100%}
+ .detail-split .detail-body{flex:1 1 auto;min-width:0;max-height:92dvh;overflow-y:auto;
+  padding:26px 28px 28px;scrollbar-width:thin}
+ .detail-split .detail-nav{display:flex;gap:10px}
+ .detail-split .detail-nav .btn{flex:1}
+}
+/* 랭킹 시즌 디비전 등 주입 패널은 본문 열 폭 안에서 */
+.b5-panel{box-sizing:border-box}
+.list-page>.b5-panel{margin:18px 0 0}
+.board-summary .b5-grid{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.board-summary .b5-stat{line-height:1.65}
+.board-summary .b5-stat b{margin-bottom:6px}
+.recent-list{list-style:none;display:grid;gap:8px}
+.recent-list li{display:flex;align-items:center;gap:10px;min-width:0}
+.recent-list .recent-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 상점 가격 재화 라벨 + 버튼 한 줄 */
+.cos-foot{align-items:center}
+.cos-price{white-space:nowrap}
+.cos-price small{font-size:12px;color:var(--muted);font-weight:700}
+.cos-card{display:flex;flex-direction:column}
+.cos-foot{margin-top:auto;padding-top:12px}
+/* 설정 카드 높이(빈 하단 제거) + 네이티브 체크박스 교체 + 버튼 균등 너비 */
+.settings-grid{align-items:start}
+.settings-opt{min-height:56px}
+input[type="checkbox"]:not(.b5-check-row input){appearance:none;-webkit-appearance:none;
+ width:24px;height:24px;min-height:24px;flex:none;position:relative;cursor:pointer;margin:0;
+ border-radius:8px;background:linear-gradient(180deg,rgba(10,14,22,.95),rgba(4,6,10,.97));
+ border:1px solid rgba(200,216,238,.5);box-shadow:inset 0 2px 6px rgba(0,0,0,.65)}
+input[type="checkbox"]:not(.b5-check-row input):checked{
+ background:linear-gradient(180deg,var(--accent-hi),#c9a45c);border-color:rgba(255,240,205,.85)}
+input[type="checkbox"]:not(.b5-check-row input):checked::after{content:"✓";position:absolute;
+ inset:0;display:flex;align-items:center;justify-content:center;color:#2a1d04;
+ font-size:16px;font-weight:900}
+input[type="radio"]{appearance:none;-webkit-appearance:none;width:20px;height:20px;flex:none;
+ position:relative;cursor:pointer;margin:0;border-radius:50%;
+ background:rgba(10,14,22,.95);border:1px solid rgba(200,216,238,.5)}
+input[type="radio"]:checked{border-color:var(--accent-bright)}
+input[type="radio"]:checked::after{content:"";position:absolute;inset:4px;border-radius:50%;
+ background:linear-gradient(180deg,var(--accent-hi),#c9a45c)}
+.b5-settings label{align-items:center;min-height:44px}
+.settings-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+ gap:9px;margin-top:14px}
+.settings-actions .btn{width:100%;white-space:nowrap;padding-inline:10px}
+/* 도움말: 목차 2줄 + 표 간격·열 너비 + 띄어쓰기/자간 정상화 */
+@media(min-width:761px){
+ .help-modal{width:min(1080px,96vw)}
+ .help-nav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+ .help-nav button{width:100%;min-height:44px;padding:8px 6px;font-size:12.5px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+.help-topic p,.help-topic li{letter-spacing:0;word-spacing:normal;word-break:keep-all}
+.help-table{table-layout:fixed;border-collapse:separate;border-spacing:0}
+.help-table th,.help-table td{padding:10px 14px;white-space:normal;word-break:keep-all;
+ overflow-wrap:break-word;line-height:1.6}
+.help-table th:first-child,.help-table td:first-child{width:20%;white-space:normal}
+.help-table th:nth-child(2),.help-table td:nth-child(2){white-space:normal}
+/* 신고 모달: 리사이즈 핸들 숨김 + 버튼 정렬·균등 */
+.report-form textarea{resize:none}
+textarea::-webkit-resizer{display:none}
+.report-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px}
+.report-actions .btn{width:100%;white-space:nowrap}
+/* 29차 보완: 필터 바 전체폭 정렬·정거장 지도 문구 중앙 */
+.filter-bar{display:block}
+.filter-row{width:100%}
+@media(min-width:761px){
+ .filter-field.grow{flex:2 1 240px}
+ .filter-field.half{flex:1 1 140px}
+ .filter-field select,.filter-field .csel{width:100%}
+ #view-station .filter-row>*{flex:1 1 180px;min-width:0}
+ #view-station .filter-row #stationSearch{flex:2 1 260px}
+}
+.station-map .note{left:0;right:0;max-width:none;text-align:center;margin:0;padding-inline:16px}
+
+/* ═══════════ 30차: 모바일 결함 전면 수정 (≤760px 중심) ═══════════ */
+/* 배경 반짝임/그레인이 본문 위에 겹치지 않게 앱 아래로 */
+.grain,.vignette{z-index:3}
+.grain{opacity:.03;animation:none}
+.scrim-top,.scrim-bottom{z-index:2}
+/* 네이티브 UI 교체: 숫자 스피너·리사이즈 핸들·details 삼각형·범위 슬라이더 */
+input[type="number"]{-moz-appearance:textfield;appearance:textfield}
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;appearance:none;margin:0}
+textarea{resize:none}
+textarea::-webkit-resizer{display:none}
+details>summary{list-style:none}
+details>summary::-webkit-details-marker{display:none}
+.planet-more>summary::after{content:"";width:9px;height:9px;flex:none;
+ border-right:2px solid var(--accent-text);border-bottom:2px solid var(--accent-text);
+ transform:rotate(45deg);transition:transform .18s ease}
+.planet-more[open]>summary::after{transform:rotate(225deg)}
+.chev,.csel-chev{display:inline-block;width:8px;height:8px;flex:none;font-size:0;
+ border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+ transform:rotate(45deg) translateY(-2px);transition:transform .18s ease}
+.csel.open .csel-chev{transform:rotate(225deg) translateY(-1px)}
+.filter-expand[aria-expanded="true"] .chev{transform:rotate(225deg) translateY(-1px)}
+input[type="range"]{-webkit-appearance:none;appearance:none;height:6px;border-radius:999px;
+ background:linear-gradient(90deg,var(--accent-lo),var(--accent-hi));outline:none}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
+ width:24px;height:24px;border-radius:50%;cursor:pointer;
+ background:radial-gradient(circle at 34% 28%,#fff3d6,var(--accent) 70%);
+ border:1px solid rgba(255,240,205,.9);box-shadow:0 4px 14px rgba(0,0,0,.55)}
+input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;cursor:pointer;
+ background:radial-gradient(circle at 34% 28%,#fff3d6,var(--accent) 70%);
+ border:1px solid rgba(255,240,205,.9);box-shadow:0 4px 14px rgba(0,0,0,.55)}
+/* 원형 버튼 타원 방지 */
+.help-btn,.modal-close,.detail-close,.detail-fav{aspect-ratio:1/1;flex:none;align-self:center}
+.modal-close{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;
+ display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.help-btn{width:36px;height:36px;min-width:36px;min-height:36px;padding:0}
+.help-btn.lg{width:40px;height:40px;min-width:40px;min-height:40px}
+/* 알림 패널: top+bottom 동시 지정으로 늘어나던 빈 공간 제거 */
+.notif-panel{bottom:auto;height:auto}
+.notif-empty{padding:22px 18px}
+.notif-empty .actions{margin-top:14px}
+/* 로그인: 빈 공간 축소 + Google 버튼 중앙 정렬·자리 예약(레이아웃 시프트 방지) */
+#authModal .modal{padding:30px 24px 24px}
+#googleAuthWrap{margin:18px 0 4px;min-height:48px;display:flex;align-items:center;justify-content:center}
+#googleBtn{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin-inline:auto}
+#googleBtn>div{margin-inline:auto}
+#authModal .legal-links{margin-top:16px;display:flex;gap:16px;flex-wrap:wrap}
+#authMsg:empty{display:none;min-height:0;margin:0}
+#googleSetupNote{margin:14px 0 0}
+/* 발견 모달: 뒤 글자가 비쳐 잘려 보이지 않게 불투명 + 도움말 버튼 우상단 */
+#attemptBox{background:rgba(2,3,6,.94)!important}
+.attempt-card{position:relative;background:linear-gradient(180deg,#16203a,#0a0f18)!important;
+ padding-right:22px;max-height:calc(100dvh - 32px);overflow-y:auto}
+.attempt-card h2,.attempt-step{padding-right:48px}
+.attempt-help{position:absolute;top:14px;right:14px;z-index:2}
+.attempt-clues{display:flex;flex-wrap:wrap;gap:7px}
+.attempt-clues span{white-space:normal;overflow-wrap:anywhere}
+/* 신호 강도 라벨 */
+.sig-strength-wrap{display:block;margin-top:8px}
+.sig-strength-label{display:flex;justify-content:space-between;align-items:baseline;
+ font-size:10.5px;font-weight:700;color:var(--faint);margin-bottom:4px}
+.sig-strength-label b{color:var(--ink);font-variant-numeric:tabular-nums}
+.sig-strength{display:block;height:6px;border-radius:999px;overflow:hidden;
+ background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.08)}
+.sig-strength i{display:block;height:100%;border-radius:999px}
+/* 유리병/정거장 SVG 아이콘 크기 통일 */
+.note-bottle{display:inline-flex}
+.note-bottle svg{width:54px;height:54px}
+.bottle-fly svg{width:44px;height:44px}
+.section-head h2 svg,.today-chip svg,.note-meta svg,.tier-chip svg,
+.detail-kicker svg,.btn svg{width:18px;height:18px;vertical-align:-3px;flex:none}
+.today-chip{display:inline-flex;align-items:center;gap:7px}
+.note-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.station-dot svg{width:16px;height:16px;vertical-align:-3px}
+/* 인라인 답장/이름변경 폼 (네이티브 prompt 대체) */
+.note-reply-form,.station-rename-form{display:grid;gap:10px;margin-top:12px;text-align:left}
+.note-reply-form label,.station-rename-form label{display:grid;gap:6px;
+ font-size:13px;font-weight:700;color:#c9d6e8}
+.note-reply-form textarea{width:100%;min-height:76px}
+.station-rename-form input{width:100%}
+.note-reply-form .actions,.station-rename-form .actions{display:flex;gap:8px;flex-wrap:wrap}
+.note-reply-form .actions .btn,.station-rename-form .actions .btn{flex:1 1 120px}
+/* 도움말: 스크롤 표시 + 텍스트 선택 방지 */
+.help-modal{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.help-modal input,.help-modal textarea{user-select:text;-webkit-user-select:text}
+.help-body{scrollbar-width:thin;scrollbar-color:rgba(var(--accent-rgb),.55) rgba(255,255,255,.05);
+ background:
+  linear-gradient(180deg,rgba(6,9,15,.92),transparent 26px) top/100% 34px no-repeat local,
+  linear-gradient(0deg,rgba(6,9,15,.92),transparent 26px) bottom/100% 34px no-repeat local}
+.help-body::-webkit-scrollbar{width:6px}
+.help-body::-webkit-scrollbar-thumb{border-radius:99px;background:rgba(var(--accent-rgb),.55)}
+.help-body::-webkit-scrollbar-track{background:rgba(255,255,255,.05)}
+.detail-card,.modal{scrollbar-width:thin;scrollbar-color:rgba(var(--accent-rgb),.55) rgba(255,255,255,.05)}
+.detail-card::-webkit-scrollbar,.modal::-webkit-scrollbar{width:6px}
+.detail-card::-webkit-scrollbar-thumb,.modal::-webkit-scrollbar-thumb{
+ border-radius:99px;background:rgba(var(--accent-rgb),.55)}
+/* 로켓 상세: 검은 여백 -> 테마 그라데이션 + 스크롤 힌트 페이드 */
+.detail-art{background:radial-gradient(ellipse 90% 90% at 50% 38%,#22314e 0%,#101a2c 55%,#070b13 100%)}
+.detail-card{box-shadow:inset 0 -34px 30px -22px rgba(2,4,8,.95),0 24px 80px rgba(0,0,0,.7)}
+@media(max-width:760px){
+ /* 제목 글자 겹침 애니메이션 제거 + 자간 정상화 */
+ .view,.fade,.card-grid>*,.b5-fadein,.list-page{animation:none!important}
+ h1,h2,.list-page h1,.section-head h2,.hunt-panel h1,.rank-hero-copy h1{
+  letter-spacing:0!important;line-height:1.2;overflow-wrap:break-word}
+ html[lang="ko"] .kicker,html[lang="ko"] .rank-hero-copy .kicker{letter-spacing:.04em!important}
+ /* 고정 헤더/하단 내비가 본문을 덮지 않게 여백 확보 */
+ :root{--tabbar-h:calc(70px + env(safe-area-inset-bottom,0px))}
+ header{min-height:60px;padding:9px 12px;gap:8px}
+ .brand{justify-self:start;width:auto;min-width:0;padding:2px}
+ .brand-text{display:none!important}
+ .header-actions{flex-wrap:nowrap;gap:6px;min-width:0}
+ .captain,.wallet{display:none!important}
+ header .help-btn.lg{width:40px;height:40px;min-width:40px;min-height:40px}
+ #authBtn{min-width:62px;text-align:center;justify-content:center}
+ #langBtn{min-width:44px;text-align:center;justify-content:center}
+ .lang{min-height:40px;display:inline-flex;align-items:center;justify-content:center}
+ main{padding-bottom:var(--tabbar-h)}
+ main .view{padding-bottom:calc(var(--tabbar-h) + 28px);
+  scroll-padding-top:14px;scroll-padding-bottom:calc(var(--tabbar-h) + 28px)}
+ .list-page{padding-top:14px;padding-bottom:calc(var(--tabbar-h) + 28px)}
+ #notice{top:calc(env(safe-area-inset-top,0px) + 68px);pointer-events:none;
+  max-width:calc(100vw - 24px);text-align:center}
+ .b5-fab{bottom:calc(var(--tabbar-h) + 16px)}
+ #installBanner{bottom:calc(var(--tabbar-h) + 14px)}
+ /* 하단 내비: 높이 균일 + 활성 상태 같은 박스 */
+ #tabbar{height:var(--tabbar-h);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));
+  gap:4px;align-items:stretch;box-sizing:border-box}
+ #tabbar button{height:56px;min-height:56px;max-height:56px;padding:0 2px;margin:0;
+  display:flex;align-items:center;justify-content:center;border-radius:12px;
+  font-size:12.5px;letter-spacing:0;white-space:nowrap;transform:none!important}
+ #tabbar button[aria-current="page"]{height:56px;min-height:56px}
+ /* 배경 반짝임이 본문 글자 위로 비치지 않게 목록 화면에서 약화 + 카드 불투명 */
+ body:not([data-view="hunt"]):not([data-view="planet"]) #stars{opacity:.35}
+ body[data-view="hunt"] #stars{opacity:.5}
+ .grain{display:none}
+ .list-page .note,.list-page .desc{text-shadow:0 1px 10px rgba(0,0,0,.85)}
+ /* 조준경 텔레메트리: 3열 그리드, 불투명, 별 이름과 분리 */
+ .readout{display:grid;grid-template-columns:repeat(3,minmax(0,auto));gap:3px 12px;
+  top:8px;left:50%;right:auto;transform:translateX(-50%);width:max-content;
+  max-width:calc(100% - 104px);padding:7px 12px;border-radius:14px;margin-left:-26px;
+  background:rgba(4,7,12,.86);border:1px solid rgba(255,255,255,.16);
+  font-size:10px;line-height:1.5;white-space:nowrap;z-index:5}
+ .readout span{white-space:nowrap}
+ .scope-zoom{z-index:6}
+ .capture-row{z-index:6}
+ /* 신호 카드: 헤더 잘림 방지, 등급 라벨, 스탯 라벨/값 분리 */
+ .signals{grid-template-columns:minmax(0,1fr);gap:10px}
+ .sig-card{grid-template-columns:38px minmax(0,1fr);min-width:0;padding:12px 14px}
+ .sig-orb{width:38px;height:38px}
+ .sig-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"name grade rate";
+  align-items:center;gap:6px 10px;min-height:32px}
+ .sig-name{grid-area:name;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}
+ .sig-grade{grid-area:grade;justify-self:end;min-width:0;white-space:nowrap;padding:3px 9px}
+ .sig-grade .dots{display:none}
+ .sig-rate{grid-area:rate;justify-self:end;white-space:nowrap}
+ .sig-stats{grid-column:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 12px;margin-top:8px}
+ .sig-stat{display:grid;grid-template-columns:1fr;gap:2px;min-width:0}
+ .sig-stat label{white-space:nowrap}
+ .sig-stat b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+ .sig-stat:has(.sig-status-inline){grid-column:1/-1}
+ .sig-strength-wrap{grid-column:2}
+ .sig-strength-label{white-space:nowrap}
+ .gc-art .gc-top,.tele-art .gc-top{flex-wrap:wrap}
+ .tier-chip{font-size:10.5px}
+ /* 내 행성: 망원경 카드 높이·라벨 겹침·화면 밖 넘침 제거 */
+ .tele-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
+ .tele-card{min-width:0;height:100%;padding:11px}
+ .tele-card h3{overflow-wrap:anywhere;line-height:1.35;min-height:2.7em}
+ .tele-maker{overflow-wrap:anywhere}
+ .tele-stats{display:grid;grid-template-columns:1fr;gap:5px}
+ .tele-stats span{min-width:0;overflow-wrap:anywhere;white-space:normal}
+ .tele-card .btn{white-space:normal;overflow:visible;text-overflow:clip;
+  min-height:48px;height:auto;line-height:1.35;padding:10px 8px;margin-top:auto}
+ .gc-top{flex-wrap:wrap;gap:6px}
+ .tier-chip{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ /* 탐사 도구·용어집: 1열로 균형, 라벨/입력 분리 */
+ .b5-tools .b5-grid{grid-template-columns:1fr}
+ .b5-tools .b5-stat{min-width:0}
+ .b5-tools label{display:grid;gap:6px;margin-top:10px;font-weight:700}
+ .b5-tools input,.b5-tools textarea{width:100%}
+ .b5-tools .btn{width:100%;margin-top:10px;min-height:46px}
+ .b5-glossary p{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;
+  padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07);line-height:1.55}
+ .b5-glossary p:last-child{border-bottom:none}
+ .board-summary .b5-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .board-summary .b5-stat{min-width:0;overflow-wrap:anywhere}
+ /* 이벤트 3열 좁음 -> 2열 + 셋째 전체폭 */
+ .ev-status{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .ev-status>div{min-width:0;padding:14px 13px}
+ .ev-status>div:nth-child(3){grid-column:1/-1}
+ .ev-status label{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.45}
+ .ev-status output{font-size:30px;white-space:normal;overflow:visible}
+ .ev-status output.word{font-size:22px}
+ .ev-status .sub{margin-top:auto;padding-top:10px}
+ .ev-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ /* 도감: 스탯 잘림 방지 */
+ .cat-tabs{width:100%}
+ .cat-tabs button{flex:1 1 0;min-width:0;padding-inline:6px;white-space:nowrap}
+ .card-grid{grid-template-columns:minmax(0,1fr)}
+ .gcard{min-width:0}
+ .gc-name{white-space:normal;overflow:visible;text-overflow:clip;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}
+ .stat-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .stat-cell{min-width:0;padding:10px 8px}
+ .stat-cell label{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.4}
+ .stat-cell output{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+ .gc-trait span{-webkit-line-clamp:3}
+ .cost-row{gap:6px}
+ .cost{white-space:normal;overflow-wrap:anywhere}
+ .cost svg,.cos-price svg,.pass-cell svg{width:17px;height:17px;vertical-align:-3px}
+ /* 로켓 상세 스크롤 힌트 */
+ .detail-card{max-height:calc(100dvh - 18px);padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
+ .detail-art{height:262px;margin-top:12px;border-radius:18px}
+ .detail-art img{object-fit:contain!important;mix-blend-mode:screen}
+ .detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .detail-grid>div{min-width:0}
+ .detail-grid b{overflow-wrap:anywhere}
+ .detail-benefit{flex-wrap:wrap}
+ /* 랭킹 히어로 겹침·띄어쓰기 */
+ .rank-hero{min-height:196px}
+ .rank-hero-copy{left:16px;right:16px;bottom:16px;max-width:none}
+ .rank-hero-copy .kicker{white-space:normal;line-height:1.5}
+ .rank-hero-copy h1{font-size:36px;margin-top:6px}
+ .rank-hero-copy .desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden;font-size:13.5px;line-height:1.6;margin-top:8px}
+ .rank-hero-meta{display:none!important}
+ .rank-tabs button{flex:1 1 0;min-width:0;white-space:nowrap}
+ /* 정거장 검색창 찌그러짐: 검색 전체폭 + 셀렉트 2열 */
+ #view-station .filter-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #view-station #stationSearch{grid-column:1/-1;width:100%;flex:none!important;min-width:0}
+ #view-station .filter-row .csel{width:100%;min-width:0}
+ #view-station .filter-row select{width:100%;min-width:0}
+ .station-map{height:170px}
+ /* 상점 가로 오버플로 방지 */
+ #view-shop{overflow-x:hidden}
+ .shop-hero{padding:16px}
+ .shop-wallet{display:flex;flex-wrap:wrap;gap:8px}
+ .cos-grid{grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:10px}
+ .cos-card{min-width:0;padding:12px}
+ .cos-name,.cos-desc{overflow-wrap:anywhere}
+ .cos-foot{display:grid;gap:10px}
+ .cos-foot .btn{width:100%;white-space:normal}
+ .pass-row{grid-template-columns:52px minmax(0,1fr);gap:8px}
+ .pass-row .pass-cell.premium{grid-column:2}
+ .pass-cell{min-width:0;overflow-wrap:anywhere}
+ .pass-cell .btn{width:100%;white-space:normal;margin-top:8px}
+ /* 설정: kbd 힌트 숨김 + 스크롤 힌트 + 버튼 균등 */
+ .b5-search-hint{display:none!important}
+ .settings-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .settings-actions .btn:last-child:nth-child(odd){grid-column:1/-1}
+ .help-modal{max-height:calc(100dvh - 18px)}
+ .help-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .help-nav button{min-height:46px}
+ /* 알림/로그인 빈 공간 */
+ .notif-panel{top:calc(env(safe-area-inset-top,0px) + 66px);left:10px;right:10px;width:auto;
+  max-height:calc(100dvh - 66px - var(--tabbar-h) - 14px)}
+ #authModal .modal{width:calc(100vw - 28px);padding:28px 20px 22px}
+ /* 유리병 빈 공간 축소 */
+ #view-notes .empty{padding:20px 18px}
+ .note-hero{text-align:center;padding:18px 16px}
+ .note-hero .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .note-hero .actions .btn{width:100%;white-space:normal;min-height:50px}
+ .note-compose{width:100%;min-height:84px;text-align:left}
+ /* 탐사단 검색 한 줄 유지 */
+ .guild-search-btn{flex:none;min-width:72px;white-space:nowrap}
+ /* 재화 라벨이 숨겨지지 않게 */
+ .wallet .cur label,.cur label{display:inline}
+ /* 체크리스트 행 높이 균일 */
+ .b5-check-row{min-height:52px}
+ .b5-checklist{margin-bottom:calc(var(--tabbar-h) + 20px)}
+}
+@media(max-width:380px){
+ .cos-grid{grid-template-columns:minmax(0,1fr)}
+ .tele-grid{grid-template-columns:minmax(0,1fr)}
+ .tele-card h3{min-height:0}
+ .readout{font-size:9.5px;gap:3px 9px;padding:6px 10px}
+ #tabbar button{font-size:11.5px}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -4278,7 +4708,7 @@ noListable:"등록할 수 있는 로켓이 없습니다 (준비 완료 상태이
 warp:"실제 거리와 빛 도달 시간은 관측 데이터입니다. 게임 항행은 가상의 워프 항행으로 시간을 압축합니다.",
 labels:["거리","반지름","질량","공전 주기","평형 온도"],hour:"시간",min:"분",sec:"초",day:"일",ly:"광년",
 impression:"데이터 기반 상상도",discovered:"실제 발견",
-methods:{"Transit":"통과 · Transit","Radial Velocity":"시선속도 · Radial Velocity","Imaging":"직접촬영 · Imaging","Transit Timing Variations":"통과시각변동 · Transit Timing Variations"},
+methods:{"Transit":"통과","Radial Velocity":"시선속도","Microlensing":"미세중력렌즈","Imaging":"직접촬영","Transit Timing Variations":"통과시각변동"},
 rarity:{common:"일반",rare:"희귀",epic:"에픽",legendary:"전설"},
 login:"로그인",signup:"회원가입",logout:"로그아웃",email:"이메일",password:"비밀번호",captainName:"탐사대장 이름",
 authSub:"Google 계정으로 로그인하면 탐사 기록과 탐사권이 계정에 보관됩니다. 로그인 없이 게스트 탐사도 계속할 수 있습니다.",googleSetup:"구글 로그인 설정 중입니다. 잠시 후 다시 시도해 주세요. 그동안 게스트 탐사로 계속할 수 있습니다.",
@@ -4464,7 +4894,7 @@ noListable:"No listable rocket (must be ready and unlisted).",
 warp:"Distance and light-travel time are real observations. In-game transit compresses time via fictional warp travel.",
 labels:["DISTANCE","RADIUS","MASS","PERIOD","EQ. TEMP"],hour:"h",min:"m",sec:"s",day:"d",ly:"ly",
 impression:"Artist's impression from data",discovered:"ACTUALLY DISCOVERED",
-methods:{"Transit":"Transit","Radial Velocity":"Radial Velocity","Imaging":"Imaging","Transit Timing Variations":"Transit Timing Variations"},
+methods:{"Transit":"Transit","Radial Velocity":"Radial Velocity","Microlensing":"Microlensing","Imaging":"Imaging","Transit Timing Variations":"Transit Timing Variations"},
 rarity:{common:"COMMON",rare:"RARE",epic:"EPIC",legendary:"LEGENDARY"},
 login:"LOG IN",signup:"SIGN UP",logout:"LOG OUT",email:"EMAIL",password:"PASSWORD",captainName:"CAPTAIN NAME",
 authSub:"Sign in with your Google account to keep your expedition record and claims. You can also keep exploring as a guest.",googleSetup:"Google sign-in is being set up. Please try again shortly. You can keep exploring as a guest meanwhile.",
@@ -4640,13 +5070,15 @@ function methodText(m){return m?(t().methods[m]||m):t().unknown}
 function rarityText(r){return r?(t().rarity[r]||r):''}
 /* ═══ 게임 카드 헬퍼: 아이콘 · 로켓 일러스트 · 스탯 ═══ */
 function curIcon(kind){
- const c={credits:'#e8c97a',data_shards:'#7cc4e8',propellant:'#f0a868',event_ticket:'#a58fd6',
+ const c={credits:'#e8c97a',data_shards:'#7cc4e8',propellant:'#f0a868',event_ticket:'#a58fd6',bottle:'#9fe3f2',station:'#e8c97a',
   planet:'#8fe3c8',flag:'#e8c97a',rocket:'#9fe3f2',item:'#c9d4e2'}[kind]||'#c9d4e2';
  const paths={
   credits:'<circle cx="12" cy="12" r="8.5" fill="rgba(232,201,122,.16)" stroke="'+c+'" stroke-width="1.8"/><path d="M15.2 9.2a4.4 4.4 0 1 0 0 5.6" fill="none" stroke="'+c+'" stroke-width="1.8" stroke-linecap="round"/>',
   data_shards:'<path d="M12 2.8 19 9l-7 12.2L5 9Z" fill="rgba(124,196,232,.16)" stroke="'+c+'" stroke-width="1.7" stroke-linejoin="round"/><path d="M5 9h14M12 2.8 9 9l3 12.2L15 9Z" fill="none" stroke="'+c+'" stroke-width="1.1" opacity=".65"/>',
   propellant:'<path d="M12 3c2.8 3.6 5.4 7 5.4 10.2a5.4 5.4 0 1 1-10.8 0C6.6 10 9.2 6.6 12 3Z" fill="rgba(240,168,104,.16)" stroke="'+c+'" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.4 14.2a2.7 2.7 0 0 0 2.2 3" fill="none" stroke="'+c+'" stroke-width="1.5" stroke-linecap="round"/>',
   event_ticket:'<path d="M3.5 8.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v2a2.6 2.6 0 0 0 0 5.2v1.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-1.8a2.6 2.6 0 0 0 0-5.2Z" fill="rgba(165,143,214,.16)" stroke="'+c+'" stroke-width="1.7" stroke-linejoin="round"/><path d="M14.5 7v10" stroke="'+c+'" stroke-width="1.4" stroke-dasharray="2.4 2.6"/>',
+  bottle:'<path d="M10 2.8h4v3.2l1.7 2.6c.5.8.8 1.7.8 2.7v7.2c0 1.7-1.3 3-3 3h-4c-1.7 0-3-1.3-3-3v-7.2c0-1 .3-1.9.8-2.7L10 6Z" fill="rgba(159,227,242,.14)" stroke="'+c+'" stroke-width="1.7" stroke-linejoin="round"/><path d="M7.6 14.5c1.6-1.1 3.2 1.1 4.8 0s3.2 1.1 4 0" fill="none" stroke="'+c+'" stroke-width="1.4" stroke-linecap="round"/>',
+  station:'<circle cx="12" cy="12" r="3.2" fill="rgba(232,201,122,.18)" stroke="'+c+'" stroke-width="1.7"/><path d="M3 8.5 8.8 11M21 8.5 15.2 11M3 15.5 8.8 13M21 15.5 15.2 13" stroke="'+c+'" stroke-width="1.6" stroke-linecap="round"/><rect x="1.8" y="6.8" width="3.4" height="3.4" rx=".8" fill="none" stroke="'+c+'" stroke-width="1.4"/><rect x="18.8" y="6.8" width="3.4" height="3.4" rx=".8" fill="none" stroke="'+c+'" stroke-width="1.4"/><rect x="1.8" y="13.8" width="3.4" height="3.4" rx=".8" fill="none" stroke="'+c+'" stroke-width="1.4"/><rect x="18.8" y="13.8" width="3.4" height="3.4" rx=".8" fill="none" stroke="'+c+'" stroke-width="1.4"/>',
   planet:'<circle cx="11" cy="12" r="6.4" fill="rgba(143,227,200,.14)" stroke="'+c+'" stroke-width="1.7"/><ellipse cx="11" cy="12" rx="10" ry="3.4" fill="none" stroke="'+c+'" stroke-width="1.3" opacity=".75" transform="rotate(-16 11 12)"/>',
   flag:'<path d="M6 21V4" stroke="'+c+'" stroke-width="1.9" stroke-linecap="round"/><path d="M6 4.6h11l-3 3.7 3 3.7H6Z" fill="rgba(232,201,122,.2)" stroke="'+c+'" stroke-width="1.6" stroke-linejoin="round"/>',
   rocket:'<path d="M12 2.6c2.9 2.4 4.4 6 4.4 10.2l-2.2 3.4H9.8L7.6 12.8C7.6 8.6 9.1 5 12 2.6Z" fill="rgba(159,227,242,.14)" stroke="'+c+'" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="9" r="1.9" fill="none" stroke="'+c+'" stroke-width="1.4"/><path d="M7.6 13.5 4.8 17l3.2-.7M16.4 13.5l2.8 3.5-3.2-.7M10.4 18.4c.4 1.2 1 2.2 1.6 3 .6-.8 1.2-1.8 1.6-3" fill="none" stroke="'+c+'" stroke-width="1.5" stroke-linejoin="round"/>',
@@ -4658,7 +5090,7 @@ function curChip(kind,label,value,hot=false){
 }
 function statBar(label,valueText,pct,cls=''){
  return `<div class="stat"><div class="stat-head"><span>${esc(label)}</span><b>${valueText}</b></div>
-  <div class="bar ${cls}"><i style="width:${clamp(pct,0,100).toFixed(1)}%"></i></div></div>`;
+  <div class="bar ${cls}" role="progressbar" aria-label="${esc(label)}" aria-valuenow="${Math.round(clamp(pct,0,100))}" aria-valuemin="0" aria-valuemax="100"><i style="width:${clamp(pct,0,100).toFixed(1)}%"></i></div></div>`;
 }
 function statCell(label,value){
  return `<div class="stat-cell"><label>${esc(label)}</label><output>${value}</output></div>`;
@@ -5285,12 +5717,14 @@ function drawScope(now){
   const r=Math.min(6.5,st.s*starGrow);
   const spike=st.mag<=2.6?r*(5+Math.log2(1+scope.zoom)*2.2):0;
   drawVectorStar(x,px,py,r,st.col,st.a*tw,spike);
-  if(st.name&&st.mag<=1.25&&scope.zoom>=.9){
-   const lx=px+8,ly=py-6;
+  if(st.name&&st.mag<=1.25&&scope.zoom>=.9&&py>66&&py<H-88&&px<W-58){
+   x.font='11px "IBM Plex Mono",monospace';
+   const lx=px>W-118?px-8-x.measureText(st.name).width:px+8,ly=py-6;
    if(!drawnLabels.some(([ax,ay])=>Math.abs(ax-lx)<86&&Math.abs(ay-ly)<16)){
     drawnLabels.push([lx,ly]);
-    x.globalAlpha=.75;x.fillStyle='#cfe0f4';
-    x.font='11px "IBM Plex Mono",monospace';x.fillText(st.name,lx,ly);x.globalAlpha=1;
+    x.globalAlpha=.85;x.fillStyle='#cfe0f4';
+    x.shadowColor='rgba(2,4,8,.9)';x.shadowBlur=4;
+    x.fillText(st.name,lx,ly);x.shadowBlur=0;x.globalAlpha=1;
    }
   }
  }
@@ -5507,7 +5941,7 @@ function signalCardHTML(sg,i,revealed,status){
    aria-label="${t().signal} ${'ABCDEFG'[i]}">
   <span class="sig-orb" aria-hidden="true">${'ABCDEFG'[i]}</span>
   <span class="sig-top"><span class="sig-name">${t().signal} ${'ABCDEFG'[i]}</span>
-   <span class="sig-grade" style="--gc:${gradeColor(sg.grade)}" title="${esc(t().gradeLabel(sg.grade||1))}">${sg.grade||1}<span class="dots">${'●'.repeat(Math.ceil((sg.grade||1)/2))}</span></span>
+   <span class="sig-grade" style="--gc:${gradeColor(sg.grade)}" title="${esc(t().gradeLabel(sg.grade||1))}">${S.lang==='ko'?'등급':'Grade'} ${sg.grade||1}<span class="dots" aria-hidden="true">${'●'.repeat(Math.ceil((sg.grade||1)/2))}</span></span>
    <span class="sig-rate" style="color:${gradeColor(sg.grade)}">${esc(t().successRateLabel(Math.round(signalRate(sg)*100)))}</span></span>
   <span class="sig-stats">
    <span class="sig-stat"><b class="sig-status-inline">${status}</b></span>
@@ -5515,7 +5949,7 @@ function signalCardHTML(sg,i,revealed,status){
    ${stat(t().temp,sg.tempBand)}
    ${stat(t().method,methodText(sg.method))}
   </span>
-  <span class="sig-strength" aria-hidden="true"><i></i></span>
+  <span class="sig-strength-wrap"><span class="sig-strength-label">${S.lang==='ko'?'신호 강도':'Signal strength'} <b class="sig-strength-pct">—</b></span><span class="sig-strength" role="progressbar" aria-label="${S.lang==='ko'?'신호 강도':'Signal strength'}" aria-valuemin="0" aria-valuemax="100"><i></i></span></span>
  </button>`;
 }
 function sigStatus(i){
@@ -5572,7 +6006,11 @@ function updateCaptureBtn(){
  document.querySelectorAll('.sig-card').forEach((card,i)=>{
   const bar=card.querySelector('.sig-strength i');if(!bar)return;
   const d=S.signals[i]?S.signals[i]._d:1e9;
-  bar.style.width=(scope.locked===i?100:clamp(100-d/4.2,3,96))+'%';
+  const pct=Math.round(scope.locked===i?100:clamp(100-d/4.2,3,96));
+  bar.style.width=pct+'%';
+  const pctEl=card.querySelector('.sig-strength-pct');
+  if(pctEl&&pctEl.textContent!==pct+'%')pctEl.textContent=pct+'%';
+  card.querySelector('.sig-strength')?.setAttribute('aria-valuenow',String(pct));
  });
 }
 /* 포착: 클릭/탭 한 번으로 즉시 발견 모달을 연다.
@@ -5613,13 +6051,14 @@ function showAttemptConfirm(index){
  if(!box){box=document.createElement('div');box.id='attemptBox'}
  document.body.appendChild(box); /* 항상 body 맨 끝 = 최상위 쌓임 */
  box.innerHTML=`<div class="attempt-card" role="dialog" aria-modal="true" aria-label="${esc(t().attemptTitle)}">
+  <button type="button" class="help-btn attempt-help" data-help="energy" aria-label="${S.lang==='ko'?'관측 에너지와 발견 성공률 도움말':'Help: energy and discovery rate'}">?</button>
   <div class="attempt-step">${esc(t().captureDone)}</div>
   <h2>${esc(t().attemptTitle)}</h2>
   <div class="attempt-clues">
    <span>${esc(t().gradeLabel(sig.grade||1).split(' —')[0])}</span>
    <span>${esc(t().dist)} ${esc(sig.distBand)} ${esc(t().ly)}</span>
    <span>${esc(t().temp)} ${esc(sig.tempBand)}</span>
-   <span>${esc(methodText(sig.method))}</span>
+   <span>${esc(t().method)} ${esc(methodText(sig.method))}</span>
   </div>
   <p>${esc(t().attemptDesc(rate,curEnergy()))}</p>
   <div class="attempt-energy"><span class="attempt-energy-icon" aria-hidden="true">⚡</span><span>${esc(t().energyLabel(curEnergy(),12))}</span></div>
@@ -5646,6 +6085,7 @@ async function attemptDiscovery(index){
 }
 async function attemptDiscoveryInner(index){
  const sig=S.signals[index];if(!sig){scope.capturing=false;return}
+ if(typeof b5CheckMark==='function')b5CheckMark('discover');
  try{
   if(S.user){
    const d=await api('/api/discover',{method:'POST',
@@ -5804,6 +6244,7 @@ function pickGuestSignals(){
  scopeInitWorld('guest:'+picked.map(p=>p.visual_seed).join(','));
 }
 async function loadSignals(rescan=false){
+ if(typeof b5CheckMark==='function')b5CheckMark('scan');
  if(S.user){
   const d=await api('/api/scan',{method:'POST',body:JSON.stringify({sector_id:S.sector,rescan:!!rescan})});
   S.scanId=d.scan_id;if(d.energy)S.energy=d.energy;if(d.telescope)S.telescope=d.telescope;
@@ -6028,7 +6469,7 @@ function telescopeSectionHTML(guest=false){
     ${!guest&&!x.owned&&(shortC||shortS)?`<span style="color:#ffb27a">−${fmtNum(shortC)} · −${fmtNum(shortS)}</span>`:'<span></span>'}
    </div>${action}</article>`;
  }).join('');
- return`<div class="section-head"><h2>${esc(t().secTelescope)}</h2><span class="count">${list.filter(x=>x.owned).length} / ${list.length}</span>${helpBtn('telescope-tier',t().secTelescope)}</div>
+ return`<div class="section-head"><h2>${esc(t().secTelescope)}</h2><span class="count">${S.lang==='ko'?'보유':'Owned'} ${list.filter(x=>x.owned).length} / ${S.lang==='ko'?'전체':'of'} ${list.length}</span>${helpBtn('telescope-tier',t().secTelescope)}</div>
  ${guest?`<p class="note" style="margin:0 0 10px">${esc(t().teleGuest)}</p>`:''}
  ${cards?`<div class="tele-grid">${cards}</div>`:`<div class="empty"><p>${esc(filterT().noMatch)}</p></div>`}`;
 }
@@ -7278,22 +7719,31 @@ function openDetail(kind,o){
  const stats=[];
  if(kind==='rocket'){
   stats.push([ko?'속도':'Speed','×'+Number(o.race_speed_factor||1).toFixed(2)]);
-  if(o.craft_credits!=null)stats.push([ko?'제작 비용':'Craft cost',fmtNum(o.craft_credits)+' + '+fmtNum(o.craft_shards||0)]);
-  if(o.owned_count!=null)stats.push([ko?'보유':'Owned',o.owned_count]);
+  if(o.craft_credits!=null)stats.push([ko?'제작 비용':'Craft cost',fmtNum(o.craft_credits)+' '+t().evCredits+' + '+fmtNum(o.craft_shards||0)+' '+t().evShards]);
+  stats.push([ko?'티어':'Tier',rocketTierLabel(o.tier)]);
+  if(o.rarity)stats.push([ko?'희귀도':'Rarity',rarityText(o.rarity)]);
+  if(o.owned_count!=null)stats.push([ko?'보유 수량':'Owned',o.owned_count+(ko?'대':'')]);
+  stats.push([ko?'획득 방식':'How to get',o.obtain==='event'?(ko?'심우주 이벤트 보상':'Deep-space event reward'):o.obtain==='craft_event'?(ko?'제작 · 이벤트':'Craft · event'):(ko?'제작':'Craft')]);
  }else if(kind==='telescope'){
   stats.push([ko?'최대 섹터':'Max sector',o.max_sector>=99?(ko?'전체':'All'):o.max_sector]);
   stats.push([ko?'신호 보너스':'Signal bonus','+'+o.signal_bonus]);
-  if(o.craft_credits!=null)stats.push([ko?'제작 비용':'Craft cost',fmtNum(o.craft_credits)+' + '+fmtNum(o.craft_shards||0)]);
+  if(o.craft_credits!=null)stats.push([ko?'제작 비용':'Craft cost',fmtNum(o.craft_credits)+' '+t().evCredits+' + '+fmtNum(o.craft_shards||0)+' '+t().evShards]);
+  stats.push([ko?'티어':'Tier',teleTierLabel(o.tier)]);
   stats.push([ko?'상태':'Status',o.equipped?(ko?'장착 중':'Equipped'):o.owned?(ko?'보유':'Owned'):(ko?'미보유':'Not owned')]);
+  if(o.zoom!=null)stats.push([ko?'최대 배율':'Max zoom','×'+o.zoom]);
+  if(o.clue_level!=null)stats.push([ko?'단서 단계':'Clue level',o.clue_level+(ko?'단계':'')]);
  }else{
-  if(o.quantity!=null)stats.push([ko?'보유 수량':'Quantity',fmtNum(o.quantity)]);
+  if(o.quantity!=null)stats.push([ko?'보유 수량':'Quantity',fmtNum(o.quantity)+(ko?'개':'')]);
+  stats.push([ko?'분류':'Category',catT().category[o.category]||o.category||'—']);
   stats.push([ko?'희귀도':'Rarity',rarityText(o.rarity)]);
+  stats.push([ko?'획득처':'Source',catT().obtain[o.obtain]||o.obtain||'—']);
   if(o.equipped)stats.push([ko?'상태':'Status',ko?'장착 중':'Equipped']);
  }
- back.innerHTML=`<div class="detail-card">
+ back.innerHTML=`<div class="detail-card detail-split">
   <div class="detail-art"><img src="${art}" alt="">
    <button type="button" class="detail-fav" aria-label="${ko?'찜하기':'Favorite'}">☆</button>
    <button type="button" class="detail-close" aria-label="${ko?'닫기':'Close'}">✕</button></div>
+  <div class="detail-body">
   <div class="detail-kicker">${esc(kicker)}</div>
   <div class="detail-name">${esc(name||'—')}</div>
   ${maker?`<div class="detail-sub">${esc(catT().maker)} · ${esc(maker)}</div>`:''}
@@ -7316,6 +7766,7 @@ function openDetail(kind,o){
   <div class="detail-nav"><button type="button" class="btn" id="detailPrev">← ${ko?'이전':'Prev'}</button>
    <button type="button" class="btn" id="detailNext">${ko?'다음':'Next'} →</button></div>
   <div class="reg-actions"><button type="button" class="btn gold" id="detailOk">${ko?'확인':'OK'}</button></div>
+  </div>
  </div>`;
  back.classList.add('on');sfx('tap');
  const favKey='fl-fav:'+kind+':'+(o.id||o.item_id||o.name_ko);
@@ -7675,7 +8126,7 @@ function sectionHTML(title,items,kind,emptyText,cursor,total,helpTopic='claim'){
   :filtered?`<div class="empty"><p>${esc(filterT().noMatch)}</p></div>`
   :`<div class="empty"><p>${emptyText}</p>
      <div class="actions"><button class="btn" data-goto-hunt>${t().emptyCta}</button></div></div>`;
- return`<div class="section-head"><h2>${title}</h2><span class="count">${total!=null&&total>items.length?items.length+" / "+total:items.length}</span>${helpBtn(helpTopic,title)}</div>${body}`;
+ return`<div class="section-head"><h2>${title}</h2><span class="count">${S.lang==='ko'?'표시':'Showing'} ${total!=null&&total>items.length?items.length+" / "+total:items.length}${S.lang==='ko'?'개':''}</span>${helpBtn(helpTopic,title)}</div>${body}`;
 }
 /* 보유 항목 검색·필터 상태와 적용 규칙 (도감과 같은 UX) */
 S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',sort:'recent'};
@@ -7769,7 +8220,7 @@ function inventorySectionHTML(){
  const body=list.length?`<div class="card-grid">${cards}</div>`
   :`<div class="empty"><p>${esc(mineFilterActive()?filterT().noMatch:ownT().inventoryEmpty)}</p></div>`;
  return`<div class="section-head"><h2>${esc(ownT().inventory)}</h2>
-  <span class="count">${list.length} / ${all.length}</span>${helpBtn('rarity',ownT().inventory)}</div>
+  <span class="count">${S.lang==='ko'?'표시':'Showing'} ${list.length} / ${S.lang==='ko'?'전체':'of'} ${all.length}${S.lang==='ko'?'종':''}</span>${helpBtn('rarity',ownT().inventory)}</div>
   <p class="note" style="margin:0 0 4px">${esc(ownT().inventorySub)}</p>
   <div class="today-strip" style="margin:0 0 10px">${[['all',S.lang==='ko'?'전체':'All'],
     ...Object.keys(catT().category).filter(c=>all.some(it=>it.category===c))
@@ -7896,8 +8347,8 @@ function hangarHTML(guest=false){
    return parts.join(' · ');
   }).filter(Boolean);
   const costRow=cost?`<div class="cost-label">${esc(t().craftCostLabel)}</div><div class="cost-row">
-    <span class="cost${!guest&&shortC?' short':''}">${curIcon('credits')}${fmtNum(cost.credits)}${guest?'':`<span class="have">/ ${fmtNum(w.credits||0)}</span>${shortC?`<span class="short-amt">−${fmtNum(shortC)}</span>`:''}`}</span>
-    <span class="cost${!guest&&shortS?' short':''}">${curIcon('data_shards')}${fmtNum(cost.data_shards)}${guest?'':`<span class="have">/ ${fmtNum(w.data_shards||0)}</span>${shortS?`<span class="short-amt">−${fmtNum(shortS)}</span>`:''}`}</span>
+    <span class="cost${!guest&&shortC?' short':''}">${curIcon('credits')}${fmtNum(cost.credits)} ${esc(t().evCredits)}${guest?'':`<span class="have">/ ${S.lang==='ko'?'보유':'have'} ${fmtNum(w.credits||0)}</span>${shortC?`<span class="short-amt">${S.lang==='ko'?'부족':'short'} ${fmtNum(shortC)}</span>`:''}`}</span>
+    <span class="cost${!guest&&shortS?' short':''}">${curIcon('data_shards')}${fmtNum(cost.data_shards)} ${esc(t().evShards)}${guest?'':`<span class="have">/ ${S.lang==='ko'?'보유':'have'} ${fmtNum(w.data_shards||0)}</span>${shortS?`<span class="short-amt">${S.lang==='ko'?'부족':'short'} ${fmtNum(shortS)}</span>`:''}`}</span>
    </div>`:'';
   const notes=[];
   if(needsTier)notes.push(`<div class="gc-note warn">${esc(t().craftNeedsTier(needsTier))}</div>`);
@@ -7922,7 +8373,7 @@ function hangarHTML(guest=false){
   </article>`;
  }).join('');
  const tickets=S.eventState?.tickets??S.summary?.event_tickets??w.event_tickets??null;
- return`<div class="section-head"><h2>${t().hangar}</h2><span class="count">${guest?'':S.rockets.length}</span>${helpBtn('rocket-tier',t().hangar)}</div>
+ return`<div class="section-head"><h2>${t().hangar}</h2>${guest?'':`<span class="count">${S.lang==='ko'?'보유 로켓':'Rockets owned'} ${S.rockets.length}${S.lang==='ko'?'대':''}</span>`}${helpBtn('rocket-tier',t().hangar)}</div>
   <p class="note" style="margin:0 0 8px">${t().hangarSub}</p>
   ${guest?'':`<div class="currency-bar">
    ${curChip('credits',t().curCredits,fmtNum(w.credits||0))}
@@ -7993,7 +8444,7 @@ function marketHTML(){
     ${statCell(t().statWinRate,st.win_rate!=null?st.win_rate+'<small>%</small>':'—')}
    </div>
    <div class="price-row"><span class="p-label">${esc(t().listPrice)}</span>
-    <span class="p-val">${curIcon('credits')}${fmtNum(l.price_credits)}</span></div>
+    <span class="p-val">${curIcon('credits')}${fmtNum(l.price_credits)} <small>${esc(t().evCredits)}</small></span></div>
    <div class="gc-spacer"></div>
    <div class="gc-notes">${notes.length?`<div class="gc-note">${notes.map(esc).join('<br>')}</div>`:''}
    ${shortNote?`<div class="gc-note warn">${esc(shortNote)}</div>`:''}</div>
@@ -8007,10 +8458,10 @@ function marketHTML(){
      `<option value="${r.id}">${esc(rocketTierLabel(r.tier))} ${esc(rocketName(r))} · ${esc(rocketStatsText(r))}</option>`).join('')}
     </select></div>
    <div><label for="listPrice">${t().listPrice}</label>
-    <input id="listPrice" type="number" min="10" max="10000000" step="10" value="1000" required></div>
+    <input id="listPrice" type="number" inputmode="decimal" min="10" max="10000000" step="10" value="1000" required></div>
    <button class="btn gold" type="submit" ${S.marketBusy==='list'?'disabled':''}>${S.marketBusy==='list'?t().listing:t().listBtn}</button>
   </form>`:`<p class="note">${t().noListable}</p>`;
- return`<div class="section-head"><h2>${t().market}</h2><span class="count">${listings.length} / ${S.listings.length}</span>${helpBtn('currency',t().market)}</div>
+ return`<div class="section-head"><h2>${t().market}</h2><span class="count">${S.lang==='ko'?'표시 매물':'Listings shown'} ${listings.length} / ${S.lang==='ko'?'전체':'of'} ${S.listings.length}</span>${helpBtn('currency',t().market)}</div>
   <p class="note" style="margin:0 0 8px">${t().marketSub}</p>
   <div class="currency-bar">${curChip('credits',t().curCredits,fmtNum(w.credits||0))}</div>
   ${listings.length?`<div class="card-grid">${cards}</div>`+
@@ -8336,11 +8787,11 @@ function renderEvent(){
   ${guest?`<p class="note">${t().evGuestNote}</p>`:''}
   <div class="ev-status">
    <div><label>${curIcon('event_ticket')}${t().evTickets}</label>
-    <output>${tickets==null?'—':fmtNum(tickets)}</output>
-    <div class="sub">${t().evMineSub}</div></div>
+    <output>${tickets==null?'—':fmtNum(tickets)}<small style="font-size:16px;color:var(--muted)"> ${S.lang==='ko'?'장':'tickets'}</small></output>
+    <div class="sub">${t().evMineSub}<br>${S.lang==='ko'?'티켓 1장으로 심우주 신호를 1회 관측합니다. 등급별 확률과 보상은 아래에 공개돼 있습니다.':'One ticket observes one deep-space signal. Odds and rewards by grade are published below.'}</div></div>
    <div><label>${curIcon('flag')}${t().evFreeToday}</label>
     <output class="word">${st.free_available==null?'—':freeAvail?t().evFreeAvail:t().evFreeUsed}</output>
-    <div class="sub">${t().evFreeSub}</div></div>
+    <div class="sub">${t().evFreeSub}<br>${S.lang==='ko'?'무료 기회는 한국시간 오전 9시에 초기화되며, 티켓 관측과 같은 확률·확정 보장이 적용됩니다.':'The free chance resets at 09:00 KST, with the same odds and guarantees as ticket draws.'}</div></div>
    <div><label>${curIcon('data_shards')}${t().evPity}</label>
     ${st.draws_until_epic_guarantee!=null?statBar(t().evUntilEpic(st.draws_until_epic_guarantee),'',(pity.epic_guarantee-st.draws_until_epic_guarantee)/pity.epic_guarantee*100):''}
     ${st.draws_until_legendary_guarantee!=null?statBar(t().evUntilLegendary(st.draws_until_legendary_guarantee),'',(pity.legendary_guarantee-st.draws_until_legendary_guarantee)/pity.legendary_guarantee*100):''}
@@ -8366,7 +8817,7 @@ function renderEvent(){
   <div class="card-grid">${oddsRows}</div>
   <div class="section-head"><h2>${t().evEarn}</h2></div>
   <div class="card-grid small">${earnRows}</div>
-  <div class="section-head"><h2>${t().evHistory}</h2><span class="count">${hist.length}</span></div>
+  <div class="section-head"><h2>${t().evHistory}</h2><span class="count">${S.lang==='ko'?'기록':'Records'} ${hist.length}${S.lang==='ko'?'건':''}</span></div>
   ${hist.length?`<div class="card-grid small">${histRows}</div>`:histRows}
  </div>`;
  $('evFree').onclick=()=>drawEvent('free');
@@ -8740,7 +9191,7 @@ function openHelp(topic='start'){
    <div><h2 id="helpTitle">${esc(h.title)}</h2><p>${esc(h.sub)}</p></div>
    <button type="button" class="help-close" aria-label="${S.lang==='ko'?'닫기':'Close'}">×</button></div>
   <nav class="help-nav" aria-label="${esc(h.title)}">${h.topics.map(x=>
-   `<button type="button" data-help-nav="${x.id}" aria-current="${x.id===topic}">${esc(x.title.split(' — ')[0])}</button>`).join('')}</nav>
+   `<button type="button" data-help-nav="${x.id}" aria-current="${x.id===topic}" title="${esc(x.title)}">${esc(x.id==='claim'?(S.lang==='ko'?'발견자 우선 기간':'Discoverer priority'):x.title.split(' — ')[0])}</button>`).join('')}</nav>
   <div class="help-body">
    <div class="help-actions">
     <button type="button" class="btn gold" id="helpTourBtn">${esc(commT().replayTour)}</button>
@@ -8821,7 +9272,7 @@ S.filterOpen={};
 function filterExpandBtn(key,activeCount){
  const open=!!S.filterOpen[key];
  return`<button type="button" class="filter-expand" data-filter-expand="${key}"
-  aria-expanded="${open}">${esc(filterT().filters)}${activeCount?`<span class="fcount">${activeCount}</span>`:''}<span class="chev" aria-hidden="true">▾</span></button>`;
+  aria-expanded="${open}">${esc(filterT().filters)}${activeCount?`<span class="fcount">${activeCount}</span>`:''}<span class="chev" aria-hidden="true"></span></button>`;
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-filter-expand]');if(!b)return;
@@ -8934,7 +9385,7 @@ function openSettings(){
    ${group('haptics',commT().haptics,commT().hapticsOpts,([v,n,sub])=>opt('haptics',v,n,sub))}
    ${group('effects',h.effects,h.effectsOpts,([v,n,sub])=>opt('effects',v,n,sub))}
   </div><p class="settings-note">${esc(h.note)}</p>
-   <div class="actions" style="display:flex;gap:9px;flex-wrap:wrap;margin-top:14px">
+   <div class="actions settings-actions">
     <button type="button" class="btn gold" data-report-open-modal>${esc(reportT().btn)}</button>
     <button type="button" class="btn" data-report-board>${esc(S.user?.is_admin?reportT().board:reportT().myTitle)}</button>
     <button type="button" class="btn" data-goto-shop="1">${esc(commT().shop)}</button>
@@ -9081,7 +9532,7 @@ function openReportModal(){
     <div class="report-count"><span id="reportCount">0</span> / 4000</div></div>
    <p class="report-meta">${esc(rt.autoNote)} · ${esc(S.route)} · ${innerWidth}×${innerHeight}</p>
    <div class="report-msg" id="reportMsg" role="status"></div>
-   <div class="actions" style="display:flex;gap:9px;flex-wrap:wrap">
+   <div class="actions report-actions">
     <button type="submit" class="btn gold" id="reportSubmit">${esc(rt.submit)}</button>
     <button type="button" class="btn" id="reportCancel">${esc(rt.cancel)}</button>
     ${S.user?`<button type="button" class="btn" id="reportMine">${esc(rt.myTitle)}</button>`:''}
@@ -9227,6 +9678,30 @@ function renderBoard(){
   </div>`;
  }
  const empty=b.guest?'':`<div class="empty"><p>${esc(b.admin?rt.boardEmpty:rt.myEmpty)}</p></div>`;
+ const koB=S.lang==='ko';
+ const statN=(label,val)=>`<div class="b5-stat"><b>${val}</b>${label}</div>`;
+ const boardGuide=b.rows.length?`<section class="b5-panel board-summary">
+   <h3>${koB?'신고 현황':'Report summary'}</h3>
+   <div class="b5-grid">
+    ${statN(koB?'전체 신고':'Total reports',(b.total??b.rows.length)+(koB?'건':''))}
+    ${['received','reviewing','resolved'].map(x=>statN(esc(rt.statuses[x]),
+      (b.counts?b.counts[x]||0:b.rows.filter(r=>r.status===x).length)+(koB?'건':''))).join('')}
+   </div>
+   <p class="note" style="margin:12px 0 6px">${koB?'최근 신고':'Recent reports'}</p>
+   <ul class="recent-list">${b.rows.slice(0,3).map(r=>
+     `<li><span class="report-cat-badge ${esc(r.category)}">${esc(rt.cats[r.category]||r.category)}</span>
+      <span class="recent-title">${esc(r.title)}</span>
+      <span class="report-status ${esc(r.status)}">${esc(rt.statuses[r.status]||r.status)}</span></li>`).join('')}</ul>
+  </section>`
+  :`<section class="b5-panel board-summary">
+   <h3>${koB?'이렇게 이용해 주세요':'How it works'}</h3>
+   <div class="b5-grid">
+    <div class="b5-stat"><b>${koB?'1 · 작성':'1 · Write'}</b>${koB?'버그·건의·기타 중 분류를 고르고, 어떤 화면에서 무엇을 하다가 어떻게 됐는지 적어 주세요. 현재 화면과 기기 정보가 자동으로 첨부됩니다.':'Pick bug, suggestion, or other, and describe the screen, what you did, and what happened. Screen and device info attach automatically.'}</div>
+    <div class="b5-stat"><b>${koB?'2 · 처리 상태':'2 · Status'}</b>${koB?'접수 → 확인 중 → 처리 완료(또는 반려) 순서로 상태가 바뀝니다. 로그인하시면 이 화면에서 내 신고의 상태를 확인할 수 있습니다.':'Reports move from received to reviewing to resolved (or declined). Log in to track your reports here.'}</div>
+    <div class="b5-stat"><b>${koB?'3 · 운영자 답변':'3 · Operator reply'}</b>${koB?'운영자가 답변을 남기면 신고를 눌러 펼쳐서 확인할 수 있습니다. 신고 내용은 운영자만 볼 수 있습니다.':'When the operator replies, open the report to read it. Only the operator can see report contents.'}</div>
+    <div class="b5-stat"><b>${koB?'분류 안내':'Categories'}</b>${koB?'버그: 동작 오류 · 건의: 개선 제안 · 기타: 그 밖의 문의. 게스트 신고도 바로 남길 수 있습니다.':'Bug: something broke · Suggestion: improvement idea · Other: anything else. Guest reports are welcome.'}</div>
+   </div>
+  </section>`;
  el.innerHTML=`<div class="list-page fade">
   <div class="kicker">${esc(b.admin?rt.adminOnly:'FIRST LIGHT')}</div>
   <h1>${esc(title)}</h1>
@@ -9236,6 +9711,7 @@ function renderBoard(){
    ${b.guest?`<button type="button" class="btn" id="boardLogin">${esc(rt.loginBtn)}</button>`:''}
   </div>
   ${tools}
+  ${boardGuide}
   ${b.error?`<div class="empty"><p>${esc(rt.loadFail)} — ${esc(b.error.message||'')}</p>
     <div class="actions"><button type="button" class="btn" id="boardRetry">${esc(rt.retry)}</button></div></div>`
    :b.rows.length?`<p class="report-meta" style="margin:4px 0 10px">${esc(rt.count(b.rows.length,b.total))}</p>
@@ -9562,7 +10038,7 @@ function todayBannerHTML(){
 
 /* ════════════════ 도감 (로켓 변형 100종 / 아이템 100종) ════════════════ */
 const CAT_T={
- ko:{title:'도감',sub:'로켓 100종 · 망원경 30종 · 아이템 101종. 등급별 일러스트에 제조사 색상이 적용됩니다. 전설 로켓은 심우주 이벤트 보상으로만 얻을 수 있습니다.',
+ ko:{title:'도감',sub:(r,t2,i)=>`로켓 ${r}종 · 망원경 ${t2}종 · 아이템 ${i}종. 등급별 일러스트에 제조사 색상이 적용됩니다. 전설 로켓은 심우주 이벤트 보상으로만 얻을 수 있습니다.`, 
   rockets:'로켓',telescopes:'망원경',items:'아이템',search:'이름·제조사 검색',allTier:'전 등급',allRarity:'전 희귀도',
   allCategory:'전 카테고리',ownedOnly:'보유만',more:'더 보기',loading:'도감을 불러오는 중…',
   loadFail:'도감을 불러오지 못했습니다.',empty:'조건에 맞는 항목이 없습니다. 검색어나 필터를 바꿔 보세요.',
@@ -9572,9 +10048,9 @@ const CAT_T={
   obtain:{discovery:'발견 보상',event:'이벤트 보상',mission:'미션 보상',market:'거래',craft:'제작 재료'},
   category:{lens:'렌즈',sensor:'센서',filter:'필터',mount:'마운트',analyzer:'분석기',antenna:'안테나',
    material:'재료',consumable:'소모품',blueprint:'설계도',collectible:'수집품',box:'상자'},
-  owned:n=>`보유 ${n}`,notOwned:'미보유',count:(a,b)=>`${a} / ${b}종`,
+  owned:n=>`보유 ${n}`,notOwned:'미보유',count:(a,b)=>`표시 ${a} / 전체 ${b}종`,
   bonusRocket:name=>`보너스 로켓 획득 — ${name}`},
- en:{title:'Catalog',sub:'100 rockets · 30 telescopes · 101 items. Tier art carries each maker\u2019s color variant. Legendary rockets come only from deep-space event rewards.',
+ en:{title:'Catalog',sub:(r,t2,i)=>`${r} rockets · ${t2} telescopes · ${i} items. Tier art carries each maker\u2019s color variant. Legendary rockets come only from deep-space event rewards.`, 
   rockets:'Rockets',telescopes:'Telescopes',items:'Items',search:'Search name or maker',allTier:'All tiers',allRarity:'All rarities',
   allCategory:'All categories',ownedOnly:'Owned only',more:'Show more',loading:'Loading catalog…',
   loadFail:'Could not load the catalog.',empty:'Nothing matches these filters.',
@@ -9584,7 +10060,7 @@ const CAT_T={
   obtain:{discovery:'Discovery reward',event:'Event reward',mission:'Mission reward',market:'Market',craft:'Crafting'},
   category:{lens:'Lens',sensor:'Sensor',filter:'Filter',mount:'Mount',analyzer:'Analyzer',antenna:'Antenna',
    material:'Material',consumable:'Consumable',blueprint:'Blueprint',collectible:'Collectible',box:'Box'},
-  owned:n=>`Owned ${n}`,notOwned:'Not owned',count:(a,b)=>`${a} / ${b}`,
+  owned:n=>`Owned ${n}`,notOwned:'Not owned',count:(a,b)=>`Showing ${a} of ${b} types`,
   bonusRocket:name=>`Bonus rocket acquired — ${name}`}};
 const catT=()=>CAT_T[S.lang]||CAT_T.ko;
 const CAT_RARITY_ORDER={common:0,rare:1,epic:2,legendary:3};
@@ -9733,8 +10209,8 @@ function catalogRocketCard(r){
  const obtainText=r.obtain==='event'?catT().eventOnly
   :r.obtain==='craft_event'?catT().craftEvent:catT().craftOnly;
  const costRow=r.craftable?`<div class="cost-label">${esc(t().craftCostLabel)}${dc.pct?` · ${S.lang==='ko'?'설계도':'Blueprint'} −${dc.pct}%`:''}</div><div class="cost-row">
-   <span class="cost${S.user&&shortC?' short':''}">${curIcon('credits')}${dc.pct?`<s style="opacity:.55">${fmtNum(r.craft_credits)}</s> `:''}${fmtNum(dc.credits)}${S.user?`<span class="have">/ ${fmtNum(w.credits||0)}</span>${shortC?`<span class="short-amt">−${fmtNum(shortC)}</span>`:''}`:''}</span>
-   <span class="cost${S.user&&shortS?' short':''}">${curIcon('data_shards')}${dc.pct?`<s style="opacity:.55">${fmtNum(r.craft_shards)}</s> `:''}${fmtNum(dc.data_shards)}${S.user?`<span class="have">/ ${fmtNum(w.data_shards||0)}</span>${shortS?`<span class="short-amt">−${fmtNum(shortS)}</span>`:''}`:''}</span>
+   <span class="cost${S.user&&shortC?' short':''}">${curIcon('credits')}${dc.pct?`<s style="opacity:.55">${fmtNum(r.craft_credits)}</s> `:''}${fmtNum(dc.credits)} ${esc(t().evCredits)}${S.user?`<span class="have">/ ${S.lang==='ko'?'보유':'have'} ${fmtNum(w.credits||0)}</span>${shortC?`<span class="short-amt">${S.lang==='ko'?'부족':'short'} ${fmtNum(shortC)}</span>`:''}`:''}</span>
+   <span class="cost${S.user&&shortS?' short':''}">${curIcon('data_shards')}${dc.pct?`<s style="opacity:.55">${fmtNum(r.craft_shards)}</s> `:''}${fmtNum(dc.data_shards)} ${esc(t().evShards)}${S.user?`<span class="have">/ ${S.lang==='ko'?'보유':'have'} ${fmtNum(w.data_shards||0)}</span>${shortS?`<span class="short-amt">${S.lang==='ko'?'부족':'short'} ${fmtNum(shortS)}</span>`:''}`:''}</span>
   </div>`:'';
  return`<article class="gcard rar-${r.rarity}${r.owned_count>0?'':' locked'}" data-detail="${detailKey('rocket',r)}">
   ${rocketArtHTML(r.tier,`<div class="gc-top"><span class="tier-chip">${esc(rocketTierLabel(r.tier))} · ${esc(rarityText(r.rarity))}</span>${badge}</div>`,0,r.id)}
@@ -9816,20 +10292,20 @@ function renderCatalog(){
  el.innerHTML=`<div class="list-page">
   <div class="section-head" style="margin-top:8px"><h2>${esc(catT().title)}</h2>
    <span class="count">${esc(catT().count(list.length,total))}</span></div>
-  <p class="note" style="margin:0 0 8px">${esc(catT().sub)}</p>
+  <p class="note" style="margin:0 0 8px">${esc(catT().sub(c.rockets?.length??100,S.telescopes.length||GUEST_TELESCOPES.length,c.items?.length??101))}</p>
   ${c.fallback?`<p class="note" style="color:#ffb27a">${S.lang==='ko'?'서버 연결이 불안정해 보유 정보 없이 표시 중입니다.':'Showing catalog without ownership info (connection issue).'}
    <button type="button" class="today-chip" id="catRetry">${S.lang==='ko'?'다시 시도':'Retry'}</button></p>`:''}
   <div class="today-strip" style="margin:0 0 12px">
    <button type="button" class="today-chip gold" data-goto-shop="1">◆ ${esc(commT().shop)} · ${esc(commT().pass)}</button>
    <button type="button" class="today-chip" onclick="location.hash='#/board'">✎ ${S.lang==='ko'?'건의·버그 게시판':'Feedback board'}</button>
-   <button type="button" class="today-chip" onclick="location.hash='#/station'">🛰 ${S.lang==='ko'?'우주정거장':'Space stations'}</button>
-   <button type="button" class="today-chip" onclick="location.hash='#/notes'">🍾 ${S.lang==='ko'?'우주 유리병 편지':'Message in a bottle'}</button>
+   <button type="button" class="today-chip" onclick="location.hash='#/station'">${curIcon('station')} ${S.lang==='ko'?'우주정거장':'Space stations'}</button>
+   <button type="button" class="today-chip" onclick="location.hash='#/notes'">${curIcon('bottle')} ${S.lang==='ko'?'우주 유리병 편지':'Message in a bottle'}</button>
    ${(()=>{const all=c.tab==='rockets'?c.rockets:c.tab==='items'?c.items:[];
      if(!all?.length)return'';
      return ['common','rare','epic','legendary'].map(r=>{
       const tot=all.filter(x=>x.rarity===r).length;
       const own=all.filter(x=>x.rarity===r&&x.owned_count>0).length;
-      return tot?`<span class="today-chip">${esc(rarityText(r))} <b>${own}/${tot}</b></span>`:'';
+      return tot?`<span class="today-chip">${esc(rarityText(r))} ${S.lang==='ko'?'보유':'owned'} <b>${own}/${tot}</b></span>`:'';
      }).join('')})()}
   </div>
   ${(()=>{const all=c.tab==='rockets'?c.rockets:c.tab==='items'?c.items
@@ -9839,13 +10315,13 @@ function renderCatalog(){
      const pct=Math.round(own/all.length*100);
      return`<div style="margin:0 0 12px"><div class="note" style="margin:0 0 6px">
        ${S.lang==='ko'?`수집 완성도 ${own}/${all.length} (${pct}%)`:`Collection ${own}/${all.length} (${pct}%)`}</div>
-      <div style="height:10px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden">
-       <div style="height:100%;width:${pct}%;border-radius:999px;background:linear-gradient(90deg,var(--accent-lo),var(--accent-hi));transition:width .6s ease"></div>
+      <div role="progressbar" aria-label="${S.lang==='ko'?'수집 완성도':'Collection progress'}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" style="height:10px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden">
+       <div style="height:100%;width:${pct}%;border-radius:999px;background:linear-gradient(90deg,var(--accent-lo),var(--accent-hi))"></div>
       </div></div>`})()}
   <div class="cat-tabs" role="tablist">
-   <button data-cat-tab="rockets" aria-selected="${c.tab==='rockets'}">${esc(catT().rockets)} 100</button>
+   <button data-cat-tab="rockets" aria-selected="${c.tab==='rockets'}">${esc(catT().rockets)} ${c.rockets?.length??100}</button>
    <button data-cat-tab="telescopes" aria-selected="${c.tab==='telescopes'}">${esc(catT().telescopes)} ${S.telescopes.length||GUEST_TELESCOPES.length}</button>
-   <button data-cat-tab="items" aria-selected="${c.tab==='items'}">${esc(catT().items)} 101</button>
+   <button data-cat-tab="items" aria-selected="${c.tab==='items'}">${esc(catT().items)} ${c.items?.length??101}</button>
   </div>
   <div class="filter-bar${S.filterOpen.catalog?' open':''}" role="search">
    <div class="filter-row">
@@ -10353,7 +10829,7 @@ function planetMarketHTML(){
     ?`<button class="btn" data-pm-cancel="${esc(l.id)}" ${busy?'disabled':''}>${esc(rt.pmCancel)}</button>`
     :`<button class="btn craft-btn" data-pm-buy="${esc(l.id)}" ${busy?'disabled':''} aria-busy="${busy}">${busy?esc(rt.pmBuying):esc(rt.pmBuy)}</button>`;
    const offerRow=l.is_mine?'':`<div class="pm-offer">
-     <input type="number" min="10" step="10" inputmode="numeric" data-pm-offer-input="${esc(l.id)}"
+     <input type="number" inputmode="decimal" min="10" step="10" inputmode="numeric" data-pm-offer-input="${esc(l.id)}"
       placeholder="${esc(rt.pmOfferPh)}" aria-label="${esc(rt.pmOffer)} — ${esc(l.name)}">
      <button type="button" class="btn" data-pm-offer="${esc(l.id)}" ${busy?'disabled':''}>${esc(rt.pmOfferSend)}</button></div>`;
    return`<article class="gcard rar-${esc(l.rarity||'common')}">
@@ -10367,7 +10843,7 @@ function planetMarketHTML(){
      ${l.discoverer_name?`<br>${esc(rt.pmDiscoverer)} — <b>${userLinkHTML(l.discoverer_id,l.discoverer_name)}</b>`:''}
      ${l.created_at?`<br>${esc(rt.pmListedAt(dateText(l.created_at)))}`:''}</div>
     <div class="price-row"><span class="p-label">${esc(rt.pmPrice)}</span>
-     <span class="p-val">${curIcon('credits')}${fmtNum(l.price)}</span></div>
+     <span class="p-val">${curIcon('credits')}${fmtNum(l.price)} <small>${esc(t().evCredits)}</small></span></div>
     ${!l.is_mine&&S.user&&short?`<div class="gc-note warn">${esc(rt.pmShort(fmtNum(short)))}</div>`:''}
     <div class="gc-spacer"></div>
     <div class="gc-cta">${cta}</div>${offerRow}
@@ -10387,14 +10863,13 @@ function planetMarketHTML(){
       `<option value="${esc(c.id)}">${esc(c.name)}${c.nickname?` “${esc(c.nickname)}”`:''} · ${esc(rarityText(c.rarity)||'')}</option>`).join('')}
      </select></div>
     <div><label for="pmListPrice">${esc(rt.pmListPrice)}</label>
-     <input id="pmListPrice" type="number" min="10" max="100000000" step="10" value="5000" required></div>
+     <input id="pmListPrice" type="number" inputmode="decimal" min="10" max="100000000" step="10" value="5000" required></div>
     <button class="btn gold" type="submit" ${S.pmBusy==='list'?'disabled':''}>${S.pmBusy==='list'?esc(rt.pmListing):esc(rt.pmListBtn)}</button>
    </form>`
    :`<h3 class="road-subhead">${esc(rt.pmListTitle)}</h3><p class="note">${esc(rt.pmNoListable)}</p>`;
- }else listForm=`<p class="note" style="margin-top:16px">${esc(rt.pmGuest)}</p>
-   <div class="actions"><button class="btn gold" data-pm-login>${esc(t().login)}</button></div>`;
+ }else listForm='';
  const offersHTML=S.user?offerSectionHTML('received')+offerSectionHTML('sent'):'';
- return`<div class="section-head"><h2>${esc(rt.pmTitle)}</h2><span class="count">${list.length} / ${S.planetListings.length}</span>${helpBtn('currency',rt.pmTitle)}</div>
+ return`<div class="section-head"><h2>${esc(rt.pmTitle)}</h2><span class="count">${S.lang==='ko'?'표시 매물':'Listings shown'} ${list.length} / ${S.lang==='ko'?'전체':'of'} ${S.planetListings.length}</span>${helpBtn('currency',rt.pmTitle)}</div>
   <p class="note" style="margin:0 0 8px">${esc(rt.pmSub)}</p>
   ${S.user?`<div class="currency-bar">${curChip('credits',t().curCredits,fmtNum(w.credits||0))}</div>`:''}
   ${filterBar}${body}${listForm}${offersHTML}`;
@@ -10418,10 +10893,10 @@ function offerSectionHTML(dir){
   return`<div class="offer-row"><div class="o-main">
     <div class="o-name">${esc(o.name)}${o.nickname?` <span class="gc-sub">“${esc(o.nickname)}”</span>`:''}</div>
     <div class="o-meta">${who}${o.created_at?' · '+esc(dateText(o.created_at))+' · '+esc(relTimeText(o.created_at)):''}</div></div>
-   <span class="o-price">${curIcon('credits')}${fmtNum(o.price)}</span>
+   <span class="o-price">${curIcon('credits')}${fmtNum(o.price)} ${esc(t().evCredits)}</span>
    <div class="o-actions">${actions}</div></div>`;
  }).join('');
- return`<h3 class="road-subhead">${esc(title)}<span class="count">${list.length}</span></h3>
+ return`<h3 class="road-subhead">${esc(title)}<span class="count">${list.length}${S.lang==='ko'?'건':' records'}</span></h3>
   ${list.length?`<div class="offer-list">${rows}</div>`
    :`<div class="empty"><p>${esc(dir==='received'?rt.pmOffersEmptyR:rt.pmOffersEmptyS)}</p></div>`}`;
 }
@@ -10640,7 +11115,7 @@ function renderProfileModal(){
      ${statCell(rt.profFound,fmtNum(p.discoveries))}${statCell(rt.profHeld,fmtNum(p.claims))}
      ${statCell(rt.profScore,fmtNum(p.score))}${statCell(rt.profWon,fmtNum(p.won))}
     </div>${followBtn}
-    <h3 class="road-subhead">${esc(rt.guestbook)}<span class="count">${p.guestbook.length}</span></h3>
+    <h3 class="road-subhead">${esc(rt.guestbook)}<span class="count">${S.lang==='ko'?'방명록':'Entries'} ${p.guestbook.length}${S.lang==='ko'?'개':''}</span></h3>
     <div class="gb-list">${gbRows}</div>${gbForm}`;
  }
  back.innerHTML=`<div class="profile-modal">
@@ -10890,7 +11365,7 @@ function chronicleHTML(){
  }).join('');
  const more=events.length>6
   ?`<div class="actions"><button class="btn" data-chr-more>${esc(S.chronicleExpanded?rt.chrLess:rt.chrMore(events.length-6))}</button></div>`:'';
- return`<h3 class="road-subhead">${esc(rt.chronicle)}<span class="count">${events.length}</span></h3>
+ return`<h3 class="road-subhead">${esc(rt.chronicle)}<span class="count">${S.lang==='ko'?'기록':'Records'} ${events.length}${S.lang==='ko'?'건':''}</span></h3>
   <div class="chronicle">${rows}</div>${more}`;
 }
 function tradesHTML(){
@@ -10903,7 +11378,7 @@ function tradesHTML(){
    <div class="actions"><button class="btn" data-trades-retry>${esc(t().retry)}</button></div></div>`;
  else if(!cache.items.length)body=`<div class="empty"><p>${esc(rt.tradesEmpty)}</p></div>`;
  else body=`<div class="trade-list">${cache.items.slice(0,10).map(tr=>`
-   <div class="trade-row"><span class="tr-price">${curIcon('credits')}${fmtNum(tr.price)}</span>
+   <div class="trade-row"><span class="tr-price">${curIcon('credits')}${fmtNum(tr.price)} ${esc(t().evCredits)}</span>
     <span>${userLinkHTML(tr.seller_id,tr.seller_name)} → ${userLinkHTML(tr.buyer_id,tr.buyer_name)}</span>
     ${tr.at?`<span class="tr-when">${esc(dateText(tr.at))}</span>`:''}</div>`).join('')}</div>`;
  return`<h3 class="road-subhead">${esc(rt.trades)}</h3>${body}`;
@@ -11036,7 +11511,7 @@ function renderBanner(){
  el.innerHTML=(sorted.length>1
   ?`<button class="banner-head" id="bannerToggle" aria-expanded="${S.bannerOpen}">
      <span>${esc(t().bannerCount(sorted.length))}</span>
-     <span class="b-toggle">${S.bannerOpen?t().bannerCollapse+' ▴':t().bannerExpand+' ▾'}</span></button>`
+     <span class="b-toggle">${S.bannerOpen?t().bannerCollapse:t().bannerExpand}</span></button>`
   :'')+(S.bannerOpen||sorted.length<=1?`<div class="banner-rows">${rows}</div>`:'');
  const tg=$('bannerToggle');
  if(tg)tg.onclick=()=>{S.bannerTouched=true;S.bannerOpen=!S.bannerOpen;renderBanner()};
@@ -11228,9 +11703,13 @@ document.addEventListener('keydown',e=>{
  }
 });
 function showView(route){
+ const prevRoute=S.route;
  S.route=route;
  for(const r of['hunt','planet','mine','ranking','event','catalog','board','shop','guild','station','notes'])
   $('view-'+r).classList.toggle('on',r===route);
+ /* 화면 전환 시 스크롤 초기화: display:none 상태에서는 scrollTop 설정이 무시되므로 켠 뒤에 초기화한다 */
+ if(prevRoute!==route){const v=$('view-'+route);if(v)v.scrollTop=0;
+  const hp=document.querySelector('#view-hunt .hunt-panel');if(hp&&route==='hunt')hp.scrollTop=0}
  if(route!=='event')hideEventFx();
  document.body.dataset.view=route;
  const titles={hunt:'탐사',planet:'행성',mine:'내 탐사',ranking:'랭킹',event:'이벤트',catalog:'도감',board:'게시판',shop:'상점',guild:'탐사단',station:'우주정거장',notes:'유리병 편지'};
@@ -11255,9 +11734,9 @@ function routeFromHash(){
  if(h==='catalog'){enterCatalog();return}
  if(h==='board'){enterBoard();return}
  if(h==='shop'){enterShop();return}
- if(h==='guild'){enterGuild();return}
+ if(h==='guild'){if(typeof b5CheckMark==='function')b5CheckMark('guild');enterGuild();return}
  if(h==='station'){enterStation();return}
- if(h==='notes'){enterNotes();return}
+ if(h==='notes'){if(typeof b5CheckMark==='function')b5CheckMark('note');enterNotes();return}
  enterHunt(false);
 }
 addEventListener('hashchange',routeFromHash);
@@ -11654,9 +12133,9 @@ function todayStripHTML(){
    <button type="button" class="today-chip" data-today="shop">◆ ${esc(c.todayShop)}</button>
    ${weeklyEventChipHTML()}
    <button type="button" class="today-chip" data-today="guild">⚑ ${esc(advT().guild)}</button>
-   <button type="button" class="today-chip" data-today="station">🛰 ${S.lang==='ko'?'우주정거장':'Station'}</button>
+   <button type="button" class="today-chip" data-today="station">${curIcon('station')} ${S.lang==='ko'?'우주정거장':'Station'}</button>
    <button type="button" class="today-chip" onclick="location.hash='#/board'">✎ ${S.lang==='ko'?'건의·버그 게시판':'Feedback board'}</button>
-  <button type="button" class="today-chip" onclick="location.hash='#/notes'">🍾 ${S.lang==='ko'?'유리병 편지':'Bottle post'}</button>
+  <button type="button" class="today-chip" onclick="location.hash='#/notes'">${curIcon('bottle')} ${S.lang==='ko'?'유리병 편지':'Bottle post'}</button>
    ${(()=>{try{return localStorage.getItem('fl-sound-hint')?''
      :`<button type="button" class="today-chip" id="soundHint">🔊 ${S.lang==='ko'?'소리 켜고 탐사하기':'Turn sound on'}</button>`}catch(e){return''}})()}
    ${resetChip}
@@ -11673,8 +12152,8 @@ function todayStripHTML(){
   <button type="button" class="today-chip" data-today="invite">✉ ${esc(c.todayInvite)}</button>
   ${weeklyEventChipHTML()}
   <button type="button" class="today-chip" data-today="guild">⚑ ${esc(advT().guild)}</button>
-   <button type="button" class="today-chip" data-today="station">🛰 ${S.lang==='ko'?'우주정거장':'Station'}</button>
-  <button type="button" class="today-chip" onclick="location.hash='#/notes'">🍾 ${S.lang==='ko'?'유리병 편지':'Bottle post'}</button>
+   <button type="button" class="today-chip" data-today="station">${curIcon('station')} ${S.lang==='ko'?'우주정거장':'Station'}</button>
+  <button type="button" class="today-chip" onclick="location.hash='#/notes'">${curIcon('bottle')} ${S.lang==='ko'?'유리병 편지':'Bottle post'}</button>
   ${(()=>{const soon=(S.enroute||[]).filter(m=>m.eta_at&&new Date(m.eta_at).getTime()-Date.now()<600e3
       &&new Date(m.eta_at).getTime()>Date.now())[0];
     return soon?`<button type="button" class="today-chip gold" onclick="location.hash='#/mine'">🚀 ${S.lang==='ko'?'곧 도착':'Arriving soon'} · ${esc(soon.body_name||'')}</button>`:''})()}
@@ -11775,7 +12254,7 @@ function cosCardHTML(item){
   ${equipped?`<span class="badge owned">${esc(c.equipped)}</span>`:owned?`<span class="badge">${esc(c.owned)}</span>`:''}
   <div class="cos-name" style="margin-top:8px">${esc(name)}</div>
   <p class="cos-desc">${esc(desc)}</p>
-  <div class="cos-foot"><span class="cos-price">◈ ${fmtNum(item.price)}</span>${btn}</div>
+  <div class="cos-foot"><span class="cos-price">${curIcon('credits')} ${fmtNum(item.price)} <small>${esc(c.credits)}</small></span>${btn}</div>
  </article>`;
 }
 function passHTML(){
@@ -11793,7 +12272,7 @@ function passHTML(){
   return`<div class="pass-row">
    <div class="pass-tier"><b>${x.tier}</b><span>${x.points} pts</span></div>
    <div class="pass-cell"><span class="pc-label">${esc(c.passFree)}</span>
-    <div>◈ ${fmtNum(x.free?.credits||0)} ${esc(c.credits)}${x.free?.data_shards?` · ✦ ${fmtNum(x.free.data_shards)}`:''}</div>${freeBtn}</div>
+    <div>${curIcon('credits')} ${fmtNum(x.free?.credits||0)} ${esc(c.credits)}${x.free?.data_shards?` · ${curIcon('data_shards')} ${fmtNum(x.free.data_shards)} ${esc(t().evShards)}`:''}</div>${freeBtn}</div>
    <div class="pass-cell premium"><span class="pc-label">${esc(c.passPremium)}</span>
     <div>${esc(S.lang==='ko'?(x.premium?.label_ko||''): (x.premium?.label_en||''))}</div></div>
   </div>`;
@@ -11803,7 +12282,7 @@ function passHTML(){
   <div class="season-count"><span class="sc-dot"></span>${esc(c.todaySeason)}
    <span data-countdown="${new Date(pass.week_ends_at||seasonEndsAtMs()).getTime()}"></span></div>
   ${S.user?`<p class="note" style="margin-top:10px">${esc(c.passPoints(pass.points||0,next?next.points-pass.points:0))}</p>
-  <div class="pass-progress"><i style="width:${clamp((pass.points||0)/maxPoints*100,0,100)}%"></i></div>`:''}
+  <div class="pass-progress" role="progressbar" aria-label="${esc(c.pass)}" aria-valuenow="${pass.points||0}" aria-valuemin="0" aria-valuemax="${maxPoints}"><i style="width:${clamp((pass.points||0)/maxPoints*100,0,100)}%"></i></div>`:''}
   <div class="pass-track">${rows}</div>`;
 }
 function inviteHTML(){
@@ -11833,10 +12312,10 @@ function renderShop(){
  el.innerHTML=`<div class="list-page fade">
   <div class="kicker">FIRST LIGHT · SHOP</div>
   <h1>${esc(c.shop)}</h1>
-  <div class="shop-hero"><h2>✦ ${esc(c.shop)}</h2><p>${esc(c.shopSub)}</p>
+  <div class="shop-hero"><p>${esc(c.shopSub)}</p>
    <div class="shop-wallet">
-    ${wallet?`<span class="today-chip gold">◈ ${fmtNum(wallet.credits)} ${esc(c.credits)}</span>
-    <span class="today-chip">✦ ${fmtNum(wallet.data_shards)}</span>`:''}
+    ${wallet?`<span class="today-chip gold">${curIcon('credits')} ${fmtNum(wallet.credits)} ${esc(c.credits)}</span>
+    <span class="today-chip">${curIcon('data_shards')} ${fmtNum(wallet.data_shards)} ${esc(t().evShards)}</span>`:''}
     <span class="today-chip">${esc(c.novaSoon)}</span>
    </div>
    ${S.user?'':`<p style="margin-top:10px">${esc(c.shopGuest)}</p>`}
@@ -12288,7 +12767,7 @@ const NOTE_T={
  ko:{title:'우주 유리병 편지',sub:'짧은 메모를 유리병에 담아 우주로 던져 보세요. 어딘가의 탐사대장이 건져 올려 답장할지도 모릅니다.',
   guest:'로그인하면 편지를 던지고, 다른 탐사대장의 유리병을 건져 올릴 수 있습니다.',
   pending:'편지 시스템이 아직 준비 중입니다. 조금만 기다려 주세요.',
-  compose:'우주 어딘가의 탐사대장에게… (140자)',throw:'🍾 유리병 던지기',pull:'🌊 유리병 건지기',
+  compose:'우주 어딘가의 탐사대장에게… (140자)',throw:'유리병 던지기',pull:'유리병 건지기',
   inbox:'받은 편지함',sent:'내가 던진 편지',emptyInbox:'아직 받은 편지가 없습니다. 유리병을 건져 보세요.',
   emptySent:'아직 던진 편지가 없습니다. 첫 편지를 우주로 보내 보세요.',
   floating:n=>`지금 우주에 떠다니는 유리병 ${n}개`,
@@ -12303,7 +12782,7 @@ const NOTE_T={
  en:{title:'Message in a Bottle',sub:'Toss a short note into space in a bottle. Some captain out there may fish it out and reply.',
   guest:'Log in to toss a bottle and fish out other captains’ notes.',
   pending:'The bottle post is still being prepared.',
-  compose:'To some captain out there… (140 chars)',throw:'🍾 Toss the bottle',pull:'🌊 Fish out a bottle',
+  compose:'To some captain out there… (140 chars)',throw:'Toss the bottle',pull:'Fish out a bottle',
   inbox:'Inbox',sent:'Bottles I tossed',emptyInbox:'No letters yet. Fish out a bottle.',
   emptySent:'No bottles tossed yet. Send your first one into space.',
   floating:n=>`${n} bottles drifting in space right now`,
@@ -12329,7 +12808,7 @@ function noteCardHTML(n,dir){
  const tag=n.parent_id?c.replyTag:n.status==='floating'?c.floatingTag
   :dir==='sent'?c.deliveredTag:(n.status==='read'?c.read:c.unread);
  return`<article class="note-card${dir==='inbox'&&n.status==='delivered'?' unread':''}">
-  <div class="note-meta">🍾 ${esc(tag)} · ${esc(n.author_name||'—')} · ${esc(relTimeText(n.created_at))}</div>
+  <div class="note-meta">${curIcon('bottle')} ${esc(tag)} · ${esc(n.author_name||'—')} · ${esc(relTimeText(n.created_at))}</div>
   <div class="note-body">${esc(n.body)}</div>
   ${dir==='inbox'?`<div class="note-actions">
    <button type="button" class="btn gold" data-note-reply="${n.id}">${esc(c.reply)}</button>
@@ -12340,7 +12819,7 @@ function noteCardHTML(n,dir){
 }
 function bottleFlyAnim(fromEl){
  if(REDUCED)return;
- const b=document.createElement('div');b.className='bottle-fly';b.textContent='🍾';
+ const b=document.createElement('div');b.className='bottle-fly';b.innerHTML=curIcon('bottle');
  const r=fromEl?.getBoundingClientRect();
  b.style.left=(r?r.left+r.width/2:innerWidth/2)+'px';
  b.style.top=(r?r.top:innerHeight/2)+'px';
@@ -12354,27 +12833,45 @@ function renderNotes(){
  if(d.schema_pending){
   main=`<div class="empty"><p>${esc(c.pending)}</p></div>`;
  }else if(!S.user){
+  const koN=S.lang==='ko';
   main=`<div class="empty"><p>${esc(c.guest)}</p>
-   <div class="actions"><button type="button" class="btn gold" id="noteLogin">${esc(t().login)}</button></div></div>`;
+   <div class="actions"><button type="button" class="btn gold" id="noteLogin">${esc(t().login)}</button></div></div>
+  <section class="b5-panel board-summary">
+   <h3>${koN?'유리병 편지는 이렇게 흘러갑니다':'How bottle post works'}</h3>
+   <div class="b5-grid">
+    <div class="b5-stat"><b>${koN?'1 · 던지기':'1 · Toss'}</b>${koN?'140자 이내의 짧은 편지를 유리병에 담아 우주로 던집니다. 하루 최대 5통까지 보낼 수 있습니다.':'Toss a short note (up to 140 chars) into space, up to 5 bottles a day.'}</div>
+    <div class="b5-stat"><b>${koN?'2 · 건지기':'2 · Fish'}</b>${koN?'다른 탐사대장이 던진 병을 건져 읽을 수 있습니다. 하루 최대 5통까지 건질 수 있습니다.':'Fish out bottles tossed by other captains, up to 5 a day.'}</div>
+    <div class="b5-stat"><b>${koN?'3 · 답장':'3 · Reply'}</b>${koN?'마음에 드는 편지에는 답장을 보낼 수 있고, 불편한 편지는 신고하거나 작성자를 차단할 수 있습니다.':'Reply to notes you like, or report and block senders you do not.'}</div>
+    <div class="b5-stat"><b>${koN?'지금 우주에':'Drifting now'}</b>${esc(c.floating(d.floating||0))}</div>
+   </div>
+  </section>`;
  }else{
   main=`<div class="note-hero">
-   <span class="note-bottle" aria-hidden="true">🍾</span>
+   <span class="note-bottle" aria-hidden="true">${curIcon('bottle')}</span>
    <p class="detail-sub" style="margin:10px 0 4px">${esc(c.floating(d.floating||0))}</p>
    <p class="note" style="margin:0 0 14px">${esc(c.quota(d.sent_today||0,d.daily_send||5,d.received_today||0,d.daily_receive||5))}</p>
    <textarea class="note-compose" id="noteCompose" maxlength="140" placeholder="${esc(c.compose)}"></textarea>
    <div class="actions" style="justify-content:flex-start;margin-top:12px">
-    <button type="button" class="btn gold" id="noteThrow" ${S.noteBusy?'disabled':''}>${esc(c.throw)}</button>
-    <button type="button" class="btn" id="notePull" ${S.noteBusy?'disabled':''}>${esc(c.pull)}</button>
+    <button type="button" class="btn gold" id="noteThrow" ${S.noteBusy?'disabled':''}>${curIcon('bottle')} ${esc(c.throw)}</button>
+    <button type="button" class="btn" id="notePull" ${S.noteBusy?'disabled':''}>${curIcon('bottle')} ${esc(c.pull)}</button>
    </div></div>
-  <div class="section-head"><h2>${esc(c.inbox)}</h2><span class="count">${(d.inbox||[]).length}</span></div>
+  <section class="b5-panel board-summary">
+   <div class="b5-grid">
+    <div class="b5-stat"><b>${d.floating||0}${S.lang==='ko'?'개':''}</b>${S.lang==='ko'?'우주에 떠다니는 병':'Bottles drifting'}</div>
+    <div class="b5-stat"><b>${(d.inbox||[]).length}${S.lang==='ko'?'통':''}</b>${esc(c.inbox)}</div>
+    <div class="b5-stat"><b>${(d.sent||[]).length}${S.lang==='ko'?'개':''}</b>${esc(c.sent)}</div>
+    <div class="b5-stat"><b>${(d.inbox||[]).filter(n=>n.status==='delivered').length}${S.lang==='ko'?'통':''}</b>${S.lang==='ko'?'아직 읽지 않은 편지':'Unread letters'}</div>
+   </div>
+  </section>
+  <div class="section-head"><h2>${esc(c.inbox)}</h2><span class="count">${S.lang==='ko'?'받은 편지':'Letters'} ${(d.inbox||[]).length}${S.lang==='ko'?'통':''}</span></div>
   ${(d.inbox||[]).length?`<div class="card-grid">${d.inbox.map(n=>noteCardHTML(n,'inbox')).join('')}</div>`
     :`<div class="empty"><p>${esc(c.emptyInbox)}</p></div>`}
-  <div class="section-head"><h2>${esc(c.sent)}</h2><span class="count">${(d.sent||[]).length}</span></div>
+  <div class="section-head"><h2>${esc(c.sent)}</h2><span class="count">${S.lang==='ko'?'보낸 병':'Bottles'} ${(d.sent||[]).length}${S.lang==='ko'?'개':''}</span></div>
   ${(d.sent||[]).length?`<div class="card-grid">${d.sent.map(n=>noteCardHTML(n,'sent')).join('')}</div>`
     :`<div class="empty"><p>${esc(c.emptySent)}</p></div>`}`;
  }
  el.innerHTML=`<div class="list-page">
-  <div class="section-head" style="margin-top:8px"><h2>🍾 ${esc(c.title)}</h2></div>
+  <div class="section-head" style="margin-top:8px"><h2>${curIcon('bottle')} ${esc(c.title)}</h2></div>
   <p class="note" style="margin:0 0 14px">${esc(c.sub)}</p>
   ${main}</div>`;
  const login=$('noteLogin');if(login)login.onclick=openAuth;
@@ -12403,14 +12900,28 @@ function renderNotes(){
   }catch(e){notice(e.message)}
   S.noteBusy=false;renderNotes();
  };
- el.querySelectorAll('[data-note-reply]').forEach(b=>b.onclick=async()=>{
-  const body=prompt(c.replyPrompt);
-  if(!body)return;
-  try{
-   await api(`/api/notes/${b.dataset.noteReply}/reply`,
-    {method:'POST',body:JSON.stringify({body})});
-   notice(c.replied);S.notesData=await api('/api/notes');renderNotes();
-  }catch(e){notice(e.message)}
+ el.querySelectorAll('[data-note-reply]').forEach(b=>b.onclick=()=>{
+  const card=b.closest('.note-card');if(!card)return;
+  let form=card.querySelector('.note-reply-form');
+  if(form){form.remove();return}
+  form=document.createElement('form');form.className='note-reply-form';
+  form.innerHTML=`<label>${esc(c.reply)}<textarea maxlength="140" placeholder="${esc(c.replyPrompt)}" aria-label="${esc(c.replyPrompt)}"></textarea></label>
+   <div class="actions"><button type="submit" class="btn gold">${esc(c.reply)}</button>
+   <button type="button" class="btn" data-reply-cancel>${S.lang==='ko'?'취소':'Cancel'}</button></div>`;
+  card.appendChild(form);
+  form.querySelector('textarea').focus();
+  form.querySelector('[data-reply-cancel]').onclick=()=>form.remove();
+  form.onsubmit=async e=>{
+   e.preventDefault();
+   const body=form.querySelector('textarea').value.trim();
+   if(!body){form.querySelector('textarea').focus();return}
+   const submit=form.querySelector('[type="submit"]');submit.disabled=true;
+   try{
+    await api(`/api/notes/${b.dataset.noteReply}/reply`,
+     {method:'POST',body:JSON.stringify({body})});
+    notice(c.replied);S.notesData=await api('/api/notes');renderNotes();
+   }catch(err){notice(err.message);submit.disabled=false}
+  };
  });
  el.querySelectorAll('[data-note-report]').forEach(b=>b.onclick=async()=>{
   try{await api(`/api/notes/${b.dataset.noteReport}/report`,{method:'POST',body:'{}'});
@@ -12432,7 +12943,7 @@ async function enterStation(){
 function stationCardHTML(st){
  const c=stationT();
  return`<article class="gcard rar-${st.level>=5?'legendary':st.level>=3?'epic':'rare'}">
-  <div class="gc-top"><span class="tier-chip">🛰 ${esc(c.level(st.level))}</span>
+  <div class="gc-top"><span class="tier-chip">${curIcon('station')} ${esc(c.level(st.level))}</span>
    ${st.is_mine?`<span class="badge owned">${esc(c.mine)}</span>`:''}</div>
   <div class="gc-name">${esc(st.name)}</div>
   ${st.motto?`<div class="gc-sub">${esc(st.motto)}</div>`:''}
@@ -12457,7 +12968,7 @@ function renderStation(){
   mineHTML=`<div class="empty"><p>${esc(c.pending)}</p></div>`;
  }else if(mine){
   mineHTML=`<div class="station-hero"><div class="station-orbit" aria-hidden="true"></div>
-   <div class="detail-kicker">🛰 ${esc(c.mine)} · ${esc(c.level(mine.level))}</div>
+   <div class="detail-kicker">${curIcon('station')} ${esc(c.mine)} · ${esc(c.level(mine.level))}</div>
    <div class="detail-name">${esc(mine.name)}</div>
    ${mine.motto?`<p class="detail-sub">${esc(mine.motto)}</p>`:''}
    <div class="station-levels" style="max-width:420px">${[1,2,3,4,5].map(i=>`<i class="${i<=mine.level?'on':''}"></i>`).join('')}</div>
@@ -12475,14 +12986,14 @@ function renderStation(){
   </div>`;
  }else if(S.user){
   mineHTML=`<div class="station-hero"><div class="station-orbit" aria-hidden="true"></div>
-   <div class="detail-kicker">🛰 ${esc(c.build)}</div>
+   <div class="detail-kicker">${curIcon('station')} ${esc(c.build)}</div>
    <div class="detail-name">${S.lang==='ko'?'궤도에 내 거점을':'Your orbital base'}</div>
    <p class="detail-sub">${esc(c.cost)}: ${esc(stationCostText(d.build_cost))}
     ${w?` · ${esc(c.have)}: ${fmtNum(w.credits)} / ${fmtNum(w.data_shards)} / ${fmtNum(w.propellant)}`:''}</p>
    <form id="stationBuildForm" style="display:grid;gap:10px;max-width:480px;margin-top:14px">
     <input id="stationName" maxlength="20" placeholder="${esc(c.name)}" required>
     <input id="stationMotto" maxlength="80" placeholder="${esc(c.motto)}">
-    <button type="submit" class="btn gold" ${S.stationBusy||!canAfford(d.build_cost)?'disabled':''}>🛰 ${esc(c.build)}</button>
+    <button type="submit" class="btn gold" ${S.stationBusy||!canAfford(d.build_cost)?'disabled':''}>${curIcon('station')} ${esc(c.build)}</button>
    </form></div>`;
  }else{
   mineHTML=`<div class="empty"><p>${esc(c.guest)}</p>
@@ -12493,11 +13004,11 @@ function renderStation(){
   const y=50-(Number(st.orbit_dec)||0)/90*44;
   return`<button type="button" class="station-dot${st.is_mine?' mine':''}" data-station-tour="${st.id}"
    style="left:${x}%;top:${Math.max(6,Math.min(94,y))}%" title="${esc(st.name)} · ${esc(st.owner_name||'')}">
-   <b>🛰</b>${esc(st.name)}</button>`;
+   ${curIcon('station')}${esc(st.name)}</button>`;
  }).join('');
  el.innerHTML=`<div class="list-page">
-  <div class="section-head" style="margin-top:8px"><h2>🛰 ${esc(c.title)}</h2>
-   <span class="count">${(d.stations||[]).length}</span></div>
+  <div class="section-head" style="margin-top:8px"><h2>${curIcon('station')} ${esc(c.title)}</h2>
+   <span class="count">${S.lang==='ko'?'공개 정거장':'Public stations'} ${(d.stations||[]).length}${S.lang==='ko'?'곳':''}</span></div>
   <p class="note" style="margin:0 0 10px">${esc(c.sub)}</p>
   <div class="today-strip" style="margin:0 0 14px">${levels}</div>
   ${mineHTML}
@@ -12539,12 +13050,28 @@ function renderStation(){
   S.stationBusy=false;renderStation();
  };
  const ren=$('stationRename');
- if(ren)ren.onclick=async()=>{
-  const name=prompt(c.name,mine?.name||'');if(name==null)return;
-  const motto=prompt(c.motto,mine?.motto||'');if(motto==null)return;
-  try{await api('/api/stations/rename',{method:'POST',body:JSON.stringify({name,motto})});
-   await loadStations(S.stationQ||'',S.stationSort||'level',S.stationLevel||'');renderStation();
-  }catch(err){notice(err.message)}
+ if(ren)ren.onclick=()=>{
+  const hero=ren.closest('.station-hero');if(!hero)return;
+  let form=hero.querySelector('.station-rename-form');
+  if(form){form.remove();return}
+  form=document.createElement('form');form.className='station-rename-form';
+  form.innerHTML=`<label>${esc(c.rename)}<input id="stationRenameName" maxlength="20" required value="${esc(mine?.name||'')}" placeholder="${esc(c.name)}"></label>
+   <label>${S.lang==='ko'?'소개':'Motto'}<input id="stationRenameMotto" maxlength="80" value="${esc(mine?.motto||'')}" placeholder="${esc(c.motto)}"></label>
+   <div class="actions"><button type="submit" class="btn gold">${S.lang==='ko'?'저장':'Save'}</button>
+   <button type="button" class="btn" data-rename-cancel>${S.lang==='ko'?'취소':'Cancel'}</button></div>`;
+  hero.appendChild(form);
+  form.querySelector('#stationRenameName').focus();
+  form.querySelector('[data-rename-cancel]').onclick=()=>form.remove();
+  form.onsubmit=async e=>{
+   e.preventDefault();
+   const name=form.querySelector('#stationRenameName').value.trim();
+   const motto=form.querySelector('#stationRenameMotto').value.trim();
+   if(!name)return;
+   const submit=form.querySelector('[type="submit"]');submit.disabled=true;
+   try{await api('/api/stations/rename',{method:'POST',body:JSON.stringify({name,motto})});
+    await loadStations(S.stationQ||'',S.stationSort||'level',S.stationLevel||'');renderStation();
+   }catch(err){notice(err.message);submit.disabled=false}
+  };
  };
  const search=$('stationSearch');
  if(search){let tm;search.oninput=()=>{clearTimeout(tm);tm=setTimeout(async()=>{
@@ -12571,7 +13098,7 @@ function openStationTour(id){
   <div class="station-hero" style="margin:14px -22px 0;border-radius:0;border-left:none;border-right:none">
    <div class="station-orbit" aria-hidden="true"></div>
    <button type="button" class="detail-close" aria-label="${esc(c.close)}">✕</button>
-   <div class="detail-kicker">🛰 ${esc(c.level(st.level))} · ${esc(c.owner)} ${esc(st.owner_name||'—')}</div>
+   <div class="detail-kicker">${curIcon('station')} ${esc(c.level(st.level))} · ${esc(c.owner)} ${esc(st.owner_name||'—')}</div>
    <div class="detail-name">${esc(st.name)}</div>
    ${st.motto?`<p class="detail-sub">${esc(st.motto)}</p>`:''}
    <div class="station-levels" style="max-width:420px">${[1,2,3,4,5].map(i=>`<i class="${i<=st.level?'on':''}"></i>`).join('')}</div>
@@ -12581,7 +13108,7 @@ function openStationTour(id){
   <div class="detail-sec"><h4>${S.lang==='ko'?'정거장 내부 둘러보기':'STATION TOUR'}</h4>
    <div class="station-interior">
     ${c.rooms.map(([name,desc,lv])=>`<div class="station-room${st.level>=lv?'':' locked'}">
-      <h4>${st.level>=lv?'🛰':'🔒'} ${esc(name)}</h4>
+      <h4>${st.level>=lv?curIcon('station'):''} ${esc(name)}${st.level>=lv?'':' · '+esc(c.lockedRoom(lv))}</h4>
       <p>${st.level>=lv?esc(desc):esc(c.lockedRoom(lv))}</p></div>`).join('')}
    </div></div>
   <div class="reg-actions"><button type="button" class="btn gold" id="stationTourOk">${esc(c.close)}</button></div>
@@ -12643,7 +13170,7 @@ function renderGuild(){
     <button type="submit" class="btn" ${S.guildBusy?'disabled':''}>${esc(c.guildCreate)} · ${fmtNum(d.create_cost||1000)} ${esc(t().curCredits)}</button>
    </form>`
   :`<div class="empty"><p>${esc(c.guildGuest)}</p>
-     <button type="button" class="btn" data-guild-login>${esc(c.loginFirst)}</button></div>`;
+     <div class="actions"><button type="button" class="btn gold" data-guild-login>${esc(c.loginFirst)}</button></div></div>`;
  el.innerHTML=`<div class="list-page fade">
   <div class="kicker">FIRST LIGHT · GUILD</div>
   <h1>${esc(c.guild)}</h1>
@@ -12653,9 +13180,9 @@ function renderGuild(){
   <form id="guildSearchForm" style="display:flex;gap:8px;margin:12px 0">
    <input id="guildSearchInput" maxlength="40" placeholder="${esc(c.guildSearch)}"
      class="adv-input" style="flex:1" value="${esc(S.guildQuery||'')}">
-   <button type="submit" class="btn">🔍</button>
+   <button type="submit" class="btn guild-search-btn">${S.lang==='ko'?'검색':'Search'}</button>
   </form>
-  <div class="section-head"><h2>${esc(c.guildList)}</h2><span class="count">${d.guilds.length}</span></div>
+  <div class="section-head"><h2>${esc(c.guildList)}</h2><span class="count">${S.lang==='ko'?'탐사단':'Guilds'} ${d.guilds.length}${S.lang==='ko'?'곳':''}</span></div>
   ${rows?`<div style="display:grid;gap:10px">${rows}</div>`:`<div class="empty"><p>${esc(c.guildEmpty)}</p></div>`}
   ${mineHTML}
  </div>`;
@@ -12851,8 +13378,9 @@ function b5EnergyPips(){
 async function b5Panel(viewId,path,render){
  const view=$(viewId);if(!view||view.querySelector('[data-b5panel="'+path+'"]'))return;
  const box=document.createElement('section');box.className='b5-panel b5-fadein';box.dataset.b5panel=path;
- box.innerHTML=`<h3>${b5t('불러오는 중…','Loading…')}</h3>`;view.appendChild(box);
- try{const d=await api(path);box.innerHTML=render(d)}catch(e){box.innerHTML=`<h3>${b5t('준비 중입니다','Coming soon')}</h3>`}
+ box.innerHTML=`<h3>${b5t('불러오는 중…','Loading…')}</h3>`;
+ (view.querySelector('.list-page')||view).appendChild(box);
+ try{const d=await api(path);box.innerHTML=render(d)}catch(e){box.innerHTML=`<h3>${b5t('준비 중입니다','Coming soon')}</h3><p>${b5t('이 패널은 아직 서버에서 불러오지 못했습니다. 잠시 후 다시 확인해 주세요.','This panel could not be loaded yet. Please check again soon.')}</p>`}
 }
 function b5DivisionHTML(d){const v=d.division||{};
  return `<h3>🏆 ${b5t('시즌 디비전','Season Division')} · ${b5ko()?v.name_ko:v.name_en}</h3>
@@ -12964,11 +13492,11 @@ let b5Frames=0,b5FrameT=performance.now();
 function b5ToolsHTML(){
  return `<h3>🧭 ${b5t('탐사 도구','Explorer Tools')}</h3><div class="b5-grid">
  <div class="b5-stat"><b>${b5t('항행 계산기','Voyage Calculator')}</b>
-  <label>${b5t('거리(광년)','Distance (ly)')} <input id="b5Ly" type="number" value="124" min="1" max="3000"></label>
-  <label>${b5t('로켓 속도','Rocket speed')} <input id="b5Spd" type="number" value="1.19" step="0.01" min="1" max="1.52"></label>
+  <label>${b5t('거리(광년)','Distance (ly)')} <input id="b5Ly" type="number" inputmode="decimal" value="124" min="1" max="3000"></label>
+  <label>${b5t('로켓 속도','Rocket speed')} <input id="b5Spd" type="number" inputmode="decimal" value="1.19" step="0.01" min="1" max="1.52"></label>
   <button class="btn" id="b5VoyBtn">${b5t('계산','Calculate')}</button><p id="b5VoyOut"></p></div>
  <div class="b5-stat"><b>${b5t('거래 수수료','Market Fee')}</b>
-  <label>${b5t('가격','Price')} <input id="b5Price" type="number" value="10000" min="0"></label>
+  <label>${b5t('가격','Price')} <input id="b5Price" type="number" inputmode="decimal" value="10000" min="0"></label>
   <button class="btn" id="b5FeeBtn">${b5t('계산','Calculate')}</button><p id="b5FeeOut"></p></div>
  <div class="b5-stat"><b>${b5t('개인 탐사 로그','Personal Log')}</b>
   <textarea id="b5Log" rows="4" placeholder="${b5t('메모를 남기세요','Write a memo')}"></textarea>
@@ -12999,40 +13527,79 @@ function b5InjectTools(){
  if(S.route!=='catalog'&&S.route!=='mine')return;
  const view=$('view-'+S.route);if(!view||view.querySelector('.b5-tools'))return;
  const box=document.createElement('section');box.className='b5-panel b5-tools';box.innerHTML=b5ToolsHTML();
- view.appendChild(box);b5BindTools(box);
+ (view.querySelector('.list-page')||view).appendChild(box);b5BindTools(box);
 }
 new MutationObserver(()=>{clearTimeout(window.__b5tools);window.__b5tools=setTimeout(b5InjectTools,300)})
  .observe(document.body,{childList:true,subtree:true});
-/* 일일 체크리스트 (로컬) */
+/* 일일 체크리스트 (로컬) — 실제 행동(스캔/발견 시도/편지·탐사단 방문)이 자동 반영된다 */
+function b5CheckState(){
+ const d=new Date(),today=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ let state={};try{state=JSON.parse(localStorage.getItem('fl-b5-check')||'{}')}catch(e){}
+ if(state.date!==today)state={date:today,done:{}};
+ return state;
+}
+function b5CheckMark(key){
+ const state=b5CheckState();
+ if(state.done[key])return;
+ state.done[key]=true;
+ try{localStorage.setItem('fl-b5-check',JSON.stringify(state))}catch(e){}
+ const box=document.querySelector('.b5-checklist');
+ if(box){
+  const input=box.querySelector('[data-b5check="'+key+'"]');
+  if(input)input.checked=true;
+  const items=['scan','discover','note','guild'];
+  const dn=items.filter(k=>state.done[k]).length;
+  const count=box.querySelector('.b5-check-count');
+  if(count)count.textContent=b5t('완료','Done')+' '+dn+'/'+items.length;
+  const bar=box.querySelector('.b5-check-bar i');
+  if(bar)bar.style.transform='scaleX('+(dn/items.length)+')';
+ }
+}
 function b5DailyChecklist(){
  if(S.route!=='hunt')return;const view=$('view-hunt');
  if(!view)return;
  const panel=view.querySelector('.hunt-panel');
  const target=innerWidth>=1025&&panel?panel:view;
+ const state=b5CheckState();
  const existing=view.querySelector('.b5-checklist');
- if(existing){if(existing.parentElement!==target)target.appendChild(existing);return}
- const today=new Date().toISOString().slice(0,10);
- let state={};try{state=JSON.parse(localStorage.getItem('fl-b5-check')||'{}')}catch(e){}
- if(state.date!==today)state={date:today,done:{}};
+ if(existing){
+  if(existing.parentElement!==target)target.appendChild(existing);
+  /* 다른 화면에서 자동 체크된 항목을 다시 들어왔을 때 반영 */
+  const items0=['scan','discover','note','guild'];
+  existing.querySelectorAll('[data-b5check]').forEach(c=>{c.checked=!!state.done[c.dataset.b5check]});
+  const dn0=items0.filter(k=>state.done[k]).length;
+  const count0=existing.querySelector('.b5-check-count');
+  if(count0)count0.textContent=b5t('완료','Done')+' '+dn0+'/'+items0.length;
+  const bar0=existing.querySelector('.b5-check-bar i');
+  if(bar0)bar0.style.transform='scaleX('+(dn0/items0.length)+')';
+  return;
+ }
  const items=[['scan',b5t('신호 스캔','Scan signals')],['discover',b5t('행성 발견 시도','Attempt discovery')],
   ['note',b5t('유리병 편지 확인','Check bottle notes')],['guild',b5t('탐사단 확인','Check guild')]];
  const box=document.createElement('section');box.className='b5-panel b5-checklist';
  const doneN=items.filter(([k])=>state.done[k]).length;
- box.innerHTML=`<div class="b5-check-head"><h3>${b5t('오늘의 탐사 체크리스트','Daily Explorer Checklist')}</h3><span class="b5-check-count">${doneN}/${items.length}</span></div>
-  <div class="b5-check-bar" aria-hidden="true"><i style="transform:scaleX(${doneN/items.length})"></i></div>`+
+ box.innerHTML=`<div class="b5-check-head"><h3>${b5t('오늘의 탐사 체크리스트','Daily Explorer Checklist')}</h3><span class="b5-check-count">${b5t('완료','Done')} ${doneN}/${items.length}</span></div>
+  <div class="b5-check-bar" role="progressbar" aria-label="${b5t('체크리스트 진행률','Checklist progress')}" aria-valuenow="${doneN}" aria-valuemin="0" aria-valuemax="${items.length}"><i style="transform:scaleX(${doneN/items.length})"></i></div>`+
   items.map(([k,label])=>`<label class="b5-check-row">
    <input type="checkbox" data-b5check="${k}" ${state.done[k]?'checked':''}>
    <span class="b5-check-box" aria-hidden="true"></span><span class="b5-check-label">${label}</span></label>`).join('');
  target.appendChild(box);
  box.querySelectorAll('[data-b5check]').forEach(c=>c.onchange=()=>{
-  state.done[c.dataset.b5check]=c.checked;localStorage.setItem('fl-b5-check',JSON.stringify(state));
+  const fresh=b5CheckState();fresh.done[c.dataset.b5check]=c.checked;
+  state.done=fresh.done;localStorage.setItem('fl-b5-check',JSON.stringify(fresh));
   const dn=items.filter(([k])=>state.done[k]).length;
-  box.querySelector('.b5-check-count').textContent=dn+'/'+items.length;
+  box.querySelector('.b5-check-count').textContent=b5t('완료','Done')+' '+dn+'/'+items.length;
   box.querySelector('.b5-check-bar i').style.transform='scaleX('+(dn/items.length)+')';
   if(items.every(([k])=>state.done[k]))notice(b5t('오늘 체크리스트 완료!','Daily checklist complete!'));});
 }
-new MutationObserver(()=>{clearTimeout(window.__b5chk);window.__b5chk=setTimeout(b5DailyChecklist,400)})
- .observe(document.body,{childList:true,subtree:true});
+/* 판독값 등 상시 DOM 변경이 디바운스를 계속 리셋해 체크리스트가 안 뜨던 문제 방지:
+   예약 중이면 다시 예약하지 않는다 */
+new MutationObserver(()=>{
+ if(window.__b5chkPending)return;
+ if(S.route!=='hunt')return;
+ window.__b5chkPending=true;
+ setTimeout(()=>{window.__b5chkPending=false;b5DailyChecklist()},400);
+}).observe(document.body,{childList:true,subtree:true});
 addEventListener('resize',()=>{clearTimeout(window.__b5chkResize);
  window.__b5chkResize=setTimeout(b5DailyChecklist,200)});
 
@@ -13062,7 +13629,7 @@ function b5InjectSession(){
  if(S.route!=='mine')return;const view=$('view-mine');
  if(!view||view.querySelector('.b5-session'))return;
  const box=document.createElement('section');box.className='b5-panel b5-session';box.innerHTML=b5SessionHTML();
- view.appendChild(box);
+ (view.querySelector('.list-page')||view).appendChild(box);
  box.querySelector('#b5Export').onclick=()=>{
   const data={exported_at:new Date().toISOString(),prefs:B5,log:localStorage.getItem('fl-b5-log')||'',
    visit:window.__b5Visit,session:{clicks:b5Clicks,routes:[...b5Routes]}};
@@ -13083,11 +13650,15 @@ function b5CatalogChips(){
   :tab==='telescopes'?[[b5t('고배율','High zoom'),c=>/×\s*(?:[2-9]|\d{2,})/.test(c.textContent)]]
   :[[b5t('에픽 이상','Epic+'),c=>/에픽|전설|epic|legendary/i.test(c.textContent)]];
  const chips=[...base,...extra];
+ const cap=document.createElement('span');cap.className='b5-cat-chips-label';
+ cap.textContent=b5t('빠른 필터','Quick filter');bar.appendChild(cap);
  chips.forEach(([label,fn])=>{const b=document.createElement('button');b.className='btn';b.textContent=label;
-  b.onclick=()=>{view.querySelectorAll('.gcard').forEach(c=>c.style.display=fn(c)?'':'none');
-   notice(label+' · '+[...view.querySelectorAll('.gcard')].filter(c=>c.style.display!=='none').length)};
+  b.onclick=()=>{view.querySelectorAll('.gcard,.tele-card').forEach(c=>c.style.display=fn(c)?'':'none');
+   notice(label+' · '+[...view.querySelectorAll('.gcard,.tele-card')].filter(c=>c.style.display!=='none').length+(b5ko()?'개 표시 중':' shown'))};
   bar.appendChild(b)});
- view.prepend(bar);
+ const anchor=view.querySelector('.filter-bar');
+ if(anchor)anchor.before(bar);
+ else (view.querySelector('.list-page')||view).prepend(bar);
 }
 new MutationObserver(()=>{clearTimeout(window.__b5cat);window.__b5cat=setTimeout(b5CatalogChips,350)})
  .observe(document.body,{childList:true,subtree:true});
@@ -13097,7 +13668,7 @@ function b5SimInject(){
  if(!tools||tools.querySelector('.b5-sim'))return;
  const div=document.createElement('div');div.className='b5-stat b5-sim';
  div.innerHTML=`<b>${b5t('발견 성공 시뮬레이터','Discovery Simulator')}</b>
- <label>${b5t('성공률 %','Rate %')} <input id="b5Rate" type="number" value="45" min="1" max="100"></label>
+ <label>${b5t('성공률 %','Rate %')} <input id="b5Rate" type="number" inputmode="decimal" value="45" min="1" max="100"></label>
  <button class="btn" id="b5SimBtn">${b5t('100회 시뮬레이션','Simulate 100')}</button><p id="b5SimOut"></p>`;
  tools.appendChild(div);
  div.querySelector('#b5SimBtn').onclick=()=>{const r=(+div.querySelector('#b5Rate').value||45)/100;
@@ -13105,7 +13676,7 @@ function b5SimInject(){
   div.querySelector('#b5SimOut').textContent=`${ok}/100 · ${b5t('기대 시도','Expected tries')} ${(1/r).toFixed(1)}`;};
  const div2=document.createElement('div');div2.className='b5-stat';
  div2.innerHTML=`<b>${b5t('에너지 플래너','Energy Planner')}</b>
- <label>${b5t('필요 에너지','Energy needed')} <input id="b5Need" type="number" value="6" min="1" max="12"></label>
+ <label>${b5t('필요 에너지','Energy needed')} <input id="b5Need" type="number" inputmode="decimal" value="6" min="1" max="12"></label>
  <button class="btn" id="b5EnergyBtn">${b5t('계산','Calculate')}</button><p id="b5EnergyOut"></p>`;
  tools.appendChild(div2);
  div2.querySelector('#b5EnergyBtn').onclick=()=>{const need=+div2.querySelector('#b5Need').value||6;
@@ -13128,7 +13699,7 @@ function b5RecentInject(){
  const box=document.createElement('section');box.className='b5-panel b5-recent';
  box.innerHTML=`<h3>🕘 ${b5t('최근 본 행성','Recently Viewed')}</h3>`+
   rec.map(n=>`<span class="b5-chip">${esc(n)}</span>`).join(' ');
- view.appendChild(box);
+ (view.querySelector('.list-page')||view).appendChild(box);
 }
 new MutationObserver(()=>{clearTimeout(window.__b5rec);window.__b5rec=setTimeout(b5RecentInject,450)})
  .observe(document.body,{childList:true,subtree:true});
@@ -13213,7 +13784,7 @@ setInterval(()=>{const names={hunt:'탐사',planet:'행성',mine:'내 탐사',ra
   const btn=document.createElement('button');btn.type='button';btn.className='csel-btn';
   btn.setAttribute('aria-haspopup','listbox');btn.setAttribute('aria-expanded','false');
   const lab=document.createElement('span');lab.className='csel-label';
-  const chev=document.createElement('span');chev.className='csel-chev';chev.textContent='▾';chev.setAttribute('aria-hidden','true');
+  const chev=document.createElement('span');chev.className='csel-chev';chev.textContent='';chev.setAttribute('aria-hidden','true');
   btn.append(lab,chev);
   const list=document.createElement('div');list.className='csel-list';list.setAttribute('role','listbox');list.hidden=true;
   wrap.append(btn,list);
