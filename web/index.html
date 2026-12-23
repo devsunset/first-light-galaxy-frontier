@@ -1782,15 +1782,22 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visibl
  border:1px solid rgba(200,216,238,.45);
  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 20px rgba(0,0,0,.45)}
 .help-close:hover{border-color:rgba(232,201,122,.8);color:#ffe3a8}
-.help-nav{display:flex;gap:7px;flex-wrap:wrap;padding:14px 22px 4px}
-.help-nav button{padding:8px 14px;border-radius:999px;cursor:pointer;font-size:13px;font-weight:700;
+.help-head,.help-nav{flex:none}
+.help-nav{display:flex;gap:7px;flex-wrap:nowrap;overflow-x:auto;padding:14px 22px 10px;
+ scrollbar-width:none;-webkit-overflow-scrolling:touch;
+ mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.help-nav::-webkit-scrollbar{display:none}
+.help-nav button{flex:none;white-space:nowrap;padding:8px 14px;border-radius:999px;cursor:pointer;font-size:13px;font-weight:700;
  color:#c3cede;background:linear-gradient(180deg,rgba(34,47,68,.85),rgba(10,14,22,.92));
  border:1px solid rgba(200,216,238,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
 .help-nav button:hover{color:#fff;border-color:rgba(159,227,242,.6)}
 .help-nav button[aria-current="true"]{color:#1b1405;
  background:linear-gradient(180deg,#f3dfae,#dcbd85 55%,#b9955a);
  border-color:rgba(255,240,205,.75);box-shadow:0 6px 18px rgba(220,189,133,.4)}
-.help-body{overflow-y:auto;padding:16px 22px 24px;overscroll-behavior:contain}
+.help-body{flex:1;min-height:0;overflow-y:auto;padding:16px 22px 24px;overscroll-behavior:contain;
+ -webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.help-actions{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:16px}
+.help-actions .btn{min-height:44px;padding:10px 16px;font-size:13.5px}
 .help-topic{scroll-margin-top:8px;padding:16px 18px;border-radius:16px;margin-bottom:12px;
  background:linear-gradient(160deg,rgba(44,62,88,.5),rgba(8,11,17,.9) 58%);
  border:1px solid rgba(200,216,238,.22);
@@ -1802,10 +1809,11 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visibl
 .help-topic ul{margin:6px 0 2px 18px}
 .help-topic b{color:#fff}
 .help-topic .hl{color:#9fe3f2;font-weight:800}
-.help-table{width:100%;border-collapse:separate;border-spacing:0;margin:10px 0 4px;overflow:hidden;
+.help-table{width:100%;border-collapse:separate;border-spacing:0;margin:10px 0 4px;
  border-radius:12px;border:1px solid rgba(200,216,238,.24)}
 .help-table th,.help-table td{padding:9px 12px;font-size:13.5px;line-height:1.55;text-align:left;
- border-bottom:1px solid rgba(200,216,238,.14)}
+ word-break:keep-all;border-bottom:1px solid rgba(200,216,238,.14)}
+.help-table th:first-child,.help-table td:first-child{white-space:nowrap;width:1%}
 .help-table th{background:linear-gradient(180deg,rgba(52,42,20,.9),rgba(18,15,9,.94));color:#ffe3a8;font-weight:800}
 .help-table td{background:rgba(4,6,10,.55);color:#e2eaf5}
 .help-table tr:last-child td{border-bottom:none}
@@ -2044,17 +2052,22 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visibl
  /* 모달·헬퍼 */
  .modal{padding:30px 20px 24px;border-radius:19px}
  .modal h2{font-size:30px}
- .help-back{padding:10px}
- .help-modal{max-height:92dvh;border-radius:19px}
- .help-head{padding:16px 16px 11px;gap:10px}
- .help-head h2{font-size:19px}
- .help-nav{padding:11px 14px 2px;gap:6px}
- .help-nav button{padding:7px 11px;font-size:12px}
- .help-body{padding:12px 14px 18px}
- .help-topic{padding:13px 14px;border-radius:14px}
- .help-topic h3{font-size:15.5px}
- .help-topic p,.help-topic li{font-size:13.5px;line-height:1.7}
- .help-table th,.help-table td{padding:7px 9px;font-size:12.5px}
+ .help-back{padding:10px;align-items:flex-end}
+ .help-modal{width:100%;max-height:94dvh;border-radius:19px}
+ .help-head{padding:14px 14px 10px;gap:10px;align-items:flex-start}
+ .help-head h2{font-size:18px;line-height:1.3}
+ .help-head p{font-size:12px;line-height:1.5}
+ .help-close{width:38px;height:38px}
+ .help-nav{padding:10px 14px 9px;gap:6px}
+ .help-nav button{padding:7px 11px;font-size:12px;min-height:36px}
+ .help-body{padding:12px 14px calc(18px + env(safe-area-inset-bottom))}
+ .help-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+ .help-actions .btn{width:100%;padding:10px 8px;font-size:12.5px;letter-spacing:.02em}
+ .help-topic{padding:13px 14px;border-radius:14px;margin-bottom:10px}
+ .help-topic h3{font-size:15.5px;line-height:1.4}
+ .help-topic p,.help-topic li{font-size:13.5px;line-height:1.7;word-break:keep-all}
+ .help-topic ul{margin-left:16px}
+ .help-table th,.help-table td{padding:7px 8px;font-size:12px;line-height:1.5}
  .attempt-card{padding:19px;border-radius:17px}
  .attempt-card h2{font-size:21px}
 }
@@ -2503,12 +2516,15 @@ button.podium-name{display:block;margin-left:auto;margin-right:auto;text-align:c
 #offlineBanner.on{transform:translate(-50%,0)}
 #offlineBanner button{flex:none;padding:8px 14px;border-radius:10px;cursor:pointer;font:inherit;font-weight:900;
  border:1px solid rgba(255,200,160,.6);background:rgba(255,170,120,.16);color:#ffe9d8}
-#installBanner{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);transform:translate(-50%,180%);z-index:95;
+#installBanner{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);transform:translate(-50%,180%);z-index:38;
  display:flex;align-items:center;gap:14px;width:min(94vw,520px);padding:14px 16px;border-radius:20px;
  background:linear-gradient(155deg,rgba(34,48,70,.97),rgba(8,12,20,.98));border:1px solid rgba(220,189,133,.55);
  box-shadow:0 28px 70px rgba(0,0,0,.68),0 0 34px rgba(220,189,133,.16),inset 0 1px 0 rgba(255,255,255,.16);
  transition:transform .45s cubic-bezier(.22,.8,.24,1)}
 #installBanner.on{transform:translate(-50%,0)}
+/* 모달·튜토리얼이 열려 있으면 설치 팝업은 숨긴다 */
+body:has(.help-back.on,.modal-back.on,.profile-back.on,.confirm-back.on,#tourRoot.on) #installBanner{
+ transform:translate(-50%,180%);pointer-events:none}
 #installBanner img{width:52px;height:52px;border-radius:14px;flex:none;box-shadow:0 8px 20px rgba(0,0,0,.5)}
 #installBanner .ib-text{flex:1;min-width:0}
 #installBanner .ib-text b{display:block;font-size:16px;color:#ffe9bb}
@@ -2519,6 +2535,14 @@ button.podium-name{display:block;margin-left:auto;margin-right:auto;text-align:c
  box-shadow:0 8px 22px rgba(220,189,133,.35),inset 0 1px 0 rgba(255,255,255,.7)}
 #installBanner .ib-no{border:1px solid rgba(200,216,238,.35);background:rgba(255,255,255,.05);color:var(--muted)}
 @media (min-width:900px){#installBanner{bottom:26px}}
+@media (max-width:560px){
+ #installBanner{display:grid;grid-template-columns:44px 1fr;gap:10px 12px;padding:13px 14px}
+ #installBanner img{width:44px;height:44px;border-radius:12px}
+ #installBanner .ib-text b{font-size:15px;line-height:1.35}
+ #installBanner .ib-text span{font-size:12.5px}
+ #installBanner .ib-actions{grid-column:1/-1}
+ #installBanner .ib-actions button{flex:1}
+}
 /* 튜토리얼 스포트라이트 */
 #tourRoot{position:fixed;inset:0;z-index:105;display:none}
 #tourRoot.on{display:block}
@@ -2684,6 +2708,81 @@ body[data-frame="frame_prism"] .captain{border:1.5px solid transparent;
  .hunt-panel{max-height:calc(100dvh - 210px)}
 }
 .adv-input{background:rgba(8,11,17,.78);border:1px solid rgba(230,233,238,.35);color:var(--ink);font-size:15px;padding:12px 14px;border-radius:12px;min-height:48px;outline:none}.adv-input:focus{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,215,106,.25)}
+/* ═══ 헤더 겹침 방지 최종 레이어: 너비 단계별 축소 ═══
+   로고+탭6+재화칩5+아이콘버튼이 한 줄을 넘는 구간에서
+   재화 라벨→칩 개수→로고 텍스트→재화 전체 순으로 접는다 */
+header{min-width:0}
+header>*{min-width:0}
+nav.main-nav{max-width:100%;overflow:hidden}
+nav.main-nav button{white-space:nowrap;flex:none}
+.header-actions{flex-wrap:nowrap}
+.wallet{flex-wrap:nowrap}
+.wallet .cur{flex:none;white-space:nowrap}
+.brand{flex:none}
+@media (max-width:2150px){
+ .wallet .cur label{display:none}
+}
+@media (max-width:1900px){
+ .captain .cap-role{display:none}
+ nav.main-nav button{padding:9px 15px}
+ header{gap:14px}
+}
+@media (max-width:1750px){
+ .captain{display:none}
+ nav.main-nav button{padding:9px 14px}
+}
+@media (max-width:1500px){
+ .brand-text small{display:none}
+ .wallet .cur:nth-child(5){display:none}
+ nav.main-nav button{padding:9px 12px;font-size:14px}
+ header{gap:12px;padding-inline:20px}
+}
+@media (max-width:1380px){
+ .wallet .cur:nth-child(3){display:none}
+ .brand-text{font-size:16px;letter-spacing:.18em}
+ nav.main-nav button{padding:8px 11px;font-size:13.5px;letter-spacing:.05em}
+ .header-actions{gap:7px}
+ .help-btn.lg{width:38px;height:38px}
+ .lang{padding:8px 13px}
+}
+@media (max-width:1260px){
+ .brand-text{display:none}
+ .wallet .cur:nth-child(2){display:none}
+ header{gap:10px;padding-inline:16px}
+}
+@media (max-width:1140px){
+ .wallet{display:none}
+ nav.main-nav button{padding:8px 10px;font-size:13px}
+}
+@media (max-width:1024px){
+ /* 태블릿: 하단 탭바가 있으므로 상단 탭 축약 유지, 아이콘 축소 */
+ .help-btn.lg{width:36px;height:36px}
+ .lang{padding:7px 11px;min-height:36px}
+ header{gap:8px;padding-inline:14px}
+}
+@media (max-width:860px){
+ nav.main-nav button{padding:7px 8px;font-size:12.5px;letter-spacing:0}
+ .brand-mark{width:36px;height:36px}
+}
+@media (min-width:900px) and (max-width:1024px){
+ .brand{display:inline-flex}
+}
+@media (max-width:760px){
+ /* 모바일: 재화는 둘째 줄로 복원, 로고는 상단 정렬해 겹침 방지 */
+ header{align-items:start}
+ .brand{margin-top:2px}
+ .header-actions{flex-wrap:wrap}
+ .wallet{display:flex}
+ .wallet .cur:nth-child(2),.wallet .cur:nth-child(3){display:inline-flex}
+ .wallet .cur:nth-child(5){display:none}
+}
+@media (max-width:430px){
+ #reportBtn{display:none}
+ .help-btn.lg{width:33px;height:33px}
+ .header-actions{gap:5px}
+ .lang{padding:6px 9px;font-size:11.5px}
+ header{padding-inline:10px}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -2757,42 +2856,15 @@ body[data-frame="frame_prism"] .captain{border:1.5px solid transparent;
     <div class="kicker" style="margin-bottom:4px">FIRST LIGHT</div>
     <h2 id="authTitle">로그인</h2>
     <p class="sub" id="authSub"></p>
-    <div id="authNameRow" hidden>
-      <label for="authName" id="authNameLabel">탐사대장 이름</label>
-      <input id="authName" type="text" autocomplete="nickname" maxlength="40">
-    </div>
-    <label for="authEmail" id="authEmailLabel">이메일</label>
-    <input id="authEmail" type="email" autocomplete="email" required>
-    <div id="authPasswordRow">
-      <label for="authPassword" id="authPasswordLabel">비밀번호</label>
-      <input id="authPassword" type="password" autocomplete="current-password" required minlength="8">
-    </div>
-    <button class="btn gold" id="authSubmit" type="submit">로그인</button>
     <div id="googleAuthWrap" hidden>
-      <div class="auth-divider"><span id="authOr">또는</span></div>
       <div id="googleBtn"></div>
     </div>
+    <p class="sub" id="googleSetupNote" hidden></p>
     <div class="modal-msg" id="authMsg"></div>
-    <button type="button" class="modal-switch" id="authForgot"></button>
-    <button type="button" class="modal-switch" id="authSwitch"></button>
     <div class="legal-links">
       <button type="button" data-legal="terms">이용약관</button>
       <button type="button" data-legal="privacy">개인정보처리방침</button>
     </div>
-  </form>
-</div>
-<div class="modal-back" id="pwModal" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
-  <form class="modal" id="pwForm">
-    <button type="button" class="modal-close" id="pwClose" aria-label="Close">×</button>
-    <div class="kicker" style="margin-bottom:4px">FIRST LIGHT</div>
-    <h2 id="pwTitle">비밀번호 변경</h2>
-    <p class="sub" id="pwSub"></p>
-    <label for="pwCurrent" id="pwCurrentLabel">현재 비밀번호</label>
-    <input id="pwCurrent" type="password" autocomplete="current-password" required>
-    <label for="pwNew" id="pwNewLabel">새 비밀번호</label>
-    <input id="pwNew" type="password" autocomplete="new-password" required minlength="8">
-    <button class="btn gold" id="pwSubmit" type="submit">변경하기</button>
-    <div class="modal-msg" id="pwMsg"></div>
   </form>
 </div>
 <script>
@@ -2899,7 +2971,7 @@ impression:"데이터 기반 상상도",discovered:"실제 발견",
 methods:{"Transit":"통과 · Transit","Radial Velocity":"시선속도 · Radial Velocity","Imaging":"직접촬영 · Imaging","Transit Timing Variations":"통과시각변동 · Transit Timing Variations"},
 rarity:{common:"일반",rare:"희귀",epic:"에픽",legendary:"전설"},
 login:"로그인",signup:"회원가입",logout:"로그아웃",email:"이메일",password:"비밀번호",captainName:"탐사대장 이름",
-authSub:"탐사 기록과 탐사권을 계정에 보관합니다. 로그인 없이 게스트 탐사도 계속할 수 있습니다.",
+authSub:"Google 계정으로 로그인하면 탐사 기록과 탐사권이 계정에 보관됩니다. 로그인 없이 게스트 탐사도 계속할 수 있습니다.",googleSetup:"구글 로그인 설정 중입니다. 잠시 후 다시 시도해 주세요. 그동안 게스트 탐사로 계속할 수 있습니다.",
 toSignup:"계정이 없나요? 회원가입",toLogin:"이미 계정이 있나요? 로그인",
 forgotPw:"비밀번호를 잊으셨나요?",forgotTitle:"비밀번호 찾기",forgotSubmit:"임시 비밀번호 발송",
 forgotSub:"가입하신 이메일로 임시 비밀번호를 보내드립니다. 로그인 후 새 비밀번호로 변경해 주세요.",
@@ -3085,7 +3157,7 @@ impression:"Artist's impression from data",discovered:"ACTUALLY DISCOVERED",
 methods:{"Transit":"Transit","Radial Velocity":"Radial Velocity","Imaging":"Imaging","Transit Timing Variations":"Transit Timing Variations"},
 rarity:{common:"COMMON",rare:"RARE",epic:"EPIC",legendary:"LEGENDARY"},
 login:"LOG IN",signup:"SIGN UP",logout:"LOG OUT",email:"EMAIL",password:"PASSWORD",captainName:"CAPTAIN NAME",
-authSub:"Keep your expedition record and claims in your account. You can also keep exploring as a guest.",
+authSub:"Sign in with your Google account to keep your expedition record and claims. You can also keep exploring as a guest.",googleSetup:"Google sign-in is being set up. Please try again shortly. You can keep exploring as a guest meanwhile.",
 toSignup:"No account yet? Sign up",toLogin:"Already have an account? Log in",
 forgotPw:"Forgot your password?",forgotTitle:"RESET PASSWORD",forgotSubmit:"SEND TEMPORARY PASSWORD",
 forgotSub:"We will email a temporary password to your account address. Please change it after logging in.",
@@ -6763,7 +6835,7 @@ function openHelp(topic='start'){
   <nav class="help-nav" aria-label="${esc(h.title)}">${h.topics.map(x=>
    `<button type="button" data-help-nav="${x.id}" aria-current="${x.id===topic}">${esc(x.title.split(' — ')[0])}</button>`).join('')}</nav>
   <div class="help-body">
-   <div class="actions" style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:16px">
+   <div class="help-actions">
     <button type="button" class="btn gold" id="helpTourBtn">${esc(commT().replayTour)}</button>
     <button type="button" class="btn" data-goto-shop="1">${esc(commT().shop)}</button>
     <button type="button" class="btn" data-legal="terms">${esc(commT().legalTerms)}</button>
@@ -6773,17 +6845,22 @@ function openHelp(topic='start'){
    `<section class="help-topic${x.id===topic?' active':''}" id="help-${x.id}"><h3>${esc(x.title)}</h3>${x.body}</section>`).join('')}
   </div></div>`;
  back.classList.add('on');
- const goto=id=>{
-  back.querySelectorAll('[data-help-nav]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.helpNav===id)));
+ const goto=(id,instant=false)=>{
+  back.querySelectorAll('[data-help-nav]').forEach(b=>{
+   const cur=b.dataset.helpNav===id;
+   b.setAttribute('aria-current',String(cur));
+   if(cur)b.scrollIntoView({block:'nearest',inline:'center',behavior:instant||REDUCED?'auto':'smooth'});
+  });
   back.querySelectorAll('.help-topic').forEach(s=>s.classList.toggle('active',s.id==='help-'+id));
   const el=$('help-'+id),body=back.querySelector('.help-body');
-  if(el&&body)body.scrollTo({top:el.offsetTop-body.offsetTop-6,behavior:REDUCED?'auto':'smooth'});
+  if(el&&body)body.scrollTo({top:Math.max(0,el.offsetTop-body.offsetTop-2),
+   behavior:instant||REDUCED?'auto':'smooth'});
  };
  back.querySelectorAll('[data-help-nav]').forEach(b=>b.onclick=()=>goto(b.dataset.helpNav));
  back.querySelector('.help-close').onclick=closeHelp;
  const ht=back.querySelector('#helpTourBtn');
  if(ht)ht.onclick=()=>{closeHelp();if(S.route!=='hunt')location.hash='#/hunt';setTimeout(()=>startTour(true),S.route==='hunt'?60:700)};
- requestAnimationFrame(()=>{goto(topic);back.querySelector('.help-close')?.focus()});
+ requestAnimationFrame(()=>{goto(topic,true);back.querySelector('.help-close')?.focus({preventScroll:true})});
 }
 function closeHelp(){
  const back=$('helpBack');if(!back)return;
@@ -8996,50 +9073,29 @@ function startPolling(){
 }
 /* ════════════════ 인증 ════════════════ */
 function updateAuthUI(){
- const forgot=S.authMode==='forgot';
- $('authTitle').textContent=forgot?t().forgotTitle:(S.authMode==='login'?t().login:t().signup);
- $('authSubmit').textContent=forgot?t().forgotSubmit:(S.authMode==='login'?t().login:t().signup);
- $('authSub').textContent=forgot?t().forgotSub:t().authSub;
- $('authNameLabel').textContent=t().captainName;
- $('authEmailLabel').textContent=t().email;
- $('authPasswordLabel').textContent=t().password;
- $('authSwitch').textContent=S.authMode==='login'?t().toSignup:t().toLogin;
- $('authForgot').textContent=t().forgotPw;
- $('authForgot').hidden=forgot||S.authMode!=='login';
- $('authNameRow').hidden=S.authMode!=='signup';
- $('authPasswordRow').hidden=forgot;
- $('authPassword').required=!forgot;
- $('authPassword').autocomplete=S.authMode==='login'?'current-password':'new-password';
+ $('authTitle').textContent=t().login;
+ $('authSub').textContent=t().authSub;
+ if(!$('googleSetupNote').hidden)$('googleSetupNote').textContent=t().googleSetup;
  updateHeader();
 }
-function openPwChange(){
- $('pwTitle').textContent=t().changePw;
- $('pwSub').textContent=t().changePwSub;
- $('pwCurrentLabel').textContent=t().currentPw;
- $('pwNewLabel').textContent=t().newPw;
- $('pwSubmit').textContent=t().changeSubmit;
- $('pwMsg').textContent='';$('pwCurrent').value='';$('pwNew').value='';
- $('pwModal').classList.add('on');$('pwCurrent').focus();
-}
-function openAuth(){if(S.authMode==='forgot')S.authMode='login';updateAuthUI();$('authMsg').textContent='';$('authModal').classList.add('on');$('authEmail').focus();initGoogleAuth()}
+function openAuth(){updateAuthUI();$('authMsg').textContent='';$('authModal').classList.add('on');initGoogleAuth()}
 let googleAuthInit=false;
 async function initGoogleAuth(){
  if(googleAuthInit)return;googleAuthInit=true;
  try{
   const cfg=await api('/api/config').catch(()=>null);
   const clientId=cfg?.google_client_id;
-  if(!clientId)return; /* 미설정 시 버튼 숨김 */
+  if(!clientId){$('googleSetupNote').textContent=t().googleSetup;$('googleSetupNote').hidden=false;return}
   await new Promise((resolve,reject)=>{
    const sc=document.createElement('script');
    sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.defer=true;
    sc.onload=resolve;sc.onerror=reject;document.head.appendChild(sc);
   });
   google.accounts.id.initialize({client_id:clientId,callback:onGoogleCredential});
-  $('authOr').textContent=S.lang==='ko'?'또는':'or';
   $('googleAuthWrap').hidden=false;
   google.accounts.id.renderButton($('googleBtn'),
    {theme:'filled_black',size:'large',shape:'pill',text:'continue_with',locale:S.lang==='ko'?'ko':'en',width:300});
- }catch(e){/* GIS 로드 실패 시 이메일 로그인만 표시 */}
+ }catch(e){$('googleSetupNote').textContent=t().googleSetup;$('googleSetupNote').hidden=false}
 }
 async function onGoogleCredential(resp){
  $('authMsg').textContent=t().authWorking;
@@ -9090,48 +9146,7 @@ $('authBtn').onclick=async()=>{
 $('authClose').onclick=()=>$('authModal').classList.remove('on');
 $('authModal').addEventListener('click',e=>{if(e.target.id==='authModal')$('authModal').classList.remove('on')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('authModal').classList.remove('on')});
-$('authSwitch').onclick=()=>{S.authMode=S.authMode==='login'?'signup':'login';$('authMsg').textContent='';updateAuthUI()};
-$('authForgot').onclick=()=>{S.authMode='forgot';$('authMsg').textContent='';updateAuthUI();$('authEmail').focus()};
-$('pwClose').onclick=()=>$('pwModal').classList.remove('on');
-$('pwModal').addEventListener('click',e=>{if(e.target.id==='pwModal')$('pwModal').classList.remove('on')});
-$('pwForm').onsubmit=async e=>{
- e.preventDefault();$('pwMsg').textContent=t().authWorking;$('pwSubmit').disabled=true;
- try{
-  await api('/api/auth/change-password',{method:'POST',body:JSON.stringify({
-   current_password:$('pwCurrent').value,new_password:$('pwNew').value})});
-  $('pwModal').classList.remove('on');
-  if(S.user)S.user.must_change_password=false;
-  notice(t().pwChanged);
- }catch(err){
-  $('pwMsg').textContent=err.message&&err.message.length<140?err.message:t().authPending;
- }
- $('pwSubmit').disabled=false;
-};
-$('authForm').onsubmit=async e=>{
- e.preventDefault();$('authMsg').textContent=t().authWorking;$('authSubmit').disabled=true;
- try{
-  if(S.authMode==='forgot'){
-   const d=await api('/api/auth/forgot-password',{method:'POST',
-    body:JSON.stringify({email:$('authEmail').value.trim()})});
-   $('authMsg').textContent=d.message||'';
-   S.authMode='login';updateAuthUI();
-   $('authMsg').textContent=d.message||'';
-  }else{
-   const body={email:$('authEmail').value.trim(),password:$('authPassword').value};
-   if(S.authMode==='signup'&&$('authName').value.trim())body.name=$('authName').value.trim();
-   if(S.authMode==='signup'&&storedRefCode())body.ref=storedRefCode();
-   const d=await api('/api/auth/'+S.authMode,{method:'POST',body:JSON.stringify(body)});
-   $('authModal').classList.remove('on');
-   /* 지갑 표시를 위해 me 조회 (가입 보상 반영) */
-   const me=await api('/api/auth/me').catch(()=>d);
-   await afterLogin(me,S.authMode==='signup');
-   if(me.must_change_password||d.must_change_password)openPwChange();
-  }
- }catch(err){
-  $('authMsg').textContent=err.message&&err.message.length<140?err.message:t().authPending;
- }
- $('authSubmit').disabled=false;
-};
+$('authForm').onsubmit=e=>e.preventDefault();
 /* ════════════════ 라우팅 ════════════════ */
 function renderNav(){
  const items=['hunt','mine','event','catalog','ranking'];
@@ -9385,9 +9400,18 @@ addEventListener('appinstalled',()=>{hideInstallBanner();deferredInstall=null});
 function isStandalone(){
  return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 }
+let installRetryTimer=null;
+function anyModalOpen(){
+ return !!document.querySelector('.help-back.on,.modal-back.on,.profile-back.on,.confirm-back.on,#tourRoot.on');
+}
 function showInstallBanner(){
  if(isStandalone())return;
  const bar=$('installBanner');if(!bar)return;
+ if(anyModalOpen()){
+  clearTimeout(installRetryTimer);
+  installRetryTimer=setTimeout(showInstallBanner,4000);
+  return;
+ }
  $('installTitle').textContent=commT().installTitle;
  $('installDesc').textContent=commT().installDesc;
  $('installYes').textContent=commT().installYes;
@@ -9400,14 +9424,28 @@ function hideInstallBanner(){
 }
 async function promptInstall(){
  if(deferredInstall){
-  deferredInstall.prompt();
-  const choice=await deferredInstall.userChoice.catch(()=>null);
-  if(choice?.outcome==='accepted')hideInstallBanner();
-  deferredInstall=null;return;
+  const ev=deferredInstall;deferredInstall=null;
+  hideInstallBanner();
+  try{
+   ev.prompt();
+   await ev.userChoice.catch(()=>null);
+  }catch(e){notice(commT().installDesc)}
+  return;
  }
+ hideInstallBanner();
  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
  notice(ios?commT().installIos:commT().installDesc);
 }
+function dismissInstallBanner(){
+ hideInstallBanner();
+ try{localStorage.setItem('fl-install-dismissed',String(Date.now()))}catch(e){}
+}
+/* 배너 마크업이 스크립트 뒤에 있어 부팅 시점 바인딩은 null이 된다.
+   이벤트 위임으로 눌림을 받는다. */
+document.addEventListener('click',e=>{
+ if(e.target.closest?.('#installYes')){e.preventDefault();promptInstall()}
+ else if(e.target.closest?.('#installLater')){e.preventDefault();dismissInstallBanner()}
+});
 function registerServiceWorker(){
  if(!('serviceWorker' in navigator))return;
  if(location.protocol!=='https:'&&location.hostname!=='localhost')return;
@@ -9702,7 +9740,7 @@ const LEGAL_T={
   <h3>6. 서비스 변경·중단</h3><p>운영자는 밸런스 조정, 기능 추가·변경, 점검을 위해 서비스를 일시 중단할 수 있습니다. 중대한 변경은 서비스 안에서 사전에 알립니다.</p>
   <h3>7. 문의</h3><p>건의·버그 신고 기능으로 문의해 주세요. 신고 내용은 운영자만 확인할 수 있습니다.</p>`},
   privacy:{title:'개인정보처리방침',body:`
-  <h3>1. 수집하는 정보</h3><ul><li>가입 시: 이메일, 탐사대장 이름, 비밀번호 해시(원문은 저장하지 않습니다)</li><li>Google 로그인 시: Google이 제공하는 이메일과 계정 식별자</li><li>게임 이용 기록: 발견·항행·거래·보상 기록</li><li>신고 시: 작성 내용과 화면·기기 정보(자동 첨부)</li></ul>
+  <h3>1. 수집하는 정보</h3><ul><li>Google 로그인 시: Google이 제공하는 이메일, 이름, 계정 식별자 (비밀번호는 수집·저장하지 않습니다)</li><li>게임 이용 기록: 발견·항행·거래·보상 기록</li><li>신고 시: 작성 내용과 화면·기기 정보(자동 첨부)</li></ul>
   <h3>2. 이용 목적</h3><p>계정 인증, 게임 진행 저장, 랭킹·연대기 표시, 부정 이용 방지, 문의 응대에만 사용합니다.</p>
   <h3>3. 보관과 파기</h3><p>계정이 유지되는 동안 보관하며, 삭제 요청 시 지체 없이 파기합니다. 비밀번호는 복호화할 수 없는 해시로 저장합니다.</p>
   <h3>4. 제3자 제공</h3><p>법령에 따른 경우를 제외하고 개인정보를 제3자에게 제공하지 않습니다. 인프라는 Cloudflare와 Neon을 사용합니다.</p>
@@ -10082,12 +10120,6 @@ document.addEventListener('click',e=>{
  $('langBtn').textContent=S.lang==='ko'?'EN':'한국어';
  applySettings();updateAuthUI();renderNav();
  captureRefCode();updateOfflineUI();registerServiceWorker();
- const ibYes=$('installYes'),ibLater=$('installLater');
- if(ibYes)ibYes.onclick=promptInstall;
- if(ibLater)ibLater.onclick=()=>{
-  hideInstallBanner();
-  try{localStorage.setItem('fl-install-dismissed',String(Date.now()))}catch(e){}
- };
  $('offlineRetry').onclick=()=>{updateOfflineUI();if(navigator.onLine)routeFromHash()};
  /* 배경음은 첫 사용자 제스처 이후에만 시작 (브라우저 정책) */
  addEventListener('pointerdown',()=>{if(S.settings?.music)setMusic(true)},{once:true});

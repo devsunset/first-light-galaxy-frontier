@@ -6802,8 +6802,8 @@ async function handleApi(request, env, url) {
     }
     return json({ ok: true, service: 'first-light-api', db, formula_version: FORMULA_VERSION });
   }
-  if (method === 'POST' && path === '/api/auth/signup') return handleSignup(request, env);
-  if (method === 'POST' && path === '/api/auth/login') return handleLogin(request, env);
+  if (method === 'POST' && path === '/api/auth/signup') return json({ error: 'google_only', message: '이메일 로그인은 종료되었습니다. Google 계정으로 로그인해 주세요.' }, 410);
+  if (method === 'POST' && path === '/api/auth/login') return json({ error: 'google_only', message: '이메일 로그인은 종료되었습니다. Google 계정으로 로그인해 주세요.' }, 410);
   if (method === 'POST' && path === '/api/auth/google') return handleGoogleAuth(request, env);
   if (method === 'GET' && path === '/api/config') {
     return json({ google_client_id: env.GOOGLE_CLIENT_ID || null });
@@ -6814,8 +6814,8 @@ async function handleApi(request, env, url) {
     });
   }
   if (method === 'GET' && path === '/api/auth/me') return handleMe(request, env);
-  if (method === 'POST' && path === '/api/auth/forgot-password') return handleForgotPassword(request, env);
-  if (method === 'POST' && path === '/api/auth/change-password') return handleChangePassword(request, env);
+  if (method === 'POST' && path === '/api/auth/forgot-password') return json({ error: 'google_only', message: '이메일 로그인은 종료되었습니다. Google 계정으로 로그인해 주세요.' }, 410);
+  if (method === 'POST' && path === '/api/auth/change-password') return json({ error: 'google_only', message: '이메일 로그인은 종료되었습니다. Google 계정으로 로그인해 주세요.' }, 410);
   if (method === 'GET' && path === '/api/shop') return handleShop(request, env);
   if (method === 'POST' && path === '/api/shop/buy') return handleShopBuy(request, env);
   if (method === 'POST' && path === '/api/shop/equip') return handleShopEquip(request, env);
