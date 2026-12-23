@@ -2404,6 +2404,43 @@ async function handleScan(request, env) {
     observedCount: Math.min(signalCount, basePlan.observedCount + telescope.signal_bonus),
     theoreticalCount: signalCount - Math.min(signalCount, basePlan.observedCount + telescope.signal_bonus),
   };
+  // 스캔 세션 고정: 만료 전 재스캔은 같은 신호를 돌려준다.
+  // 고등급이 나올 때까지 무한 리롤해 희소성을 무너뜨리는 것을 막는다.
+  // 명시적 재스캔(body.rescan=true)만 새 신호를 뽑는다.
+  if (!body.rescan) {
+    const prev = await sql(env,
+      `SELECT id, signal_body_ids, expires_at FROM scan_sessions
+       WHERE user_id = $1 AND sector_id = $2 AND expires_at > now()
+         AND consumed_at IS NULL
+       ORDER BY created_at DESC LIMIT 1`, [user.id, sector]);
+    if (prev.length && Array.isArray(prev[0].signal_body_ids) && prev[0].signal_body_ids.length) {
+      const ids = prev[0].signal_body_ids;
+      const bodies = await sql(env,
+        `SELECT id, distance_ly, eq_temp_k, discovery_method, origin, rarity_score, ra, dec
+         FROM celestial_bodies WHERE id = ANY($1::uuid[])`, [`{${ids.join(',')}}`]);
+      const byId = new Map(bodies.map(b => [b.id, b]));
+      const rows = ids.map(id => byId.get(id)).filter(Boolean);
+      if (rows.length) {
+        const coords = skyChartCoords(rows, prev[0].id);
+        return json({
+          scan_id: prev[0].id, sector_id: sector, expires_at: prev[0].expires_at,
+          reused: true,
+          chart_range_deg: CHART_RANGE_DEG, chart_min_sep_deg: CHART_MIN_SEP_DEG,
+          telescope, energy: await currentEnergy(env, user.id),
+          signals: rows.map((r, i) => ({
+            index: i, chart_x: coords[i].chart_x, chart_y: coords[i].chart_y,
+            ra: num(r.ra), dec: num(r.dec),
+            distance_band: distanceBand(num(r.distance_ly), telescope.clue_level),
+            temp_band: tempBand(num(r.eq_temp_k), telescope.clue_level),
+            discovery_method: r.discovery_method,
+            signal_grade: signalGrade(r.rarity_score),
+            success_rate: captureSuccessRate(signalGrade(r.rarity_score), telescope.tier, 0, equip.success_bonus,
+              weeklyEvent().id === 'capture_boost' ? 0.05 : 0),
+          })),
+        });
+      }
+    }
+  }
   // 실측 신호: 미발견 우선, 부족하면 탐사권 미확보로 채운다 (경주 합류).
   // 그래도 부족하면 이론 신호로 채워 스캔이 절대 마르지 않게 한다.
   let rows = [];
@@ -3220,9 +3257,12 @@ async function handleLaunch(request, env) {
       '내구도가 0인 로켓은 발사할 수 없습니다. 수리 아이템으로 정비해 주세요.');
   }
 
+  // 강화는 속도 상한(1.52) 이후에도 추진제 효율(단계당 -1%)로 계속 이득이 된다.
+  const enhanceLv = Math.min(10, Math.max(0, int(rocket.enhance_level) || 0));
   const cost = Math.max(10, Math.round(propellantCostFor(planet.rarity_tier, num(rocket.propellant_factor))
-    * (weeklyEvent().id === 'propellant_saving' ? 0.7 : 1)));
-  const rFactor = routeFactor(route, `${user.id}:${idempotencyKey}`);
+    * (weeklyEvent().id === 'propellant_saving' ? 0.7 : 1)
+    * (1 - enhanceLv * 0.01)));
+  const rFactor = routeFactor(route, crypto.randomUUID()); // 서버 난수: 유저가 멱등키로 판정을 고를 수 없게
   const discovererBonus = inWindow && planet.discoverer_id === user.id ? 1.05 : 1;
   const speedFactor = enhanceSpeedFactor(num(rocket.race_speed_factor) || 1, int(rocket.enhance_level))
     * rFactor * discovererBonus;
@@ -4840,6 +4880,10 @@ export function sanitizeSettings(input) {
   if (typeof src.sound === 'boolean') out.sound = src.sound;
   if (typeof src.music === 'boolean') out.music = src.music;
   if (typeof src.haptics === 'boolean') out.haptics = src.haptics;
+  for (const k of ['sfxVol', 'musicVol']) {
+    const v = Number(src[k]);
+    if (Number.isFinite(v) && v >= 0 && v <= 100) out[k] = Math.round(v);
+  }
   return out;
 }
 async function handleSettings(request, env) {
@@ -4855,6 +4899,68 @@ async function handleSettings(request, env) {
   await sql(env, `UPDATE profiles SET settings = $2::jsonb WHERE id = $1`,
     [user.id, JSON.stringify(settings)]);
   return json({ ok: true, settings });
+}
+
+/* 별명(탐사대장 표시 이름) 변경: 기본값은 Google 이름/이메일 앞부분이며,
+   사용자가 설정에서 바꿀 수 있다. Google 재로그인이 덮어쓰지 않는다. */
+async function handleProfileName(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('profile-name:' + user.id, 30, 3600_000);
+  const body = await readJson(request);
+  const raw = typeof body.name === 'string' ? body.name.trim().replace(/\s+/g, ' ') : '';
+  if ([...raw].length < 2 || [...raw].length > 24) {
+    throw new HttpError(400, 'bad_name', '별명은 2자 이상 24자 이하로 입력해 주세요.');
+  }
+  const name = sanitizeCaptainName(raw, user.email, env);
+  if (!name) throw new HttpError(400, 'bad_name', '사용할 수 없는 별명입니다. 다른 별명을 입력해 주세요.');
+  const dup = await sql(env,
+    `SELECT id FROM profiles WHERE lower(name) = lower($1) AND id <> $2 LIMIT 1`, [name, user.id]);
+  if (dup.length) throw new HttpError(409, 'name_taken', '이미 사용 중인 별명입니다. 다른 별명을 입력해 주세요.');
+  const rows = await sql(env,
+    `UPDATE profiles SET name = $2 WHERE id = $1 RETURNING id, email, name`, [user.id, name]);
+  return json({ ok: true, id: rows[0].id, email: rows[0].email, name: rows[0].name });
+}
+
+/* 추진제 정제소: 크레딧으로 추진제를 사되 하루 상한으로 병목을 완화한다.
+   추진제가 말라 코어 루프가 멈추는 상황을 막는 안전장치다. */
+export const REFINE_RATE = 2; // 추진제 1 = 크레딧 2
+export const REFINE_DAILY_CAP = 800;
+async function handleRefine(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('refine:' + user.id, 30, 3600_000);
+  const body = await readJson(request);
+  const amount = Math.trunc(Number(body.amount));
+  if (!Number.isInteger(amount) || amount < 50 || amount > REFINE_DAILY_CAP) {
+    throw new HttpError(400, 'bad_amount', `정제량은 50 이상 ${REFINE_DAILY_CAP} 이하로 입력해 주세요.`);
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const usedRows = await sql(env,
+    `SELECT COALESCE(SUM((payload->>'propellant')::bigint),0)::bigint AS used
+     FROM reward_grants WHERE user_id = $1 AND source = 'refine'
+       AND idempotency_key LIKE $2`, [user.id, `refine:${user.id}:${today}:%`]);
+  const used = int(usedRows[0]?.used) ?? 0;
+  if (used + amount > REFINE_DAILY_CAP) {
+    throw new HttpError(409, 'refine_cap',
+      `오늘 정제 한도는 ${REFINE_DAILY_CAP}입니다. (사용 ${used}, 남은 한도 ${REFINE_DAILY_CAP - used})`);
+  }
+  const cost = amount * REFINE_RATE;
+  const rows = await sql(env,
+    `UPDATE wallets SET credits = credits - $2, propellant = propellant + $3, updated_at = now()
+     WHERE user_id = $1 AND credits >= $2
+     RETURNING credits, data_shards, propellant`, [user.id, cost, amount]);
+  if (!rows.length) {
+    throw new HttpError(409, 'insufficient_credits',
+      `크레딧이 부족합니다. 추진제 ${amount} 정제에 크레딧 ${cost}가 필요합니다.`);
+  }
+  await sql(env,
+    `INSERT INTO reward_grants (user_id, source, payload, idempotency_key, applied_at)
+     VALUES ($1,'refine',$2::jsonb,$3,now())`,
+    [user.id, JSON.stringify({ propellant: amount, credits_cost: cost }),
+     `refine:${user.id}:${today}:${crypto.randomUUID()}`]).catch(() => {});
+  return json({ ok: true, amount, cost, used_today: used + amount,
+    daily_cap: REFINE_DAILY_CAP,
+    wallet: { credits: int(rows[0].credits), data_shards: int(rows[0].data_shards),
+              propellant: int(rows[0].propellant) } });
 }
 
 // ───────────────────────── 아이템 실제 사용/장착 ─────────────────────────
@@ -4882,7 +4988,7 @@ export function equipmentBonuses(equipped) {
   return {
     success_bonus: Math.round(successBonus * 10000) / 10000,
     grade_bias_bonus: Math.round(((pct.sensor || 0) / 10 + (pct.antenna || 0) / 20) * 100) / 100,
-    signal_bonus: (pct.antenna || 0) >= 7 ? 1 : 0,
+    signal_bonus: (pct.antenna || 0) >= 5 ? 1 : 0, // 안테나 절벽 완화: 5%부터 신호 +1
     shard_bonus_pct: pct.analyzer || 0,
     slots: pct,
   };
@@ -5291,13 +5397,37 @@ const PLANET_LISTING_SELECT = `
   LEFT JOIN discoveries d ON d.body_id = pl.body_id
   LEFT JOIN profiles dp ON dp.id = d.discoverer_id`;
 
-export function planetMarketListQuery(limit, offset) {
+export function planetMarketListQuery(limit, offset, opts = {}) {
+  const where = [`pl.status = 'active'`];
+  const params = [];
+  const q = String(opts.q || '').trim().slice(0, 60);
+  if (q) {
+    params.push(`%${q.replace(/[%_\\]/g, '\\$&')}%`);
+    const i = params.length;
+    where.push(`(b.name ILIKE $${i} OR c.nickname ILIKE $${i}
+                 OR sp.name ILIKE $${i} OR dp.name ILIKE $${i})`);
+  }
+  if (['common', 'rare', 'epic', 'legendary'].includes(opts.rarity)) {
+    params.push(opts.rarity);
+    where.push(`b.rarity_tier = $${params.length}`);
+  }
+  if (['observed', 'theoretical'].includes(opts.origin)) {
+    params.push(opts.origin);
+    where.push(`b.origin = $${params.length}`);
+  }
+  const order = {
+    priceLow: 'pl.price_credits ASC, pl.id DESC',
+    priceHigh: 'pl.price_credits DESC, pl.id DESC',
+    grade: 'b.rarity_score DESC, pl.created_at DESC',
+    name: 'b.name ASC, pl.id DESC',
+  }[opts.sort] || 'pl.created_at DESC, pl.id DESC';
+  params.push(limit, offset);
   return {
     query: `${PLANET_LISTING_SELECT}
-            WHERE pl.status = 'active'
-            ORDER BY pl.created_at DESC, pl.id DESC
-            LIMIT $1 OFFSET $2`,
-    params: [limit, offset],
+            WHERE ${where.join(' AND ')}
+            ORDER BY ${order}
+            LIMIT $${params.length - 1} OFFSET $${params.length}`,
+    params,
   };
 }
 
@@ -5305,7 +5435,12 @@ export function planetMarketListQuery(limit, offset) {
 async function handlePlanetMarketList(request, env, url) {
   const user = await currentUser(request, env); // 게스트도 매물 조회 가능
   const { limit, offset } = parseLimitOffset(url.searchParams);
-  const q = planetMarketListQuery(limit + 1, offset);
+  const q = planetMarketListQuery(limit + 1, offset, {
+    q: url.searchParams.get('q') || '',
+    rarity: url.searchParams.get('rarity') || '',
+    origin: url.searchParams.get('origin') || '',
+    sort: url.searchParams.get('sort') || 'recent',
+  });
   const [rows, counts] = await sqlBatch(env, [
     q,
     { query: `SELECT count(*)::int AS n FROM planet_listings pl
@@ -6395,8 +6530,12 @@ async function handleOnboarding(request, env) {
   const lastMs = lastActive ? new Date(lastActive).getTime() : NaN;
   // 복귀 판정은 "오늘 처음 접속" 기준: last_active_at 갱신 전에 평가한다.
   const comeback = comebackEligible(lastMs);
-  await sql(env, `UPDATE profiles SET last_active_at = now() WHERE id = $1`, [user.id])
-    .catch(() => {});
+  // 복귀 자격이 있으면 last_active_at을 아직 갱신하지 않는다.
+  // 먼저 갱신하면 수령 API가 재평가해 not_eligible로 막히는 결함이 있었다.
+  if (!comeback) {
+    await sql(env, `UPDATE profiles SET last_active_at = now() WHERE id = $1`, [user.id])
+      .catch(() => {});
+  }
   return json({
     attendance_days: int(att[0]?.n) ?? 0,
     days: onboardingState(int(att[0]?.n) ?? 0, claimedDays),
@@ -6921,6 +7060,8 @@ async function handleApi(request, env, url) {
     return handleOutpostTheme(request, env, outpostMatch[1]);
   }
   if ((method === 'GET' || method === 'PUT') && path === '/api/settings') return handleSettings(request, env);
+  if (method === 'PUT' && path === '/api/profile/name') return handleProfileName(request, env);
+  if (method === 'POST' && path === '/api/refine') return handleRefine(request, env);
   if (method === 'GET' && path === '/api/events') return handleEvents(request, env);
   if (method === 'POST' && path === '/api/events/draw') return handleEventDraw(request, env);
   throw new HttpError(404, 'not_found', '요청한 API가 없습니다.');

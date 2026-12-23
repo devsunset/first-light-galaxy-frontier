@@ -1291,4 +1291,24 @@ check('스키마: 강화·탐사단·복귀 컬럼 멱등', () => {
   assert.match(schema, /ADD COLUMN IF NOT EXISTS last_active_at/);
 });
 
+check('REVIEW100: 볼륨 설정 검증', () => {
+  assert.deepEqual(sanitizeSettings({ sfxVol: 40, musicVol: 0 }), { sfxVol: 40, musicVol: 0 });
+  assert.deepEqual(sanitizeSettings({ sfxVol: 101, musicVol: -1 }), {});
+  assert.deepEqual(sanitizeSettings({ sfxVol: '50' }), { sfxVol: 50 });
+});
+check('REVIEW100: 거래소 서버 검색·필터·정렬 쿼리', () => {
+  const q = planetMarketListQuery(61, 0, { q: 'kepler', rarity: 'epic', origin: 'observed', sort: 'priceLow' });
+  assert.match(q.query, /ILIKE/);
+  assert.match(q.query, /rarity_tier = /);
+  assert.match(q.query, /price_credits ASC/);
+  assert.equal(q.params[q.params.length - 2], 61);
+  const bad = planetMarketListQuery(21, 0, { rarity: 'hack', sort: 'hack' });
+  assert.deepEqual(bad.params, [21, 0]);
+});
+check('REVIEW100: 별명 검증', () => {
+  assert.equal(sanitizeCaptainName('  별빛   탐사대장 ', 'a@b.c', {}), '별빛 탐사대장');
+  assert.equal(sanitizeCaptainName('<script>', 'a@b.c', {}), null);
+  assert.equal(sanitizeCaptainName('x'.repeat(41), 'a@b.c', {}), null);
+});
+
 console.log(`\n${passed} checks passed`);
