@@ -22,7 +22,9 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:1px solid 
 body[data-view="hunt"] #planetWrap{right:-34vmin;top:calc(100dvh - 58vmin);transform:none;width:82vmin;height:82vmin;opacity:.5}
 body[data-view="mine"] #planetWrap,body[data-view="ranking"] #planetWrap,body[data-view="event"] #planetWrap{opacity:0}
 #planet{width:100%;height:100%}
-#traj{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+/* 궤적/로켓은 카드 패널(#app z4)·비네트(z6) 위에, 탭바(z20)·연출/모달(z29+) 아래에 둔다.
+   뒤에 두면 항행 로켓이 글래스 패널·데이터 카드에 가려진다. */
+#traj{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:15}
 .scrim{position:fixed;inset:0;z-index:2;background:linear-gradient(90deg,rgba(4,5,8,.88) 0%,rgba(4,5,8,.55) 42%,rgba(4,5,8,0) 68%);pointer-events:none;transition:opacity .6s}
 body[data-view="hunt"] .scrim,body[data-view="mine"] .scrim,body[data-view="ranking"] .scrim,body[data-view="event"] .scrim{opacity:.35}
 .scrim-top{position:fixed;left:0;right:0;top:0;height:132px;z-index:3;pointer-events:none;background:linear-gradient(180deg,rgba(4,5,8,.92),rgba(4,5,8,.55) 55%,rgba(4,5,8,0))}
@@ -2555,10 +2557,11 @@ function drawTraj(now){
  const myProg=Math.max(prog,.012);
  /* 남은 구간: 밝은 점선 */
  strokeTraj(x,myProg,1,0,'rgba(159,227,242,.55)',2,[3,9]);
- /* 지나온 구간: 빛나는 항적 (겹쳐 그려 글로우) */
- strokeTraj(x,0,myProg,0,'rgba(120,200,240,.20)',11);
- strokeTraj(x,0,myProg,0,'rgba(190,232,255,.55)',5);
- strokeTraj(x,0,myProg,0,'rgba(255,255,255,.98)',2.2);
+ /* 지나온 구간: 빛나는 항적 (겹쳐 그려 글로우). 카드 위를 지날 때도
+    텍스트를 덮지 않도록 글로우는 옅게, 코어만 또렷하게 유지한다. */
+ strokeTraj(x,0,myProg,0,'rgba(120,200,240,.13)',10);
+ strokeTraj(x,0,myProg,0,'rgba(190,232,255,.42)',4.5);
+ strokeTraj(x,0,myProg,0,'rgba(255,255,255,.9)',2);
  /* 항적 입자 */
  if(!REDUCED)for(let i=0;i<26;i++){
   const k=myProg-(i/26)*Math.min(myProg,.16);if(k<0)break;
