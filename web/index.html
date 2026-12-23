@@ -224,7 +224,7 @@ body.scope-full-open{overflow:hidden}
 .capture-btn{position:relative;min-width:216px;white-space:nowrap;font-size:15px;font-weight:600;letter-spacing:.16em;
  padding:15px 26px;border-radius:999px;background:rgba(16,24,36,.92);border:1px solid rgba(220,232,248,.65);color:#f2f6fc}
 .capture-btn:hover:not(:disabled){background:rgba(30,44,62,.95)}
-.capture-btn.gold{border-color:var(--gold);color:var(--accent-text);background:rgba(52,40,16,.92);
+.capture-btn.gold{border-color:var(--accent);color:var(--accent-text);background:rgba(var(--accent-rgb),.24);
  box-shadow:0 0 26px rgba(var(--accent-rgb),.4),inset 0 1px 0 rgba(255,255,255,.25)}
 .capture-btn:disabled{opacity:.62;color:#d7e0ec}
 .capture-btn .arc{position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none}
@@ -254,19 +254,19 @@ body.scope-full-open{overflow:hidden}
  animation:sigRing 2.6s ease-out infinite}
 @keyframes sigRing{0%{transform:scale(.82);opacity:.9}70%{transform:scale(1.12);opacity:0}100%{opacity:0}}
 .sig-card.locked .sig-orb{background:radial-gradient(circle at 32% 28%,#fffdf4,var(--accent-hi) 42%,var(--accent) 78%,#a97f3f);
- box-shadow:0 8px 22px rgba(0,0,0,.5),0 0 28px rgba(var(--accent-rgb),.65),inset 0 -6px 12px rgba(90,64,18,.4),inset 0 3px 6px rgba(255,255,255,.8)}
+ box-shadow:0 8px 22px rgba(0,0,0,.5),0 0 28px rgba(var(--accent-rgb),.65),inset 0 -6px 12px rgba(0,0,0,.35),inset 0 3px 6px rgba(255,255,255,.8)}
 .sig-top{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;flex-wrap:wrap}
 .sig-name{font-family:var(--mono);font-size:12px;letter-spacing:.14em;font-weight:600;white-space:nowrap}
 .sig-grade{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.08em;white-space:nowrap;
  padding:3px 8px;border-radius:999px;color:#0b1018;background:var(--gc,#9fb4cc);
  box-shadow:0 4px 12px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.55)}
-.sig-grade .dots{display:flex;gap:2px;margin-top:3px}
+.sig-grade{display:inline-flex;align-items:center;gap:5px}.sig-grade .dots{display:inline-flex;gap:1px;font-size:6.5px;letter-spacing:0;line-height:1}
 .sig-status-inline{color:var(--sc)!important;font-size:10.5px!important;letter-spacing:.08em}
 .sig-card.locked .sig-status-inline{color:var(--accent-text)!important}
 .sig-status{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;
  padding:3px 7px;border-radius:999px;color:var(--sc);border:1px solid rgba(var(--sc-rgb),.45);
  background:rgba(4,6,10,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
-.sig-card.locked .sig-status{color:var(--accent-text);border-color:rgba(var(--accent-rgb),.75);background:rgba(52,40,16,.7)}
+.sig-card.locked .sig-status{color:var(--accent-text);border-color:rgba(var(--accent-rgb),.75);background:rgba(var(--accent-rgb),.22)}
 .sig-stats{display:flex;flex-wrap:wrap;gap:2px 9px;margin-top:2px}
 .sig-stat{display:inline-flex;align-items:baseline;gap:6px;min-width:0}
 .sig-stat label{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;color:var(--faint);
@@ -971,6 +971,8 @@ body.scope-full-open{overflow:hidden}
   .scope-wrap{width:min(92vw,52dvh)}
   .readout{top:7%;font-size:9.5px;gap:7px;padding:6px 11px;letter-spacing:.03em}
   .capture-row{bottom:5.5%;gap:10px;padding:8px 8px 8px 16px}
+  .scope-zoom{bottom:19%!important;right:8px}
+  .capture-btn .cap-label{overflow:hidden;text-overflow:ellipsis}
   .capture-btn{min-width:0;font-size:12.5px;padding:13px 16px;letter-spacing:.08em}
   .capture-help{font-size:10px;letter-spacing:.06em}
   .capture-btn{flex:1;min-width:0;white-space:nowrap}
@@ -1199,7 +1201,7 @@ h2,.section-head h2,.rank-rest-head h2{font-family:var(--sans);font-weight:800;l
 .btn:hover:not(:disabled){transform:translateY(-2px);border-color:rgba(200,216,238,.8);filter:brightness(1.1);
  box-shadow:0 18px 38px rgba(0,0,0,.55),0 0 24px rgba(159,227,242,.18),inset 0 1px 0 rgba(255,255,255,.34),inset 0 -3px 6px rgba(0,0,0,.45)}
 .btn:active:not(:disabled){transform:translateY(1px);box-shadow:0 6px 16px rgba(0,0,0,.5),inset 0 2px 8px rgba(0,0,0,.55)}
-.btn.gold{color:#2a1d04;background:linear-gradient(180deg,var(--accent-hi),#e3c078 52%,#b98f45);
+.btn.gold{color:#2a1d04;background:linear-gradient(180deg,var(--accent-hi),var(--accent) 52%,var(--accent-lo));
  border-color:rgba(255,240,205,.85);text-shadow:0 1px 0 rgba(255,255,255,.45);
  box-shadow:0 14px 34px rgba(var(--accent-rgb),.38),inset 0 1px 0 rgba(255,255,255,.85),inset 0 -3px 7px rgba(120,88,30,.55)}
 .btn.gold:hover:not(:disabled){border-color:var(--accent-text);
@@ -2583,7 +2585,7 @@ body:has(.help-back.on,.modal-back.on,.profile-back.on,.confirm-back.on,#tourRoo
 .today-chip:hover{transform:translateY(-1px);border-color:rgba(var(--accent-bright-rgb),.65)}
 .today-chip b{color:var(--accent-bright)}
 .today-chip.done{opacity:.62}.today-chip.done b{color:#8fe3c8}
-.today-chip.gold{border-color:rgba(var(--accent-bright-rgb),.65);background:linear-gradient(180deg,rgba(92,68,26,.85),rgba(40,30,12,.9));color:var(--accent-text)}
+.today-chip.gold{border-color:rgba(var(--accent-bright-rgb),.65);background:linear-gradient(180deg,rgba(var(--accent-rgb),.42),rgba(var(--accent-rgb),.16));color:var(--accent-text)}
 /* 상점 */
 .shop-hero{position:relative;overflow:hidden;border-radius:22px;padding:20px 22px;margin-top:14px;
  background:linear-gradient(140deg,rgba(92,68,26,.5),rgba(20,26,40,.85) 55%,rgba(8,12,20,.95));
@@ -2826,6 +2828,32 @@ img{-webkit-user-drag:none;user-select:none}
 @media (prefers-reduced-motion:reduce){
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* ═══ 행성 등록 세리머니 (도감 등록) ═══ */
+.reg-back{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;
+ background:radial-gradient(ellipse at 50% 42%,rgba(var(--accent-rgb),.16),rgba(2,4,8,.88) 62%);padding:18px}
+.reg-back.on{display:flex}
+.reg-card{width:min(430px,94vw);text-align:center;padding:30px 26px 24px;border-radius:26px;
+ background:linear-gradient(180deg,rgba(18,24,38,.97),rgba(8,12,20,.97));
+ border:1px solid rgba(var(--accent-rgb),.65);
+ box-shadow:0 30px 90px rgba(0,0,0,.75),0 0 70px rgba(var(--accent-rgb),.28);
+ animation:regIn .55s cubic-bezier(.2,1.4,.36,1)}
+@keyframes regIn{from{opacity:0;transform:translateY(34px) scale(.92)}to{opacity:1;transform:none}}
+.reg-kicker{font-family:var(--mono);font-size:11px;letter-spacing:.34em;color:var(--accent)}
+.reg-planet{width:190px;height:190px;margin:16px auto 4px;animation:regFloat 3.2s ease-in-out infinite}
+@keyframes regFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.reg-name{font-family:var(--serif);font-size:clamp(30px,7vw,42px);line-height:1.12;margin:8px 0 4px}
+.reg-sub{color:var(--muted);font-size:14px;line-height:1.65}
+.reg-stamp{display:inline-block;margin:16px 0 4px;padding:9px 18px;border:2px solid var(--accent);
+ border-radius:10px;color:var(--accent-text);font-weight:800;letter-spacing:.18em;
+ transform:rotate(-4deg);animation:regStamp .45s .55s cubic-bezier(.2,2.2,.4,1) both}
+@keyframes regStamp{from{opacity:0;transform:rotate(-16deg) scale(2.1)}to{opacity:1;transform:rotate(-4deg) scale(1)}}
+.reg-meta{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:18px 0 4px;text-align:left}
+.reg-meta div{padding:11px 13px;border-radius:13px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09)}
+.reg-meta small{display:block;color:var(--muted);font-size:11px;letter-spacing:.12em;margin-bottom:3px}
+.reg-meta b{font-size:15px}
+.reg-actions{display:flex;gap:10px;margin-top:20px}
+.reg-actions .btn{flex:1}
 </style>
 </head>
 <body data-view="hunt">
@@ -3099,7 +3127,7 @@ shareCaptain:n=>`탐사대 최초 포착: ${n} 탐사대장`,shareGuestCaptain:"
 actualDiscovery:(y,m)=>`실제 발견 ${y} · ${m}`,
 rankScore:"점수",curEnergy:"에너지",
 discoveryReward:(c,sh)=>`발견 보상 — 크레딧 +${c} · 데이터 조각 +${sh}`},
-en:{nav:{hunt:"HUNT",mine:"MY WORLDS",event:"EVENT",catalog:"CATALOG",ranking:"RANKING"},sector:"SECTOR 01",huntTitle:"Chase<br>the signal",
+en:{nav:{hunt:"HUNT",mine:"MY WORLDS",event:"EVENT",catalog:"CATALOG",ranking:"RANKING"},sector:"SECTOR 01",huntTitle:"Chase <br>the signal",
 pick:n=>`${n} signals caught. Move the telescope and center one.`,gradeLabel:g=>`Signal grade ${g}/10 — higher grade, bigger discovery reward`,sectorName:n=>`SECTOR ${String(n).padStart(2,"0")}${n>=4?" · DEEP SPACE":""}`,sectorPrev:"Previous sector",sectorNext:"Next sector",sectorLocked:(n,req,cur)=>`${req-cur} more discoveries to unlock sector ${n} (${req} total)`,sectorDeep:"Deep space — theoretical bodies only",sectorMix:"Observed + theoretical signals",badgeTheoretical:"THEORETICAL",badgeObserved:"OBSERVED",descTheoretical:p=>`A theoretical world around ${p.host_name} — procedurally generated beyond the observed catalog, following real exoplanet distributions.`,impressionTheoretical:"Artist's impression from theory",
 aim:"AIM",list:"LIST",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
 clueHead:"SIGNAL CLUES",clueWait:"Science clues (distance band, temperature band, method) are open from the start. Compare and aim. Drag to pan, wheel or pinch to zoom.",
@@ -4585,6 +4613,7 @@ async function useTeleport(missionId,planetName){
   warpFlash();
   notice(t().teleportDone(d.planet_name||planetName||'',d.won));
   await Promise.all([pollMissions().catch(()=>{}),refreshSummary().catch(()=>{})]);
+  if(d.won&&S.current)showRegistrationCeremony(S.current,S.detail);
   if(S.route==='planet'&&S.current?.id===d.body_id)await openPlanetById(d.body_id);
   else if(S.route==='mine')enterMine();
  }catch(e){notice(e.message)}
@@ -4743,7 +4772,7 @@ function renderHunt(){
  lastClueKey='';
  if(S.huntMode==='list'){
   $('view-hunt').innerHTML=huntShell(`
-   <div class="signals">${S.signals.map((sg,i)=>signalCardHTML(sg,i,true,t().sigLocked)).join('')}</div>`);
+   <div class="signals">${S.signals.map((sg,i)=>signalCardHTML(sg,i,true,sigStatus(i))).join('')}</div>`);
   bindModeToggle();
   document.querySelectorAll('.sig-card').forEach(b=>{
    b.onclick=()=>{scope.locked=+b.dataset.sig;captureSignal(+b.dataset.sig)};
@@ -5643,6 +5672,44 @@ function tickPlanetStatus(){
  setStatus(`${esc(t().transit(rank,etaText(remain),rivalsN))}
   <span class="sub">${esc(t().arrivalAt(dateTimeText(tr.eta)))} · ${esc(t().elapsed(etaText((now-tr.launched)/1000)))}</span>`);
 }
+
+/* 도착 등록 세리머니: 도감 등록처럼 행성이 내 소유 행성에 등록되는 연출 */
+function showRegistrationCeremony(planet,detail){
+ if(!planet)return;
+ const ko=S.lang==='ko';
+ let back=$('regBack');
+ if(!back){back=document.createElement('div');back.id='regBack';back.className='reg-back';
+  back.setAttribute('role','dialog');back.setAttribute('aria-modal','true');document.body.appendChild(back)}
+ const disc=detail?.discovery?.discoverer_name||S.user?.name||'—';
+ const owner=detail?.claim?.owner_name||S.user?.name||'—';
+ const rarity=planet.rarity_tier?rarityText(planet.rarity_tier):'';
+ back.innerHTML=`<div class="reg-card">
+  <div class="reg-kicker">FIRST LIGHT · ${ko?'행성 등록':'PLANET REGISTERED'}</div>
+  <canvas class="reg-planet" width="380" height="380" aria-hidden="true"></canvas>
+  <div class="reg-name">${esc(planet.name||'—')}</div>
+  <div class="reg-sub">${ko?'로켓이 도착했습니다. 이 행성이 내 소유 행성 도감에 등록됩니다.'
+                            :'Your rocket has arrived. This planet joins your owned-planet registry.'}</div>
+  <div><span class="reg-stamp">${ko?'등록 완료':'REGISTERED'}</span></div>
+  <div class="reg-meta">
+   <div><small>${ko?'발견자':'DISCOVERER'}</small><b>${esc(disc)}</b></div>
+   <div><small>${ko?'소유자':'OWNER'}</small><b>${esc(owner)}</b></div>
+   <div><small>${ko?'등급':'RARITY'}</small><b>${esc(rarity||'—')}</b></div>
+   <div><small>${ko?'거리':'DISTANCE'}</small><b>${planet.distance_ly!=null?fmtNum(Math.round(planet.distance_ly))+' '+t().ly:'—'}</b></div>
+  </div>
+  <div class="reg-actions">
+   <button type="button" class="btn gold" id="regMine">${ko?'내 행성 보기':'My planets'}</button>
+   <button type="button" class="btn" id="regContinue">${ko?'계속 탐사':'Keep exploring'}</button>
+  </div></div>`;
+ back.classList.add('on');
+ const cv=back.querySelector('.reg-planet');
+ if(cv)drawThumb(cv,planet);
+ sfx('arrive');haptic([40,60,40,60,90]);
+ const close=()=>{back.classList.remove('on');back.innerHTML=''};
+ back.querySelector('#regMine').onclick=()=>{close();location.hash='#/mine'};
+ back.querySelector('#regContinue').onclick=()=>{close();location.hash='#/hunt'};
+ back.onclick=e=>{if(e.target===back)close()};
+ requestAnimationFrame(()=>back.querySelector('#regMine')?.focus({preventScroll:true}));
+}
 async function onTransitArrived(){
  if(!S.transit)return;
  if(S.transit.guest){
@@ -5653,6 +5720,7 @@ async function onTransitArrived(){
   if(won)setStatus(`<span class="stamp">${t().arrived}</span>`);
   sfx(won?'arrive':'fail');haptic(won?[40,60,40,60,90]:[60,80,60]);
   notice(won?t().arrivedNotice(S.current.name):t().lostNotice(S.current.name));
+  if(won)showRegistrationCeremony(S.current,S.detail);
   S.myMission=null;saveGuestMission(null);renderBanner();updateHeader();
   return;
  }
@@ -9235,7 +9303,7 @@ async function pollMissions(force){
     const d=await api('/api/planets/'+S.current.id).catch(()=>null);
     if(d){
      S.detail=d;
-     if(d.claim?.is_owner){S.launchState='arrived';sfx('arrive');haptic([40,60,40,60,90]);notice(t().arrivedNotice(S.current.name))}
+     if(d.claim?.is_owner){S.launchState='arrived';notice(t().arrivedNotice(S.current.name));showRegistrationCeremony(S.current,d)}
      else if(d.claim?.owner_id){S.launchState='lost';notice(t().lostNotice(S.current.name))}
      S.myMission=null;S.transit=null;
      renderLaunchZone();
