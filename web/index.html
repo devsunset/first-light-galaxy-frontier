@@ -9,12 +9,12 @@
 <title>FIRST LIGHT: GALAXY FRONTIER</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=IBM+Plex+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=IBM+Plex+Mono:wght@300;400;500&family=Noto+Serif+KR:wght@300;400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#040508;--ink:#e6e9ee;--muted:#bcc5d3;--faint:#93a0b2;--line:rgba(230,233,238,.16);--gold:#d3b47c;--cyan:#8fd8e8}
+:root{--bg:#040508;--ink:#f0f3f8;--muted:#ccd5e2;--faint:#a7b3c4;--line:rgba(230,233,238,.22);--gold:#dcbd85;--cyan:#9fe3f2}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,sans-serif;font-weight:300;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,sans-serif;font-weight:400;overflow:hidden}
 #stars{position:fixed;inset:0;width:100%;height:100%}
 #planetWrap{position:fixed;right:-12vmin;top:50%;transform:translateY(-52%);width:96vmin;height:96vmin;pointer-events:none}
 #planet{width:100%;height:100%}
@@ -23,35 +23,36 @@ body{background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pre
 main{position:relative;z-index:3;height:100dvh;display:flex;flex-direction:column;padding:clamp(20px,4vw,54px)}
 header{display:flex;justify-content:space-between;align-items:flex-start}
 .brand{font-family:"Cormorant Garamond",serif;font-size:clamp(15px,1.6vw,21px);letter-spacing:.42em;font-weight:400;white-space:nowrap}
-.brand small{display:block;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.34em;color:var(--muted);margin-top:7px}
-.lang{background:none;border:1px solid var(--line);color:var(--muted);font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.25em;padding:9px 14px;cursor:pointer;border-radius:2px}
+.brand small{display:block;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.34em;color:var(--muted);margin-top:7px}
+.lang{background:rgba(8,11,17,.55);border:1px solid rgba(230,233,238,.34);color:var(--ink);font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.22em;padding:11px 16px;cursor:pointer;border-radius:2px}
 .lang:hover{color:var(--ink);border-color:rgba(230,233,238,.45)}
 .stage{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:min(680px,92vw);container-type:inline-size}
-.kicker{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.34em;color:#c9d2df;text-transform:uppercase;margin-bottom:18px}
-h1{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:clamp(44px,9.5cqw,104px);line-height:1.02;white-space:nowrap;letter-spacing:.01em}
-.desc{margin-top:22px;font-size:clamp(14px,2.2cqw,17px);line-height:1.85;color:#c6cdd8;max-width:34em}
-.discoverer{margin-top:20px;font-family:"Cormorant Garamond",serif;font-style:italic;font-size:clamp(16px,2.6cqw,21px);color:var(--muted)}
+.kicker{font-family:"IBM Plex Mono",monospace;font-size:13px;letter-spacing:.3em;color:#d7e0ec;text-transform:uppercase;margin-bottom:20px}
+h1{font-family:"Cormorant Garamond","Noto Serif KR",serif;font-weight:500;font-size:clamp(46px,9.5cqw,104px);line-height:1.08;white-space:nowrap;letter-spacing:.01em;text-shadow:0 2px 30px rgba(0,0,0,.75)}
+.desc{margin-top:24px;font-size:clamp(16px,2.4cqw,19px);line-height:1.85;color:#dde4ee;max-width:34em;text-shadow:0 1px 14px rgba(0,0,0,.8)}
+.discoverer{margin-top:20px;font-family:"Cormorant Garamond","Noto Serif KR",serif;font-style:italic;font-size:clamp(17px,2.6cqw,22px);color:#d3dbe7}
 .stamp{display:inline-block;margin-top:18px;border:1px solid var(--gold);color:var(--gold);font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.3em;padding:10px 15px 10px 18px;opacity:0;transform:scale(1.25) rotate(-2deg);transition:opacity .35s,transform .35s}
 .stamp.on{opacity:1;transform:scale(1) rotate(-2deg)}
 .signals{margin-top:34px;border-top:1px solid var(--line)}
-.signal{display:flex;justify-content:space-between;gap:16px;width:100%;background:none;border:none;border-bottom:1px solid var(--line);color:var(--ink);padding:17px 2px;cursor:pointer;text-align:left;font-family:inherit;min-height:52px}
+.signal{display:flex;justify-content:space-between;align-items:center;gap:18px;width:100%;background:linear-gradient(90deg,rgba(10,14,22,.55),rgba(10,14,22,0));border:none;border-bottom:1px solid var(--line);color:var(--ink);padding:22px 10px;cursor:pointer;text-align:left;font-family:inherit;min-height:64px;transition:background .25s,padding-left .25s}
+.signal:hover,.signal:focus-visible{background:linear-gradient(90deg,rgba(143,216,232,.13),rgba(143,216,232,0));padding-left:18px;outline:none}
 .signal:hover .sig-name{color:var(--cyan)}
-.sig-name{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.3em}
-.sig-meta{font-family:"IBM Plex Mono",monospace;font-size:12px;color:#c9d2df;letter-spacing:.08em;white-space:nowrap}
+.sig-name{font-family:"IBM Plex Mono",monospace;font-size:15px;letter-spacing:.28em;font-weight:500}
+.sig-meta{font-family:"IBM Plex Mono",monospace;font-size:14px;color:#dde5f0;letter-spacing:.05em;white-space:nowrap}
 .actions{margin-top:30px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
-.btn{background:none;border:1px solid rgba(230,233,238,.5);color:var(--ink);font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.3em;padding:14px 22px 14px 25px;cursor:pointer;border-radius:2px;text-transform:uppercase}
+.btn{background:rgba(8,11,17,.55);border:1px solid rgba(230,233,238,.55);color:var(--ink);font-family:"IBM Plex Mono",monospace;font-size:13px;letter-spacing:.26em;padding:16px 24px 16px 27px;cursor:pointer;border-radius:2px;text-transform:uppercase}
 .btn:hover{background:rgba(230,233,238,.08)}
 .btn.gold{border-color:var(--gold);color:var(--gold)}
 .btn:disabled{opacity:.35;cursor:default}
-.toggle{display:flex;align-items:center;gap:9px;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.2em;color:#c9d2df;cursor:pointer;user-select:none}
+.toggle{display:flex;align-items:center;gap:9px;font-family:"IBM Plex Mono",monospace;font-size:13px;letter-spacing:.16em;color:#dde5f0;cursor:pointer;user-select:none}
 .toggle input{accent-color:var(--gold)}
-.status{margin-top:22px;font-size:15px;color:var(--gold);min-height:1.5em}
-.note{margin-top:8px;font-size:13px;color:var(--muted);line-height:1.7;max-width:36em}
+.status{margin-top:22px;font-size:17px;color:var(--gold);min-height:1.5em}
+.note{margin-top:10px;font-size:14px;color:#c3cddc;line-height:1.75;max-width:36em}
 .data{border-top:1px solid var(--line);padding-top:18px;display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
 .data div+div{border-left:1px solid var(--line);padding-left:14px}
-.data label{display:block;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.24em;color:#aeb9ca;text-transform:uppercase;margin-bottom:9px;white-space:nowrap}
+.data label{display:block;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.2em;color:#c2cddd;text-transform:uppercase;margin-bottom:9px;white-space:nowrap}
 .data output{font-family:"IBM Plex Mono",monospace;font-size:clamp(16px,2vw,22px);color:#f2f5f9;white-space:nowrap}
-.data-hint{grid-column:1/-1;font-size:13px;color:var(--muted);letter-spacing:.06em;padding:4px 0 6px}
+.data-hint{grid-column:1/-1;font-size:14px;color:#c3cddc;letter-spacing:.05em;padding:4px 0 6px}
 #scanline{position:fixed;left:0;right:0;height:1px;background:var(--cyan);box-shadow:0 0 18px var(--cyan);opacity:0;z-index:5;pointer-events:none}
 #beam{position:fixed;left:16vw;bottom:0;width:2px;height:0;background:linear-gradient(to top,transparent,#fff);box-shadow:0 0 22px #fff;opacity:0;z-index:4;pointer-events:none}
 .fade{animation:fade .9s ease both}
@@ -63,30 +64,36 @@ h1{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:clamp(44px,9
   .data{grid-template-columns:repeat(3,1fr)}
   .data div+div{border-left:none;padding-left:0}
   h1{font-size:clamp(38px,11cqw,64px)}
+  .signal{flex-direction:column;align-items:flex-start;gap:7px;padding:18px 8px}
+  .sig-name{white-space:nowrap}
+  .sig-meta{white-space:normal;font-size:13px;line-height:1.6}
 }
 .header-actions{display:flex;gap:10px;align-items:center}
-.captain{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.18em;color:var(--gold);white-space:nowrap}
+.captain{font-family:"IBM Plex Mono",monospace;font-size:13px;letter-spacing:.16em;color:var(--gold);white-space:nowrap}
 .modal-back{position:fixed;inset:0;background:rgba(2,3,5,.72);backdrop-filter:blur(3px);z-index:20;display:none;align-items:center;justify-content:center;padding:20px}
 .modal-back.on{display:flex}
 .modal{width:min(420px,94vw);border:1px solid rgba(230,233,238,.28);background:rgba(6,8,12,.96);padding:38px 36px 32px;border-radius:2px;position:relative}
 .modal h2{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:34px;margin:10px 0 6px}
-.modal .sub{font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:26px}
-.modal label{display:block;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.24em;color:#aeb9ca;text-transform:uppercase;margin:18px 0 8px}
+.modal .sub{font-size:14px;color:var(--muted);line-height:1.75;margin-bottom:26px}
+.modal label{display:block;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.22em;color:#c2cddd;text-transform:uppercase;margin:18px 0 8px}
 .modal input{width:100%;background:none;border:none;border-bottom:1px solid rgba(230,233,238,.35);color:var(--ink);font-size:16px;padding:10px 2px;outline:none;font-family:inherit}
 .modal input:focus{border-bottom-color:var(--gold)}
 .modal .btn{width:100%;margin-top:30px}
-.modal-msg{margin-top:18px;font-size:13px;line-height:1.7;color:var(--gold);min-height:1.4em}
-.modal-switch{margin-top:14px;background:none;border:none;color:var(--muted);font-size:13px;cursor:pointer;padding:6px 0;font-family:inherit}
+.modal-msg{margin-top:18px;font-size:14px;line-height:1.7;color:var(--gold);min-height:1.4em}
+.modal-switch{margin-top:14px;background:none;border:none;color:var(--muted);font-size:14px;cursor:pointer;padding:6px 0;font-family:inherit}
 .modal-switch:hover{color:var(--ink)}
 .modal-close{position:absolute;top:12px;right:14px;background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:8px;line-height:1}
-@media (prefers-reduced-motion:reduce){.fade{animation:none}.stamp{transition:none}}
+.vignette{position:fixed;inset:0;pointer-events:none;z-index:6;background:radial-gradient(ellipse 90% 80% at 50% 46%,transparent 58%,rgba(0,0,0,.5) 100%)}
+.grain{position:fixed;inset:-40px;pointer-events:none;z-index:6;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.9'/%3E%3C/svg%3E");animation:grain 1.2s steps(3) infinite}
+@keyframes grain{0%{transform:translate(0,0)}33%{transform:translate(-14px,9px)}66%{transform:translate(11px,-13px)}100%{transform:translate(0,0)}}
+@media (prefers-reduced-motion:reduce){.fade{animation:none}.stamp{transition:none}.grain{animation:none}}
 </style>
 </head>
 <body>
 <canvas id="stars"></canvas>
 <div id="planetWrap"><canvas id="planet" width="900" height="900"></canvas></div>
 <canvas id="traj"></canvas>
-<div class="scrim"></div>
+<div class="scrim"></div><div class="vignette"></div><div class="grain"></div>
 <div id="scanline"></div><div id="beam"></div>
 <main>
   <header>
@@ -148,9 +155,9 @@ const fmt=(v,u,d=2)=>v==null?t().unknown:`${(+v).toFixed(d)} ${u}`;
 /* seeded rng + value noise */
 function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 function makeTexture(p){
-  const W=640,H=320,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const W=1024,H=512,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   const r=rng(p.visual_seed);
-  const octaves=[4,8,16,32,64].map(f=>{const g=[];for(let i=0;i<f*(f/2+1);i++)g.push(r());return{f,g}});
+  const octaves=[4,8,16,32,64,128].map(f=>{const g=[];for(let i=0;i<f*(f/2+1);i++)g.push(r());return{f,g}});
   const sample=(o,u,v)=>{const fx=o.f,fy=o.f/2,gx=u*fx,gy=v*fy;
     const x0=Math.floor(gx),y0=Math.min(fy-1,Math.floor(gy)),tx=gx-x0,ty=gy-Math.floor(gy);
     const sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty);
@@ -165,12 +172,25 @@ function makeTexture(p){
   const lerp=(a,b,t)=>a+(b-a)*t;
   const img=x.createImageData(W,H);
   for(let j=0;j<H;j++)for(let i=0;i<W;i++){
-    const u=i/W,v=j/H;let n=fbm(u,v); n=Math.max(0,Math.min(1,(n-.5)*1.45+.5));
-    if(gas)n=.5+.5*Math.sin(v*40+n*6);
+    const u=i/W,v=j/H;let n=fbm(u,v);
+    // 해안선 대비: 해수면 근처를 급격히 전이시켜 대륙 윤곽을 또렷하게
+    n=Math.max(0,Math.min(1,.5+Math.tanh((n-.52)*4.2)*.52));
+    if(gas)n=.5+.5*Math.sin(v*46+n*7);
     const pos=Math.max(0,Math.min(2.999,n*3)),idx=Math.floor(pos),fr=pos-idx;
-    const col=[0,1,2].map(k=>lerp(pal[idx][k],pal[idx+1][k],fr));
-    const cloud=Math.max(0,fbm((u+.37)%1,v)-.62)*160;
-    const ice=gas?0:Math.max(0,(.09-Math.min(v,1-v))/.09)*70;
+    let col=[0,1,2].map(k=>lerp(pal[idx][k],pal[idx+1][k],fr));
+    if(!gas){
+      // 지형 음영: 동쪽 표본과의 높이차로 산맥/해안 명암
+      const e=fbm((u+1.5/W)%1,v),shade=Math.max(-26,Math.min(30,(n-e)*900));
+      col=col.map(c=>c+shade);
+      // 얕은 바다: 해안선 바로 아래 청록빛
+      if(n<.5&&n>.44)col=[col[0]*.7+18,col[1]*.8+34,col[2]*.85+40];
+    }
+    // 구름 레이어 분리: 별도 노이즈, 가장자리만 부드럽게
+    const cn=fbm((u+.37)%1,Math.min(.999,v*1.15));
+    const cloud=Math.pow(Math.max(0,cn-.58)/.42,1.6)*185;
+    // 극관: 위도 + 노이즈로 자연스러운 경계
+    const pole=Math.min(v,1-v),iceEdge=.075+fbm((u+.71)%1,v)*.05;
+    const ice=gas?0:Math.max(0,(iceEdge-pole)/iceEdge)*95;
     const k=(j*W+i)*4;
     img.data[k]=Math.min(255,col[0]+cloud+ice);img.data[k+1]=Math.min(255,col[1]+cloud+ice);img.data[k+2]=Math.min(255,col[2]+cloud+ice);img.data[k+3]=255;
   }
@@ -186,17 +206,148 @@ function drawPlanet(){
   let g=x.createRadialGradient(cx-R*.45,cy-R*.4,R*.2,cx,cy,R*1.25);
   g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.62,'rgba(0,0,0,.08)');g.addColorStop(.88,'rgba(0,0,0,.72)');g.addColorStop(1,'rgba(0,0,0,.94)');
   x.fillStyle=g;x.fillRect(cx-R,cy-R,R*2,R*2);x.restore();
-  x.beginPath();x.arc(cx,cy,R,0,7);x.strokeStyle='rgba(170,215,240,.5)';x.lineWidth=2;
-  x.shadowColor='rgba(140,200,240,.8)';x.shadowBlur=26;x.stroke();x.shadowBlur=0;
+  x.beginPath();x.arc(cx,cy,R,0,7);x.strokeStyle='rgba(185,225,250,.75)';x.lineWidth=2.5;
+  x.shadowColor='rgba(140,205,245,.95)';x.shadowBlur=42;x.stroke();x.shadowBlur=0;
 }
-/* starfield */
-const stars=Array.from({length:420},(_,i)=>{const r=rng(i*7919+13);return{x:r(),y:r(),s:r()*1.5+.3,a:.25+r()*.75,tw:r()*7}});
-function drawStars(now){
-  const c=$('stars'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
-  x.fillStyle='#040508';x.fillRect(0,0,c.width,c.height);
-  for(const s of stars){x.globalAlpha=s.a*(.75+.25*Math.sin(now/900+s.tw));x.fillStyle='#dfe7f2';
-    x.beginPath();x.arc(s.x*c.width,s.y*c.height,s.s,0,7);x.fill()}
+/* starfield — 은하수 띠 + 회절 스파이크 + 패럴랙스 */
+let mouseX=.5,mouseY=.5,parX=0,parY=0,hoverSignal=-1;
+addEventListener('pointermove',e=>{mouseX=e.clientX/innerWidth;mouseY=e.clientY/innerHeight});
+const starCols=['#eef3fb','#dfe9f7','#fff3dd','#cfe0f4','#f6e8d2'];
+function makeStars(n,seedBase,bandBias){
+  return Array.from({length:n},(_,i)=>{
+    const r=rng(i*7919+seedBase);
+    let x=r(),y=r();
+    if(bandBias&&r()<.62){ // 은하수 띠(좌하→우상 대각선) 근처로 응집
+      const t=r();x=t;y=1.08-t*.92+(r()+r()-1)*.16;
+      y=Math.max(.01,Math.min(.99,y));
+    }
+    const mag=Math.pow(r(),3.2); // 밝은 별은 소수
+    return{x,y,s:.35+mag*2.1,a:.3+mag*.7,tw:r()*7,col:starCols[Math.floor(r()*starCols.length)],bright:mag>.82};
+  });
+}
+const farStars=makeStars(1500,13,true),nearStars=makeStars(260,977,false);
+let skyCache=null,skyW=0,skyH=0;
+function buildSky(w,h){
+  skyCache=document.createElement('canvas');skyCache.width=w;skyCache.height=h;skyW=w;skyH=h;
+  const x=skyCache.getContext('2d');
+  x.fillStyle='#030408';x.fillRect(0,0,w,h);
+  // 은하수: 저채도 청회색 광도 띠 + 먼지 결 (보라 블롭 금지)
+  x.save();x.translate(w/2,h/2);x.rotate(-Math.atan2(h,w)*.92);
+  const diag=Math.hypot(w,h);
+  let g=x.createLinearGradient(0,-h*.34,0,h*.34);
+  g.addColorStop(0,'rgba(120,140,170,0)');
+  g.addColorStop(.38,'rgba(128,148,178,.10)');
+  g.addColorStop(.5,'rgba(168,186,212,.13)');
+  g.addColorStop(.62,'rgba(128,148,178,.10)');
+  g.addColorStop(1,'rgba(120,140,170,0)');
+  x.fillStyle=g;x.fillRect(-diag/2,-h*.34,diag,h*.68);
+  const r=rng(4242);
+  for(let i=0;i<260;i++){ // 먼지 구름 결: 어두운 얼룩으로 띠에 질감
+    const px=(r()-.5)*diag,py=(r()+r()-1)*h*.17,rad=30+r()*150;
+    const dg=x.createRadialGradient(px,py,0,px,py,rad);
+    const dark=r()<.55;
+    dg.addColorStop(0,dark?'rgba(6,8,13,.12)':'rgba(190,205,228,.04)');
+    dg.addColorStop(1,'rgba(0,0,0,0)');
+    x.fillStyle=dg;x.beginPath();x.arc(px,py,rad,0,7);x.fill();
+  }
+  x.restore();
+  for(const st of farStars){
+    x.globalAlpha=st.a;x.fillStyle=st.col;
+    x.beginPath();x.arc(st.x*w,st.y*h,st.s,0,7);x.fill();
+  }
   x.globalAlpha=1;
+}
+function drawStars(now){
+  const c=$('stars'),x=c.getContext('2d');
+  if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}
+  if(!skyCache||skyW!==c.width||skyH!==c.height)buildSky(c.width,c.height);
+  parX+=((mouseX-.5)-parX)*.045;parY+=((mouseY-.5)-parY)*.045;
+  x.fillStyle='#030408';x.fillRect(0,0,c.width,c.height);
+  x.drawImage(skyCache,-parX*7-4,-parY*7-4,c.width+8,c.height+8); // 원경 레이어
+  for(const st of nearStars){ // 근경: 패럴랙스 크게 + 반짝임 + 헤일로/스파이크
+    const px=st.x*c.width-parX*22,py=st.y*c.height-parY*22;
+    const tw=.78+.22*Math.sin(now/850+st.tw);
+    if(st.bright){
+      const halo=x.createRadialGradient(px,py,0,px,py,st.s*11);
+      halo.addColorStop(0,'rgba(220,234,252,.34)');halo.addColorStop(1,'rgba(220,234,252,0)');
+      x.globalAlpha=tw;x.fillStyle=halo;
+      x.beginPath();x.arc(px,py,st.s*11,0,7);x.fill();
+      x.strokeStyle='rgba(225,238,252,.5)';x.lineWidth=1;
+      const L=st.s*8;
+      x.beginPath();
+      x.moveTo(px-L,py);x.lineTo(px+L,py);x.moveTo(px,py-L);x.lineTo(px,py+L);
+      x.stroke();
+    }
+    x.globalAlpha=Math.min(1,st.a*tw+.18);x.fillStyle=st.col;
+    x.beginPath();x.arc(px,py,st.s,0,7);x.fill();
+  }
+  x.globalAlpha=1;
+}
+/* 섹터 그리드 + 신호 마커 (traj 캔버스에 그림) */
+const SIGNAL_SLOTS=[[.60,.27],[.815,.47],[.65,.71]];
+function signalPos(i,seed){
+  const r=rng((seed||12345)+i*331);
+  const jx=(r()-.5)*.05,jy=(r()-.5)*.06;
+  const mobile=innerWidth<=760;
+  const slot=mobile?[[.30,.16],[.68,.10],[.52,.24]][i]:SIGNAL_SLOTS[i];
+  return[(slot[0]+jx)*innerWidth-parX*14,(slot[1]+jy)*innerHeight-parY*14];
+}
+function fmtCoord(p){
+  if(!p||p.ra==null)return'';
+  const raH=p.ra/15,h=Math.floor(raH),m=Math.floor((raH-h)*60);
+  const dec=p.dec,sign=dec<0?'−':'+',ad=Math.abs(dec),d=Math.floor(ad),dm=Math.floor((ad-d)*60);
+  return`RA ${String(h).padStart(2,'0')}h ${String(m).padStart(2,'0')}m · DEC ${sign}${String(d).padStart(2,'0')}° ${String(dm).padStart(2,'0')}′`;
+}
+function drawGrid(x,w,h){
+  x.strokeStyle='rgba(190,205,228,.07)';x.lineWidth=1;
+  x.fillStyle='rgba(190,205,228,.4)';x.font='10px "IBM Plex Mono",monospace';
+  for(let i=1;i<8;i++){const gx=w*i/8;x.beginPath();x.moveTo(gx,0);x.lineTo(gx,h);x.stroke()}
+  for(let i=1;i<5;i++){const gy=h*i/5;x.beginPath();x.moveTo(0,gy);x.lineTo(w,gy);x.stroke()}
+  // 눈금자 틱 (상단/우측 가장자리)
+  x.strokeStyle='rgba(190,205,228,.28)';
+  for(let px=0;px<=w;px+=46){const L=px%230===0?12:6;x.beginPath();x.moveTo(px,0);x.lineTo(px,L);x.stroke()}
+  for(let py=0;py<=h;py+=46){const L=py%230===0?12:6;x.beginPath();x.moveTo(w,py);x.lineTo(w-L,py);x.stroke()}
+  if(w>760)x.fillText('SECTOR 01 · RA/DEC GRID',w-196,26);
+}
+function drawMarkers(x,now){
+  const list=apiMode?(serverSignals||[]):signals;
+  if(state!=='hunt'||!list.length)return;
+  list.forEach((sg,i)=>{
+    const seed=apiMode?777:(sg.visual_seed||999);
+    const[px,py]=signalPos(i,seed);
+    const hot=hoverSignal===i;
+    const pulse=1+.16*Math.sin(now/620+i*2.1);
+    const R=(hot?30:21)*pulse;
+    // 십자선
+    x.strokeStyle=hot?'rgba(159,227,242,.95)':'rgba(190,215,238,.55)';x.lineWidth=1;
+    x.beginPath();
+    x.moveTo(px-R-16,py);x.lineTo(px-R*.45,py);x.moveTo(px+R*.45,py);x.lineTo(px+R+16,py);
+    x.moveTo(px,py-R-16);x.lineTo(px,py-R*.45);x.moveTo(px,py+R*.45);x.lineTo(px,py+R+16);
+    x.stroke();
+    // 링 + 중심점 + 헤일로
+    const halo=x.createRadialGradient(px,py,0,px,py,R*2.1);
+    halo.addColorStop(0,hot?'rgba(159,227,242,.30)':'rgba(170,205,238,.16)');
+    halo.addColorStop(1,'rgba(170,205,238,0)');
+    x.fillStyle=halo;x.beginPath();x.arc(px,py,R*2.1,0,7);x.fill();
+    x.beginPath();x.arc(px,py,R,0,7);
+    x.strokeStyle=hot?'rgba(190,240,250,.95)':'rgba(190,215,238,.6)';x.stroke();
+    x.fillStyle=hot?'#eafaff':'#d7e6f5';
+    x.beginPath();x.arc(px,py,hot?3.4:2.6,0,7);x.fill();
+    // 라벨
+    const flip=px>innerWidth*.62;
+    x.textAlign=flip?'right':'left';
+    const lx=flip?px-R-22:px+R+22;
+    x.font='500 13px "IBM Plex Mono",monospace';
+    x.fillStyle=hot?'#c9f2fb':'rgba(215,228,244,.92)';
+    x.fillText(`${t().signal} ${'ABC'[i]}`,lx,py-4);
+    const coord=apiMode?'':fmtCoord(sg);
+    if(coord){
+      x.font='11px "IBM Plex Mono",monospace';
+      x.fillStyle='rgba(180,196,218,.85)';
+      x.fillText(coord,lx,py+14);
+    }
+    x.textAlign='left';
+  });
 }
 /* trajectories */
 function trajPoint(t,seedOff){
@@ -205,8 +356,10 @@ function trajPoint(t,seedOff){
   const x=x0+(x1-x0)*t,y=y0+(y1-y0)*Math.pow(t,1.55)-Math.sin(t*Math.PI)*h*.07+seedOff;
   return[x,y];
 }
-function drawTraj(){
+function drawTraj(now){
   const c=$('traj'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  drawGrid(x,c.width,c.height);
+  drawMarkers(x,now||performance.now());
   if(!transit)return;
   const rivals=transit.rivals;
   rivals.forEach((rv,i)=>{
@@ -249,7 +402,11 @@ function renderHunt(){
         <span class="sig-name">${t().signal} ${'ABC'[i]}</span>
         <span class="sig-meta">${t().dist} ${band(p.distance_ly,[[15,'<15'],[50,'15–50'],[1e9,'50+']])} ${t().ly} · ${t().temp} ${band(p.eq_temp_k,[[230,'<230K'],[320,'230–320K'],[1e9,'320K+']])} · ${p.discovery_method??t().unknown}</span>
       </button>`).join('')}</div></div>`;
-  document.querySelectorAll('.signal').forEach(b=>b.onclick=()=>reveal(signals[+b.dataset.i]));
+  document.querySelectorAll('.signal').forEach(b=>{
+    b.onclick=()=>{hoverSignal=-1;reveal(signals[+b.dataset.i])};
+    b.onmouseenter=b.onfocus=()=>hoverSignal=+b.dataset.i;
+    b.onmouseleave=b.onblur=()=>hoverSignal=-1;
+  });
 }
 function scan(cb){
   const s=$('scanline');s.style.opacity=1;
@@ -363,7 +520,11 @@ function renderHuntServer(){
         <span class="sig-name">${t().signal} ${'ABC'[i]}</span>
         <span class="sig-meta">${t().dist} ${sg.distance_band??t().unknown} ${t().ly} · ${t().temp} ${sg.temp_band??t().unknown} · ${sg.discovery_method??t().unknown}</span>
       </button>`).join('')}</div></div>`;
-  document.querySelectorAll('.signal').forEach(b=>b.onclick=()=>discoverServer(+b.dataset.i));
+  document.querySelectorAll('.signal').forEach(b=>{
+    b.onclick=()=>{hoverSignal=-1;discoverServer(+b.dataset.i)};
+    b.onmouseenter=b.onfocus=()=>hoverSignal=+b.dataset.i;
+    b.onmouseleave=b.onblur=()=>hoverSignal=-1;
+  });
 }
 async function discoverServer(index){
   try{
@@ -477,7 +638,7 @@ $('langBtn').onclick=()=>{
   updateAuthUI();
   if(state==='hunt')renderHunt();else if(current)renderPlanet();
 };
-function loop(now){drawStars(now);rot+=.00035;if(texture)drawPlanet();drawTraj();requestAnimationFrame(loop)}
+function loop(now){drawStars(now);rot+=.00035;if(texture)drawPlanet();drawTraj(now);requestAnimationFrame(loop)}
 fetch('data/planets.json').then(r=>r.json()).then(d=>{
   planets=d.planets;pickSignals();if(!apiMode)renderHunt();requestAnimationFrame(loop);
 }).catch(()=>{$('stage').innerHTML='<p class="desc">data/planets.json load failed — serve over HTTP.</p>'});
