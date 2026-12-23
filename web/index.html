@@ -3957,6 +3957,44 @@ input[type="range"]{accent-color:var(--accent);background:transparent;border:non
 .skel,.skeleton{background-position:50% 0}
 #eventFx.charging .ev-fx-core{animation:none;opacity:.55;transform:translate(-50%,-50%)}
 .btn[aria-busy="true"]::after{animation-duration:1.4s}
+
+/* 25차: 행성 화면 상단 항행 현황판 — 도착까지 남은 시간을 크게 표시 */
+.planet-transit-hud{margin:0 0 20px;padding:18px 20px;border-radius:20px;
+ border:1px solid rgba(var(--accent-rgb),.55);
+ background:linear-gradient(155deg,rgba(var(--accent-rgb),.16),rgba(5,8,13,.88) 58%);
+ box-shadow:0 18px 44px rgba(0,0,0,.34)}
+.planet-transit-hud[hidden]{display:none!important}
+.pth-top{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.pth-label{font-size:13px;font-weight:800;letter-spacing:.08em;color:var(--accent-text)}
+.pth-rank{flex:none;padding:6px 11px;border-radius:999px;border:1px solid rgba(var(--accent-rgb),.5);
+ color:#fff;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.pth-eta{margin-top:8px;font-size:clamp(34px,5vw,52px);line-height:1.12;font-weight:850;
+ color:#fff;letter-spacing:-.02em;font-variant-numeric:tabular-nums;word-break:keep-all}
+.pth-arrival{margin-top:6px;font-size:16px;font-weight:700;color:#dce9f7;
+ font-variant-numeric:tabular-nums}
+.pth-meta{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;color:var(--muted);
+ font-size:13.5px;line-height:1.5;font-variant-numeric:tabular-nums}
+.pth-progress{height:10px;margin-top:15px;border-radius:999px;overflow:hidden;
+ background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.08)}
+.pth-progress i{display:block;width:100%;height:100%;transform-origin:left center;
+ background:linear-gradient(90deg,var(--accent),var(--accent-bright));
+ transition:transform 1s linear}
+.pth-race{margin-top:15px;padding-top:13px;border-top:1px solid rgba(255,255,255,.1)}
+.pth-race-title{font-size:13px;font-weight:800;color:#e8eef7;margin-bottom:8px}
+.pth-race-row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;
+ align-items:center;min-height:34px;padding:5px 8px;border-radius:10px;
+ color:#cbd8e8;font-size:13.5px;font-variant-numeric:tabular-nums}
+.pth-race-row.mine{background:rgba(var(--accent-rgb),.14);color:#fff;font-weight:800}
+.pth-race-row .pth-race-rank{color:var(--accent-text);font-weight:850;white-space:nowrap}
+.pth-race-row .pth-race-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pth-race-row .pth-race-eta{white-space:nowrap;text-align:right}
+.pth-race-empty{color:var(--muted);font-size:13.5px;line-height:1.55}
+@media(max-width:640px){
+ .planet-transit-hud{padding:16px;margin-bottom:16px;border-radius:18px}
+ .pth-eta{font-size:clamp(31px,9vw,42px)}
+ .pth-arrival{font-size:15px}
+ .pth-race-row{grid-template-columns:46px minmax(0,1fr) auto;gap:8px;padding-inline:6px}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -6625,6 +6663,7 @@ function renderPlanet(){
  $('view-planet').innerHTML=`
  <div class="planet-scroll">
   <div class="planet-stage fade">
+   <section class="planet-transit-hud" id="planetTransitHud" aria-live="off" hidden></section>
    <div class="kicker">${planetKicker(p)}</div>
    <h1 class="${nameCls}">${esc(p.name)}${originBadgeHTML(p)}</h1>
    ${nicknameHTML()}
@@ -7054,22 +7093,77 @@ function launchCinematic(mission){
  });
 }
 function tickPlanetStatus(){
- if(S.route!=='planet'||!S.transit||S.launchState!=='enroute')return;
- const tr=S.transit,now=nowMs();
- tr.progress=clamp((now-tr.launched)/(tr.eta-tr.launched),0,1);
+ const hud=$('planetTransitHud');
+ if(S.route!=='planet'||!S.transit||S.launchState!=='enroute'){
+  if(hud){hud.hidden=true;hud.innerHTML=''}
+  return;
+ }
+ const tr=S.transit,now=nowMs(),ko=S.lang==='ko';
+ /* 항행 배너와 같은 임무 목록을 원본으로 삼아 도착 시각·순위를 동기화한다. */
+ const bannerMission=(S.user?S.enroute:(S.myMission?.guest?[S.myMission]:[]))
+  .find(m=>m.id===tr.missionId||m.body_id===S.current?.id);
+ if(bannerMission){
+  const launched=new Date(bannerMission.launched_at).getTime();
+  const eta=new Date(bannerMission.eta_at).getTime();
+  if(Number.isFinite(launched))tr.launched=launched;
+  if(Number.isFinite(eta))tr.eta=eta;
+  if(bannerMission.rank!=null)tr.rank=bannerMission.rank;
+  S.myMission={...S.myMission,...bannerMission};
+ }
+ tr.progress=tr.eta>tr.launched?clamp((now-tr.launched)/(tr.eta-tr.launched),0,1):1;
  (tr.rivals||[]).forEach(rv=>{
   rv.progress=rv.eta>rv.launched?clamp((now-rv.launched)/(rv.eta-rv.launched),0,1):1});
  const remain=(tr.eta-now)/1000;
  if(remain<=0){onTransitArrived();return}
  const rank=tr.rank??1;
  const rivalsN=S.rivalsCount??(tr.rivals||[]).length;
- const phase=tr.progress<.12?(S.lang==='ko'?'대기권 이탈':'Leaving atmosphere')
-  :tr.progress<.55?(S.lang==='ko'?'심우주 항행':'Deep-space cruise')
-  :tr.progress<.88?(S.lang==='ko'?'목표 접근':'Approaching target')
-  :(S.lang==='ko'?'감속 개시':'Decelerating');
+ const phase=tr.progress<.12?(ko?'대기권 이탈':'Leaving atmosphere')
+  :tr.progress<.55?(ko?'심우주 항행':'Deep-space cruise')
+  :tr.progress<.88?(ko?'목표 접근':'Approaching target')
+  :(ko?'감속 개시':'Decelerating');
  const urgent=remain<=60;
- setStatus(`<span class="${urgent?'window-urgent':''}">${esc(phase)} · ${esc(t().transit(rank,etaText(remain),rivalsN))}</span>
-  <span class="sub">${esc(t().arrivalAt(dateTimeText(tr.eta)))} · ${esc(t().elapsed(etaText((now-tr.launched)/1000)))}</span>`);
+ const pct=Math.round(tr.progress*1000)/10;
+ const etaLabel=etaText(remain),arrivalLabel=dateTimeText(tr.eta);
+ if(hud){
+  const standings=[
+   {rank,name:ko?'내 로켓':'My rocket',eta:tr.eta,progress:tr.progress,mine:true},
+   ...(tr.rivals||[]).map(rv=>({rank:rv.rank??null,name:rv.name||(ko?'경쟁 탐사대':'Rival captain'),
+    eta:rv.eta,progress:rv.progress||0,mine:false}))
+  ].sort((a,b)=>(a.rank??999)-(b.rank??999)||a.eta-b.eta);
+  const visibleStandings=standings.slice(0,5);
+  const raceRows=visibleStandings.map(row=>`<div class="pth-race-row${row.mine?' mine':''}">
+    <span class="pth-race-rank">${row.rank?esc(ko?`${row.rank}위`:`#${row.rank}`):'—'}</span>
+    <span class="pth-race-name">${esc(row.name)}</span>
+    <span class="pth-race-eta">${esc(etaText((row.eta-now)/1000))} · ${Math.round((row.progress||0)*100)}%</span>
+   </div>`).join('');
+  const raceNote=standings.length>visibleStandings.length
+   ?`<div class="pth-race-empty">${esc(ko?`외 ${standings.length-visibleStandings.length}대 항행 중`:`+${standings.length-visibleStandings.length} more in transit`)}</div>`
+   :rivalsN===0?`<div class="pth-race-empty">${esc(t().noRivals)}</div>`:'';
+  hud.hidden=false;
+  hud.innerHTML=`
+   <div class="pth-top">
+    <span class="pth-label">${esc(ko?'항행 중 · 도착까지':'IN TRANSIT · TIME TO ARRIVAL')}</span>
+    <span class="pth-rank">${esc(ko?`현재 ${rank}위`:`Rank ${rank}`)}</span>
+   </div>
+   <div class="pth-eta">${esc(etaLabel)}</div>
+   <div class="pth-arrival">${esc(ko?`도착 예정 ${arrivalLabel}`:`Arrives ${arrivalLabel}`)}</div>
+   <div class="pth-meta">
+    <span>${esc(phase)}</span>
+    <span>${esc(ko?`진행률 ${pct}%`:`Progress ${pct}%`)}</span>
+    <span>${esc(t().elapsed(etaText((now-tr.launched)/1000)))}</span>
+    <span>${esc(t().rivals(rivalsN))}</span>
+   </div>
+   <div class="pth-progress" role="progressbar" aria-label="${esc(ko?'항행 진행률':'Voyage progress')}"
+    aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}">
+    <i style="transform:scaleX(${tr.progress})"></i>
+   </div>
+   <div class="pth-race">
+    <div class="pth-race-title">${esc(ko?'경쟁 로켓 순위':'Race standings')}</div>
+    ${raceRows}${raceNote}
+   </div>`;
+ }
+ setStatus(`<span class="${urgent?'window-urgent':''}">${esc(phase)} · ${esc(t().transit(rank,etaLabel,rivalsN))}</span>
+  <span class="sub">${esc(t().arrivalAt(arrivalLabel))} · ${esc(t().elapsed(etaText((now-tr.launched)/1000)))}</span>`);
 }
 
 
