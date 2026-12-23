@@ -2854,6 +2854,32 @@ img{-webkit-user-drag:none;user-select:none}
 .reg-meta b{font-size:15px}
 .reg-actions{display:flex;gap:10px;margin-top:20px}
 .reg-actions .btn{flex:1}
+
+/* ═══ 상세 팝업 (로켓·망원경·아이템) ═══ */
+.detail-back{position:fixed;inset:0;z-index:85;display:none;align-items:flex-end;justify-content:center;
+ background:rgba(2,4,8,.78);backdrop-filter:blur(6px)}
+.detail-back.on{display:flex}
+.detail-card{width:min(560px,100vw);max-height:92dvh;overflow:auto;border-radius:26px 26px 0 0;
+ background:linear-gradient(180deg,#141c2c,#0a0f18);border:1px solid rgba(var(--accent-rgb),.5);
+ box-shadow:0 -24px 80px rgba(0,0,0,.7);animation:regIn .4s cubic-bezier(.2,1.3,.36,1);padding:0 22px 26px}
+@media(min-width:700px){.detail-back{align-items:center;padding:20px}.detail-card{border-radius:26px}}
+.detail-art{margin:0 -22px 14px;height:230px;overflow:hidden;position:relative;background:#05070c}
+.detail-art img{width:100%;height:100%;object-fit:cover}
+.detail-close{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;
+ border:1px solid rgba(255,255,255,.35);background:rgba(4,6,10,.65);color:#fff;font-size:19px;cursor:pointer}
+.detail-kicker{font-family:var(--mono);font-size:11px;letter-spacing:.28em;color:var(--accent)}
+.detail-name{font-family:var(--serif);font-size:clamp(28px,6vw,38px);line-height:1.15;margin:6px 0 4px}
+.detail-sub{color:var(--muted);line-height:1.65;font-size:14.5px}
+.detail-sec{margin-top:18px}
+.detail-sec h4{margin:0 0 9px;font-size:13px;letter-spacing:.16em;color:var(--accent-text)}
+.detail-benefit{display:flex;gap:10px;padding:11px 13px;border-radius:13px;margin-bottom:8px;
+ background:rgba(var(--accent-rgb),.09);border:1px solid rgba(var(--accent-rgb),.28);line-height:1.55;font-size:14.5px}
+.detail-benefit b{color:var(--accent-text);white-space:nowrap}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.detail-grid div{padding:11px 13px;border-radius:13px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09)}
+.detail-grid small{display:block;color:var(--muted);font-size:11px;letter-spacing:.1em;margin-bottom:3px}
+.detail-grid b{font-size:15px}
+.gcard,.tele-card{cursor:pointer}
 </style>
 </head>
 <body data-view="hunt">
@@ -4670,7 +4696,7 @@ function telescopeSectionHTML(guest=false){
   const action=x.equipped?`<button class="btn gold" disabled>${esc(t().teleEquipped)}</button>`
    :x.owned?`<button class="btn" data-tele-equip="${x.id}">${esc(t().teleEquip)}</button>`
    :`<button class="btn craft-btn" data-tele-craft="${x.id}" ${!guest&&(shortC||shortS)?'disabled':''}>${esc(t().craft)} · ${fmtNum(x.craft_credits)} ${esc(t().evCredits)} + ${fmtNum(x.craft_shards)} ${esc(t().evShards)}</button>`;
-  return`<article class="tele-card${x.equipped?' equipped':''}${x.owned?'':' unowned'}">
+  return`<article class="tele-card${x.equipped?' equipped':''}${x.owned?'':' unowned'}" data-detail="${detailKey('telescope',x)}">
    <div class="tele-art"><img src="${telescopeArtSrc(x)}" alt="" aria-hidden="true" loading="lazy" decoding="async">
    <div class="gc-top"><span class="tier-chip">${esc(teleTierLabel(x.tier))}</span>
    ${x.equipped?`<span class="badge owned">${esc(t().teleEquipped)}</span>`:x.owned?`<span class="badge ready">${esc(t().teleOwned)}</span>`:''}</div></div>
@@ -5709,6 +5735,101 @@ function tickPlanetStatus(){
   <span class="sub">${esc(t().arrivalAt(dateTimeText(tr.eta)))} · ${esc(t().elapsed(etaText((now-tr.launched)/1000)))}</span>`);
 }
 
+
+/* ═══ 상세 팝업: 카드 클릭 → 베네핏·수치·사용법 ═══ */
+const DETAIL_STORE=new Map();
+function detailKey(kind,obj){const k=kind+':'+(obj.id||obj.item_id||obj.tier||obj.name_ko);
+ DETAIL_STORE.set(k,{kind,obj});return k}
+function benefitRows(kind,o){
+ const ko=S.lang==='ko',rows=[];
+ if(kind==='rocket'){
+  const f=Number(o.race_speed_factor||1);
+  rows.push([ko?'항행 단축':'Faster voyage',ko?`속도 ×${f.toFixed(2)} — 같은 행성까지 항행 시간이 ${Math.round((1-1/f)*100)}% 줄어듭니다. 경쟁 로켓보다 먼저 도착할 확률이 오릅니다.`:`Speed ×${f.toFixed(2)} cuts voyage time by ${Math.round((1-1/f)*100)}%.`]);
+  if(o.propellant_factor!=null)rows.push([ko?'추진제 효율':'Propellant',ko?`발사 추진제 소모가 기본 대비 ${Math.round((2-o.propellant_factor)*100)}% 수준입니다.`:`Propellant use ${Math.round((2-o.propellant_factor)*100)}% of base.`]);
+  if(o.durability_wear!=null)rows.push([ko?'내구도':'Durability',ko?`항행 1회마다 내구도 −${o.durability_wear}. 0이 되면 수리 전까지 발사할 수 없습니다.`:`Wear −${o.durability_wear} per flight.`]);
+  if(o.cooldown_hours!=null)rows.push([ko?'정비 시간':'Cooldown',ko?`도착 후 ${Number(o.cooldown_hours).toFixed(1)}시간 정비하면 다시 발사할 수 있습니다.`:`Ready again after ${Number(o.cooldown_hours).toFixed(1)}h.`]);
+  rows.push([ko?'사용법':'How to use',ko?'행성 화면에서 이 로켓을 골라 발사하세요. 강화하면 속도와 추진제 효율이 더 오릅니다.':'Pick this rocket on a planet screen and launch. Enhance it for more speed and efficiency.']);
+ }else if(kind==='telescope'){
+  rows.push([ko?'탐사 범위':'Range',ko?`섹터 ${o.max_sector>=99?'전체':o.max_sector+'까지'} 관측할 수 있어 더 먼 행성 신호가 열립니다.`:`Observe up to sector ${o.max_sector>=99?'all':o.max_sector}.`]);
+  rows.push([ko?'신호 수':'Signals',ko?`한 번 스캔에 신호 +${o.signal_bonus}개가 더 보여 선택지가 늘어납니다.`:`+${o.signal_bonus} signals per scan.`]);
+  rows.push([ko?'배율·단서':'Zoom & clues',ko?`최대 배율과 단서 단계 ${o.clue_level} — 조준이 쉬워지고 거리·온도 정보가 정확해집니다.`:`Clue level ${o.clue_level} for easier aiming.`]);
+  rows.push([ko?'고등급 확률':'Rarity bias',ko?`고등급 신호 가중 +${o.grade_bias} — 희귀 행성을 만날 확률이 오릅니다.`:`Grade bias +${o.grade_bias}.`]);
+  rows.push([ko?'사용법':'How to use',ko?'장착하면 탐사 화면에 즉시 적용됩니다. 더 좋은 망원경으로 교체하면 범위와 신호가 함께 바뀝니다.':'Equip it and the hunt screen updates instantly.']);
+ }else{
+  const eff=ko?o.effect_ko:o.effect_en;
+  if(eff)rows.push([ko?'효과':'Effect',eff]);
+  const real=typeof itemRealEffect==='function'?itemRealEffect(o):'';
+  if(real)rows.push([ko?'실제 적용값':'Real value',real.replace(/^실효: |^Real: /,'')]);
+  const cat=o.category;
+  const how={lens:ko?'장착하면 발견 성공률이 오릅니다. 인벤토리에서 장착하세요.':'Equip to raise discovery success.',
+   sensor:ko?'장착하면 고등급 신호가 더 잘 뜹니다.':'Equip for better-grade signals.',
+   filter:ko?'장착하면 발견 성공률이 오릅니다.':'Equip to raise discovery success.',
+   mount:ko?'장착하면 발견 성공률이 오릅니다.':'Equip to raise discovery success.',
+   analyzer:ko?'장착하면 데이터 조각 획득량이 늘어납니다.':'Equip for more data shards.',
+   antenna:ko?'장착하면 고등급 가중과 신호 수가 늘어납니다.':'Equip for grade bias and more signals.',
+   consumable:ko?'인벤토리에서 사용하면 즉시 효과가 적용됩니다.':'Use from inventory for an instant effect.',
+   material:ko?'분해하면 재화로 바꿀 수 있고, 제작 재료로도 쓰입니다.':'Dismantle for currency or use as material.',
+   blueprint:ko?'보유만으로 제작 비용이 할인됩니다.':'Holding it discounts crafting.',
+   collectible:ko?'보유만으로 보상 보너스가 붙습니다.':'Holding it adds a reward bonus.',
+   box:ko?'인벤토리에서 열면 아이템이 나옵니다.':'Open it from inventory.'}[cat];
+  if(how)rows.push([ko?'사용법':'How to use',how]);
+  if(o.obtain)rows.push([ko?'획득처':'Source',catT().obtain[o.obtain]||o.obtain]);
+ }
+ return rows;
+}
+function openDetail(kind,o){
+ const ko=S.lang==='ko';
+ let back=$('detailBack');
+ if(!back){back=document.createElement('div');back.id='detailBack';back.className='detail-back';
+  back.setAttribute('role','dialog');back.setAttribute('aria-modal','true');document.body.appendChild(back)}
+ const name=kind==='rocket'?rocketName(o):kind==='telescope'?telescopeName(o):(ko?o.name_ko:o.name_en);
+ const art=kind==='rocket'?rocketArtSrc(o.variant_id||o.id,o.tier)
+  :kind==='telescope'?telescopeArtSrc(o):itemArtSrc(o);
+ const kicker=kind==='rocket'?rocketTierLabel(o.tier)+(o.rarity?' · '+rarityText(o.rarity):'')
+  :kind==='telescope'?teleTierLabel(o.tier)
+  :(catT().category[o.category]||o.category||'')+' · '+rarityText(o.rarity);
+ const maker=(ko?o.maker_ko:o.maker_en)||'';
+ const stats=[];
+ if(kind==='rocket'){
+  stats.push([ko?'속도':'Speed','×'+Number(o.race_speed_factor||1).toFixed(2)]);
+  if(o.craft_credits!=null)stats.push([ko?'제작 비용':'Craft cost',fmtNum(o.craft_credits)+' + '+fmtNum(o.craft_shards||0)]);
+  if(o.owned_count!=null)stats.push([ko?'보유':'Owned',o.owned_count]);
+ }else if(kind==='telescope'){
+  stats.push([ko?'최대 섹터':'Max sector',o.max_sector>=99?(ko?'전체':'All'):o.max_sector]);
+  stats.push([ko?'신호 보너스':'Signal bonus','+'+o.signal_bonus]);
+  if(o.craft_credits!=null)stats.push([ko?'제작 비용':'Craft cost',fmtNum(o.craft_credits)+' + '+fmtNum(o.craft_shards||0)]);
+  stats.push([ko?'상태':'Status',o.equipped?(ko?'장착 중':'Equipped'):o.owned?(ko?'보유':'Owned'):(ko?'미보유':'Not owned')]);
+ }else{
+  if(o.quantity!=null)stats.push([ko?'보유 수량':'Quantity',fmtNum(o.quantity)]);
+  stats.push([ko?'희귀도':'Rarity',rarityText(o.rarity)]);
+  if(o.equipped)stats.push([ko?'상태':'Status',ko?'장착 중':'Equipped']);
+ }
+ back.innerHTML=`<div class="detail-card">
+  <div class="detail-art"><img src="${art}" alt="">
+   <button type="button" class="detail-close" aria-label="${ko?'닫기':'Close'}">✕</button></div>
+  <div class="detail-kicker">${esc(kicker)}</div>
+  <div class="detail-name">${esc(name||'—')}</div>
+  ${maker?`<div class="detail-sub">${esc(catT().maker)} · ${esc(maker)}</div>`:''}
+  <div class="detail-sec"><h4>${ko?'어떤 베네핏이 있나요?':'WHAT IT DOES FOR YOU'}</h4>
+   ${benefitRows(kind,o).map(([a,b])=>`<div class="detail-benefit"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}
+  </div>
+  ${stats.length?`<div class="detail-sec"><h4>${ko?'수치':'STATS'}</h4>
+   <div class="detail-grid">${stats.map(([a,b])=>`<div><small>${esc(a)}</small><b>${esc(String(b))}</b></div>`).join('')}</div></div>`:''}
+  <div class="reg-actions"><button type="button" class="btn gold" id="detailOk">${ko?'확인':'OK'}</button></div>
+ </div>`;
+ back.classList.add('on');sfx('tap');
+ const close=()=>{back.classList.remove('on');back.innerHTML=''};
+ back.querySelector('.detail-close').onclick=close;
+ back.querySelector('#detailOk').onclick=close;
+ back.onclick=e=>{if(e.target===back)close()};
+}
+document.addEventListener('click',e=>{
+ const card=e.target.closest('[data-detail]');
+ if(!card)return;
+ if(e.target.closest('button,a,input,select,textarea,label'))return;
+ const rec=DETAIL_STORE.get(card.dataset.detail);
+ if(rec)openDetail(rec.kind,rec.obj);
+});
 /* 도착 등록 세리머니: 도감 등록처럼 행성이 내 소유 행성에 등록되는 연출 */
 function showRegistrationCeremony(planet,detail){
  if(!planet)return;
@@ -6091,7 +6212,7 @@ function inventorySectionHTML(){
  else if(f.sort==='grade')list=[...list].sort((a,b)=>
   (CAT_RARITY_ORDER[b.rarity]||0)-(CAT_RARITY_ORDER[a.rarity]||0));
  const cards=list.map(it=>{
-  return`<article class="gcard rar-${esc(it.rarity||'common')}">
+  return`<article class="gcard rar-${esc(it.rarity||'common')}" data-detail="${detailKey('item',it)}">
    <div class="gc-art rocket-art item-art"><img src="${itemArtSrc(it)}" alt="" aria-hidden="true" loading="lazy" decoding="async">
     <div class="gc-top"><span class="tier-chip">${esc(catT().category[it.category]||it.category||'')} · ${esc(rarityText(it.rarity))}</span>
     <span class="badge owned">${esc(ownT().qty(it.quantity))}</span></div></div>
@@ -6222,7 +6343,7 @@ function hangarHTML(guest=false){
   if(needsTier)notes.push(`<div class="gc-note warn">${esc(t().craftNeedsTier(needsTier))}</div>`);
   if(totalDist>0)notes.push(`<div class="gc-note">${esc(t().statTotalDist)} ${fmtNum(Math.round(totalDist))} ${t().ly}</div>`);
   if(history.length)notes.push(`<div class="gc-note">${history.slice(0,3).map(esc).join('<br>')}${history.length>3?'<br>'+esc(t().andMore(history.length-3)):''}</div>`);
-  return`<article class="gcard tier-${d.tier}${mine.length||guest?'':' locked'}">
+  return`<article class="gcard tier-${d.tier}${mine.length||guest?'':' locked'}" data-detail="${detailKey('rocket',d)}">
    ${rocketArtHTML(d.tier,`<div class="gc-top"><span class="tier-chip">${esc(rocketTierLabel(d.tier))}</span>${badge}</div>`,0,mine[0]?.variant_id||d.variant_id||null)}
    <div class="gc-name">${esc(rocketName(d))}</div>
    ${rocketTraitHTML(d.tier)}
@@ -8030,7 +8151,7 @@ function catalogRocketCard(r){
    <span class="cost${S.user&&shortC?' short':''}">${curIcon('credits')}${fmtNum(r.craft_credits)}${S.user?`<span class="have">/ ${fmtNum(w.credits||0)}</span>${shortC?`<span class="short-amt">−${fmtNum(shortC)}</span>`:''}`:''}</span>
    <span class="cost${S.user&&shortS?' short':''}">${curIcon('data_shards')}${fmtNum(r.craft_shards)}${S.user?`<span class="have">/ ${fmtNum(w.data_shards||0)}</span>${shortS?`<span class="short-amt">−${fmtNum(shortS)}</span>`:''}`:''}</span>
   </div>`:'';
- return`<article class="gcard rar-${r.rarity}${r.owned_count>0?'':' locked'}">
+ return`<article class="gcard rar-${r.rarity}${r.owned_count>0?'':' locked'}" data-detail="${detailKey('rocket',r)}">
   ${rocketArtHTML(r.tier,`<div class="gc-top"><span class="tier-chip">${esc(rocketTierLabel(r.tier))} · ${esc(rarityText(r.rarity))}</span>${badge}</div>`,0,r.id)}
   <div class="gc-name">${esc(rocketName(r))}</div>
   <div class="gc-sub">${esc(catT().maker)} · ${esc(S.lang==='ko'?r.maker_ko:r.maker_en)} · ${esc(obtainText)}</div>
@@ -8052,7 +8173,7 @@ function catalogItemCard(it){
   ?`<span class="badge owned">${esc(catT().owned(it.owned_count))}</span>`
   :`<span class="badge">${esc(catT().notOwned)}</span>`;
  const art=itemArtSrc(it);
- return`<article class="gcard rar-${it.rarity}${it.owned_count>0?'':' locked'}">
+ return`<article class="gcard rar-${it.rarity}${it.owned_count>0?'':' locked'}" data-detail="${detailKey('item',it)}">
   <div class="gc-art rocket-art item-art"><img src="${art}" alt="" aria-hidden="true" loading="lazy" decoding="async">
    <div class="gc-top"><span class="tier-chip">${esc(catT().category[it.category]||it.category)} · ${esc(rarityText(it.rarity))}</span>${badge}</div></div>
   <div class="gc-name">${esc(S.lang==='ko'?it.name_ko:it.name_en)}</div>
@@ -8070,7 +8191,7 @@ function catalogTelescopeCard(x){
  const action=x.equipped?`<button class="btn gold" disabled>${esc(t().teleEquipped)}</button>`
   :x.owned?`<button class="btn" data-tele-equip="${x.id}">${esc(t().teleEquip)}</button>`
   :`<button class="btn craft-btn" data-tele-craft="${x.id}" ${S.user&&(shortC||shortS)?'disabled':''}>${esc(t().craft)} · ${fmtNum(x.craft_credits)} ${esc(t().evCredits)} + ${fmtNum(x.craft_shards)} ${esc(t().evShards)}</button>`;
- return`<article class="tele-card${x.equipped?' equipped':''}${x.owned?'':' unowned'}">
+ return`<article class="tele-card${x.equipped?' equipped':''}${x.owned?'':' unowned'}" data-detail="${detailKey('telescope',x)}">
   <div class="tele-art"><img src="${telescopeArtSrc(x)}" alt="" aria-hidden="true" loading="lazy" decoding="async">
   <div class="gc-top"><span class="tier-chip">${esc(teleTierLabel(x.tier))}</span>
   ${x.equipped?`<span class="badge owned">${esc(t().teleEquipped)}</span>`:x.owned?`<span class="badge ready">${esc(t().teleOwned)}</span>`:`<span class="badge">${esc(catT().notOwned)}</span>`}</div></div>
