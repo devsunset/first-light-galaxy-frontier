@@ -1424,6 +1424,52 @@ section.sec,.mine-section{margin-top:22px}
  background:linear-gradient(90deg,#9fe3f2,#e8c97a);box-shadow:0 0 14px rgba(232,201,122,.6)}
 
 .sig-rate{font-family:var(--mono);font-size:11px;font-weight:700;white-space:nowrap}
+
+/* 희귀 발견 축하 연출: 폭죽 캔버스 + 금색 빵빠레 배너 + 등급 스탬프 */
+#celebration{position:fixed;inset:0;z-index:58;pointer-events:none;opacity:0;transition:opacity .3s}
+#celebration.on{opacity:1}
+#celebration canvas{position:absolute;inset:0;width:100%;height:100%}
+.celeb-flash{position:absolute;inset:0;opacity:0;
+ background:radial-gradient(circle at 50% 42%,rgba(255,240,200,.95),rgba(232,201,122,.45) 30%,transparent 65%)}
+#celebration.on .celeb-flash{animation:celebFlash 1.1s ease-out both}
+@keyframes celebFlash{0%{opacity:0}14%{opacity:1}100%{opacity:0}}
+.celeb-banner{position:absolute;left:50%;top:16%;transform:translate(-50%,-24px) scale(.92);
+ text-align:center;padding:20px 44px 18px;border-radius:20px;opacity:0;pointer-events:none;
+ background:linear-gradient(172deg,rgba(255,226,160,.22),rgba(24,17,4,.88) 58%);
+ border:1px solid rgba(255,215,106,.8);
+ box-shadow:0 30px 80px rgba(0,0,0,.65),0 0 60px rgba(255,201,80,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+#celebration.on .celeb-banner{animation:celebBanner .7s cubic-bezier(.2,1.35,.35,1) .12s both}
+@keyframes celebBanner{to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.celeb-kicker{font-family:var(--mono);font-size:11px;letter-spacing:.42em;color:#ffe2a0;text-transform:uppercase}
+.celeb-title{font-size:clamp(30px,4.6vw,52px);font-weight:900;line-height:1.12;margin:6px 0 4px;
+ background:linear-gradient(180deg,#fff6da,#ffd76a 55%,#c9932f);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 3px 14px rgba(255,190,60,.45))}
+.celeb-sub{font-size:15px;color:#f3e5c3}
+.celeb-stamp{display:inline-block;margin-top:12px;border:2px solid #ffd76a;color:#ffe9b0;
+ font-family:var(--mono);font-weight:800;font-size:13px;letter-spacing:.3em;
+ padding:8px 16px 8px 20px;border-radius:9px;transform:rotate(-3deg);
+ background:rgba(52,38,8,.72);box-shadow:0 0 24px rgba(255,201,80,.4)}
+#celebration.on .celeb-stamp{animation:celebStamp .55s cubic-bezier(.2,1.6,.4,1) .45s both}
+@keyframes celebStamp{0%{opacity:0;transform:rotate(-14deg) scale(2.4)}100%{opacity:1;transform:rotate(-3deg) scale(1)}}
+.celeb-sound{position:absolute;right:18px;top:76px;pointer-events:auto;cursor:pointer;
+ border:1px solid rgba(255,215,106,.55);background:rgba(10,12,18,.72);color:#ffe2a0;
+ border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:700}
+.celeb-sound:hover{background:rgba(52,38,8,.85)}
+@media (prefers-reduced-motion:reduce){
+ #celebration.on .celeb-flash,#celebration.on .celeb-stamp{animation:none}
+ #celebration.on .celeb-banner{animation:none;opacity:1;transform:translate(-50%,0)}
+}
+/* 발견 직후 유도 패널 (희귀 등급) */
+.rare-guide{margin:14px 0 4px;padding:16px 18px;border-radius:16px;
+ background:linear-gradient(172deg,rgba(255,226,160,.16),rgba(12,10,6,.9) 60%);
+ border:1px solid rgba(255,215,106,.55);
+ box-shadow:0 18px 44px rgba(0,0,0,.5),0 0 34px rgba(255,201,80,.18)}
+.rare-guide h3{font-size:18px;font-weight:900;color:#ffe9b0;margin:0 0 6px}
+.rare-guide p{font-size:14px;line-height:1.65;color:#e9dfc8;margin:0 0 8px}
+.rare-guide .rg-window{font-family:var(--mono);font-weight:800;color:#ffd76a}
+.rare-guide .actions{margin-top:10px;flex-wrap:wrap}
+.rare-guide .rg-note{font-size:12.5px;color:#b9ac8d;margin-top:8px}
 @media (max-width:1520px){.wallet .cur:nth-child(3){display:none}}
 </style>
 </head>
@@ -1548,6 +1594,16 @@ transit:(r,eta,n)=>`현재 ${r}위 · 도착까지 ${eta} · 경쟁 로켓 ${n}�
 arrivalAt:d=>`도착 예정 ${d}`,elapsed:d=>`항행 경과 ${d}`,
 cineKicker:"발사 완료 — 항행 시작",cineEta:d=>`도착 예정<br>${d}`,
 windowUntil:d=>`발견자 전용 발사 윈도우 — ${d}까지 다른 탐사대는 발사할 수 없다.`,
+celebKicker:"RARE DISCOVERY",celebTitle:g=>`${g}등급 희귀 행성 발견!`,
+celebSub:name=>`${name} — 최초 발견자로 영원히 기록됩니다.`,
+celebStamp:g=>`등급 ${g} · 최초 발견`,soundOn:"🔊 축하 사운드 켜짐",soundOff:"🔇 축하 사운드 켜기",
+rareGuideTitle:g=>`🎉 ${g}등급 희귀 행성을 발견하셨습니다!`,
+rareGuideDesc:"발견자 이름은 영원히 남지만, 탐사권은 먼저 도착한 탐사대가 가져갑니다. 윈도우가 끝나기 전에 빠른 로켓으로 선착하세요.",
+rareGuideWindow:"발견자 전용 윈도우 남은 시간",
+rareGuideFastest:(name,eta,at)=>`보유 로켓 중 가장 빠른 ${name} — ${eta} 항행, ${at} 도착 예정`,
+rareGuideNoRocket:"준비된 로켓이 없습니다. 격납고에서 제작하거나 도감에서 골라보세요.",
+rareGuideHangar:"격납고에서 로켓 제작",rareGuideCatalog:"도감에서 빠른 로켓 보기",
+rareGuideTeleport:n=>n>0?`텔레포트 코어 보유 ${n}개 — 항행 중 사용하면 즉시 도착합니다.`:"텔레포트 코어(크레딧 30,000 + 조각 1,500)를 사두면 항행 중 즉시 도착할 수 있습니다. 현금으로는 살 수 없습니다.",
 windowWait:d=>`발견자 전용 윈도우가 ${d}까지 남아 있다. 그 뒤에 발사할 수 있다.`,
 ownedByOther:n=>`이미 ${n} 탐사대장이 탐사권을 확보한 행성이다.`,
 lost:"간발의 차이였다. 항행 기록과 위로 보상이 지급됐다.",
@@ -1698,6 +1754,16 @@ transit:(r,eta,n)=>`Rank ${r} · ETA ${eta} · ${n} rival rockets in transit`,
 arrivalAt:d=>`Arrives ${d}`,elapsed:d=>`Elapsed ${d}`,
 cineKicker:"LAUNCHED — VOYAGE BEGUN",cineEta:d=>`Arrival<br>${d}`,
 windowUntil:d=>`Discoverer-only launch window — no rival can launch until ${d}.`,
+celebKicker:"RARE DISCOVERY",celebTitle:g=>`GRADE ${g} RARE WORLD FOUND!`,
+celebSub:name=>`${name} — recorded forever as its first discoverer.`,
+celebStamp:g=>`GRADE ${g} · FIRST DISCOVERY`,soundOn:"🔊 Celebration sound on",soundOff:"🔇 Turn on celebration sound",
+rareGuideTitle:g=>`🎉 You discovered a grade ${g} rare world!`,
+rareGuideDesc:"Your name as discoverer lasts forever, but the claim goes to whoever arrives first. Launch a fast rocket before your window closes.",
+rareGuideWindow:"Discoverer-only window remaining",
+rareGuideFastest:(name,eta,at)=>`Fastest owned rocket: ${name} — ${eta} transit, arriving ${at}`,
+rareGuideNoRocket:"No rocket is ready. Craft one in the hangar or pick one from the catalog.",
+rareGuideHangar:"Craft a rocket in the hangar",rareGuideCatalog:"Browse fast rockets in the catalog",
+rareGuideTeleport:n=>n>0?`You hold ${n} teleport core(s) — use one mid-voyage to arrive instantly.`:"A teleport core (30,000 credits + 1,500 shards) lets you arrive instantly mid-voyage. It cannot be bought with cash.",
 windowWait:d=>`The discoverer-only window runs until ${d}. You can launch after that.`,
 ownedByOther:n=>`${n} already holds the claim on this world.`,
 lost:"So close. Your voyage record and consolation rewards have been granted.",
@@ -2546,7 +2612,9 @@ async function attemptDiscovery(index){
     return;
    }
    S.huntDirty=true;
+   S.justDiscovered={grade:d.signal_grade||sig.grade||1,planetId:d.planet?.id,at:Date.now()};
    openPlanet(d.planet,d);
+   celebrateDiscovery(S.justDiscovered.grade,d.planet?.name);
   }else{
    if(curEnergy()<1){notice(t().noEnergy);return}
    spendGuestEnergy();
@@ -2558,7 +2626,9 @@ async function attemptDiscovery(index){
     return;
    }
    S.huntDirty=true;S.guestDiscoveries++;
+   S.justDiscovered={grade:sig.grade||1,planetId:sig.planet?.id,at:Date.now()};
    openPlanet(sig.planet,guestDetail(sig.planet));
+   celebrateDiscovery(S.justDiscovered.grade,sig.planet?.name);
   }
  }catch(e){
   notice(e.message);
@@ -2642,14 +2712,45 @@ function guestTheoretical(sec){
   sector_id:sec,visual_seed:hashStr('visual:'+seedKey)%2147483647,is_famous:false,
   origin:'theoretical',is_theoretical:true};
 }
+/* 신호 등급 발생 확률 (서버 signalGradeWeights 미러): 고등급은 희소하게,
+   망원경 grade_bias가 높을수록 확률 상승. 기본 G7+ 2.5%·G10 0.15%,
+   최고 망원경 G7+ 10.8%·G10 0.6% (섹터 1, 신호 1개당). */
+function signalGradeWeights(bias,sector){
+ const base=[31,25,18,12,7.5,4,1.5,.6,.25,.15],top=[16,19,19,15,11,9.2,6,3,1.2,.6];
+ const t=clamp(((bias||1)-1)/4,0,1),boost=Math.min(1.5,1+.08*Math.max(0,(sector||1)-1));
+ const w=base.map((v,i)=>(v+(top[i]-v)*t)*(i>=6?boost:1));
+ const total=w.reduce((a,b)=>a+b,0);return w.map(v=>v/total);
+}
+function pickByGrade(candidates,count,rand){
+ const pool=[...candidates],picked=[],weights=signalGradeWeights(curTelescope().grade_bias,S.sector);
+ while(picked.length<count&&pool.length){
+  let x=rand(),target=10;
+  for(let g=1;g<=10;g++){if((x-=weights[g-1])<0){target=g;break}}
+  let idx=-1;
+  for(let g=target;g>=1&&idx<0;g--){
+   const same=pool.map((c,i)=>[c,i]).filter(([c])=>signalGrade(c.rarity_score)===g);
+   if(same.length)idx=same[Math.floor(rand()*same.length)][1];
+  }
+  if(idx<0){let lowest=Infinity;pool.forEach((c,i)=>{const g=signalGrade(c.rarity_score);
+   if(g<lowest){lowest=g;idx=i}})}
+  picked.push(pool.splice(idx,1)[0]);
+ }
+ return picked;
+}
 function pickGuestSignals(){
  const plan=sectorPlan(S.sector);
  const pool=S.guestPool.filter(p=>p.sector_id===Math.min(S.sector,3));
  const r=rng(Date.now()%1000003);const picked=[];
- const famous=S.sector===1?pool.find(p=>p.name==='TRAPPIST-1 e'):null;if(famous)picked.push(famous);
+ /* 첫 게스트 탐사만 TRAPPIST-1 e 고정 (온보딩 훅). 이후는 등급 가중치대로. */
+ const famous=S.sector===1&&S.guestDiscoveries===0?pool.find(p=>p.name==='TRAPPIST-1 e'):null;
+ if(famous)picked.push(famous);
  const observedWanted=plan.count-plan.theoretical;
- while(picked.length<observedWanted&&pool.length){const p=pool[Math.floor(r()*pool.length)];if(!picked.includes(p))picked.push(p)}
- while(picked.length<plan.count)picked.push(guestTheoretical(S.sector));
+ if(picked.length<observedWanted)
+  picked.push(...pickByGrade(pool.filter(p=>!picked.includes(p)),observedWanted-picked.length,r));
+ if(picked.length<plan.count){
+  const theoPool=Array.from({length:64},()=>guestTheoretical(S.sector));
+  picked.push(...pickByGrade(theoPool,plan.count-picked.length,r));
+ }
  for(let i=picked.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[picked[i],picked[j]]=[picked[j],picked[i]]}
  S.signals=normalizeGuestSignals(picked);
  scopeInitWorld('guest:'+picked.map(p=>p.visual_seed).join(','));
@@ -2700,6 +2801,96 @@ async function loadTelescopes(){
  catch(e){/* 구버전 서버 등: 기본값 유지 */}
 }
 function warpFlash(){const f=$('warpFlash');if(!f)return;f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}
+/* ════════════════ 희귀 발견 축하 연출 ════════════════
+   7등급 이상 발견 시 폭죽 + 금색 빵빠레 배너 + 등급 스탬프.
+   등급이 높을수록 폭죽이 많아진다 (G7 3발 → G10 12발).
+   사운드는 기본 무음 — 토글을 켠 사용자만, 발견 시도 클릭(제스처) 후 재생. */
+let celebRaf=null,celebTimer=null,audioCtx=null;
+function soundEnabled(){try{return localStorage.getItem('fl-sound')==='1'}catch(e){return false}}
+function playFanfare(grade){
+ if(!soundEnabled())return;
+ try{
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  const notes=[523.25,659.25,783.99,1046.5,1318.5,1568];
+  const count=grade>=10?6:grade>=9?5:4;
+  notes.slice(0,count).forEach((freq,i)=>{
+   const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+   const t0=audioCtx.currentTime+i*0.13;
+   osc.type='triangle';osc.frequency.value=freq;
+   gain.gain.setValueAtTime(0.0001,t0);
+   gain.gain.exponentialRampToValueAtTime(0.16,t0+0.03);
+   gain.gain.exponentialRampToValueAtTime(0.0001,t0+0.55);
+   osc.connect(gain).connect(audioCtx.destination);
+   osc.start(t0);osc.stop(t0+0.6);
+  });
+ }catch(e){/* 사운드 실패는 연출에 영향 없음 */}
+}
+function celebrateDiscovery(grade,planetName){
+ if(!grade||grade<7)return;
+ let box=$('celebration');
+ if(!box){box=document.createElement('div');box.id='celebration';box.setAttribute('aria-hidden','true');
+  document.body.appendChild(box)}
+ box.innerHTML=`<div class="celeb-flash"></div><canvas></canvas>
+  <div class="celeb-banner" role="status">
+   <div class="celeb-kicker">${esc(t().celebKicker)}</div>
+   <div class="celeb-title">${esc(t().celebTitle(grade))}</div>
+   <div class="celeb-sub">${esc(t().celebSub(planetName||''))}</div>
+   <div><span class="celeb-stamp">${esc(t().celebStamp(grade))}</span></div>
+  </div>
+  <button type="button" class="celeb-sound" id="celebSoundBtn">${esc(soundEnabled()?t().soundOn:t().soundOff)}</button>`;
+ box.classList.remove('on');void box.offsetWidth;box.classList.add('on');
+ announce(t().celebTitle(grade)+' '+t().celebSub(planetName||''));
+ playFanfare(grade);
+ const soundBtn=$('celebSoundBtn');
+ if(soundBtn)soundBtn.onclick=()=>{
+  try{localStorage.setItem('fl-sound',soundEnabled()?'0':'1')}catch(e){}
+  soundBtn.textContent=soundEnabled()?t().soundOn:t().soundOff;
+  if(soundEnabled())playFanfare(grade); // 토글 클릭 자체가 제스처
+ };
+ clearTimeout(celebTimer);
+ const duration=grade>=10?6500:grade>=9?5500:4500;
+ celebTimer=setTimeout(()=>{box.classList.remove('on');
+  if(celebRaf)cancelAnimationFrame(celebRaf);celebRaf=null},duration);
+ if(REDUCED)return; // 배너/스탬프만 정적으로 표시
+ const canvas=box.querySelector('canvas'),ctx=canvas.getContext('2d');
+ const dpr=Math.min(2,devicePixelRatio||1);
+ canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;ctx.scale(dpr,dpr);
+ const colors=['#ffd76a','#ffe9b0','#9fe3f2','#f0b26a','#e8a2b8','#ffffff'];
+ const bursts=grade>=10?12:grade>=9?8:grade>=8?5:3;
+ const particles=[];
+ const start=performance.now();
+ const spawnBurst=()=>{
+  const cx=innerWidth*(0.15+Math.random()*0.7),cy=innerHeight*(0.12+Math.random()*0.4);
+  const color=colors[Math.floor(Math.random()*colors.length)];
+  const n=90+grade*10;
+  for(let i=0;i<n;i++){
+   const ang=Math.random()*Math.PI*2,speed=1.2+Math.random()*4.6;
+   particles.push({x:cx,y:cy,vx:Math.cos(ang)*speed,vy:Math.sin(ang)*speed-1.1,
+    life:1,decay:0.008+Math.random()*0.012,color,size:1.4+Math.random()*2.2});
+  }
+ };
+ let spawned=0;
+ const step=now=>{
+  const elapsed=now-start;
+  while(spawned<bursts&&elapsed>spawned*(duration*0.55/bursts)){spawnBurst();spawned++}
+  ctx.clearRect(0,0,innerWidth,innerHeight);
+  ctx.globalCompositeOperation='lighter';
+  for(let i=particles.length-1;i>=0;i--){
+   const p=particles[i];
+   p.x+=p.vx;p.y+=p.vy;p.vy+=0.045;p.vx*=0.99;p.life-=p.decay;
+   if(p.life<=0){particles.splice(i,1);continue}
+   ctx.globalAlpha=Math.max(0,p.life);
+   ctx.fillStyle=p.color;
+   ctx.beginPath();ctx.arc(p.x,p.y,p.size*p.life,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  if(elapsed<duration)celebRaf=requestAnimationFrame(step);
+  else celebRaf=null;
+ };
+ if(celebRaf)cancelAnimationFrame(celebRaf);
+ celebRaf=requestAnimationFrame(step);
+}
 async function buyTeleport(){
  if(!S.user){openAuth();return}
  if(!confirm(t().teleportBuyConfirm))return;
@@ -3225,7 +3416,7 @@ async function refreshLaunchRockets(){
   S.rocketsLoadError=e.message||t().loadFail;
  }finally{
   S.rocketsLoading=false;
-  if(S.route==='planet'&&S.launchState==='idle')renderLaunchZone();
+  if(S.route==='planet'&&S.launchState==='idle'){renderLaunchZone();renderRareGuide()}
  }
 }
 function discovererBonus(){
@@ -3305,6 +3496,7 @@ function renderPlanet(){
    ${nicknameHTML()}
    <p class="desc">${esc(isTheoretical(p)?t().descTheoretical(p):t().desc(p,year))}</p>
    <div class="discoverer">${esc(discovererLine())}</div>
+   <div id="rareGuide"></div>
    <div id="launchZone"></div>
    <div class="status" id="planetStatus" role="status"></div>
    <p class="note">${t().warp}</p>
@@ -3312,8 +3504,43 @@ function renderPlanet(){
   <footer class="data">${dataBarHTML(p)}</footer>
  </div>`;
  renderLaunchZone(blocker);
+ renderRareGuide();
  bindNicknameEdit();
  tickPlanetStatus();
+}
+/* 발견 직후 유도: 희귀 등급이면 윈도우 카운트다운 + 빠른 로켓/제작/텔레포트 안내.
+   강압적이지 않게 정보만 제시한다. 현금 판매 없음 — 전부 탐사로 버는 재화. */
+function renderRareGuide(){
+ const el=$('rareGuide');if(!el)return;
+ const jd=S.justDiscovered,disc=S.detail?.discovery;
+ const show=jd&&jd.grade>=7&&jd.planetId===S.current?.id&&disc?.is_discoverer
+  &&!S.myMission&&S.launchState!=='enroute'&&!S.detail?.claim?.owner_id;
+ if(!show){el.innerHTML='';return}
+ const windowEnd=disc.window_ends_at?new Date(disc.window_ends_at).getTime():0;
+ const fastest=fastestAvailableRocket();
+ let fastestLine;
+ if(S.user&&!S.rocketsLoaded)fastestLine=t().loading;
+ else if(fastest){
+  const est=estimateFor(rocketSpeed(fastest),'safe');
+  fastestLine=t().rareGuideFastest(rocketName(fastest),etaText(est.sec),dateTimeText(est.arrival));
+ }else fastestLine=t().rareGuideNoRocket;
+ el.innerHTML=`<section class="rare-guide" aria-label="${esc(t().rareGuideTitle(jd.grade))}">
+  <h3>${esc(t().rareGuideTitle(jd.grade))}</h3>
+  <p>${esc(t().rareGuideDesc)}</p>
+  ${windowEnd>nowMs()?`<p>${esc(t().rareGuideWindow)} — <span class="rg-window" data-window="${windowEnd}"></span></p>`:''}
+  <p>${esc(fastestLine)}</p>
+  <div class="actions">
+   <button class="btn gold" id="rgHangarBtn">${esc(t().rareGuideHangar)}</button>
+   <button class="btn" id="rgCatalogBtn">${esc(t().rareGuideCatalog)}</button>
+   ${S.user&&S.teleportCores<=0?`<button class="btn teleport" data-teleport-buy="1">${esc(t().teleportBuy)}</button>`:''}
+  </div>
+  <p class="rg-note">${esc(t().rareGuideTeleport(S.teleportCores||0))}</p>
+ </section>`;
+ const hangar=$('rgHangarBtn'),catalog=$('rgCatalogBtn');
+ if(hangar)hangar.onclick=()=>{location.hash='#/mine'};
+ if(catalog)catalog.onclick=()=>{location.hash='#/catalog'};
+ bindTeleport(el);
+ tickCountdowns();
 }
 function renderLaunchZone(blocker){
  const zone=$('launchZone');if(!zone)return;
@@ -3532,7 +3759,7 @@ async function doLaunch(){
   await launchCinematic(mission);
   S.launchState='enroute';
   updateHeader();renderBanner();
-  if(S.route==='planet'){renderLaunchZone();tickPlanetStatus()}
+  if(S.route==='planet'){renderLaunchZone();renderRareGuide();tickPlanetStatus()}
   announce(t().cineKicker+' · '+t().arrivalAt(dateTimeText(S.transit.eta)));
  }catch(e){
   /* 실패: 이유 표시 + 확인 상태 복원 (잠금 금지) */

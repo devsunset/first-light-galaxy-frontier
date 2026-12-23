@@ -461,6 +461,67 @@ export function discoveryShardReward(grade) {
   return 20 + Math.min(10, Math.max(1, Math.trunc(Number(grade)) || 1)) * 10;
 }
 
+// ───────────────────────── 신호 등급 발생 확률 ─────────────────────────
+//
+// 희귀 행성은 희소해야 가치가 있다. 후보 풀의 원분포(실측 섹터1 G7+ 8.3%,
+// 이론 천체 생성 G7+ 13~36%)를 그대로 쓰면 고등급이 너무 흔하므로, 스캔
+// 신호는 아래 목표 가중치로 등급을 먼저 굴린 뒤 그 등급 후보 중에서 뽑는다.
+//
+// 신호 1개당 목표 확률 (섹터 1 기준, %):
+//   등급        1     2     3     4     5     6     7     8     9     10
+//   기본 망원경 31    25    18    12    7.5   4     1.5   0.6   0.25  0.15
+//   최고 망원경 16    19    19    15    11    9.2   6     3     1.2   0.6
+// 즉 기본 망원경은 G7+ 2.5% · G9+ 0.4% · G10 0.15%(신호 5개 스캔 기준
+// G10 약 130회 스캔에 1회), 최고 망원경(grade_bias 5)은 G7+ 10.8% ·
+// G10 0.6%로 오른다. 중간 망원경은 grade_bias(1~5)에 비례해 보간한다.
+// 섹터가 깊어질수록 G7+ 가중치에 최대 ×1.5 보너스가 붙는다(심우주 보상).
+// 굴린 등급 후보가 풀에 없으면 가까운 하위 등급으로 내려간다(희소성 유지).
+// 하위도 없을 때만(카탈로그 소진 말기) 남은 후보 중 가장 낮은 등급을 쓴다.
+const SIGNAL_GRADE_WEIGHTS_BASE = [31, 25, 18, 12, 7.5, 4, 1.5, 0.6, 0.25, 0.15];
+const SIGNAL_GRADE_WEIGHTS_TOP = [16, 19, 19, 15, 11, 9.2, 6, 3, 1.2, 0.6];
+export function signalGradeWeights(gradeBias = 1, sector = 1) {
+  const t = Math.min(1, Math.max(0, ((Number(gradeBias) || 1) - 1) / 4));
+  const sectorBoost = Math.min(1.5, 1 + 0.08 * Math.max(0, (Math.trunc(Number(sector)) || 1) - 1));
+  const weights = SIGNAL_GRADE_WEIGHTS_BASE.map((w, i) => {
+    const mixed = w + (SIGNAL_GRADE_WEIGHTS_TOP[i] - w) * t;
+    return i >= 6 ? mixed * sectorBoost : mixed;
+  });
+  const total = weights.reduce((a, b) => a + b, 0);
+  return weights.map(w => w / total);
+}
+/** 가중치로 신호 등급(1~10) 하나를 굴린다. rand는 [0,1) 난수 함수. */
+export function rollSignalGrade(gradeBias = 1, sector = 1, rand = Math.random) {
+  const weights = signalGradeWeights(gradeBias, sector);
+  let x = rand();
+  for (let g = 1; g <= 10; g++) { if ((x -= weights[g - 1]) < 0) return g; }
+  return 10;
+}
+/**
+ * 후보(rarity_score 보유)들에서 목표 등급 가중치대로 count개를 뽑는다.
+ * 등급을 굴린 뒤 그 등급 후보 중 무작위 1개, 없으면 가까운 하위 등급으로.
+ */
+export function pickSignalsByGrade(candidates, count, gradeBias = 1, sector = 1, rand = Math.random) {
+  const pool = [...candidates];
+  const picked = [];
+  while (picked.length < count && pool.length) {
+    const target = rollSignalGrade(gradeBias, sector, rand);
+    let idx = -1;
+    for (let g = target; g >= 1 && idx < 0; g--) {
+      const same = pool.map((c, i) => [c, i]).filter(([c]) => signalGrade(c.rarity_score) === g);
+      if (same.length) idx = same[Math.floor(rand() * same.length)][1];
+    }
+    if (idx < 0) { // 하위 등급이 전혀 없음: 남은 것 중 가장 낮은 등급
+      let lowest = Infinity;
+      pool.forEach((c, i) => {
+        const g = signalGrade(c.rarity_score);
+        if (g < lowest) { lowest = g; idx = i; }
+      });
+    }
+    picked.push(pool.splice(idx, 1)[0]);
+  }
+  return picked;
+}
+
 // ───────────────────────── 행성 별칭 (최초 발견자 명명) ─────────────────────────
 //
 // 별칭은 공식명이 아니라 탐사대 명칭이다. 최초 발견자만 지을 수 있고,
@@ -1206,16 +1267,16 @@ export function tempBand(k, clueLevel = 1) {
 
 /** 이론 천체를 DB에 실체화한다 (발견/소유/거래가 실측과 동일하게 동작하도록). */
 async function materializeTheoretical(env, sector, count, gradeBias = 1) {
-  // 망원경 등급이 높을수록 후보 풀에서 고등급 신호를 골라낸다 (후보 자체는 DB에 남기지 않음)
-  const poolSize = Math.max(count, Math.ceil(count * gradeBias));
+  // 후보를 넉넉히 생성한 뒤 신호 등급 목표 가중치로 뽑는다 (후보 자체는 DB에 남기지 않음).
+  // 생성 원분포는 고등급이 흔하므로(G7+ 13~36%) 가중 선택이 희소성을 만든다.
+  const poolSize = Math.max(64, count * 16);
   const candidates = [];
   for (let i = 0; i < poolSize; i++) {
     const seedKey = [...crypto.getRandomValues(new Uint8Array(9))]
       .map(b => b.toString(36).padStart(2, '0')).join('');
     candidates.push(generateTheoreticalBody(seedKey, sector));
   }
-  candidates.sort((a, b) => b.rarity_score - a.rarity_score);
-  const chosen = gradeBias > 1 ? candidates.slice(0, count) : candidates;
+  const chosen = pickSignalsByGrade(candidates, count, gradeBias, sector);
   const out = [];
   for (const g of chosen) {
     const rows = await sql(env,
@@ -1377,34 +1438,28 @@ async function handleScan(request, env) {
   // 그래도 부족하면 이론 신호로 채워 스캔이 절대 마르지 않게 한다.
   let rows = [];
   if (plan.observedCount > 0) {
-    const poolLimit = Math.max(plan.observedCount,
-      Math.ceil(plan.observedCount * telescope.grade_bias));
-    rows = await sql(env,
+    // 후보 풀을 넉넉히 가져와 신호 등급 목표 가중치로 뽑는다.
+    // 고등급은 희소하게, 망원경 등급이 높을수록 확률이 오른다 (signalGradeWeights).
+    const poolLimit = Math.max(80, plan.observedCount * 16);
+    const pool = await sql(env,
       `SELECT b.id, b.distance_ly, b.eq_temp_k, b.discovery_method, b.origin, b.rarity_score
        FROM celestial_bodies b
        WHERE b.sector_id = $1 AND b.status = 'released' AND b.origin = 'observed'
          AND NOT EXISTS (SELECT 1 FROM discoveries d WHERE d.body_id = b.id)
        ORDER BY random() LIMIT $2`, [sector, poolLimit]);
-    if (rows.length > plan.observedCount) {
-      // 고등급 망원경일수록 후보 풀에서 희귀한 신호를 골라낸다
-      rows.sort((a, b) => (b.rarity_score ?? 0) - (a.rarity_score ?? 0));
-      const picked = [];
-      while (picked.length < plan.observedCount && rows.length) {
-        const idx = Math.min(rows.length - 1,
-          Math.floor(Math.pow(Math.random(), 1 + telescope.grade_bias / 2) * rows.length));
-        picked.push(rows.splice(idx, 1)[0]);
-      }
-      rows = picked;
-    }
+    rows = pickSignalsByGrade(pool, plan.observedCount, telescope.grade_bias, sector);
     if (rows.length < plan.observedCount) {
-      const extra = await sql(env,
+      const extraPool = await sql(env,
         `SELECT b.id, b.distance_ly, b.eq_temp_k, b.discovery_method, b.origin, b.rarity_score
          FROM celestial_bodies b JOIN claims c ON c.body_id = b.id
          WHERE b.sector_id = $1 AND b.status = 'released' AND b.origin = 'observed'
            AND c.owner_id IS NULL
-         ORDER BY random() LIMIT $2`, [sector, plan.observedCount - rows.length]);
+         ORDER BY random() LIMIT $2`, [sector, poolLimit]);
       const seen = new Set(rows.map(r => r.id));
-      rows = rows.concat(extra.filter(r => !seen.has(r.id)));
+      const extra = pickSignalsByGrade(
+        extraPool.filter(r => !seen.has(r.id)),
+        plan.observedCount - rows.length, telescope.grade_bias, sector);
+      rows = rows.concat(extra);
     }
   }
   const theoreticalNeeded = plan.signalCount - rows.length;

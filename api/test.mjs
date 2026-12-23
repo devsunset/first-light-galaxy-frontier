@@ -11,6 +11,7 @@ import {
   variantCraftCost, propellantCostFor, eventRocketChance, pickEventVariant,
   generateTheoreticalBody, sectorSignalPlan, sectorUnlockRequirement, validateNickname,
   signalGrade, discoveryShardReward, telescopeSignalCount, distanceBand, tempBand, TELEPORT_PRICE, captureSuccessRate, regeneratedEnergy, ENERGY_MAX,
+  signalGradeWeights, rollSignalGrade, pickSignalsByGrade,
 } from './worker.js';
 import { readFileSync } from 'node:fs';
 
@@ -451,6 +452,47 @@ check('신호 등급 1~10 구간 + 보상 비례', () => {
   assert.equal(signalGrade(null), 1);
   assert.equal(discoveryShardReward(1), 30);
   assert.equal(discoveryShardReward(10), 120);
+});
+
+check('신호 등급 발생 확률: 고등급 희소, 망원경 높을수록 상승', () => {
+  const sum = w => w.reduce((a, b) => a + b, 0);
+  const base = signalGradeWeights(1, 1), top = signalGradeWeights(5, 1);
+  assert.ok(Math.abs(sum(base) - 1) < 1e-9 && Math.abs(sum(top) - 1) < 1e-9);
+  const g7 = w => w.slice(6).reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(g7(base) - 0.025) < 0.001, `기본 G7+ ${g7(base)}`); // 2.5%
+  assert.ok(Math.abs(base[9] - 0.0015) < 0.0002, `기본 G10 ${base[9]}`); // 0.15%
+  assert.ok(Math.abs(g7(top) - 0.108) < 0.002, `최고 G7+ ${g7(top)}`); // 10.8%
+  assert.ok(Math.abs(top[9] - 0.006) < 0.0005, `최고 G10 ${top[9]}`); // 0.6%
+  // 중간 망원경은 단조 증가, 깊은 섹터는 G7+ 보너스 (최대 ×1.5)
+  assert.ok(g7(signalGradeWeights(3, 1)) > g7(base));
+  assert.ok(g7(signalGradeWeights(3, 1)) < g7(top));
+  assert.ok(g7(signalGradeWeights(1, 8)) > g7(base));
+  assert.ok(g7(signalGradeWeights(1, 99)) <= g7(base) * 1.5 + 0.01);
+  // 결정적 난수로 분포 수렴 확인 (기본 망원경 G7+ ≈ 2.5%)
+  let seed = 42;
+  const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  let hi = 0; const N = 40000;
+  for (let i = 0; i < N; i++) if (rollSignalGrade(1, 1, rand) >= 7) hi++;
+  assert.ok(Math.abs(hi / N - 0.025) < 0.006, `실측 G7+ ${hi / N}`);
+});
+
+check('신호 선택: 등급 가중치대로 뽑고 없으면 하위 등급으로', () => {
+  // 등급별 후보가 충분한 풀 (점수: G1=5 … G10=80)
+  const scores = [5, 18, 25, 31, 37, 43, 55, 65, 75, 80];
+  const pool = [];
+  for (let rep = 0; rep < 40; rep++) scores.forEach(s => pool.push({ rarity_score: s }));
+  let seed = 7;
+  const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const picked = pickSignalsByGrade(pool, 200, 1, 1, rand);
+  assert.equal(picked.length, 200);
+  const hi = picked.filter(p => signalGrade(p.rarity_score) >= 7).length;
+  assert.ok(hi / 200 < 0.08, `G7+ 비율 ${hi / 200} (목표 2.5%)`);
+  // 고등급만 있는 풀에서는 어쩔 수 없이 고등급 (카탈로그 소진 폴백)
+  const onlyHi = pickSignalsByGrade([{ rarity_score: 80 }, { rarity_score: 75 }], 2, 1, 1, () => 0.1);
+  assert.equal(onlyHi.length, 2);
+  // 중복 없이 뽑는다
+  const few = pickSignalsByGrade(pool.slice(0, 10), 10, 5, 4, rand);
+  assert.equal(new Set(few).size, 10);
 });
 
 check('망원경 신호 수: 보너스 + 상한 10', () => {
