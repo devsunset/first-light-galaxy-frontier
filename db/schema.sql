@@ -914,6 +914,32 @@ ON CONFLICT (id) DO UPDATE SET tier=EXCLUDED.tier, name_ko=EXCLUDED.name_ko, nam
   signal_bonus=EXCLUDED.signal_bonus, grade_bias=EXCLUDED.grade_bias, zoom_max=EXCLUDED.zoom_max,
   clue_level=EXCLUDED.clue_level, craft_credits=EXCLUDED.craft_credits,
   craft_shards=EXCLUDED.craft_shards, sort=EXCLUDED.sort;
+-- 망원경 30종 확장 (등급 6 × 5변형)
+INSERT INTO telescope_defs
+  (id,tier,name_ko,name_en,maker_ko,maker_en,max_sector,signal_bonus,grade_bias,zoom_max,clue_level,craft_credits,craft_shards,sort) VALUES
+  ('scope_eye_ultra',1,'울트라 쌍안경 15×70','Ultra Binoculars 15x70','퍼스트라이트 광학','First Light Optics',1,0,1.8,2.4,1,600,60,13),
+  ('scope_monocular',1,'단안경 나이트호크','NightHawk Monocular','헤르츠 어레이','Hertz Array',1,0,1.3,2.1,1,180,18,14),
+  ('scope_smart',1,'스마트 망원경 eVscope급','Smart Telescope eVscope-class','오비탈 옵틱스','Orbital Optics',1,1,2.0,2.6,2,1200,120,15),
+  ('scope_refractor_80',2,'굴절망원경 80ED','Refractor 80ED','갈릴레오 공방','Galileo Works',2,0,1.8,2.4,2,600,60,16),
+  ('scope_refractor_150',2,'아포크로매틱 굴절 150','Apochromatic Refractor 150','갈릴레오 공방','Galileo Works',3,1,2.8,3.0,2,2400,240,17),
+  ('scope_maksutov',2,'막스토프-카세그레인 127','Maksutov-Cassegrain 127','뉴턴 헤리티지','Newton Heritage',2,0,2.2,2.7,2,1100,110,18),
+  ('scope_reflector_200',3,'반사망원경 200 뉴턴','Reflector 200 Newtonian','뉴턴 헤리티지','Newton Heritage',3,0,2.3,2.9,2,1800,210,19),
+  ('scope_schmidt',3,'슈미트-카세그레인 280','Schmidt-Cassegrain 280','갈릴레오 공방','Galileo Works',3,1,2.7,3.1,3,3600,430,20),
+  ('scope_reflector_500',3,'반사망원경 500 옵세션','Reflector 500 Obsession','뉴턴 헤리티지','Newton Heritage',4,1,3.2,3.4,3,6500,780,21),
+  ('scope_radio_6',4,'전파망원경 6m','Radio Telescope 6m','헤르츠 어레이','Hertz Array',4,1,2.8,3.3,3,5200,600,22),
+  ('scope_radio_25',4,'전파망원경 25m','Radio Telescope 25m','헤르츠 어레이','Hertz Array',5,2,3.4,3.8,3,9500,1100,23),
+  ('scope_millimeter',4,'밀리미터파 어레이','Millimeter Array','퍼스트라이트 심우주','First Light Deep Space',6,2,3.8,4.2,3,15000,1750,24),
+  ('scope_space_uv',5,'자외선 우주망원경','Ultraviolet Space Telescope','오비탈 옵틱스','Orbital Optics',6,2,3.3,4.3,3,13500,1500,25),
+  ('scope_space_xray',5,'X선 우주망원경','X-ray Space Telescope','오비탈 옵틱스','Orbital Optics',7,2,3.7,4.7,3,20000,2250,26),
+  ('scope_space_roman',5,'광시야 우주망원경 로만급','Wide-field Space Telescope Roman-class','오비탈 옵틱스','Orbital Optics',9,3,4.3,5.4,3,34000,3800,27),
+  ('scope_interfero_vlti',6,'초대형 간섭계 VLTI급','Very Large Interferometer VLTI-class','퍼스트라이트 심우주','First Light Deep Space',99,3,4.2,6.4,3,48000,4800,28),
+  ('scope_lunar',6,'달 뒷면 전파 어레이','Lunar Far-side Radio Array','헤르츠 어레이','Hertz Array',99,3,4.6,6.8,3,58000,5800,29),
+  ('scope_event_horizon',6,'사건의 지평선 어레이','Event Horizon Array','퍼스트라이트 심우주','First Light Deep Space',99,3,5.5,7.5,3,90000,9000,30)
+ON CONFLICT (id) DO UPDATE SET tier=EXCLUDED.tier, name_ko=EXCLUDED.name_ko, name_en=EXCLUDED.name_en,
+  maker_ko=EXCLUDED.maker_ko, maker_en=EXCLUDED.maker_en, max_sector=EXCLUDED.max_sector,
+  signal_bonus=EXCLUDED.signal_bonus, grade_bias=EXCLUDED.grade_bias, zoom_max=EXCLUDED.zoom_max,
+  clue_level=EXCLUDED.clue_level, craft_credits=EXCLUDED.craft_credits,
+  craft_shards=EXCLUDED.craft_shards, sort=EXCLUDED.sort;
 
 -- 관측 에너지: 포착 시도 비용 (상한 12, 30분마다 1 재생 — 무한 클릭 방지)
 CREATE TABLE IF NOT EXISTS user_energy (
@@ -932,6 +958,11 @@ CREATE TABLE IF NOT EXISTS capture_attempts (
   created_at   timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE scan_sessions ADD COLUMN IF NOT EXISTS fail_counts jsonb NOT NULL DEFAULT '{}'::jsonb;
+
+-- Google OAuth: 구글 계정 식별자(sub). 같은 이메일 기존 계정과 연결된다
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS google_sub text;
+CREATE UNIQUE INDEX IF NOT EXISTS profiles_google_sub_key
+  ON profiles (google_sub) WHERE google_sub IS NOT NULL;
 
 -- 비밀번호 찾기: 임시 비밀번호로 로그인 시 변경 안내 플래그
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS must_change_password boolean NOT NULL DEFAULT false;

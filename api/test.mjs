@@ -21,7 +21,7 @@ import {
   PLANET_PRICE_MIN, PLANET_PRICE_MAX, validatePlanetPrice, planetTradeFees,
   validateGuestbookMessage, GUESTBOOK_MAX_LENGTH, parseLimitOffset,
   previousSeasonInfo, seasonRewardForPlace, SEASON_REWARD_PLACES,
-  seasonRankingQuery, planetMarketListQuery, NOTIFICATION_KINDS,
+  seasonRankingQuery, planetMarketListQuery, NOTIFICATION_KINDS, verifyGoogleIdToken,
 } from './worker.js';
 import { readFileSync } from 'node:fs';
 
@@ -882,5 +882,50 @@ check('라우트: 로드맵 API 계약 경로가 모두 연결됨', () => {
     assert.ok(NOTIFICATION_KINDS.includes(kind), kind);
   }
 });
+
+
+// Google ID 토큰 검증: 모의 RSA 키/JWKS로 서명·iss·aud·exp·email_verified 확인
+{
+  const pair = await crypto.subtle.generateKey(
+    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+    true, ['sign', 'verify']);
+  const jwk = await crypto.subtle.exportKey('jwk', pair.publicKey);
+  jwk.kid = 'test-kid'; jwk.alg = 'RS256'; jwk.use = 'sig';
+  const b64url = buf => Buffer.from(buf).toString('base64url');
+  const now = Math.floor(Date.now() / 1000);
+  const makeToken = async (over = {}) => {
+    const head = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid: 'test-kid' }));
+    const body = b64url(JSON.stringify({
+      iss: 'https://accounts.google.com', aud: 'test-client-id', sub: 'google-sub-1',
+      email: 'captain@example.com', email_verified: true, name: 'Captain',
+      iat: now, exp: now + 3600, ...over,
+    }));
+    const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', pair.privateKey,
+      new TextEncoder().encode(`${head}.${body}`));
+    return `${head}.${body}.${b64url(sig)}`;
+  };
+  const good = await verifyGoogleIdToken(await makeToken(), 'test-client-id', [jwk]);
+  check('Google 토큰: 정상 토큰 검증 통과', () => {
+    assert.equal(good?.sub, 'google-sub-1');
+    assert.equal(good?.email, 'captain@example.com');
+  });
+  const badAud = await verifyGoogleIdToken(await makeToken({ aud: 'other' }), 'test-client-id', [jwk]);
+  const expired = await verifyGoogleIdToken(await makeToken({ exp: now - 10 }), 'test-client-id', [jwk]);
+  const unverified = await verifyGoogleIdToken(
+    await makeToken({ email_verified: false }), 'test-client-id', [jwk]);
+  const badIss = await verifyGoogleIdToken(
+    await makeToken({ iss: 'https://evil.example' }), 'test-client-id', [jwk]);
+  const tampered = (await makeToken()).slice(0, -4) + 'AAAA';
+  const badSig = await verifyGoogleIdToken(tampered, 'test-client-id', [jwk]);
+  check('Google 토큰: aud/만료/미인증 이메일/iss/서명 변조 거부', () => {
+    assert.equal(badAud, null); assert.equal(expired, null);
+    assert.equal(unverified, null); assert.equal(badIss, null); assert.equal(badSig, null);
+  });
+  check('스키마: profiles.google_sub 멱등 컬럼 + 유일 인덱스', () => {
+    const schema = readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8');
+    assert.match(schema, /ADD COLUMN IF NOT EXISTS google_sub/);
+    assert.match(schema, /profiles_google_sub_key/);
+  });
+}
 
 console.log(`\n${passed} checks passed`);

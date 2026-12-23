@@ -1054,6 +1054,104 @@ async function handleSignup(request, env) {
   return json({ id: profile.id, email: profile.email, name: profile.name }, 201, { 'Set-Cookie': cookie });
 }
 
+
+/* ───────────────────────── Google OAuth (Identity Services) ─────────────────────────
+   프론트가 받은 ID 토큰을 서버에서 검증한다: iss/aud/exp + Google JWKS RS256 서명.
+   GOOGLE_CLIENT_ID 환경변수 필요. 미설정 시 503으로 정직하게 응답한다. */
+let googleJwksCache = { keys: null, at: 0 };
+async function fetchGoogleJwks() {
+  if (googleJwksCache.keys && Date.now() - googleJwksCache.at < 3600_000) return googleJwksCache.keys;
+  const res = await fetch('https://www.googleapis.com/oauth2/v3/certs');
+  if (!res.ok) throw new Error(`Google JWKS HTTP ${res.status}`);
+  const data = await res.json();
+  googleJwksCache = { keys: data.keys || [], at: Date.now() };
+  return googleJwksCache.keys;
+}
+export async function verifyGoogleIdToken(token, clientId, jwksKeys) {
+  try {
+    const [head, body, sig] = String(token || '').split('.');
+    if (!head || !body || !sig) return null;
+    const header = JSON.parse(new TextDecoder().decode(fromB64url(head)));
+    const payload = JSON.parse(new TextDecoder().decode(fromB64url(body)));
+    if (header.alg !== 'RS256' || !header.kid) return null;
+    if (!['https://accounts.google.com', 'accounts.google.com'].includes(payload.iss)) return null;
+    if (payload.aud !== clientId) return null;
+    const now = Math.floor(Date.now() / 1000);
+    if (!payload.exp || payload.exp < now) return null;
+    if (payload.iat && payload.iat > now + 300) return null;
+    if (!payload.sub || !payload.email || payload.email_verified !== true) return null;
+    const jwk = (jwksKeys || []).find(k => k.kid === header.kid);
+    if (!jwk) return null;
+    const key = await crypto.subtle.importKey('jwk', jwk,
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key,
+      fromB64url(sig), enc.encode(`${head}.${body}`));
+    return ok ? payload : null;
+  } catch { return null; }
+}
+async function handleGoogleAuth(request, env) {
+  rateLimit('google:' + (request.headers.get('CF-Connecting-IP') || 'local'), 30, 900_000);
+  if (!env.GOOGLE_CLIENT_ID) {
+    throw new HttpError(503, 'google_not_configured', 'Google 로그인이 아직 설정되지 않았습니다.');
+  }
+  const body = await readJson(request);
+  const payload = await verifyGoogleIdToken(body.credential, env.GOOGLE_CLIENT_ID, await fetchGoogleJwks());
+  if (!payload) throw new HttpError(401, 'bad_google_token', 'Google 인증에 실패했습니다. 다시 시도해 주세요.');
+  const email = String(payload.email).trim().toLowerCase();
+  const sub = String(payload.sub);
+  let rows = await sql(env,
+    `SELECT id, email, name, google_sub FROM profiles WHERE google_sub = $1`, [sub]);
+  let profile = rows[0] || null;
+  let isNew = false;
+  if (!profile) {
+    rows = await sql(env,
+      `SELECT id, email, name, google_sub FROM profiles WHERE lower(email) = $1`, [email]);
+    profile = rows[0] || null;
+    if (profile) {
+      if (profile.google_sub && profile.google_sub !== sub) {
+        throw new HttpError(409, 'google_conflict', '이 이메일은 다른 Google 계정과 연결되어 있습니다.');
+      }
+      await sql(env, `UPDATE profiles SET google_sub = $1 WHERE id = $2`, [sub, profile.id]);
+    }
+  }
+  if (!profile) {
+    isNew = true;
+    const name = String(payload.name || email.split('@')[0]).trim().slice(0, 40) || email.split('@')[0];
+    const iterations = Number(env.PBKDF2_ITERATIONS) || 100000;
+    const passwordHash = await hashPassword(generateTempPassword() + generateTempPassword(), iterations);
+    try {
+      rows = await sql(env,
+        `INSERT INTO profiles (email, password_hash, name, google_sub) VALUES ($1,$2,$3,$4)
+         RETURNING id, email, name`, [email, passwordHash, name, sub]);
+    } catch (e) {
+      if (e.pgCode === '23505') {
+        rows = await sql(env, `SELECT id, email, name FROM profiles WHERE lower(email) = $1`, [email]);
+        profile = rows[0]; isNew = false;
+      } else throw e;
+    }
+    if (isNew) {
+      profile = rows[0];
+      await sqlBatch(env, [
+        { query: `INSERT INTO wallets (user_id) VALUES ($1) ON CONFLICT DO NOTHING`, params: [profile.id] },
+        { query: `INSERT INTO user_rockets (user_id, tier, crafted_by) VALUES ($1, 1, $1)`, params: [profile.id] },
+      ]);
+      await applyGrant(env, {
+        userId: profile.id, source: 'signup_bonus',
+        payload: { credits: 500, data_shards: 0, propellant: 1000, items: {} },
+        key: `signup:${profile.id}`,
+      });
+      await grantEventTickets(env, {
+        userId: profile.id, amount: 3, source: 'signup',
+        key: `event-ticket:signup:${profile.id}`,
+      });
+    }
+  }
+  await sql(env, `UPDATE profiles SET last_login_at = now() WHERE id = $1`, [profile.id]);
+  const cookie = await sessionCookie(env, profile, request);
+  return json({ id: profile.id, email: profile.email, name: profile.name, is_new: isNew },
+    isNew ? 201 : 200, { 'Set-Cookie': cookie });
+}
+
 async function handleLogin(request, env) {
   rateLimit('login:' + (request.headers.get('CF-Connecting-IP') || 'local'), 20, 900_000);
   const body = await readJson(request);
@@ -1719,7 +1817,11 @@ async function equippedTelescope(env, userId) {
     : { id: BASE_TELESCOPE_ID, tier: 1, max_sector: 1, signal_bonus: 0, grade_bias: 1, zoom_max: 2, clue_level: 1 };
 }
 async function handleTelescopes(request, env) {
-  const user = await requireUser(request, env);
+  const user = await currentUser(request, env);
+  if (!user) {
+    const rows = await sql(env, `SELECT * FROM telescope_defs ORDER BY sort`);
+    return json({ telescopes: rows.map(r => telescopeOut(r, false, false)), equipped: null });
+  }
   const equipped = await equippedTelescope(env, user.id);
   const rows = await sql(env,
     `SELECT d.*, (u.telescope_id IS NOT NULL) AS owned, COALESCE(u.equipped,false) AS equipped
@@ -4717,6 +4819,10 @@ async function handleApi(request, env, url) {
   }
   if (method === 'POST' && path === '/api/auth/signup') return handleSignup(request, env);
   if (method === 'POST' && path === '/api/auth/login') return handleLogin(request, env);
+  if (method === 'POST' && path === '/api/auth/google') return handleGoogleAuth(request, env);
+  if (method === 'GET' && path === '/api/config') {
+    return json({ google_client_id: env.GOOGLE_CLIENT_ID || null });
+  }
   if (method === 'POST' && path === '/api/auth/logout') {
     return json({ ok: true }, 200, {
       'Set-Cookie': `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,

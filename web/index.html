@@ -155,6 +155,18 @@ body[data-view="hunt"][data-hunt-mode="aim"] .scrim{opacity:.85}
   inset 16px 0 26px rgba(255,96,96,.07),inset -16px 0 26px rgba(96,190,255,.09)}
 #scope{position:relative;z-index:1;width:100%;height:100%;display:block;border-radius:50%;cursor:grab;touch-action:none;background:#020306}
 #scope:active{cursor:grabbing}
+.scope-expand{position:absolute;top:10px;right:10px;z-index:6;width:42px;height:42px;border-radius:50%;
+ display:flex;align-items:center;justify-content:center;cursor:pointer;color:#ffe3a8;
+ background:rgba(3,5,9,.72);border:1px solid rgba(220,189,133,.55);backdrop-filter:blur(6px);
+ box-shadow:0 10px 26px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.2);font-size:17px;line-height:1}
+.scope-expand:hover{filter:brightness(1.25)}
+.scope-full{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(circle at 50% 46%,#0a101c,#010205 72%)}
+.scope-full .scope-wrap{width:min(calc(100vw - 76px),calc(100dvh - 96px),980px);margin:0}
+.scope-full .scope-expand{top:-6px;right:-6px}
+body.scope-full-open{overflow:hidden}
+@media (max-width:760px){.scope-full .scope-wrap{width:min(calc(100vw - 68px),calc(100dvh - 120px));margin-top:0}
+ .scope-full .scope-wrap::after,.scope-full .scope-hardware{inset:-22px}}
 .readout{position:absolute;top:8%;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:clamp(10px,1.8vw,22px);
  font-family:var(--mono);font-size:clamp(11px,1.2vw,13.5px);letter-spacing:.08em;color:#dbe6f4;white-space:nowrap;pointer-events:none;
  background:rgba(3,5,9,.68);border:1px solid rgba(200,216,238,.3);border-radius:999px;padding:8px 16px;backdrop-filter:blur(6px)}
@@ -397,6 +409,10 @@ body[data-view="hunt"][data-hunt-mode="aim"] .scrim{opacity:.85}
 .modal .btn{width:100%;margin-top:30px}
 .modal-msg{margin-top:18px;font-size:14px;line-height:1.7;color:var(--gold);min-height:1.4em}
 .modal-switch{margin-top:10px;background:none;border:none;color:var(--muted);font-size:14px;cursor:pointer;padding:12px 0;min-height:44px;font-family:inherit}
+.auth-divider{display:flex;align-items:center;gap:12px;margin:16px 0 12px;color:var(--muted);font-size:12px;letter-spacing:.14em}
+.auth-divider::before,.auth-divider::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(220,189,133,.45),transparent)}
+#googleBtn{display:flex;justify-content:center;min-height:44px}
+#googleBtn iframe{color-scheme:light}
 .modal-switch:hover{color:var(--ink)}
 .modal-close{position:absolute;top:8px;right:10px;background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;padding:10px;line-height:1;min-width:44px;min-height:44px}
 
@@ -532,7 +548,7 @@ body[data-view="hunt"][data-hunt-mode="aim"] .scrim{opacity:.85}
 .gc-art.rocket-art::before{display:none}
 .gc-art.rocket-art::after{content:"";position:absolute;inset:auto 0 0;height:58%;pointer-events:none;
  background:linear-gradient(180deg,transparent,rgba(7,9,14,.88) 88%)}
-.gc-art.rocket-art img{width:100%;height:100%;object-fit:cover;object-position:center 40%;display:block;
+.gc-art.rocket-art img{width:100%;height:100%;object-fit:contain;object-position:center;display:block;
  transition:transform .55s ease,filter .4s ease}
 .gcard:hover .gc-art.rocket-art img{transform:scale(1.06)}
 .gcard.locked .gc-art.rocket-art{opacity:1}
@@ -1368,7 +1384,7 @@ section.sec,.mine-section{margin-top:22px}
 
 .gc-art.item-art{height:196px}
 .tele-art{height:168px;margin:-14px -14px 12px;overflow:hidden;border-radius:15px 15px 0 0;position:relative;background:#05070b}
-.tele-art img{width:100%;height:100%;object-fit:cover;object-position:center 42%;display:block;transition:transform .55s ease}
+.tele-art img{width:100%;height:100%;object-fit:contain;object-position:center;display:block;transition:transform .55s ease}
 .tele-card:hover .tele-art img{transform:scale(1.06)}
 .tele-art::after{content:"";position:absolute;inset:auto 0 0;height:52%;pointer-events:none;
  background:linear-gradient(180deg,transparent,rgba(7,9,14,.9) 90%)}
@@ -1784,7 +1800,8 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visibl
  .hunt-grid{display:flex;flex-direction:column;gap:8px;height:auto;min-height:100%;
   padding:4px 12px calc(88px + env(safe-area-inset-bottom))}
  .scope-side{order:-1;gap:6px}
- .scope-wrap{width:min(88vw,40dvh)}
+ .scope-wrap{width:min(calc(100vw - 84px),38dvh);margin-top:40px}
+ .scope-wrap::after,.scope-hardware{inset:-20px}
  .readout{top:6%;font-size:9px;gap:6px;padding:5px 10px}
  .capture-row{bottom:4.5%;gap:8px;padding:6px 6px 6px 13px;max-width:96%}
  .capture-help{display:none}
@@ -2345,6 +2362,10 @@ button.podium-name{display:block;margin-left:auto;margin-right:auto;text-align:c
       <input id="authPassword" type="password" autocomplete="current-password" required minlength="8">
     </div>
     <button class="btn gold" id="authSubmit" type="submit">로그인</button>
+    <div id="googleAuthWrap" hidden>
+      <div class="auth-divider"><span id="authOr">또는</span></div>
+      <div id="googleBtn"></div>
+    </div>
     <div class="modal-msg" id="authMsg"></div>
     <button type="button" class="modal-switch" id="authForgot"></button>
     <button type="button" class="modal-switch" id="authSwitch"></button>
@@ -2779,9 +2800,22 @@ function rocketTraitHTML(tier){
  const tr=(ROCKET_TRAITS[S.lang]||ROCKET_TRAITS.ko)[tier];if(!tr)return'';
  return`<div class="gc-trait"><span class="pro">${esc(tr[0])}</span><span class="con">${esc(tr[1])}</span></div>`;
 }
-function rocketArtHTML(tier,topHTML='',hueRotate=0){
- const style=hueRotate?` style="filter:hue-rotate(${hueRotate}deg)"`:'';
- return`<div class="gc-art rocket-art"><img src="assets/rocket-t${tier}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"${style}>${topHTML}</div>`;
+/* 로켓 100종 고유 아트: 변형 id(rk_t{등급}_{번호}) → rocket-v001~v100 */
+const ROCKET_ART_OFFSET={1:0,2:24,3:46,4:66,5:82,6:94};
+function rocketArtSrc(variantId,tier){
+ const m=/^rk_t([1-6])_(\d+)$/.exec(variantId||'');
+ if(m){const n=ROCKET_ART_OFFSET[+m[1]]+ +m[2];
+  if(n>=1&&n<=100)return`assets/rocket-v${String(n).padStart(3,'0')}.webp`}
+ return`assets/rocket-t${tier}.webp`;
+}
+function rocketArtHTML(tier,topHTML='',hueRotate=0,variantId=null){
+ return`<div class="gc-art rocket-art"><img src="${rocketArtSrc(variantId,tier)}" alt="" aria-hidden="true" loading="lazy" decoding="async">${topHTML}</div>`;
+}
+/* 망원경 30종 고유 아트: sort 1~30 → telescope-v01~v30 */
+function telescopeArtSrc(x){
+ const n=Number(x?.sort);
+ if(n>=1&&n<=30)return`assets/telescope-v${String(n).padStart(2,'0')}.webp`;
+ return`assets/telescope-t${x.tier}.webp`;
 }
 const EVENT_ART_IDS=['meteor_shower','signal_amplify','supply_capsule','comet_tail','derelict_probe','drive_blueprint','nova_burst','first_light_echo'];
 const eventArtId=e=>EVENT_ART_IDS.includes(e?.id)?e.id:EVENT_ART_IDS.includes(e?.event_id)?e.event_id:'first_light_echo';
@@ -3673,7 +3707,6 @@ function curTelescope(){return S.user?(S.telescope||GUEST_TELESCOPES[0]):GUEST_T
 function telescopeName(x){return S.lang==='ko'?x.name_ko:x.name_en}
 function scopeZoomMax(){return curTelescope().zoom_max||3.5}
 async function loadTelescopes(){
- if(!S.user)return;
  try{const d=await api('/api/telescopes');S.telescopes=d.telescopes||[];S.telescope=d.equipped||null}
  catch(e){/* 구버전 서버 등: 기본값 유지 */}
 }
@@ -3823,7 +3856,7 @@ function telescopeSectionHTML(guest=false){
    :x.owned?`<button class="btn" data-tele-equip="${x.id}">${esc(t().teleEquip)}</button>`
    :`<button class="btn craft-btn" data-tele-craft="${x.id}" ${!guest&&(shortC||shortS)?'disabled':''}>${esc(t().craft)} · ${fmtNum(x.craft_credits)} ${esc(t().evCredits)} + ${fmtNum(x.craft_shards)} ${esc(t().evShards)}</button>`;
   return`<article class="tele-card${x.equipped?' equipped':''}${x.owned?'':' unowned'}">
-   <div class="tele-art"><img src="assets/telescope-t${x.tier}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"${x.id.endsWith('_pro')?' style="filter:hue-rotate(32deg)"':''}>
+   <div class="tele-art"><img src="${telescopeArtSrc(x)}" alt="" aria-hidden="true" loading="lazy" decoding="async">
    <div class="gc-top"><span class="tier-chip">${esc(teleTierLabel(x.tier))}</span>
    ${x.equipped?`<span class="badge owned">${esc(t().teleEquipped)}</span>`:x.owned?`<span class="badge ready">${esc(t().teleOwned)}</span>`:''}</div></div>
    <h3>${esc(telescopeName(x))}</h3>
@@ -3959,6 +3992,7 @@ function renderHunt(){
   <div class="scope-wrap">
    <div class="scope-hardware" aria-hidden="true">${scopeHardwareSVG()}</div>
    <canvas id="scope" tabindex="0" role="application" aria-label="${esc(t().scopeLabel)}"></canvas>
+   <button type="button" class="scope-expand" id="scopeExpand" aria-label="${S.lang==='ko'?'조준경 크게 보기':'Expand scope'}">⛶</button>
    <div class="readout" id="readout" aria-hidden="true"></div>
    <div class="capture-row">
     <span class="capture-help">${t().captureHelp}</span>
@@ -3968,7 +4002,7 @@ function renderHunt(){
     </button>
    </div>
   </div>`;
- bindModeToggle();bindScopeInput();
+ bindModeToggle();bindScopeInput();bindScopeExpand();
  $('clueBox').addEventListener('click',e=>{
   const card=e.target.closest('.sig-card');if(!card)return;
   const sg=S.signals[+card.dataset.sig];if(!sg||scope.capturing)return;
@@ -3976,6 +4010,43 @@ function renderHunt(){
   const c=$('scope');if(c)c.focus({preventScroll:true});
  });
  updateClueBox(true);updateReadout();updateCaptureBtn();
+}
+
+function bindScopeExpand(){
+ const wrap=document.querySelector('.scope-wrap'),btn=$('scopeExpand');
+ if(!wrap||!btn)return;
+ const side=wrap.parentElement;
+ let home=null;
+ const close=()=>{
+  if(!wrap.classList.contains('in-full'))return;
+  wrap.classList.remove('in-full');
+  document.body.classList.remove('scope-full-open');
+  const full=document.querySelector('.scope-full');
+  if(home)home.before(wrap);else side.appendChild(wrap);
+  full?.remove();
+  btn.textContent='⛶';btn.setAttribute('aria-label',S.lang==='ko'?'조준경 크게 보기':'Expand scope');
+ };
+ const open=()=>{
+  if(wrap.classList.contains('in-full'))return close();
+  home=document.createComment('scope-home');wrap.before(home);
+  const full=document.createElement('div');full.className='scope-full';full.id='scopeFull';
+  document.body.appendChild(full);full.appendChild(wrap);
+  wrap.classList.add('in-full');
+  document.body.classList.add('scope-full-open');
+  btn.textContent='✕';btn.setAttribute('aria-label',S.lang==='ko'?'조준경 닫기':'Close scope');
+  $('scope')?.focus({preventScroll:true});
+ };
+ btn.addEventListener('click',e=>{e.stopPropagation();open()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+ /* 조준경을 짧게 탭하면 전체화면 (드래그 패닝과 구분) */
+ const c=$('scope');let tapStart=null;
+ c?.addEventListener('pointerdown',e=>{tapStart={x:e.clientX,y:e.clientY,at:performance.now()}});
+ c?.addEventListener('pointerup',e=>{
+  if(!tapStart||wrap.classList.contains('in-full')){tapStart=null;return}
+  const moved=Math.hypot(e.clientX-tapStart.x,e.clientY-tapStart.y);
+  const dt=performance.now()-tapStart.at;tapStart=null;
+  if(moved<8&&dt<260)open();
+ });
 }
 function bindScopeInput(){
  const c=$('scope');if(!c)return;
@@ -5305,7 +5376,7 @@ function marketHTML(){
   return`<article class="gcard tier-${r.tier}">
    ${rocketArtHTML(r.tier,`<div class="gc-top"><span class="tier-chip">${esc(rocketTierLabel(r.tier))}</span>
     ${l.is_mine?`<span class="badge owned">${esc(t().badgeMine)}</span>`
-              :`<span class="badge">${esc(t().sellerIs(l.seller_name||'—'))}</span>`}</div>`,r.hue_rotate||0)}
+              :`<span class="badge">${esc(t().sellerIs(l.seller_name||'—'))}</span>`}</div>`,0,r.variant_id)}
    <div class="gc-name">${esc(rocketName(r))}</div>
    ${rocketTraitHTML(r.tier)}
    ${statBar(t().statSpeed,'×'+factor.toFixed(2),speedPct(factor))}
@@ -6204,30 +6275,42 @@ function openSettings(){
 document.addEventListener('click',e=>{
  if(e.target.closest?.('[data-settings]')){e.preventDefault();openSettings()}
 });
-/* 메뉴 스와이프: 화면 가장자리에서 시작한 좌우 스와이프로 탭 이동.
-   조준경 패닝(캔버스)·입력·모달·가로 스크롤 영역과 충돌하지 않는다. */
+/* 메뉴 스와이프: 화면 본문을 좌우로 스와이프하면 탭 이동.
+   조준경 패닝·입력·모달·가로 스크롤 영역에서는 제외하고,
+   세로 스크롤과 충돌하지 않게 방향을 판정한다. */
 const SWIPE_TABS=['hunt','mine','event','catalog','ranking'];
-let swipeStart=null;
+let swipeStart=null,swipeSuppressClickUntil=0;
 document.addEventListener('touchstart',e=>{
  const t=e.touches[0];if(!t||e.touches.length>1){swipeStart=null;return}
- if(e.target.closest?.('#scope,input,select,textarea,.help-back,.modal-back,#eventFx,.wallet,.filter-bar')){swipeStart=null;return}
- const edge=t.clientX<30||t.clientX>innerWidth-30;
- swipeStart=edge?{x:t.clientX,y:t.clientY,at:Date.now()}:null;
+ if(e.target.closest?.('#scope,input,select,textarea,.help-back,.modal-back,#eventFx,.wallet,[data-no-swipe]')){swipeStart=null;return}
+ swipeStart={x:t.clientX,y:t.clientY,at:Date.now(),horizontal:false};
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+ if(!swipeStart)return;
+ const t=e.touches[0];if(!t)return;
+ const dx=t.clientX-swipeStart.x,dy=t.clientY-swipeStart.y;
+ if(!swipeStart.horizontal&&Math.abs(dy)>24&&Math.abs(dy)>Math.abs(dx)){swipeStart=null;return}
+ if(Math.abs(dx)>24&&Math.abs(dx)>Math.abs(dy)*1.4)swipeStart.horizontal=true;
 },{passive:true});
 document.addEventListener('touchend',e=>{
  if(!swipeStart)return;
  const t=e.changedTouches[0],start=swipeStart;swipeStart=null;
- if(!t||Date.now()-start.at>700)return;
+ if(!t||Date.now()-start.at>900)return;
  const dx=t.clientX-start.x,dy=t.clientY-start.y;
- if(Math.abs(dx)<72||Math.abs(dy)>56||Math.abs(dx)<Math.abs(dy)*1.6)return;
+ if(Math.abs(dx)<56||Math.abs(dx)<Math.abs(dy)*1.5)return;
  const cur=S.route==='planet'?'hunt':S.route;
  const idx=SWIPE_TABS.indexOf(cur);if(idx<0)return;
  const next=SWIPE_TABS[idx+(dx<0?1:-1)];if(!next)return;
+ swipeSuppressClickUntil=Date.now()+450;
  const main=$('main');
  main.classList.remove('swipe-left','swipe-right');void main.offsetWidth;
  main.classList.add(dx<0?'swipe-left':'swipe-right');
  location.hash='#/'+next;
 },{passive:true});
+document.addEventListener('touchcancel',()=>{swipeStart=null},{passive:true});
+document.addEventListener('click',e=>{
+ if(Date.now()<swipeSuppressClickUntil){e.preventDefault();e.stopPropagation()}
+},true);
 
 /* ════════════════ 소유욕 UI: 업적·칭호·전초기지·출석·시즌 ════════════════ */
 const OWN_T={
@@ -6458,7 +6541,7 @@ function todayBannerHTML(){
 
 /* ════════════════ 도감 (로켓 변형 100종 / 아이템 100종) ════════════════ */
 const CAT_T={
- ko:{title:'도감',sub:'로켓 100종 · 망원경 12종 · 아이템 101종. 등급별 일러스트에 제조사 색상이 적용됩니다. 전설 로켓은 심우주 이벤트 보상으로만 얻을 수 있습니다.',
+ ko:{title:'도감',sub:'로켓 100종 · 망원경 30종 · 아이템 101종. 등급별 일러스트에 제조사 색상이 적용됩니다. 전설 로켓은 심우주 이벤트 보상으로만 얻을 수 있습니다.',
   rockets:'로켓',telescopes:'망원경',items:'아이템',search:'이름·제조사 검색',allTier:'전 등급',allRarity:'전 희귀도',
   allCategory:'전 카테고리',ownedOnly:'보유만',more:'더 보기',loading:'도감을 불러오는 중…',
   loadFail:'도감을 불러오지 못했습니다.',empty:'조건에 맞는 항목이 없습니다. 검색어나 필터를 바꿔 보세요.',
@@ -6488,7 +6571,7 @@ S.catalog={tab:'rockets',q:'',tier:'',rarity:'',category:'',sort:'default',
  ownedOnly:false,rockets:null,items:null,loading:false,error:null,shown:48,craftBusy:null};
 async function enterCatalog(){
  showView('catalog');
- if(S.user&&!S.telescopes.length)loadTelescopes().then(()=>{if(S.route==='catalog')renderCatalog()});
+ if(!S.telescopes.length)loadTelescopes().then(()=>{if(S.route==='catalog')renderCatalog()});
  if(!S.catalog.rockets&&!S.catalog.loading)await loadCatalog();
  renderCatalog();
 }
@@ -6511,7 +6594,7 @@ async function loadCatalog(){
 function catalogFiltered(){
  const c=S.catalog,q=c.q.trim().toLowerCase();
  let list=(c.tab==='rockets'?c.rockets:c.tab==='telescopes'
-  ?(S.user?(S.telescopes.length?S.telescopes:GUEST_TELESCOPES):GUEST_TELESCOPES)
+  ?(S.telescopes.length?S.telescopes:GUEST_TELESCOPES)
    .map(x=>({...x,rarity:['common','common','rare','rare','epic','legendary'][x.tier-1],
      owned_count:x.owned?1:0}))
   :c.items)||[];
@@ -6548,7 +6631,7 @@ function catalogRocketCard(r){
    <span class="cost${S.user&&shortS?' short':''}">${curIcon('data_shards')}${fmtNum(r.craft_shards)}${S.user?`<span class="have">/ ${fmtNum(w.data_shards||0)}</span>${shortS?`<span class="short-amt">−${fmtNum(shortS)}</span>`:''}`:''}</span>
   </div>`:'';
  return`<article class="gcard rar-${r.rarity}${r.owned_count>0?'':' locked'}">
-  ${rocketArtHTML(r.tier,`<div class="gc-top"><span class="tier-chip">${esc(rocketTierLabel(r.tier))} · ${esc(rarityText(r.rarity))}</span>${badge}</div>`,r.hue_rotate||0)}
+  ${rocketArtHTML(r.tier,`<div class="gc-top"><span class="tier-chip">${esc(rocketTierLabel(r.tier))} · ${esc(rarityText(r.rarity))}</span>${badge}</div>`,0,r.id)}
   <div class="gc-name">${esc(rocketName(r))}</div>
   <div class="gc-sub">${esc(catT().maker)} · ${esc(S.lang==='ko'?r.maker_ko:r.maker_en)} · ${esc(obtainText)}</div>
   ${statBar(t().statSpeed,'×'+Number(r.race_speed_factor).toFixed(2),speedPct(r.race_speed_factor))}
@@ -6588,7 +6671,7 @@ function catalogTelescopeCard(x){
   :x.owned?`<button class="btn" data-tele-equip="${x.id}">${esc(t().teleEquip)}</button>`
   :`<button class="btn craft-btn" data-tele-craft="${x.id}" ${S.user&&(shortC||shortS)?'disabled':''}>${esc(t().craft)} · ${fmtNum(x.craft_credits)} ${esc(t().evCredits)} + ${fmtNum(x.craft_shards)} ${esc(t().evShards)}</button>`;
  return`<article class="tele-card${x.equipped?' equipped':''}${x.owned?'':' unowned'}">
-  <div class="tele-art"><img src="assets/telescope-t${x.tier}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"${x.id.endsWith('_pro')?' style="filter:hue-rotate(32deg)"':''}>
+  <div class="tele-art"><img src="${telescopeArtSrc(x)}" alt="" aria-hidden="true" loading="lazy" decoding="async">
   <div class="gc-top"><span class="tier-chip">${esc(teleTierLabel(x.tier))}</span>
   ${x.equipped?`<span class="badge owned">${esc(t().teleEquipped)}</span>`:x.owned?`<span class="badge ready">${esc(t().teleOwned)}</span>`:`<span class="badge">${esc(catT().notOwned)}</span>`}</div></div>
   <h3>${esc(telescopeName(x))}</h3>
@@ -6604,7 +6687,7 @@ function renderCatalog(){
  const el=$('view-catalog');if(!el)return;
  const c=S.catalog;
  const list=catalogFiltered();
- const total=c.tab==='telescopes'?12:(c.tab==='rockets'?c.rockets:c.items)?.length||0;
+ const total=c.tab==='telescopes'?(S.telescopes.length||30):(c.tab==='rockets'?c.rockets:c.items)?.length||0;
  const shown=list.slice(0,c.shown);
  const rarityOpts=rarityOptions();
  const tierLabel=v=>c.tab==='telescopes'
@@ -6624,7 +6707,7 @@ function renderCatalog(){
   <p class="note" style="margin:0 0 8px">${esc(catT().sub)}</p>
   <div class="cat-tabs" role="tablist">
    <button data-cat-tab="rockets" aria-selected="${c.tab==='rockets'}">${esc(catT().rockets)} 100</button>
-   <button data-cat-tab="telescopes" aria-selected="${c.tab==='telescopes'}">${esc(catT().telescopes)} 12</button>
+   <button data-cat-tab="telescopes" aria-selected="${c.tab==='telescopes'}">${esc(catT().telescopes)} 30</button>
    <button data-cat-tab="items" aria-selected="${c.tab==='items'}">${esc(catT().items)} 101</button>
   </div>
   <div class="filter-bar" role="search">
@@ -7870,7 +7953,37 @@ function openPwChange(){
  $('pwMsg').textContent='';$('pwCurrent').value='';$('pwNew').value='';
  $('pwModal').classList.add('on');$('pwCurrent').focus();
 }
-function openAuth(){if(S.authMode==='forgot')S.authMode='login';updateAuthUI();$('authMsg').textContent='';$('authModal').classList.add('on');$('authEmail').focus()}
+function openAuth(){if(S.authMode==='forgot')S.authMode='login';updateAuthUI();$('authMsg').textContent='';$('authModal').classList.add('on');$('authEmail').focus();initGoogleAuth()}
+let googleAuthInit=false;
+async function initGoogleAuth(){
+ if(googleAuthInit)return;googleAuthInit=true;
+ try{
+  const cfg=await api('/api/config').catch(()=>null);
+  const clientId=cfg?.google_client_id;
+  if(!clientId)return; /* 미설정 시 버튼 숨김 */
+  await new Promise((resolve,reject)=>{
+   const sc=document.createElement('script');
+   sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.defer=true;
+   sc.onload=resolve;sc.onerror=reject;document.head.appendChild(sc);
+  });
+  google.accounts.id.initialize({client_id:clientId,callback:onGoogleCredential});
+  $('authOr').textContent=S.lang==='ko'?'또는':'or';
+  $('googleAuthWrap').hidden=false;
+  google.accounts.id.renderButton($('googleBtn'),
+   {theme:'filled_black',size:'large',shape:'pill',text:'continue_with',locale:S.lang==='ko'?'ko':'en',width:300});
+ }catch(e){/* GIS 로드 실패 시 이메일 로그인만 표시 */}
+}
+async function onGoogleCredential(resp){
+ $('authMsg').textContent=t().authWorking;
+ try{
+  const d=await api('/api/auth/google',{method:'POST',body:JSON.stringify({credential:resp.credential})});
+  $('authModal').classList.remove('on');
+  const me=await api('/api/auth/me').catch(()=>d);
+  await afterLogin(me,!!d.is_new);
+ }catch(err){
+  $('authMsg').textContent=err.message&&err.message.length<140?err.message:t().authPending;
+ }
+}
 async function afterLogin(user,isSignup){
  S.user={id:user.id,name:user.name||user.email?.split('@')[0]||'captain',email:user.email};
  if(user.wallet){S.wallet=user.wallet;S.teleportCores=user.wallet.teleport_cores??0;if(user.wallet.energy)S.energy=user.wallet.energy}
