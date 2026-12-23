@@ -5464,6 +5464,11 @@ function holdClear(){
  holdTimer=null;holdTick=null;holdIndex=-1;scope.captureHold=0;
 }
 function holdBegin(){
+ /* 로그인 상태에서는 항행 폴링·일일 과제 로드 등으로 탐사 화면이 다시
+    그려지며 scope.capturing이 true로 남은 채 포착이 영원히 막힐 수 있다.
+    발견 모달이 열려 있지 않은 오래된 capturing은 멈춘 상태로 보고 복구한다. */
+ if(scope.capturing&&!$('attemptBox')?.classList.contains('on')
+   &&performance.now()-(scope.captureStartedAt||0)>3000)scope.capturing=false;
  if(scope.capturing||holdTimer)return;
  if(scope.locked<0||!S.signals[scope.locked]){notice(t().captureWait);return}
  holdIndex=scope.locked;
@@ -5580,7 +5585,7 @@ async function attemptDiscoveryInner(index){
  }finally{scope.capturing=false;updateCaptureBtn()}
 }
 async function captureSignal(index){
- if(scope.capturing)return;scope.capturing=true;updateCaptureBtn();sfx('capture');haptic(35);
+ if(scope.capturing)return;scope.capturing=true;scope.captureStartedAt=performance.now();updateCaptureBtn();sfx('capture');haptic(35);
  /* 포착 단계: 셔터 암전 → 플레어. 이 단계에서는 발견자가 되지 않는다. */
  if(!REDUCED){
   const sh=$('shutter'),fl=$('flare'),wrap=$('planetWrap');
@@ -6041,6 +6046,9 @@ function scopeHardwareSVG(){
  </svg>`;
 }
 function renderHunt(){
+ /* 화면 재렌더(로그인 후 일일 과제·주간 이벤트 로드 등) 뒤에도 포착이
+    멈춘 capturing 상태에 갇히지 않게, 모달이 없을 때만 초기화한다. */
+ if(!$('attemptBox')?.classList.contains('on')){scope.capturing=false;holdClear()}
  document.body.dataset.view='hunt';document.body.dataset.huntMode=S.huntMode;texture=getEarthTexture();
  lastClueKey='';
  if(S.huntMode==='list'){
@@ -6202,22 +6210,27 @@ function bindScopeInput(){
  });
  c.addEventListener('blur',()=>{scope.keys.clear();holdCancel()});
  const btn=$('captureBtn');
+ /* 포착 입력은 아래 문서 위임 핸들러가 단독으로 처리한다. 버튼 직접
+    핸들러와 겹치면 토글 방식에서 시작 직후 취소되는 문제가 생긴다. */
  btn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
-  try{btn.setPointerCapture(e.pointerId)}catch(err){}
-  /* 토글 방식도 pointerdown에서 처리한다. preventDefault가 click을
-     억제하므로 click 핸들러에 맡기면 토글 모드에서 영원히 시작 안 된다. */
-  if(typeof B5!=='undefined'&&B5.captureToggle){
-   if(holdTimer)holdCancel(false);else holdBegin();
-   return;
-  }
-  holdBegin()});
- btn.addEventListener('pointerup',e=>{e.preventDefault();
-  if(typeof B5!=='undefined'&&B5.captureToggle)return;
-  holdCancel(true)});
- btn.addEventListener('pointercancel',()=>holdCancel(false));
+  try{btn.setPointerCapture(e.pointerId)}catch(err){}});
+ btn.addEventListener('pointerup',e=>e.preventDefault());
  btn.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)holdBegin()}});
  btn.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();holdCancel()}});
  btn.addEventListener('contextmenu',e=>e.preventDefault());
+ /* 위임 폴백: 항행 배너·폴링 재렌더로 버튼 요소가 교체돼도, 문서 레벨에서
+    포착 버튼 입력을 받아 홀드 상태머신을 시작/완료한다. holdBegin의
+    holdTimer 가드가 중복 시작을 막는다. */
+ if(!document._captureDelegated){document._captureDelegated=true;
+  document.addEventListener('pointerdown',e=>{
+   if(!e.target.closest?.('#captureBtn'))return;
+   if(typeof B5!=='undefined'&&B5.captureToggle){if(holdTimer)holdCancel(false);else holdBegin()}
+   else holdBegin();
+  },true);
+  const release=()=>{if(typeof B5!=='undefined'&&B5.captureToggle)return;holdCancel(true)};
+  addEventListener('pointerup',release,true);
+  addEventListener('pointercancel',()=>holdCancel(false),true);
+ }
 }
 /* ════════════════ 궤적 (항행) ════════════════ */
 function trajPoint(k,off){
