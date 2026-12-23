@@ -15,7 +15,7 @@ import {
   discoveryCreditReward, trainingBoostDurationSec, TRAINING_BOOST_MAX_SEC,
   planetScore, DAILY_QUESTS, dailyQuestDef, dailyQuestState, collectionOut,
   ACHIEVEMENTS, achievementDef, achievementState, OUTPOST_LEVELS, OUTPOST_THEMES,
-  outpostAccrued, attendanceReward, seasonInfo, sanitizeSettings, parseEffectValue, equipmentBonuses,
+  outpostAccrued, outpostUpkeepPerDay, outpostUpkeepMult, attendanceReward, seasonInfo, sanitizeSettings, parseEffectValue, equipmentBonuses,
   blueprintDiscount, discountedCost, collectibleBonusPct, consumableEffect,
   raDecToChart, skyChartCoords,
   PLANET_PRICE_MIN, PLANET_PRICE_MAX, validatePlanetPrice, planetTradeFees,
@@ -24,7 +24,8 @@ import {
   seasonRankingQuery, planetMarketListQuery, NOTIFICATION_KINDS, verifyGoogleIdToken,
   REPORT_CATEGORIES, REPORT_STATUSES, isAdminUser, adminEmails,
   validateReportInput, validateReportUpdate, sanitizeReportContext,
-  COSMETICS, COSMETIC_KINDS, cosmeticDef, PASS_TIERS, passTierForPoints,
+  COSMETICS, COSMETIC_KINDS, cosmeticDef, cosmeticAvailable, PASS_TIERS, passTierForPoints,
+  TICKET_DAILY_CAPS, ticketDailyCap,
   INVITE_REWARD, makeInviteCode, normalizeInviteCode,
   normalizeJsonBody, parseJsonObject, validIdempotencyKey,
   validateCredentials, pbkdf2Iterations, sanitizeCaptainName,
@@ -470,8 +471,8 @@ check('신호 등급 1~10 구간 + 보상 비례', () => {
   assert.equal(signalGrade(55), 8);
   assert.equal(signalGrade(83), 10);
   assert.equal(signalGrade(null), 1);
-  assert.equal(discoveryShardReward(1), 30);
-  assert.equal(discoveryShardReward(10), 120);
+  assert.equal(discoveryShardReward(1), 23);   // 경제 수술 2차: 15+8g
+  assert.equal(discoveryShardReward(10), 95);
 });
 
 check('신호 등급 발생 확률: 고등급 희소, 망원경 높을수록 상승', () => {
@@ -564,10 +565,10 @@ check('임시 비밀번호: 16자, 혼동 문자 제외, 매번 다름', () => {
 
 // ── 플레이테스트 20인 회의 개선 ──
 check('발견 크레딧 보상: 등급 제곱 비례, 고등급이 확실히 큼', () => {
-  assert.equal(discoveryCreditReward(1), 15);
-  assert.equal(discoveryCreditReward(3), 75);
-  assert.equal(discoveryCreditReward(5), 175);
-  assert.equal(discoveryCreditReward(10), 600);
+  assert.equal(discoveryCreditReward(1), 12);   // 경제 수술 2차: 8g+4g²
+  assert.equal(discoveryCreditReward(3), 60);
+  assert.equal(discoveryCreditReward(5), 140);
+  assert.equal(discoveryCreditReward(10), 480);
   for (let g = 1; g < 10; g++) {
     assert.ok(discoveryCreditReward(g + 1) > discoveryCreditReward(g));
     // 볼록: 등급이 오를수록 증가폭도 커진다 (저등급 파밍 역전 해소)
@@ -576,8 +577,8 @@ check('발견 크레딧 보상: 등급 제곱 비례, 고등급이 확실히 큼
         > discoveryCreditReward(g) - discoveryCreditReward(g - 1));
     }
   }
-  assert.equal(discoveryCreditReward(0), 15);   // 하한 clamp
-  assert.equal(discoveryCreditReward(99), 600); // 상한 clamp
+  assert.equal(discoveryCreditReward(0), 12);   // 하한 clamp
+  assert.equal(discoveryCreditReward(99), 480); // 상한 clamp
 });
 
 check('첫 항행 훈련 부스트: 첫 발사만 최대 5분으로 압축 (첫 세션 소유)', () => {
@@ -654,12 +655,45 @@ check('전초기지: 단계 비용·생산 단조 증가, 수령 누적 12시간
     assert.ok(OUTPOST_LEVELS[i].per_hour.credits > OUTPOST_LEVELS[i-1].per_hour.credits);
   }
   const t0 = 1_700_000_000_000;
-  assert.deepEqual(outpostAccrued(0, t0, t0 + 3600_000), { credits: 0, data_shards: 0, hours: 0 });
+  const zero = outpostAccrued(0, t0, t0 + 3600_000);
+  assert.equal(zero.credits, 0); assert.equal(zero.hours, 0);
+  // 경제 수술 2차: L3 18/시간, 유지비 60/일×등급계수(기본 3등급=1.1)=66/일
   const six = outpostAccrued(3, t0, t0 + 6 * 3600_000);
-  assert.equal(six.credits, 38 * 6); assert.equal(six.data_shards, 7 * 6);
+  assert.equal(six.gross_credits, 18 * 6);
+  assert.equal(six.upkeep_credits, Math.floor(66 * 6 / 24));
+  assert.equal(six.credits, six.gross_credits - six.upkeep_credits);
   const capped = outpostAccrued(3, t0, t0 + 100 * 3600_000);
-  assert.equal(capped.hours, 12); assert.equal(capped.credits, 38 * 12);
+  assert.equal(capped.hours, 12); assert.equal(capped.gross_credits, 18 * 12);
   assert.ok(OUTPOST_THEMES.includes('aurora'));
+});
+check('전초기지 유지비: 곳수·등급 비례, 순생산 음수 없음 (경제 수술 2차)', () => {
+  // 곳수가 늘수록, 등급이 높을수록 유지비 증가
+  assert.ok(outpostUpkeepMult(10, 3) > outpostUpkeepMult(3, 3));
+  assert.ok(outpostUpkeepMult(3, 10) > outpostUpkeepMult(3, 1));
+  assert.ok(outpostUpkeepMult(100, 10) <= 2.5 * 1.8); // 배율 상한
+  assert.equal(outpostUpkeepPerDay(1, 20, 10).credits, 0); // L1은 유지비 없음
+  assert.ok(outpostUpkeepPerDay(5, 1, 3).credits > 0);
+  const t0 = 1_700_000_000_000;
+  // L5 하루 순생산(2회 수령): 총 80×24=1920에서 유지비 차감, 기존 5,040의 1/3 이하
+  const day = outpostAccrued(5, t0, t0 + 12 * 3600_000, 0, { outpostCount: 1, signalGrade: 3 });
+  assert.ok(day.credits * 2 < 5040 / 3, `L5 순생산 ${day.credits * 2}/일`);
+  assert.ok(day.credits > 0);
+  // 곳수가 많으면 곳당 순생산 감소 (체감 구조)
+  const many = outpostAccrued(5, t0, t0 + 12 * 3600_000, 0, { outpostCount: 20, signalGrade: 3 });
+  assert.ok(many.credits < day.credits && many.credits >= 0);
+});
+check('티켓 일일 캡: 발견 3장·도착 2장, 그 외 출처 무제한', () => {
+  assert.equal(ticketDailyCap('discovery'), 3);
+  assert.equal(ticketDailyCap('arrival'), 2);
+  assert.equal(ticketDailyCap('attendance'), null);
+  assert.equal(ticketDailyCap('signup'), null);
+  assert.deepEqual(Object.keys(TICKET_DAILY_CAPS).sort(), ['arrival', 'discovery']);
+});
+check('이벤트 뽑기 기댓값: 수술 후 크레딧 EV 100 이하', () => {
+  const evCr = EVENT_TABLE.reduce((a, e) => a + e.probability * (e.reward.credits || 0), 0) / 100;
+  const evSh = EVENT_TABLE.reduce((a, e) => a + e.probability * (e.reward.data_shards || 0), 0) / 100;
+  assert.ok(evCr <= 100 && evCr >= 70, `draw EV credits ${evCr}`);
+  assert.ok(evSh <= 13, `draw EV shards ${evSh}`);
 });
 check('출석 보상: 연속 마일스톤 보너스', () => {
   assert.deepEqual(attendanceReward(1), { credits: 100, data_shards: 10, propellant: 150 });
@@ -782,11 +816,11 @@ check('탐사권 가격 검증: 10 ~ 100,000,000 정수만', () => {
   assert.equal(validatePlanetPrice(null), null);
   assert.equal(validatePlanetPrice('abc'), null);
 });
-check('거래 수수료 분해: 5% = 로열티 2% + 소각 2% + 시즌 풀 1%', () => {
+check('거래 수수료 분해: 6% = 로열티 2% + 소각 3% + 시즌 풀 1% (경제 수술 2차)', () => {
   const f = planetTradeFees(10000);
   assert.deepEqual(f, {
-    price_credits: 10000, fee_credits: 500, royalty_credits: 200,
-    burn_credits: 200, season_pool_credits: 100, seller_receives_credits: 9500,
+    price_credits: 10000, fee_credits: 600, royalty_credits: 200,
+    burn_credits: 300, season_pool_credits: 100, seller_receives_credits: 9400,
   });
   // 내림이 있어도 합이 항상 맞는다
   for (const price of [10, 19, 99, 101, 999, 12345, 100_000_000]) {
@@ -1021,10 +1055,11 @@ check('신고: 스키마 테이블·인덱스 멱등 + 알림 종류 등록', ()
 });
 
 check('코스메틱 상점: 종류·가격·고유 ID, 성능 판매 없음', () => {
-  assert.equal(COSMETICS.length, 12);
-  assert.equal(new Set(COSMETICS.map(c => c.id)).size, 12);
-  for (const kind of COSMETIC_KINDS)
-    assert.equal(COSMETICS.filter(c => c.kind === kind).length, 4, kind);
+  assert.equal(COSMETICS.length, 16); // 상시 12 + 시즌 한정 4
+  assert.equal(new Set(COSMETICS.map(c => c.id)).size, 16);
+  assert.equal(COSMETICS.filter(c => c.season_slot != null).length, 4);
+  assert.deepEqual(COSMETICS.filter(c => c.season_slot != null)
+    .map(c => c.season_slot).sort(), [0, 1, 2, 3]);
   for (const c of COSMETICS) {
     assert.ok(c.price > 0 && c.name_ko && c.name_en && c.desc_ko);
     assert.ok(!('speed' in c) && !('factor' in c) && !('propellant' in c));
@@ -1044,8 +1079,10 @@ check('시즌패스 단계: 점수 단조·도달 판정', () => {
   for (let i = 1; i < PASS_TIERS.length; i++)
     assert.ok(PASS_TIERS[i].points > PASS_TIERS[i - 1].points);
   assert.equal(passTierForPoints(0), 0);
-  assert.equal(passTierForPoints(10), 1);
-  assert.equal(passTierForPoints(59), 2);
+  assert.equal(passTierForPoints(29), 0);   // 경제 수술 2차: 문턱 상향
+  assert.equal(passTierForPoints(30), 1);
+  assert.equal(passTierForPoints(179), 2);
+  assert.equal(passTierForPoints(480), 5);
   assert.equal(passTierForPoints(10000), 5);
 });
 check('초대 코드: 형식·정규화·보상표', () => {
@@ -1150,7 +1187,8 @@ check('전초기지 수집품 보너스 실제 적용', () => {
   const base = outpostAccrued(3, t0, t0 + 6 * 3600_000, 0);
   const boosted = outpostAccrued(3, t0, t0 + 6 * 3600_000, 16);
   assert.ok(boosted.credits > base.credits);
-  assert.equal(boosted.credits, Math.floor(38 * 6 * 1.16));
+  assert.equal(boosted.gross_credits, Math.floor(18 * 6 * 1.16));
+  assert.equal(boosted.credits, 109); // 순생산 = 총생산 − 유지비
   assert.equal(outpostAccrued(99, t0, t0 + 3600_000).credits,
     outpostAccrued(5, t0, t0 + 3600_000).credits); // 단계 clamp
 });
@@ -1203,6 +1241,22 @@ check('로켓 강화: 비용 증가·성공률 감소·속도 상한 1.52', () =
   assert.ok(enhanceCost(0, 6).credits > enhanceCost(0, 1).credits);
   assert.ok(enhanceSpeedFactor(1.52, 10) <= 1.52);
   assert.ok(enhanceSpeedFactor(1.0, 10) > 1.07);
+  // 경제 수술 2차: +10 기대 총비용이 도달 가능한 범위 (T1 5만~10만)
+  const expected = tier => ENHANCE_RATES.reduce(
+    (a, r, lv) => a + enhanceCost(lv, tier).credits / r, 0);
+  assert.ok(expected(1) > 50_000 && expected(1) < 100_000, `T1 ${expected(1)}`);
+  assert.ok(expected(6) > expected(1) * 3, `T6 ${expected(6)}`);
+});
+check('시즌 한정 코스메틱: 4주 로테이션에서 해당 주만 구매 가능', () => {
+  const seasonal = COSMETICS.filter(c => c.season_slot != null);
+  const base = Date.UTC(2026, 0, 5); // 월요일
+  for (let w = 0; w < 4; w++) {
+    const available = seasonal.filter(c => cosmeticAvailable(c, base + w * 7 * 86400e3));
+    assert.equal(available.length, 1, `week ${w}`);
+  }
+  // 상시 상품은 항상 구매 가능
+  assert.ok(cosmeticAvailable(cosmeticDef('skin_solar'), base));
+  assert.ok(cosmeticAvailable(cosmeticDef('skin_solar'), base + 7 * 86400e3));
 });
 check('7일 정착 패키지: 출석 해금·수령 상태', () => {
   assert.equal(ONBOARDING_DAYS.length, 7);

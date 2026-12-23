@@ -1088,7 +1088,7 @@ CREATE TABLE IF NOT EXISTS planet_trades (
   buyer_id           uuid NOT NULL REFERENCES profiles(id),
   discoverer_id      uuid REFERENCES profiles(id),
   price_credits      bigint NOT NULL CHECK (price_credits > 0),
-  fee_credits        bigint NOT NULL DEFAULT 0,  -- 전체 수수료 5%
+  fee_credits        bigint NOT NULL DEFAULT 0,  -- 전체 수수료 6% (로열티 2 + 소각 3 + 시즌 풀 1)
   royalty_credits    bigint NOT NULL DEFAULT 0,  -- 그중 발견자 로열티 2%
   burn_credits       bigint NOT NULL DEFAULT 0,  -- 그중 소각 2% (로열티 수령자 없으면 합산)
   season_pool_credits bigint NOT NULL DEFAULT 0, -- 그중 시즌 풀 1% (소각 처리, 원장 기록)
@@ -1124,9 +1124,9 @@ DECLARE
   v_display_name text;
   v_seller_name text;
   v_buyer_name text;
-  v_fee bigint := floor(p_price * 0.05)::bigint;
+  v_fee bigint := floor(p_price * 0.06)::bigint;  -- 경제 수술 2차: 5%→6% (소각 3%)
   v_royalty bigint := floor(p_price * 0.02)::bigint;
-  v_burn bigint := floor(p_price * 0.02)::bigint;
+  v_burn bigint := floor(p_price * 0.03)::bigint;
   v_season_pool bigint;
   v_buyer_credits bigint;
   v_trade_id uuid;

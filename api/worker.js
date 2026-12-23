@@ -1698,16 +1698,46 @@ async function reconcileGrants(env, limit = 50) {
 // ───────────────────────── 심우주 이벤트 (티켓/추첨) ─────────────────────────
 
 /**
+ * 티켓 일일 캡 (경제 수술 2차): 발견·도착 티켓은 하루 상한까지만 지급한다.
+ * 캡이 없으면 활발한 유저가 하루 13~23장을 받아 뽑기가 주 수입원이 됐다.
+ * 출석(1장)·무료 기회(1회)·가입·초대·정착 패키지는 캡 대상이 아니다.
+ * 상한에 걸린 지급은 기록을 남기지 않는다 (다음 날 같은 행동으로 다시 받는다).
+ */
+export const TICKET_DAILY_CAPS = { discovery: 3, arrival: 2 };
+export function ticketDailyCap(source) {
+  return TICKET_DAILY_CAPS[source] ?? null;
+}
+
+/**
  * 이벤트 티켓 지급 (멱등). 같은 idempotency_key로는 한 번만 반영된다.
  * event_ticket_grants.applied_at 가드 + 원장 기록 (applyGrant와 같은 패턴).
+ * 캡 대상 출처는 advisory lock + 조건부 INSERT로 동시 요청에서도 상한을 지킨다.
+ * 반환: {granted, capped}
  */
 async function grantEventTickets(env, { userId, amount, source, key }) {
+  const cap = ticketDailyCap(source);
   const unapplied = `EXISTS (SELECT 1 FROM event_ticket_grants
                              WHERE idempotency_key = $4 AND applied_at IS NULL)`;
-  await sqlBatch(env, [
-    { query: `INSERT INTO event_ticket_grants (user_id, amount, source, idempotency_key)
-              VALUES ($1,$2,$3,$4) ON CONFLICT (idempotency_key) DO NOTHING`,
-      params: [userId, amount, source, key] },
+  const queries = [];
+  if (cap != null) {
+    queries.push({ query: `SELECT pg_advisory_xact_lock(hashtext($1))`,
+                   params: [`ticket-cap:${userId}:${source}`] });
+  }
+  queries.push(
+    cap != null
+      ? { query: `INSERT INTO event_ticket_grants (user_id, amount, source, idempotency_key)
+                  SELECT $1,$2,$3,$4
+                  WHERE EXISTS (SELECT 1 FROM event_ticket_grants
+                                WHERE idempotency_key = $4)
+                     OR (SELECT COALESCE(sum(amount),0) FROM event_ticket_grants
+                         WHERE user_id = $1 AND source = $3
+                           AND created_at >= (date_trunc('day', now() AT TIME ZONE 'UTC')
+                                              AT TIME ZONE 'UTC')) + $2 <= $5
+                  ON CONFLICT (idempotency_key) DO NOTHING`,
+          params: [userId, amount, source, key, cap] }
+      : { query: `INSERT INTO event_ticket_grants (user_id, amount, source, idempotency_key)
+                  VALUES ($1,$2,$3,$4) ON CONFLICT (idempotency_key) DO NOTHING`,
+          params: [userId, amount, source, key] },
     { query: `INSERT INTO event_state (user_id) VALUES ($1) ON CONFLICT DO NOTHING`,
       params: [userId] },
     { query: `UPDATE event_state SET tickets = tickets + $2, updated_at = now()
@@ -1720,8 +1750,14 @@ async function grantEventTickets(env, { userId, amount, source, key }) {
       params: [userId, amount, `event_ticket:${source}`, key] },
     { query: `UPDATE event_ticket_grants SET applied_at = now()
               WHERE idempotency_key = $1 AND applied_at IS NULL`,
-      params: [key] },
-  ]);
+      params: [key] });
+  await sqlBatch(env, queries);
+  if (cap != null) {
+    const rows = await sql(env,
+      `SELECT 1 FROM event_ticket_grants WHERE idempotency_key = $1`, [key]);
+    if (!rows.length) return { granted: 0, capped: true };
+  }
+  return { granted: amount, capped: false };
 }
 
 function eventStateOut(r, today) {
@@ -2507,7 +2543,8 @@ async function planetDetail(env, bodyId, viewerId) {
       claimed_at: r.claimed_at, first_arrival_name: r.first_arrival_name,
       nickname: r.nickname, nickname_by: r.nickname ? r.discoverer_name : null,
       is_owner: !!viewerId && viewerId === r.owner_id,
-      outpost: r.owner_id ? outpostOut(r, Date.now(), await collectibleBonusFor(env, r.owner_id)) : null,
+      outpost: r.owner_id ? outpostOut(r, Date.now(), await collectibleBonusFor(env, r.owner_id),
+        await outpostCtx(env, r.owner_id, r.rarity_score)) : null,
       owner_title: titleOut(r.owner_title_id),
     },
     enroute: enroute.map(m => ({
@@ -3549,6 +3586,7 @@ async function handleMyClaims(request, env, url) {
   const rows = await sql(env, q.query, q.params);
   const { page, next_cursor } = paginate(rows, limit, r => r.id);
   const bonusPct = await collectibleBonusFor(env, user.id);
+  const opCount = await outpostCountFor(env, user.id);
   return json({
     items: page.map(r => ({
       planet: planetOut(r),
@@ -3561,7 +3599,8 @@ async function handleMyClaims(request, env, url) {
       maintenance_due_at: r.maintenance_due_at,
       claim_status: r.claim_status,
       outpost_level: int(r.outpost_level),
-      outpost: outpostOut(r, Date.now(), bonusPct),
+      outpost: outpostOut(r, Date.now(), bonusPct,
+        { outpostCount: opCount, signalGrade: signalGrade(r.rarity_score) }),
     })),
     next_cursor,
     server_time: new Date().toISOString(),
@@ -4466,38 +4505,82 @@ async function handleTitleEquip(request, env) {
 }
 
 // ───────────────────────── 전초기지 개발 ─────────────────────────
-// 단계 0~5. 업그레이드 비용과 시간당 생산량은 아래 표가 단일 출처다.
+// 단계 0~5. 업그레이드 비용·시간당 생산량·유지비는 아래 표가 단일 출처다.
 // 생산 자원은 최대 12시간까지 쌓이고, 수령 시 서버가 경과 시간을 계산한다.
+//
+// 경제 수술 2차 (2026-12-23, docs/ECONOMY.md):
+//  - 생산량 하향: L5 210→80크레딧/시간. 기존에는 L5 한 곳이 하루 5,040을
+//    찍어내 투자금(누적 20,100) 회수가 4일이었다. 이제 순생산 기준 약 14일.
+//  - 유지비 도입: 단계별 일일 유지비를 수령 시점에 생산량에서 차감한다
+//    (지갑에서 직접 빼지 않으므로 빚·마이너스 잔액이 생기지 않는다).
+//    유지비는 보유 전초기지 수(3곳 초과분 +12%/곳, 최대 ×2.5)와
+//    행성 신호 등급(0.8+0.1×등급)에 비례해, 행성을 무한히 쌓을수록
+//    곳당 순생산이 줄어드는 체감 구조다. 기존 잔액은 건드리지 않는다.
 export const OUTPOST_LEVELS = [
-  { level:0, name_ko:'미개발', name_en:'Undeveloped', upgrade:null, per_hour:{ credits:0, data_shards:0 } },
-  { level:1, name_ko:'탐사 캠프', name_en:'Survey Camp', upgrade:{ credits:300, data_shards:30 }, per_hour:{ credits:6, data_shards:1 } },
-  { level:2, name_ko:'관측 전초기지', name_en:'Observation Outpost', upgrade:{ credits:800, data_shards:90 }, per_hour:{ credits:16, data_shards:3 } },
-  { level:3, name_ko:'궤도 정거장', name_en:'Orbital Station', upgrade:{ credits:2000, data_shards:240 }, per_hour:{ credits:38, data_shards:7 } },
-  { level:4, name_ko:'행성 도시', name_en:'Planetary City', upgrade:{ credits:5000, data_shards:600 }, per_hour:{ credits:90, data_shards:16 } },
-  { level:5, name_ko:'문명의 등대', name_en:'Beacon of Civilization', upgrade:{ credits:12000, data_shards:1500 }, per_hour:{ credits:210, data_shards:38 } },
+  { level:0, name_ko:'미개발', name_en:'Undeveloped', upgrade:null, per_hour:{ credits:0, data_shards:0 }, upkeep_day:{ credits:0, data_shards:0 } },
+  { level:1, name_ko:'탐사 캠프', name_en:'Survey Camp', upgrade:{ credits:300, data_shards:30 }, per_hour:{ credits:3, data_shards:1 }, upkeep_day:{ credits:0, data_shards:0 } },
+  { level:2, name_ko:'관측 전초기지', name_en:'Observation Outpost', upgrade:{ credits:800, data_shards:90 }, per_hour:{ credits:8, data_shards:2 }, upkeep_day:{ credits:20, data_shards:2 } },
+  { level:3, name_ko:'궤도 정거장', name_en:'Orbital Station', upgrade:{ credits:2000, data_shards:240 }, per_hour:{ credits:18, data_shards:3 }, upkeep_day:{ credits:60, data_shards:5 } },
+  { level:4, name_ko:'행성 도시', name_en:'Planetary City', upgrade:{ credits:5000, data_shards:600 }, per_hour:{ credits:40, data_shards:6 }, upkeep_day:{ credits:150, data_shards:12 } },
+  { level:5, name_ko:'문명의 등대', name_en:'Beacon of Civilization', upgrade:{ credits:12000, data_shards:1500 }, per_hour:{ credits:80, data_shards:10 }, upkeep_day:{ credits:450, data_shards:25 } },
 ];
 export const OUTPOST_THEMES = ['aurora', 'solar', 'nebula', 'crimson'];
 export const OUTPOST_CAP_HOURS = 12;
-export function outpostAccrued(level, collectedAtMs, nowMs, bonusPct = 0) {
+/** 유지비 배율: 보유 전초기지 수 + 행성 신호 등급 비례 */
+export function outpostUpkeepMult(outpostCount = 1, signalGradeValue = 3) {
+  const n = Math.max(1, Math.trunc(Number(outpostCount)) || 1);
+  const g = Math.min(10, Math.max(1, Math.trunc(Number(signalGradeValue)) || 3));
+  return Math.min(2.5, 1 + 0.12 * Math.max(0, n - 3)) * (0.8 + 0.1 * g);
+}
+/** 하루 유지비 (배율 적용, 정수) */
+export function outpostUpkeepPerDay(level, outpostCount = 1, signalGradeValue = 3) {
   const lv = Math.min(5, Math.max(0, Math.trunc(Number(level)) || 0));
   const def = OUTPOST_LEVELS[lv];
-  if (!def || lv <= 0 || !collectedAtMs) return { credits:0, data_shards:0, hours:0 };
+  const mult = outpostUpkeepMult(outpostCount, signalGradeValue);
+  return { credits: Math.round(def.upkeep_day.credits * mult),
+           data_shards: Math.round(def.upkeep_day.data_shards * mult) };
+}
+/**
+ * 누적 순생산 = 총생산(수집품 보너스 포함) − 유지비(경과 시간 비례).
+ * ctx: {outpostCount, signalGrade} — 유지비 배율 산정용. 순생산은 0 아래로
+ * 내려가지 않으며, 지갑에서 직접 차감하지 않는다.
+ */
+export function outpostAccrued(level, collectedAtMs, nowMs, bonusPct = 0, ctx = {}) {
+  const lv = Math.min(5, Math.max(0, Math.trunc(Number(level)) || 0));
+  const def = OUTPOST_LEVELS[lv];
+  const zero = { credits:0, data_shards:0, hours:0,
+                 gross_credits:0, gross_data_shards:0,
+                 upkeep_credits:0, upkeep_data_shards:0 };
+  if (!def || lv <= 0 || !collectedAtMs) return zero;
   const hours = Math.min(OUTPOST_CAP_HOURS, Math.max(0, (nowMs - collectedAtMs) / 3600_000));
   const mult = 1 + Math.min(16, Math.max(0, Number(bonusPct) || 0)) / 100;
-  return { credits: Math.floor(def.per_hour.credits * hours * mult),
-           data_shards: Math.floor(def.per_hour.data_shards * hours * mult), hours };
+  const grossCredits = Math.floor(def.per_hour.credits * hours * mult);
+  const grossShards = Math.floor(def.per_hour.data_shards * hours * mult);
+  const upkeep = outpostUpkeepPerDay(lv, ctx.outpostCount ?? 1, ctx.signalGrade ?? 3);
+  const upkeepCredits = Math.min(grossCredits, Math.floor(upkeep.credits * hours / 24));
+  const upkeepShards = Math.min(grossShards, Math.floor(upkeep.data_shards * hours / 24));
+  return { credits: grossCredits - upkeepCredits,
+           data_shards: grossShards - upkeepShards, hours,
+           gross_credits: grossCredits, gross_data_shards: grossShards,
+           upkeep_credits: upkeepCredits, upkeep_data_shards: upkeepShards };
 }
-function outpostOut(row, nowMs = Date.now(), bonusPct = 0) {
+function outpostOut(row, nowMs = Date.now(), bonusPct = 0, ctx = {}) {
   const level = Math.min(5, Math.max(0, int(row.outpost_level) ?? 0));
   const collectedAt = row.outpost_collected_at
     ? new Date(row.outpost_collected_at).getTime() : null;
   const next = OUTPOST_LEVELS[level + 1] || null;
+  const grade = ctx.signalGrade ?? signalGrade(row.rarity_score);
+  const upkeep = outpostUpkeepPerDay(level, ctx.outpostCount ?? 1, grade);
   return {
     level, theme: row.outpost_theme || 'aurora',
     name_ko: OUTPOST_LEVELS[level].name_ko, name_en: OUTPOST_LEVELS[level].name_en,
     per_hour: OUTPOST_LEVELS[level].per_hour,
+    upkeep_per_day: upkeep,
+    outpost_count: ctx.outpostCount ?? 1,
+    signal_grade: grade,
     collectible_bonus_pct: Math.min(16, Math.max(0, Number(bonusPct) || 0)),
-    accrued: outpostAccrued(level, collectedAt, nowMs, bonusPct),
+    accrued: outpostAccrued(level, collectedAt, nowMs, bonusPct,
+      { outpostCount: ctx.outpostCount ?? 1, signalGrade: grade }),
     collected_at: row.outpost_collected_at || null,
     next_level: next ? { level: next.level, name_ko: next.name_ko, name_en: next.name_en,
                          upgrade: next.upgrade, per_hour: next.per_hour } : null,
@@ -4511,13 +4594,27 @@ async function collectibleBonusFor(env, userId) {
     [userId]).catch(() => [{ n: 0 }]);
   return collectibleBonusPct(rows[0]?.n ?? 0);
 }
+/** 보유자 전초기지 수 (유지비 배율용). 개발된(1단계 이상) 곳만 센다. */
+async function outpostCtx(env, ownerId, rarityScore) {
+  return { outpostCount: await outpostCountFor(env, ownerId),
+           signalGrade: signalGrade(rarityScore) };
+}
+async function outpostCountFor(env, ownerId) {
+  if (!ownerId) return 1;
+  const rows = await sql(env,
+    `SELECT count(*)::int AS n FROM claims
+     WHERE owner_id = $1 AND outpost_level > 0`, [ownerId]).catch(() => [{ n: 1 }]);
+  return Math.max(1, int(rows[0]?.n) ?? 1);
+}
 async function ownedClaimRow(env, userId, bodyId) {
   if (!UUID_RE.test(bodyId)) {
     throw new HttpError(403, 'not_owner', '탐사권 보유자만 전초기지를 개발할 수 있습니다.');
   }
   const rows = await sql(env,
-    `SELECT body_id, owner_id, outpost_level, outpost_theme, outpost_collected_at
-     FROM claims WHERE body_id = $1`, [bodyId]);
+    `SELECT c.body_id, c.owner_id, c.outpost_level, c.outpost_theme,
+            c.outpost_collected_at, b.rarity_score
+     FROM claims c JOIN celestial_bodies b ON b.id = c.body_id
+     WHERE c.body_id = $1`, [bodyId]);
   if (!rows.length || rows[0].owner_id !== userId)
     throw new HttpError(403, 'not_owner', '탐사권 보유자만 전초기지를 개발할 수 있습니다.');
   return rows[0];
@@ -4531,12 +4628,13 @@ async function handleOutpostUpgrade(request, env, bodyId) {
   if (!next) throw new HttpError(409, 'outpost_max', '이미 최고 단계입니다.');
   const cost = next.upgrade;
   const bonusPct = await collectibleBonusFor(env, user.id);
+  const ctx = await outpostCtx(env, user.id, row.rarity_score);
   // 업그레이드 전에 기존 단계 생산량을 먼저 수령한다. 안 그러면 수령 시각이
   // 그대로라 과거 누적분이 새 단계 생산율로 소급 계산된다.
   let autoCollected = { credits: 0, data_shards: 0, hours: 0 };
   if (level > 0 && row.outpost_collected_at) {
     const collectedAtMs = new Date(row.outpost_collected_at).getTime();
-    autoCollected = outpostAccrued(level, collectedAtMs, Date.now(), bonusPct);
+    autoCollected = outpostAccrued(level, collectedAtMs, Date.now(), bonusPct, ctx);
     if (autoCollected.credits > 0 || autoCollected.data_shards > 0) {
       await applyGrant(env, { userId: user.id, source: 'outpost_collect',
         payload: { credits: autoCollected.credits,
@@ -4589,7 +4687,8 @@ async function handleOutpostUpgrade(request, env, bodyId) {
     `INSERT INTO mission_events (body_id, user_id, event_type, payload)
      VALUES ($1,$2,'outpost_upgrade',$3::jsonb)`,
     [bodyId, user.id, JSON.stringify({ level: next.level })]).catch(() => {});
-  return json({ ok: true, outpost: outpostOut(updated[0], Date.now(), bonusPct),
+  return json({ ok: true, outpost: outpostOut({ ...updated[0], rarity_score: row.rarity_score },
+                Date.now(), bonusPct, await outpostCtx(env, user.id, row.rarity_score)),
                 auto_collected: autoCollected,
                 wallet: await walletOut(env, user.id) });
 }
@@ -4600,6 +4699,7 @@ async function handleOutpostCollect(request, env, bodyId) {
   const level = int(row.outpost_level) ?? 0;
   if (level <= 0) throw new HttpError(409, 'outpost_none', '먼저 전초기지를 건설해 주세요.');
   const bonusPct = await collectibleBonusFor(env, user.id);
+  const ctx = await outpostCtx(env, user.id, row.rarity_score);
   if (!row.outpost_collected_at) {
     const moved = await sql(env,
       `UPDATE claims SET outpost_collected_at = now(), updated_at = now()
@@ -4608,14 +4708,15 @@ async function handleOutpostCollect(request, env, bodyId) {
       [bodyId, user.id]);
     const outRow = moved[0] || row;
     return json({ ok: true, collected: { credits: 0, data_shards: 0, hours: 0 },
-                  outpost: outpostOut(outRow, Date.now(), bonusPct),
+                  outpost: outpostOut({ ...outRow, rarity_score: row.rarity_score },
+                    Date.now(), bonusPct, ctx),
                   wallet: await walletOut(env, user.id) });
   }
   const collectedAt = new Date(row.outpost_collected_at).getTime();
-  const accrued = outpostAccrued(level, collectedAt, Date.now(), bonusPct);
+  const accrued = outpostAccrued(level, collectedAt, Date.now(), bonusPct, ctx);
   if (accrued.credits <= 0 && accrued.data_shards <= 0)
     return json({ ok: true, collected: accrued,
-                  outpost: outpostOut(row, Date.now(), bonusPct),
+                  outpost: outpostOut(row, Date.now(), bonusPct, ctx),
                   wallet: await walletOut(env, user.id) });
   // 수령 시각 전진(CAS) + 보상 지급 + 원장을 한 문장으로 원자 처리.
   // 시각만 전진하고 지급이 끊겨 누적분이 사라지는 일이 없다.
@@ -4666,7 +4767,8 @@ async function handleOutpostCollect(request, env, bodyId) {
     throw new HttpError(409, 'outpost_conflict', '이미 수령됐습니다. 다시 확인해 주세요.');
   }
   return json({ ok: true, collected: accrued,
-                outpost: outpostOut(moved[0], Date.now(), bonusPct),
+                outpost: outpostOut({ ...moved[0], rarity_score: row.rarity_score },
+                  Date.now(), bonusPct, ctx),
                 wallet: await walletOut(env, user.id) });
 }
 async function handleOutpostTheme(request, env, bodyId) {
@@ -4675,7 +4777,7 @@ async function handleOutpostTheme(request, env, bodyId) {
   const theme = typeof body.theme === 'string' ? body.theme : '';
   if (!OUTPOST_THEMES.includes(theme))
     throw new HttpError(400, 'bad_theme', '알 수 없는 테마입니다.');
-  await ownedClaimRow(env, user.id, bodyId);
+  const owned = await ownedClaimRow(env, user.id, bodyId);
   const rows = await sql(env,
     `UPDATE claims SET outpost_theme = $3, updated_at = now()
      WHERE body_id = $1 AND owner_id = $2
@@ -4684,8 +4786,10 @@ async function handleOutpostTheme(request, env, bodyId) {
   if (!rows.length) {
     throw new HttpError(403, 'not_owner', '탐사권 보유자만 전초기지를 개발할 수 있습니다.');
   }
-  return json({ ok: true, outpost: outpostOut(rows[0], Date.now(),
-    await collectibleBonusFor(env, user.id)) });
+  return json({ ok: true, outpost: outpostOut(
+    { ...rows[0], rarity_score: owned.rarity_score }, Date.now(),
+    await collectibleBonusFor(env, user.id),
+    await outpostCtx(env, user.id, owned.rarity_score)) });
 }
 
 // ───────────────────────── 출석 달력 ─────────────────────────
@@ -6017,13 +6121,41 @@ export const COSMETICS = [
   { id: 'frame_prism', kind: 'title_frame', rarity: 'legendary', price: 9000,
     name_ko: '프리즘 프레임', name_en: 'Prism Frame',
     desc_ko: '무지갯빛으로 흐르는 최고급 프레임입니다.', desc_en: 'A flowing prismatic prestige frame.' },
+  // 시즌 한정 (경제 수술 2차): 4주 로테이션으로 한 주씩만 구매 가능.
+  // 상시 상품이 소진된 뒤에도 돌아올 이유와 지속 싱크를 만든다.
+  // 보유한 상품은 시즌이 지나도 장착할 수 있다.
+  { id: 'theme_pulsar', kind: 'planet_theme', rarity: 'epic', price: 5000, season_slot: 0,
+    name_ko: '펄서 테마 (시즌 한정)', name_en: 'Pulsar Theme (Seasonal)',
+    desc_ko: '펄서의 규칙적인 빛으로 전초기지를 밝힙니다. 4주마다 한 주만 판매합니다.',
+    desc_en: 'Pulsar-lit outpost. Sold one week in four.' },
+  { id: 'skin_comet', kind: 'rocket_skin', rarity: 'legendary', price: 7000, season_slot: 1,
+    name_ko: '혜성 꼬리 도장 (시즌 한정)', name_en: 'Comet Tail Livery (Seasonal)',
+    desc_ko: '혜성 꼬리처럼 푸르게 빛나는 도장입니다. 4주마다 한 주만 판매합니다.',
+    desc_en: 'Comet-blue livery. Sold one week in four.' },
+  { id: 'frame_eclipse', kind: 'title_frame', rarity: 'legendary', price: 9000, season_slot: 2,
+    name_ko: '일식 프레임 (시즌 한정)', name_en: 'Eclipse Frame (Seasonal)',
+    desc_ko: '개기일식의 코로나를 두른 프레임입니다. 4주마다 한 주만 판매합니다.',
+    desc_en: 'Total-eclipse corona frame. Sold one week in four.' },
+  { id: 'skin_nova_prime', kind: 'rocket_skin', rarity: 'legendary', price: 14000, season_slot: 3,
+    name_ko: '노바 프라임 도장 (시즌 한정)', name_en: 'Nova Prime Livery (Seasonal)',
+    desc_ko: '노바 폭발의 빛을 입힌 최고급 도장입니다. 4주마다 한 주만 판매합니다.',
+    desc_en: 'Nova-burst prestige livery. Sold one week in four.' },
 ];
 export const COSMETIC_KINDS = ['planet_theme', 'rocket_skin', 'title_frame'];
 /** 코스메틱 행성 테마 → 전초기지 테마(OUTPOST_THEMES) 매핑 */
 export const COSMETIC_THEME_MAP = {
   theme_eclipse: 'solar', theme_void: 'nebula',
-  theme_reef: 'aurora', theme_ember: 'crimson',
+  theme_reef: 'aurora', theme_ember: 'crimson', theme_pulsar: 'nebula',
 };
+/**
+ * 시즌 한정 상품 구매 가능 여부. season_slot이 있는 상품은 주간 이벤트와
+ * 같은 4주 로테이션에서 해당 주에만 구매할 수 있다. 상시 상품은 항상 가능.
+ */
+export function cosmeticAvailable(def, nowMs = Date.now()) {
+  if (!def || def.season_slot == null) return true;
+  const weekIndex = Math.floor(weekMonday(nowMs).getTime() / (7 * 86400_000));
+  return ((weekIndex % 4) + 4) % 4 === def.season_slot;
+}
 export function cosmeticDef(id) { return COSMETICS.find(c => c.id === id) || null; }
 
 /** 시즌패스 단계: 무료 트랙은 이번 주 활동 점수로 실제 수령 가능, 프리미엄은 준비 중 */
@@ -6106,7 +6238,8 @@ async function handleShop(request, env) {
     };
   }
   return json({
-    cosmetics: COSMETICS, owned, equipped, wallet,
+    cosmetics: COSMETICS.map(c => ({ ...c, available: cosmeticAvailable(c) })),
+    owned, equipped, wallet,
     pass: pass || { ...season, points: 0, reached_tier: 0, claimed_tiers: [] },
     pass_tiers: PASS_TIERS,
     invite,
@@ -6122,6 +6255,10 @@ async function handleShopBuy(request, env) {
   const body = await readJson(request);
   const def = cosmeticDef(String(body.cosmetic_id || ''));
   if (!def) throw new HttpError(404, 'cosmetic_not_found', '상품을 찾을 수 없습니다.');
+  if (!cosmeticAvailable(def)) {
+    throw new HttpError(409, 'season_unavailable',
+      '시즌 한정 상품이라 이번 주에는 구매할 수 없습니다. 4주 로테이션으로 돌아옵니다.');
+  }
   const ownedRows = await sql(env,
     `SELECT cosmetic_id FROM user_cosmetics WHERE user_id = $1 AND cosmetic_id = $2`,
     [user.id, def.id]);
