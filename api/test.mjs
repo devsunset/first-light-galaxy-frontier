@@ -3,6 +3,7 @@ import assert from 'node:assert';
 import {
   durationHours, softCapHours, windowHours, propellantCost, routeFactor,
   voyageBaseSec, voyageDurationSec, rollVoyageEvent, VOYAGE_MIN_SEC, VOYAGE_MAX_SEC,
+  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL,
   decideArrivals, rewardFor, hashPassword, verifyPassword, signJwt, verifyJwt,
   chartCoords, CHART_RANGE_DEG, CHART_MIN_SEP_DEG,
   encodeCursor, decodeCursor, parsePageParams, parseMissionStatusParam,
@@ -1328,3 +1329,28 @@ check('voyage events cover range', () => {
   assert.equal(rollVoyageEvent(0.99).id, 'deep_turbulence');
 });
 console.log('voyage checks passed');
+
+
+// 우주정거장
+check('station speed grows with level', () => {
+  assert.equal(stationSpeedFactor(0), 1);
+  assert.ok(stationSpeedFactor(5) > stationSpeedFactor(1));
+  assert.equal(stationSpeedFactor(99), stationSpeedFactor(STATION_MAX_LEVEL));
+});
+check('station time cut pct', () => {
+  assert.equal(stationTimeCutPct(1), 9);
+  assert.equal(stationTimeCutPct(5), 33);
+});
+check('station costs rise and cap', () => {
+  assert.ok(stationCost(5).credits > stationCost(1).credits);
+  assert.equal(stationCost(6), null);
+});
+check('station input validation', () => {
+  assert.equal(validateStationInput({ name: '오로라 정거장' }).ok, true);
+  assert.equal(validateStationInput({ name: 'x' }).ok, false);
+  assert.equal(validateStationInput({ name: '<script>' }).ok, false);
+});
+check('station launch shortens voyage', () =>
+  assert.ok(voyageDurationSec(124, 'rare', stationSpeedFactor(5), 0.5).sec
+    < voyageDurationSec(124, 'rare', 1, 0.5).sec));
+console.log('station checks passed');

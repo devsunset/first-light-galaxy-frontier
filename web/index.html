@@ -992,7 +992,7 @@ body.scope-full-open{overflow:hidden}
   .list-page{padding-bottom:110px}
   .banner-row .b-name{white-space:nowrap}
   .banner-row .b-meta{white-space:normal;text-align:right;font-size:11px}
-  #tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:linear-gradient(0deg,rgba(4,5,8,.97) 72%,rgba(4,5,8,.82));border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  #tabbar{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:linear-gradient(0deg,rgba(4,5,8,.97) 72%,rgba(4,5,8,.82));border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
   #tabbar button{background:none;border:none;border-top:1px solid transparent;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--faint);cursor:pointer;min-height:60px;text-transform:uppercase;padding-left:.14em}
   #tabbar button[aria-current="page"]{color:var(--ink);border-top-color:var(--gold)}
   main{padding-bottom:60px}
@@ -1559,7 +1559,7 @@ section.sec,.mine-section{margin-top:22px}
 .collection-grade b{font-size:15px}
 .collection-grade span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
 .share-actions{display:flex;flex-wrap:wrap;gap:9px;margin:14px 0 4px}
-@media (max-width:760px){.daily-grid{grid-template-columns:1fr}.collection-grades{grid-template-columns:repeat(5,1fr)}}
+@media (max-width:760px){.daily-grid{grid-template-columns:1fr}.collection-grades{grid-template-columns:repeat(6,1fr)}}
 /* 헤더 재화 라벨 추가로 좁아진 폭 보정 */
 @media (max-width:1520px){
  header{gap:10px;padding-inline:18px}
@@ -2900,6 +2900,74 @@ button,a,.gcard,.tele-card{-webkit-tap-highlight-color:transparent}
 ::selection{background:rgba(var(--accent-rgb),.45)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.card-grid>*,.capture-btn.gold{animation:none}}
+
+/* ═══ BATCH3 시각·모바일 완성도 레이어 ═══ */
+html{scrollbar-color:rgba(var(--accent-rgb),.55) transparent}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:rgba(var(--accent-rgb),.45);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-track{background:transparent}
+.gcard.rar-legendary::before{background:linear-gradient(90deg,transparent,#ffe9b0,#fff,transparent);background-size:200% 100%;animation:legendShine 2.8s linear infinite}
+@keyframes legendShine{to{background-position:-200% 0}}
+.badge.ready{animation:readyPulse 2.2s ease-in-out infinite}
+@keyframes readyPulse{0%,100%{box-shadow:0 0 0 0 rgba(120,255,190,0)}50%{box-shadow:0 0 14px 1px rgba(120,255,190,.45)}}
+.stat-bar i,.sig-strength i{transition:width .7s cubic-bezier(.2,.8,.25,1)}
+#notice{transition:transform .35s cubic-bezier(.2,1.2,.3,1),opacity .3s}
+#notice:not(.on){transform:translateY(14px)}
+.btn[aria-busy="true"]{position:relative;pointer-events:none;opacity:.75}
+.btn[aria-busy="true"]::after{content:"";width:15px;height:15px;margin-left:8px;border-radius:50%;display:inline-block;vertical-align:-2px;border:2px solid currentColor;border-top-color:transparent;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+img{opacity:0;transition:opacity .45s ease}img.img-ready{opacity:1}
+.empty{border:1px dashed rgba(var(--accent-rgb),.35);border-radius:18px}
+.detail-card::before{content:"";display:block;width:46px;height:5px;border-radius:99px;background:rgba(255,255,255,.35);margin:10px auto 2px}
+.detail-art img{cursor:zoom-in;transition:transform .35s ease}
+.detail-art.zoomed img{transform:scale(1.7);cursor:zoom-out}
+@media(pointer:fine){.gcard{transform-style:preserve-3d;will-change:transform}}
+@media(max-height:500px) and (orientation:landscape){.tabbar{padding-bottom:2px}.capture-row{bottom:2%}}
+@media(prefers-contrast:more){.gc-sub,.note,.detail-sub{color:#e8eef7}.gcard,.tele-card{border-color:rgba(255,255,255,.55)}}
+@media(forced-colors:active){.btn,.gcard,.tele-card{border:1px solid ButtonText}.sig-grade{forced-color-adjust:none}}
+@media(prefers-reduced-transparency:reduce){.detail-back,.modal-back,.help-back{backdrop-filter:none;background:rgba(2,4,8,.94)}}
+input,select,textarea{font-size:16px}
+@media(min-width:700px){input,select,textarea{font-size:inherit}}
+.detail-fav{position:absolute;top:12px;left:12px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(4,6,10,.65);color:#fff;font-size:19px;cursor:pointer}
+.detail-fav.on{color:var(--accent-bright);border-color:var(--accent)}
+.detail-nav{display:flex;gap:10px;margin-top:12px}.detail-nav .btn{flex:1}
+.slot-grid{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.slot-chip{padding:7px 11px;border-radius:99px;font-size:12.5px;border:1px solid rgba(255,255,255,.18);color:var(--muted)}
+.slot-chip.filled{border-color:rgba(var(--accent-rgb),.65);color:var(--accent-text);background:rgba(var(--accent-rgb),.1)}
+.rate-low{color:#ff9a8a!important}.rate-mid{color:#ffd76a!important}.rate-high{color:#8ff0b3!important}
+.window-urgent{color:#ff9a8a!important;animation:readyPulse 1.2s ease-in-out infinite}
+
+/* ═══ 우주정거장 ═══ */
+.station-hero{position:relative;border-radius:24px;overflow:hidden;padding:26px 22px;margin-bottom:16px;
+ background:radial-gradient(ellipse at 78% 20%,rgba(var(--accent-rgb),.32),transparent 55%),
+ linear-gradient(160deg,#101a2e,#05080f 70%);border:1px solid rgba(var(--accent-rgb),.45)}
+.station-orbit{position:absolute;right:-30px;top:-30px;width:230px;height:230px;border-radius:50%;
+ border:1px dashed rgba(var(--accent-rgb),.5);animation:stationSpin 26s linear infinite}
+.station-orbit::after{content:"🛰";position:absolute;top:-14px;left:50%;font-size:30px;filter:drop-shadow(0 0 12px rgba(var(--accent-rgb),.8))}
+@keyframes stationSpin{to{transform:rotate(360deg)}}
+.station-levels{display:flex;gap:6px;margin:12px 0}
+.station-levels i{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.12)}
+.station-levels i.on{background:linear-gradient(90deg,var(--accent-lo),var(--accent-bright));box-shadow:0 0 12px rgba(var(--accent-rgb),.55)}
+.station-map{position:relative;height:210px;border-radius:20px;margin:14px 0;overflow:hidden;
+ background:radial-gradient(1px 1px at 12% 30%,#fff,transparent),radial-gradient(1px 1px at 68% 18%,#cfe0f2,transparent),
+ radial-gradient(1.5px 1.5px at 84% 62%,#fff,transparent),radial-gradient(1px 1px at 38% 78%,#cfe0f2,transparent),
+ radial-gradient(1px 1px at 52% 44%,#fff,transparent),linear-gradient(180deg,#070d1a,#04060c);
+ border:1px solid rgba(255,255,255,.14)}
+.station-dot{position:absolute;transform:translate(-50%,-50%);text-align:center;cursor:pointer;background:none;border:none;color:#dbe6f4;font-size:11px}
+.station-dot b{display:block;font-size:18px;filter:drop-shadow(0 0 8px rgba(var(--accent-rgb),.9))}
+.station-dot.mine{color:var(--accent-text)}
+.station-interior{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px;margin-top:14px}
+.station-room{padding:16px;border-radius:16px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1)}
+.station-room h4{margin:0 0 6px;font-size:15px}.station-room p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.6}
+.station-room.locked{opacity:.45}
+.site-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 4px}
+@media(max-width:560px){.site-list{grid-template-columns:1fr}}
+
+.real-story{max-width:560px;margin:14px 0;padding:16px 18px;border-radius:18px;text-align:left;
+ background:linear-gradient(180deg,rgba(14,20,34,.82),rgba(8,12,20,.82));
+ border:1px solid rgba(var(--accent-rgb),.35);backdrop-filter:blur(8px)}
+.real-story h4{margin:0 0 8px;font-size:12px;letter-spacing:.24em;color:var(--accent)}
+.real-story p{margin:0;line-height:1.75;font-size:14.5px;color:#e6edf7}
+.real-story .src{margin-top:9px;font-size:11.5px;color:var(--muted);font-family:var(--mono)}
 </style>
 </head>
 <body data-view="hunt">
@@ -2955,6 +3023,7 @@ button,a,.gcard,.tele-card{-webkit-tap-highlight-color:transparent}
     <section class="view" id="view-board"></section>
     <section class="view" id="view-shop"></section>
     <section class="view" id="view-guild"></section>
+    <section class="view" id="view-station"></section>
   </main>
 </div>
 <nav id="tabbar" aria-label="Primary"></nav>
@@ -2987,7 +3056,7 @@ button,a,.gcard,.tele-card{-webkit-tap-highlight-color:transparent}
 <script>
 /* ════════════════ FIRST LIGHT — 조준 탐사 · 발사 상태 기계 · 내 행성 ════════════════ */
 const I18N={
-ko:{nav:{hunt:"탐사",mine:"내 행성",event:"이벤트",catalog:"도감",ranking:"랭킹"},sector:"섹터 01",huntTitle:"신호를 <br>추적하세요",
+ko:{nav:{hunt:"탐사",mine:"내 행성",event:"이벤트",catalog:"도감",ranking:"랭킹",station:"정거장"},sector:"섹터 01",huntTitle:"신호를 <br>추적하세요",
 pick:n=>`신호 ${n}개를 찾았습니다. 마음에 드는 신호를 골라 망원경 중심에 맞춰 보세요.`,gradeLabel:g=>`신호 등급 ${g}/10 — 높을수록 발견 보상 증가`,sectorName:n=>`섹터 ${String(n).padStart(2,"0")}${n>=4?" · 심우주":""}`,sectorPrev:"이전 섹터",sectorNext:"다음 섹터",sectorLocked:(n,req,cur)=>`섹터 ${n} 해금까지 발견 ${req-cur}회 더 필요 (누적 ${req}회)`,sectorDeep:"심우주 — 이론상 천체만 포착됩니다",sectorMix:"실측 신호 + 이론 신호 혼합",badgeTheoretical:"이론상 천체",badgeObserved:"실측",descTheoretical:p=>`${p.host_name}를 도는 이론상 천체입니다. 실제 관측 목록 너머의 세계를, 외계행성 관측 분포를 따라 만들어 냈습니다.`,impressionTheoretical:"이론 모델 기반 상상도",
 aim:"조준",list:"목록",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
 clueHead:"신호 단서",clueWait:"거리·온도·발견 방식 단서는 처음부터 공개됩니다. 단서를 보고 신호를 골라 조준하세요. 화면을 드래그해 이동하고, 휠이나 두 손가락으로 확대할 수 있습니다.",
@@ -3173,7 +3242,7 @@ shareCaptain:n=>`탐사대 최초 포착: ${n} 탐사대장`,shareGuestCaptain:"
 actualDiscovery:(y,m)=>`실제 발견 ${y} · ${m}`,
 rankScore:"점수",curEnergy:"에너지",
 discoveryReward:(c,sh)=>`발견 보상 — 크레딧 +${c} · 데이터 조각 +${sh}`},
-en:{nav:{hunt:"HUNT",mine:"MY WORLDS",event:"EVENT",catalog:"CATALOG",ranking:"RANKING"},sector:"SECTOR 01",huntTitle:"Chase <br>the signal",
+en:{nav:{hunt:"HUNT",mine:"MY WORLDS",event:"EVENT",catalog:"CATALOG",ranking:"RANKING",station:"STATION"},sector:"SECTOR 01",huntTitle:"Chase <br>the signal",
 pick:n=>`${n} signals caught. Move the telescope and center one.`,gradeLabel:g=>`Signal grade ${g}/10 — higher grade, bigger discovery reward`,sectorName:n=>`SECTOR ${String(n).padStart(2,"0")}${n>=4?" · DEEP SPACE":""}`,sectorPrev:"Previous sector",sectorNext:"Next sector",sectorLocked:(n,req,cur)=>`${req-cur} more discoveries to unlock sector ${n} (${req} total)`,sectorDeep:"Deep space — theoretical bodies only",sectorMix:"Observed + theoretical signals",badgeTheoretical:"THEORETICAL",badgeObserved:"OBSERVED",descTheoretical:p=>`A theoretical world around ${p.host_name} — procedurally generated beyond the observed catalog, following real exoplanet distributions.`,impressionTheoretical:"Artist's impression from theory",
 aim:"AIM",list:"LIST",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
 clueHead:"SIGNAL CLUES",clueWait:"Science clues (distance band, temperature band, method) are open from the start. Compare and aim. Drag to pan, wheel or pinch to zoom.",
@@ -3625,7 +3694,16 @@ function drawPlanetRing(x,cx,cy,R,ring,front){
  x.restore();
 }
 let texture=null,rot=0,earthTexture=null;
-function getEarthTexture(){if(!earthTexture)earthTexture=makeTexture({visual_seed:20261223,eq_temp_k:288,radius_earth:1,earth:true});return earthTexture}
+const planetTexCache=new Map();
+function cachedTexture(planet){
+ const key=[planet.visual_seed,planet.eq_temp_k,planet.radius_earth,planet.earth?'e':''].join('|');
+ if(planetTexCache.has(key)){const v=planetTexCache.get(key);
+  planetTexCache.delete(key);planetTexCache.set(key,v);return v}
+ const v=makeTexture(planet);planetTexCache.set(key,v);
+ while(planetTexCache.size>6)planetTexCache.delete(planetTexCache.keys().next().value);
+ return v;
+}
+function getEarthTexture(){if(!earthTexture)earthTexture=cachedTexture({visual_seed:20261223,eq_temp_k:288,radius_earth:1,earth:true});return earthTexture}
 function drawPlanet(){
  const c=$('planet'),x=c.getContext('2d'),Sz=c.width,cx=Sz/2,cy=Sz/2,R=Sz*.47;
  x.clearRect(0,0,Sz,Sz);if(!texture)return;
@@ -3827,6 +3905,7 @@ function sigScreen(sig,m){
  return[m.cx+wrapDeg(p.x-scope.cx)*m.ppd, m.cy-(p.y-scope.cy)*m.ppd];
 }
 function scopeStep(dt){
+ scope.magnet=0;
  /* 부드러운 줌 보간 (휠/버튼/키 입력은 zoomTarget만 움직인다) */
  if(scope.zoom!==scope.zoomTarget){
   const k=REDUCED?1:1-Math.pow(.0005,dt);
@@ -3848,11 +3927,16 @@ function scopeStep(dt){
   if(Math.abs(scope.vx)<.01)scope.vx=0;
   if(Math.abs(scope.vy)<.01)scope.vy=0;
  }
- const ksp=16*dt/Math.max(1,scope.zoom*.8);
- if(scope.keys.has('ArrowLeft'))scope.cx-=ksp;
- if(scope.keys.has('ArrowRight'))scope.cx+=ksp;
- if(scope.keys.has('ArrowUp'))scope.cy+=ksp;
- if(scope.keys.has('ArrowDown'))scope.cy-=ksp;
+ scope.keyHold=scope.keys.size?(scope.keyHold||0)+dt:0;
+ const kAccel=1+Math.min(1.6,(scope.keyHold||0)*1.4);
+ const ksp=16*dt*kAccel/Math.max(1,scope.zoom*.8);
+ let kx=0,ky=0;
+ if(scope.keys.has('ArrowLeft'))kx-=1;
+ if(scope.keys.has('ArrowRight'))kx+=1;
+ if(scope.keys.has('ArrowUp'))ky+=1;
+ if(scope.keys.has('ArrowDown'))ky-=1;
+ if(kx&&ky){kx*=.7071;ky*=.7071}
+ scope.cx+=kx*ksp;scope.cy+=ky*ksp;
  scope.cx=wrapDeg(scope.cx); /* 360° 회전: 끝없이 돌아간다 */
  scope.cy=clamp(scope.cy,-85-scope.field.dec,85-scope.field.dec);
  /* 최근접 신호 + 단계 + 히스테리시스 락온 */
@@ -3869,6 +3953,11 @@ function scopeStep(dt){
  }else if(bestD<=lockIn)scope.locked=best;
  if(scope.locked!==prevLocked)onLockChange();
  scope.stage=scope.locked>=0?3:bestD<=150?2:bestD<=300?1:0;
+ if(scope.stage>=1&&scope.stage<3&&!document.hidden){
+  const nowMs2=performance.now();
+  const gap=clamp(900-scope.snr*18,110,900);
+  if(nowMs2-(scope.lastTick||0)>gap){scope.lastTick=nowMs2;sfx('tick')}
+ }
  /* SNR: 가까울수록 상승 + 미세 노이즈 */
  const target=2.1+40*Math.exp(-bestD/170);
  scope.snr+=(target-scope.snr)*Math.min(1,dt*7);
@@ -3876,6 +3965,7 @@ function scopeStep(dt){
  if(!scope.dragging&&scope.keys.size===0&&best>=0&&bestD<96&&bestD>2&&Math.abs(scope.vx)+Math.abs(scope.vy)<2){
   const sig=S.signals[best],pull=dt*1.5*(1-bestD/96);
   const sp=sigPos(sig);
+  scope.magnet=1-bestD/96;
   scope.cx+=wrapDeg(sp.x-scope.cx)*pull;
   scope.cy+=(sp.y-scope.cy)*pull;
  }
@@ -4086,13 +4176,25 @@ function drawScope(now){
     const tx=CX+Math.cos(ang)*edge,ty=CY+Math.sin(ang)*edge;
     const pulse=REDUCED?1:.65+.35*Math.sin(now/420);
     x.save();x.translate(tx,ty);x.rotate(ang);
-    x.globalAlpha=pulse;x.strokeStyle=hintBoost?'#dcbd85':'#9fe3f2';x.lineWidth=2;
+    const distK=clamp(1-d/1400,0,1);
+    x.globalAlpha=pulse*(.45+.55*distK);x.strokeStyle=hintBoost?'#dcbd85':'#9fe3f2';
+    x.lineWidth=1.4+distK*1.8;x.scale(.75+distK*.55,.75+distK*.55);
     x.beginPath();x.moveTo(9,0);x.lineTo(-6,-7);x.lineTo(-6,7);x.closePath();x.stroke();
     x.restore();x.globalAlpha=1;
    }
    return;
   }
-  const blink=REDUCED?.85:.55+.45*Math.sin(now/700+i*2.3);
+  let blink=REDUCED?.85:.55+.45*Math.sin(now/700+i*2.3);
+  if(!REDUCED){
+   const meth=sig.method||'';
+   if(meth.includes('Transit')&&!meth.includes('Timing'))
+    blink=((now+i*900)%2600)<260?.25:1;                    /* 트랜짓: 주기적 감광 */
+   else if(meth.includes('Radial'))
+    blink=.7+.3*Math.sin(now/260+i*2.3);                   /* 시선속도: 빠른 진동 */
+   else if(meth.includes('Imaging'))blink=.95;              /* 직접촬영: 안정 */
+   else if(meth.includes('Timing'))
+    blink=.55+.45*Math.abs(Math.sin(now/430+i*1.7)*Math.sin(now/1170+i)); /* TTV 불규칙 */
+  }
   const strength=clamp(1-d/(R*1.15),0,1);
   const core=isLock?4.2:isNear?2.6+strength*1.6:2.2;
   /* 헤일로 */
@@ -4352,7 +4454,8 @@ function showAttemptConfirm(index){
    <span>${esc(methodText(sig.method))}</span>
   </div>
   <p>${esc(t().attemptDesc(rate,curEnergy()))}</p>
-  <div class="attempt-rate"><i style="width:${rate}%"></i></div>
+  <div class="attempt-rate"><i class="${rate<40?'rate-low':rate<65?'rate-mid':'rate-high'}" style="width:${rate}%;background:${rate<40?'#ff8a76':rate<65?'#ffd76a':'#7ee8a8'}"></i></div>
+  ${rate<40?`<p class="teleport-note">${S.lang==='ko'?'성공률이 낮습니다. 실패하면 다음 시도 성공률이 오릅니다.':'Low odds — a miss raises your next attempt rate.'}</p>`:''}
   <div class="actions">
    <button class="btn gold" id="attemptGo" ${curEnergy()<1?'disabled':''}>${esc(t().attemptGo)} · ${rate}%</button>
    <button class="btn" id="attemptCancel">${esc(t().attemptCancel)}</button>
@@ -4609,7 +4712,22 @@ function playFanfare(grade){
  }catch(e){/* 사운드 실패는 연출에 영향 없음 */}
 }
 function celebrateDiscovery(grade,planetName){
- if(!grade||grade<7)return;
+ if(!grade)return;
+ if(grade<7){
+  let box=$('celebration');
+  if(!box){box=document.createElement('div');box.id='celebration';box.setAttribute('aria-hidden','true');
+   document.body.appendChild(box)}
+  box.innerHTML=`<div class="celeb-banner" role="status" style="pointer-events:none">
+   <div class="celeb-kicker">${esc(t().celebKicker)}</div>
+   <div class="celeb-title" style="font-size:clamp(26px,5vw,40px)">${esc(t().celebTitle(grade))}</div>
+   <div class="celeb-sub">${esc(t().celebSub(planetName||''))}</div></div>`;
+  box.classList.remove('on');void box.offsetWidth;box.classList.add('on');
+  announce(t().celebTitle(grade)+' '+t().celebSub(planetName||''));
+  sfx('reward');
+  clearTimeout(celebTimer);
+  celebTimer=setTimeout(()=>box.classList.remove('on'),grade>=4?2000:1500);
+  return;
+ }
  let box=$('celebration');
  if(!box){box=document.createElement('div');box.id='celebration';box.setAttribute('aria-hidden','true');
   document.body.appendChild(box)}
@@ -5078,7 +5196,8 @@ function drawTraj(now){
  x.clearRect(0,0,c.width,c.height);
  if(S.route!=='planet'||!S.transit)return;
  const tr=S.transit,mobile=innerWidth<760;
- const prog=clamp(tr.displayProgress??tr.progress,0,1);
+ const visP=p=>1-Math.pow(1-clamp(p,0,1),1.45);
+ const prog=visP(tr.displayProgress??tr.progress);
  const myProg=Math.max(prog,.012);
  /* 남은 구간: 밝은 점선 */
  strokeTraj(x,myProg,1,0,'rgba(159,227,242,.55)',2,[3,9]);
@@ -5109,7 +5228,7 @@ function drawTraj(now){
  x.fillStyle='rgba(255,233,187,.95)';x.beginPath();x.arc(dx,dy,3.6,0,7);x.fill();
  /* 경쟁 로켓: 작게 + 이름/순위 라벨 */
  (tr.rivals||[]).slice(0,4).forEach((rv,i)=>{
-  const off=(i-1)*54,rp=Math.max(clamp(rv.progress||0,0,1),.012);
+  const off=(i-1)*54,rp=Math.max(visP(rv.progress||0),.012);
   strokeTraj(x,0,rp,off,'rgba(170,185,205,.4)',3.5);
   strokeTraj(x,rp,1,off,'rgba(170,185,205,.28)',1.4,[3,8]);
   const[px,py]=trajPoint(rp,off);
@@ -5133,7 +5252,7 @@ function openPlanet(planet,detail){
  S.current=planet;S.detail=detail||null;
  S.myMission=null;S.transit=null;S.routeChoice='safe';
  if(guestMission)attachMission(guestMission);
- texture=makeTexture(planet);
+ texture=cachedTexture(planet);
  /* 이미 항행 중인 행성 재진입 → 항행 상태 복원 */
  const mine=S.enroute.find(m=>m.body_id===planet.id);
  if(mine)attachMission(mine);
@@ -5292,8 +5411,12 @@ function baseFactor(){
 function trainingBoostAvailable(){
  return !!(S.user&&S.summary?.training_boost_available);
 }
+function stationFactorUI(){
+ return S.user&&S.launchSite==='station'&&S.myStation
+  ?Number(S.myStation.speed_factor||1):1;
+}
 function estimateFor(rocketFactor,route){
- const factor=rocketFactor*discovererBonus()*ROUTE_EXPECTED[route];
+ const factor=rocketFactor*discovererBonus()*ROUTE_EXPECTED[route]*stationFactorUI();
  const base=voyageBaseSec(S.current.distance_ly,S.current.rarity_tier)/Math.max(.1,factor);
  const accel=S.user?1:(S.accel?3600:1);
  let sec=voyageClamp(base)/accel;
@@ -5352,8 +5475,38 @@ function bindNicknameEdit(){
  btn.onclick=save;
  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();save()}});
 }
+
+/* 실데이터 기반 설명: 카탈로그 실측값만으로 문장을 만든다 (없는 값은 지어내지 않음) */
+function realDataStoryHTML(p){
+ const ko=S.lang==='ko';
+ if(isTheoretical(p))return`<div class="real-story"><h4>${ko?'이론 모델':'THEORETICAL MODEL'}</h4>
+  <p>${ko?`아직 실제 관측 목록에 없는 세계입니다. 실제 외계행성 관측 분포(거리·반지름·온도)를 따라 생성됐고, 수치는 모델 추정값입니다.`
+         :`Not yet in the observed catalog. Generated from real exoplanet distributions; values are model estimates.`}</p></div>`;
+ const parts=[];
+ if(p.discovery_year)parts.push(ko?`${p.discovery_year}년에 ${methodText(p.discovery_method)} 방식으로 실제 발견된 행성입니다.`
+   :`Actually discovered in ${p.discovery_year} via ${methodText(p.discovery_method)}.`);
+ if(p.host_name&&p.distance_ly!=null)parts.push(ko?`모항성 ${p.host_name}에서 약 ${(+p.distance_ly).toFixed(1)}광년 떨어져 있어, 지금 보는 빛은 그만큼 과거의 모습입니다.`
+   :`It orbits ${p.host_name}, about ${(+p.distance_ly).toFixed(1)} light-years away — the light you see left that long ago.`);
+ if(p.orbital_period_days!=null)parts.push(ko?`공전주기는 ${(+p.orbital_period_days).toFixed(1)}일${p.orbital_period_days<30?'로, 지구보다 훨씬 빠르게 한 해가 지나갑니다':p.orbital_period_days>1000?'로, 한 해가 지구의 몇 배나 깁니다':''}.`
+   :`Orbital period ${(+p.orbital_period_days).toFixed(1)} days.`);
+ if(p.radius_earth!=null)parts.push(ko?`반지름은 지구의 ${(+p.radius_earth).toFixed(2)}배${p.radius_earth<1.6?'로 지구와 비슷한 크기':p.radius_earth>6?'로 목성급 가스행성 규모':''}입니다.`
+   :`Radius ${(+p.radius_earth).toFixed(2)}× Earth.`);
+ if(p.mass_earth!=null)parts.push(ko?`질량은 지구의 ${(+p.mass_earth).toFixed(2)}배로 측정됐습니다.`:`Measured mass ${(+p.mass_earth).toFixed(2)}× Earth.`);
+ else parts.push(ko?'질량은 아직 측정되지 않았습니다.':'Mass has not been measured yet.');
+ if(p.eq_temp_k!=null){
+  const c=Math.round(p.eq_temp_k-273.15);
+  parts.push(ko?`평형온도는 ${Math.round(p.eq_temp_k)}K(약 ${c}°C)${p.eq_temp_k>=230&&p.eq_temp_k<=320?'로, 액체 물이 존재할 수 있는 범위에 가깝습니다':p.eq_temp_k>700?'로, 표면이 녹을 만큼 뜨겁습니다':'입니다'}.`
+   :`Equilibrium temperature ${Math.round(p.eq_temp_k)}K (about ${c}°C).`);
+ }
+ if(p.ra!=null&&p.dec!=null)parts.push(ko?`하늘 좌표는 적경 ${(p.ra/15).toFixed(2)}h, 적위 ${(+p.dec).toFixed(1)}°입니다.`
+   :`Sky position RA ${(p.ra/15).toFixed(2)}h, Dec ${(+p.dec).toFixed(1)}°.`);
+ return`<div class="real-story"><h4>${ko?'실제 관측 데이터':'REAL OBSERVATION DATA'}</h4>
+  <p>${esc(parts.join(' '))}</p>
+  <div class="src">${ko?'출처: NASA Exoplanet Archive 실측 카탈로그':'Source: NASA Exoplanet Archive'}</div></div>`;
+}
 function renderPlanet(){
  document.body.dataset.view='planet';
+ window.scrollTo(0,0);
  const p=S.current;if(!p)return;
  const year=Math.floor(2026.97-(p.distance_ly??0));
  const blocker=launchBlocker();
@@ -5365,6 +5518,7 @@ function renderPlanet(){
    <h1 class="${nameCls}">${esc(p.name)}${originBadgeHTML(p)}</h1>
    ${nicknameHTML()}
    <p class="desc">${esc(isTheoretical(p)?t().descTheoretical(p):t().desc(p,year))}</p>
+   ${realDataStoryHTML(p)}
    <div class="discoverer">${discovererLineHTML()}
     ${S.detail?.discovery?.discoverer_title?titleChipHTML(S.detail.discovery.discoverer_title):''}
     ${S.detail?.claim?.owner_title&&S.detail.claim.owner_id!==S.detail?.discovery?.discoverer_id?titleChipHTML(S.detail.claim.owner_title):''}
@@ -5573,7 +5727,13 @@ function bindRocketOptions(){
  const acc=$('accelChk');
  if(acc)acc.onchange=()=>{S.accel=acc.checked;renderLaunchZone()};
 }
+let stationLoadTried=false;
+function ensureMyStation(){
+ if(!S.user||stationLoadTried)return;stationLoadTried=true;
+ loadStations().then(()=>{if(S.route==='planet')renderLaunchZone()}).catch(()=>{});
+}
 function confirmHTML(launching){
+ ensureMyStation();
  const p=S.current,cost=propellantCost(p.rarity_tier);
  const rocket=selectedRocket();
  const routes=['safe','gravity','solar'].map(r=>{
@@ -5581,7 +5741,14 @@ function confirmHTML(launching){
   return`<button class="route-opt" role="radio" aria-checked="${S.routeChoice===r}" data-route="${r}" ${launching?'disabled':''}>
    <span class="r-name">${t().routes[r][0]}</span>
    <span class="r-eta">${t().expectedArrival}<br><b>${dateTimeText(est.arrival)}</b> · ${etaText(est.sec)}</span>
-   <span class="r-desc">${t().routes[r][1]}</span></button>`;
+   <span class="r-desc">${t().routes[r][1]}</span>
+   <span class="r-range" style="display:block;margin-top:7px">
+    <span style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)">
+     <span>${etaText(est.rangeLo)}</span><span>${S.lang==='ko'?'도착 구간':'Arrival range'}</span><span>${etaText(est.rangeHi)}</span></span>
+    <span style="display:block;height:6px;border-radius:99px;background:rgba(255,255,255,.12);margin-top:3px;position:relative">
+     <i style="position:absolute;left:8%;right:8%;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,var(--accent-lo),var(--accent-bright))"></i>
+     <i style="position:absolute;left:50%;top:-3px;width:12px;height:12px;border-radius:50%;background:#fff;transform:translateX(-50%)"></i>
+    </span></span></button>`;
  }).join('');
  const rivals=S.detail?.enroute_count??S.rivalsCount??0;
  const costLine=S.user?t().costLine(fmtNum(cost),fmtNum(S.wallet?.propellant??0)):t().costGuest(fmtNum(cost));
@@ -5592,6 +5759,20 @@ function confirmHTML(launching){
   <div class="rocket-list" role="radiogroup" aria-label="${t().rocket}">${rocketOptionsHTML(launching)}</div>
   ${S.user&&!rocket?`<div class="confirm-meta"><span class="unit warn">${t().noRocket}</span></div>`:''}
   ${S.user?'':`<p class="note">${t().guestRocketNote}</p>`}
+  <div class="c-label">${S.lang==='ko'?'발사 지점':'Launch site'}</div>
+  <div class="site-list" role="radiogroup" aria-label="${S.lang==='ko'?'발사 지점':'Launch site'}">
+   <button type="button" class="route-opt" role="radio" aria-checked="${S.launchSite!=='station'}"
+    data-site="ground" ${launching?'disabled':''}>
+    <span class="r-name">🌍 ${S.lang==='ko'?'지상 발사':'Ground launch'}</span>
+    <span class="r-desc">${S.lang==='ko'?'기본 항행 시간':'Standard voyage time'}</span></button>
+   <button type="button" class="route-opt" role="radio" aria-checked="${S.launchSite==='station'}"
+    data-site="station" ${launching||!S.myStation?'disabled':''}>
+    <span class="r-name">🛰 ${S.myStation?esc(S.myStation.name):(S.lang==='ko'?'내 정거장 없음':'No station')}</span>
+    <span class="r-desc">${S.myStation
+      ?(S.lang==='ko'?`정거장 ${S.myStation.level}단계 · 항행 시간 −${S.myStation.time_cut_pct}%`
+                     :`Level ${S.myStation.level} · voyage −${S.myStation.time_cut_pct}%`)
+      :(S.lang==='ko'?'정거장 탭에서 건설하면 단축됩니다':'Build one in the Station tab')}</span></button>
+  </div>
   <div class="c-label">${t().route}</div>
   <div class="route-list" role="radiogroup" aria-label="${t().route}">${routes}</div>
   ${trainingBoostNoteHTML()}
@@ -5611,8 +5792,11 @@ function confirmHTML(launching){
 function rocketName(r){return S.lang==='ko'?(r.name_ko||r.name_en||'로켓'):(r.name_en||r.name_ko||'ROCKET')}
 function bindConfirm(){
  bindRocketOptions();
- document.querySelectorAll('.route-opt').forEach(b=>{
+ document.querySelectorAll('.route-opt[data-route]').forEach(b=>{
   b.onclick=()=>{S.routeChoice=b.dataset.route;renderLaunchZone()};
+ });
+ document.querySelectorAll('[data-site]').forEach(b=>{
+  b.onclick=()=>{S.launchSite=b.dataset.site;sfx('tap');renderLaunchZone()};
  });
  const hangar=$('hangarBtn');
  if(hangar)hangar.onclick=()=>{location.hash='#/mine'};
@@ -5629,12 +5813,15 @@ async function doLaunch(){
    S.detail._idem=S.detail._idem||crypto.randomUUID();
    const d=await api('/api/launch',{method:'POST',body:JSON.stringify({
     body_id:S.current.id,rocket_id:selectedRocket()?.id||S.rocketId,
-    idempotency_key:S.detail._idem,route:S.routeChoice})});
+    idempotency_key:S.detail._idem,route:S.routeChoice,launch_site:S.launchSite})});
    mission=d.mission;rank=d.rank??null;rivalsCount=d.rivals_enroute??rivalsCount;
    mission.rank=rank;
    if(d.voyage_event)setTimeout(()=>notice((S.lang==='ko'?'우주 날씨: ':'Space weather: ')
     +(S.lang==='ko'?d.voyage_event.label_ko:d.voyage_event.label_en)
     +(d.voyage_sec?' · '+(S.lang==='ko'?'항행 ':'Voyage ')+etaText(d.voyage_sec):'')),900);
+   if(d.station)setTimeout(()=>notice(S.lang==='ko'
+     ?`🛰 ${d.station.name}에서 발사 — 항행 시간 −${d.station.time_cut_pct}%`
+     :`🛰 Launched from ${d.station.name} — voyage −${d.station.time_cut_pct}%`),1700);
    if(d.training_boost)notice(t().trainingBoostApplied);
    if(S.summary)S.summary.training_boost_available=false;
    S.enroute=[mission,...S.enroute.filter(m=>m.id!==mission.id)];
@@ -5763,7 +5950,12 @@ function tickPlanetStatus(){
  if(remain<=0){onTransitArrived();return}
  const rank=tr.rank??1;
  const rivalsN=S.rivalsCount??(tr.rivals||[]).length;
- setStatus(`${esc(t().transit(rank,etaText(remain),rivalsN))}
+ const phase=tr.progress<.12?(S.lang==='ko'?'대기권 이탈':'Leaving atmosphere')
+  :tr.progress<.55?(S.lang==='ko'?'심우주 항행':'Deep-space cruise')
+  :tr.progress<.88?(S.lang==='ko'?'목표 접근':'Approaching target')
+  :(S.lang==='ko'?'감속 개시':'Decelerating');
+ const urgent=remain<=60;
+ setStatus(`<span class="${urgent?'window-urgent':''}">${esc(phase)} · ${esc(t().transit(rank,etaText(remain),rivalsN))}</span>
   <span class="sub">${esc(t().arrivalAt(dateTimeText(tr.eta)))} · ${esc(t().elapsed(etaText((now-tr.launched)/1000)))}</span>`);
 }
 
@@ -5840,6 +6032,7 @@ function openDetail(kind,o){
  }
  back.innerHTML=`<div class="detail-card">
   <div class="detail-art"><img src="${art}" alt="">
+   <button type="button" class="detail-fav" aria-label="${ko?'찜하기':'Favorite'}">☆</button>
    <button type="button" class="detail-close" aria-label="${ko?'닫기':'Close'}">✕</button></div>
   <div class="detail-kicker">${esc(kicker)}</div>
   <div class="detail-name">${esc(name||'—')}</div>
@@ -5847,15 +6040,49 @@ function openDetail(kind,o){
   <div class="detail-sec"><h4>${ko?'어떤 베네핏이 있나요?':'WHAT IT DOES FOR YOU'}</h4>
    ${benefitRows(kind,o).map(([a,b])=>`<div class="detail-benefit"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}
   </div>
+  ${(()=>{if(kind!=='item'||!EQUIP_CATS.includes(o.category))return'';
+    const cur=(S.equipment?.equipped||[]).find(e=>e.slot===o.category);
+    if(!cur)return`<div class="detail-sec"><h4>${ko?'현재 장착':'EQUIPPED NOW'}</h4>
+     <div class="detail-benefit"><b>${esc(catT().category[o.category]||o.category)}</b>
+     <span>${ko?'비어 있음 — 장착하면 바로 효과가 적용됩니다.':'Empty — equip to apply the effect.'}</span></div></div>`;
+    const curName=ko?cur.name_ko:cur.name_en;
+    const same=(cur.item_id||cur.id)===(o.item_id||o.id);
+    return`<div class="detail-sec"><h4>${ko?'현재 장착과 비교':'COMPARE WITH EQUIPPED'}</h4>
+     <div class="detail-benefit"><b>${esc(curName)}</b>
+     <span>${same?(ko?'지금 장착 중인 아이템입니다.':'This is currently equipped.')
+       :(ko?'이 아이템을 장착하면 위 아이템과 교체됩니다.':'Equipping this replaces the item above.')}</span></div></div>`})()}
   ${stats.length?`<div class="detail-sec"><h4>${ko?'수치':'STATS'}</h4>
    <div class="detail-grid">${stats.map(([a,b])=>`<div><small>${esc(a)}</small><b>${esc(String(b))}</b></div>`).join('')}</div></div>`:''}
+  <div class="detail-nav"><button type="button" class="btn" id="detailPrev">← ${ko?'이전':'Prev'}</button>
+   <button type="button" class="btn" id="detailNext">${ko?'다음':'Next'} →</button></div>
   <div class="reg-actions"><button type="button" class="btn gold" id="detailOk">${ko?'확인':'OK'}</button></div>
  </div>`;
  back.classList.add('on');sfx('tap');
- const close=()=>{back.classList.remove('on');back.innerHTML=''};
+ const favKey='fl-fav:'+kind+':'+(o.id||o.item_id||o.name_ko);
+ const favBtn=back.querySelector('.detail-fav');
+ const paintFav=()=>{const on=localStorage.getItem(favKey)==='1';
+  favBtn.textContent=on?'★':'☆';favBtn.classList.toggle('on',on)};
+ paintFav();
+ favBtn.onclick=()=>{const on=localStorage.getItem(favKey)==='1';
+  on?localStorage.removeItem(favKey):localStorage.setItem(favKey,'1');paintFav();
+  notice(on?(ko?'찜을 해제했습니다.':'Removed from favorites.'):(ko?'찜 목록에 추가했습니다.':'Added to favorites.'))};
+ const artBox=back.querySelector('.detail-art');
+ artBox.querySelector('img').onclick=()=>artBox.classList.toggle('zoomed');
+ const keys=[...DETAIL_STORE.keys()].filter(k=>k.startsWith(kind+':'));
+ const cur=keys.indexOf(kind+':'+(o.id||o.item_id||o.tier||o.name_ko));
+ const go=d=>{if(!keys.length)return;const rec=DETAIL_STORE.get(keys[(Math.max(0,cur)+d+keys.length)%keys.length]);
+  if(rec)openDetail(rec.kind,rec.obj)};
+ back.querySelector('#detailPrev').onclick=()=>go(-1);
+ back.querySelector('#detailNext').onclick=()=>go(1);
+ const close=()=>{back.classList.remove('on');back.innerHTML='';
+  document.removeEventListener('keydown',onKey)};
+ const onKey=e=>{if(e.key==='Escape')close();
+  else if(e.key==='ArrowLeft')go(-1);else if(e.key==='ArrowRight')go(1)};
+ document.addEventListener('keydown',onKey);
  back.querySelector('.detail-close').onclick=close;
  back.querySelector('#detailOk').onclick=close;
  back.onclick=e=>{if(e.target===back)close()};
+ requestAnimationFrame(()=>back.querySelector('#detailOk')?.focus({preventScroll:true}));
 }
 document.addEventListener('click',e=>{
  const card=e.target.closest('[data-detail]');
@@ -5863,6 +6090,34 @@ document.addEventListener('click',e=>{
  if(e.target.closest('button,a,input,select,textarea,label'))return;
  const rec=DETAIL_STORE.get(card.dataset.detail);
  if(rec)openDetail(rec.kind,rec.obj);
+});
+
+/* BATCH3 전역 체감 헬퍼 */
+document.addEventListener('load',e=>{
+ if(e.target.tagName==='IMG')e.target.classList.add('img-ready')},true);
+document.addEventListener('error',e=>{
+ if(e.target.tagName==='IMG')e.target.classList.add('img-ready')},true);
+setInterval(()=>document.querySelectorAll('img:not(.img-ready)').forEach(im=>{
+ if(im.complete)im.classList.add('img-ready')}),900);
+if(matchMedia('(pointer:fine)').matches&&!REDUCED){
+ document.addEventListener('pointermove',e=>{
+  const card=e.target.closest?.('.gcard');if(!card)return;
+  const r=card.getBoundingClientRect();
+  const dx=(e.clientX-r.left)/r.width-.5,dy=(e.clientY-r.top)/r.height-.5;
+  card.style.transform=`perspective(900px) rotateY(${dx*5}deg) rotateX(${-dy*5}deg) translateY(-4px)`;
+ });
+ document.addEventListener('pointerout',e=>{
+  const card=e.target.closest?.('.gcard');
+  if(card&&!card.contains(e.relatedTarget))card.style.transform='';
+ });
+}
+window.addEventListener('offline',()=>notice(S.lang==='ko'
+ ?'통신이 끊겼습니다. 게스트 탐사는 계속할 수 있습니다.':'Connection lost. Guest exploration still works.'));
+window.addEventListener('online',()=>notice(S.lang==='ko'
+ ?'통신이 복구됐습니다.':'Connection restored.'));
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState!=='visible')return;
+ if(S.user){pollMissions?.().catch(()=>{});refreshSummary?.().catch(()=>{})}
 });
 /* 도착 등록 세리머니: 도감 등록처럼 행성이 내 소유 행성에 등록되는 연출 */
 function showRegistrationCeremony(planet,detail){
@@ -6291,10 +6546,21 @@ function equipmentSummaryHTML(){
  if(eq.collectible_bonus_pct)chips.push(ownT().bonusCollect(eq.collectible_bonus_pct));
  const equipped=(eq.equipped||[]).map(e=>
   `<span class="season-reward">${esc(catT().category[e.slot]||e.slot)} · ${esc(S.lang==='ko'?e.name_ko:e.name_en)}</span>`).join('');
+ const slotGrid=EQUIP_CATS.map(slot=>{
+  const e=(eq.equipped||[]).find(x=>x.slot===slot);
+  return`<span class="slot-chip${e?' filled':''}">${esc(catT().category[slot]||slot)} · ${e?esc(S.lang==='ko'?e.name_ko:e.name_en):(S.lang==='ko'?'비어 있음':'Empty')}</span>`;
+ }).join('');
+ const inv=S.inventory||[];
+ const bpN=inv.filter(i=>i.category==='blueprint').reduce((a,i)=>a+(i.quantity||0),0);
+ const colN=inv.filter(i=>i.category==='collectible').reduce((a,i)=>a+(i.quantity||0),0);
+ const progLine=(bpN||colN)?`<p>${S.lang==='ko'
+   ?`설계도 ${bpN}개 (제작 할인 ${eq.craft_discount_pct||0}%, 상한 25%) · 수집품 ${colN}개 (보상 보너스 +${eq.collectible_bonus_pct||0}%)`
+   :`Blueprints ${bpN} (craft discount ${eq.craft_discount_pct||0}%, cap 25%) · Collectibles ${colN} (reward +${eq.collectible_bonus_pct||0}%)`}</p>`:'';
  return`<div class="season-banner" style="margin:8px 0 14px">
   <h3>${esc(ownT().equipSummary)}</h3>
   <p>${chips.length?esc(chips.join(' · ')):esc(ownT().equipNone)}</p>
-  ${equipped?`<div class="season-rewards">${equipped}</div>`:''}</div>`;
+  ${equipped?`<div class="season-rewards">${equipped}</div>`:''}
+  <div class="slot-grid">${slotGrid}</div>${progLine}</div>`;
 }
 async function refreshInventory(){
  try{
@@ -8053,8 +8319,15 @@ const catT=()=>CAT_T[S.lang]||CAT_T.ko;
 const CAT_RARITY_ORDER={common:0,rare:1,epic:2,legendary:3};
 S.catalog={tab:'rockets',q:'',tier:'',rarity:'',category:'',sort:'default',
  ownedOnly:false,rockets:null,items:null,loading:false,error:null,shown:48,craftBusy:null};
+function discountedCostUI(credits,shards){
+ const pct=S.equipment?.craft_discount_pct||0;
+ const f=1-Math.min(.25,Math.max(0,pct/100));
+ const part=v=>Number(v)>0?Math.max(1,Math.round(Number(v)*f)):0;
+ return{credits:part(credits),data_shards:part(shards),pct};
+}
 async function enterCatalog(){
  showView('catalog');
+ if(S.user&&!S.equipment)refreshInventory().then(()=>{if(S.route==='catalog')renderCatalog()}).catch(()=>{});
  if(!S.telescopes.length)loadTelescopes().then(()=>{if(S.route==='catalog')renderCatalog()});
  if(!S.catalog.rockets&&!S.catalog.loading)await loadCatalog();
  renderCatalog();
@@ -8172,8 +8445,9 @@ function catalogRocketCard(r){
  const c=S.catalog,w=S.wallet||{credits:0,data_shards:0};
  const ownedTiers=S.rockets.map(x=>x.tier);
  const needsTier=S.user&&r.craftable&&r.tier>1&&!ownedTiers.includes(r.tier-1)?r.tier-1:null;
- const shortC=Math.max(0,r.craft_credits-(w.credits||0));
- const shortS=Math.max(0,r.craft_shards-(w.data_shards||0));
+ const dc=discountedCostUI(r.craft_credits,r.craft_shards);
+ const shortC=Math.max(0,dc.credits-(w.credits||0));
+ const shortS=Math.max(0,dc.data_shards-(w.data_shards||0));
  const busy=c.craftBusy===r.id;
  const canCraftNow=!!S.user&&r.craftable&&!needsTier&&!shortC&&!shortS&&!busy;
  const badge=r.owned_count>0
@@ -8181,9 +8455,9 @@ function catalogRocketCard(r){
   :`<span class="badge">${esc(catT().notOwned)}</span>`;
  const obtainText=r.obtain==='event'?catT().eventOnly
   :r.obtain==='craft_event'?catT().craftEvent:catT().craftOnly;
- const costRow=r.craftable?`<div class="cost-label">${esc(t().craftCostLabel)}</div><div class="cost-row">
-   <span class="cost${S.user&&shortC?' short':''}">${curIcon('credits')}${fmtNum(r.craft_credits)}${S.user?`<span class="have">/ ${fmtNum(w.credits||0)}</span>${shortC?`<span class="short-amt">−${fmtNum(shortC)}</span>`:''}`:''}</span>
-   <span class="cost${S.user&&shortS?' short':''}">${curIcon('data_shards')}${fmtNum(r.craft_shards)}${S.user?`<span class="have">/ ${fmtNum(w.data_shards||0)}</span>${shortS?`<span class="short-amt">−${fmtNum(shortS)}</span>`:''}`:''}</span>
+ const costRow=r.craftable?`<div class="cost-label">${esc(t().craftCostLabel)}${dc.pct?` · ${S.lang==='ko'?'설계도':'Blueprint'} −${dc.pct}%`:''}</div><div class="cost-row">
+   <span class="cost${S.user&&shortC?' short':''}">${curIcon('credits')}${dc.pct?`<s style="opacity:.55">${fmtNum(r.craft_credits)}</s> `:''}${fmtNum(dc.credits)}${S.user?`<span class="have">/ ${fmtNum(w.credits||0)}</span>${shortC?`<span class="short-amt">−${fmtNum(shortC)}</span>`:''}`:''}</span>
+   <span class="cost${S.user&&shortS?' short':''}">${curIcon('data_shards')}${dc.pct?`<s style="opacity:.55">${fmtNum(r.craft_shards)}</s> `:''}${fmtNum(dc.data_shards)}${S.user?`<span class="have">/ ${fmtNum(w.data_shards||0)}</span>${shortS?`<span class="short-amt">−${fmtNum(shortS)}</span>`:''}`:''}</span>
   </div>`:'';
  return`<article class="gcard rar-${r.rarity}${r.owned_count>0?'':' locked'}" data-detail="${detailKey('rocket',r)}">
   ${rocketArtHTML(r.tier,`<div class="gc-top"><span class="tier-chip">${esc(rocketTierLabel(r.tier))} · ${esc(rarityText(r.rarity))}</span>${badge}</div>`,0,r.id)}
@@ -8264,6 +8538,8 @@ function renderCatalog(){
   <p class="note" style="margin:0 0 8px">${esc(catT().sub)}</p>
   <div class="today-strip" style="margin:0 0 12px">
    <button type="button" class="today-chip gold" data-goto-shop="1">◆ ${esc(commT().shop)} · ${esc(commT().pass)}</button>
+   <button type="button" class="today-chip" onclick="location.hash='#/board'">✎ ${S.lang==='ko'?'건의·버그 게시판':'Feedback board'}</button>
+   <button type="button" class="today-chip" onclick="location.hash='#/station'">🛰 ${S.lang==='ko'?'우주정거장':'Space stations'}</button>
    ${(()=>{const all=c.tab==='rockets'?c.rockets:c.tab==='items'?c.items:[];
      if(!all?.length)return'';
      return ['common','rare','epic','legendary'].map(r=>{
@@ -9592,7 +9868,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('authModal').class
 $('authForm').onsubmit=e=>e.preventDefault();
 /* ════════════════ 라우팅 ════════════════ */
 function renderNav(){
- const items=['hunt','mine','event','catalog','ranking'];
+ const items=['hunt','mine','event','catalog','ranking','station'];
  const html=items.map(r=>`<button data-nav="${r}" aria-current="${S.route===r||(r==='hunt'&&S.route==='planet')?'page':'false'}">${t().nav[r]}</button>`).join('');
  $('mainNav').innerHTML=html;$('tabbar').innerHTML=html;
  document.querySelectorAll('[data-nav]').forEach(b=>{
@@ -9616,11 +9892,11 @@ document.addEventListener('keydown',e=>{
 });
 function showView(route){
  S.route=route;
- for(const r of['hunt','planet','mine','ranking','event','catalog','board','shop','guild'])
+ for(const r of['hunt','planet','mine','ranking','event','catalog','board','shop','guild','station'])
   $('view-'+r).classList.toggle('on',r===route);
  if(route!=='event')hideEventFx();
  document.body.dataset.view=route;
- const titles={hunt:'탐사',planet:'행성',mine:'내 탐사',ranking:'랭킹',event:'이벤트',catalog:'도감',board:'게시판',shop:'상점',guild:'탐사단'};
+ const titles={hunt:'탐사',planet:'행성',mine:'내 탐사',ranking:'랭킹',event:'이벤트',catalog:'도감',board:'게시판',shop:'상점',guild:'탐사단',station:'우주정거장'};
  document.title=(titles[route]?titles[route]+' · ':'')+'FIRST LIGHT: GALAXY FRONTIER';
  if(route==='hunt')texture=getEarthTexture();
  renderNav();renderBanner();
@@ -9643,6 +9919,7 @@ function routeFromHash(){
  if(h==='board'){enterBoard();return}
  if(h==='shop'){enterShop();return}
  if(h==='guild'){enterGuild();return}
+ if(h==='station'){enterStation();return}
  enterHunt(false);
 }
 addEventListener('hashchange',routeFromHash);
@@ -9664,6 +9941,7 @@ $('langBtn').onclick=()=>{
  else if(S.route==='board')renderBoard();
  else if(S.route==='shop')enterShop();
  else if(S.route==='guild')enterGuild();
+ else if(S.route==='station')enterStation();
  const rb=$('reportBtn');
  if(rb){rb.setAttribute('aria-label',reportT().btn);rb.title=reportT().btn}
 };
@@ -9791,6 +10069,7 @@ function noiseBurst(dur=.5,vol=.14,delay=0,from=400,to=2400){
 }
 const SFX={
  click:()=>tone(880,.07,'sine',.045),
+ tick:()=>tone(1560,.03,'sine',.018),
  lock:()=>{tone(1174,.14,'sine',.09);tone(1568,.2,'sine',.08,.07)},
  capture:()=>{noiseBurst(.34,.16,0,2600,500);tone(2093,.16,'triangle',.07,.05)},
  discover:()=>{[659,880,1174].forEach((f,i)=>tone(f,.42,'triangle',.11,i*.11))},
@@ -10017,6 +10296,7 @@ function todayStripHTML(){
    <button type="button" class="today-chip" data-today="shop">◆ ${esc(c.todayShop)}</button>
    ${weeklyEventChipHTML()}
    <button type="button" class="today-chip" data-today="guild">⚑ ${esc(advT().guild)}</button>
+   <button type="button" class="today-chip" data-today="station">🛰 ${S.lang==='ko'?'우주정거장':'Station'}</button>
    ${resetChip}
   </div>`;
  }
@@ -10031,6 +10311,7 @@ function todayStripHTML(){
   <button type="button" class="today-chip" data-today="invite">✉ ${esc(c.todayInvite)}</button>
   ${weeklyEventChipHTML()}
   <button type="button" class="today-chip" data-today="guild">⚑ ${esc(advT().guild)}</button>
+   <button type="button" class="today-chip" data-today="station">🛰 ${S.lang==='ko'?'우주정거장':'Station'}</button>
   ${resetChip}
  </div>`;
 }
@@ -10044,6 +10325,7 @@ document.addEventListener('click',e=>{
  else if(go==='shop')location.hash='#/shop';
  else if(go==='invite')location.hash='#/shop';
  else if(go==='guild')location.hash='#/guild';
+ else if(go==='station')location.hash='#/station';
  else if(go==='weekly')location.hash='#/guild';
 });
 
@@ -10534,7 +10816,7 @@ function enhanceRowHTML(mine){
   const lv=r.enhance_level||0,cost=enhanceCostUI(lv,r.tier);
   const name=rocketName(r);
   return`<div class="gc-note" style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap">
-   <span>${esc(name)} <b style="color:var(--gold)">+${lv}</b> <small>(${S.lang==='ko'?`속도 +${(lv*0.8).toFixed(1)}% · 추진제 -${lv}%`:`speed +${(lv*0.8).toFixed(1)}% · propellant -${lv}%`})</small>${cost?` · ${esc(c.enhanceRate(cost.rate))} · ${fmtNum(cost.credits)} ${esc(t().curCredits)} / ${fmtNum(cost.data_shards)} ${esc(t().curShards)}`:` · ${esc(c.enhanceMax)}`}</span>
+   <span>${esc(name)} <b style="color:var(--gold)">+${lv}</b>${cost?` <small>${S.lang==='ko'?`기대 시도 ${(100/cost.rate).toFixed(1)}회 · 기대 비용 ${fmtNum(Math.round(cost.credits*100/cost.rate))} 크레딧`:`expected ${(100/cost.rate).toFixed(1)} tries`}</small>`:''} <small>(${S.lang==='ko'?`속도 +${(lv*0.8).toFixed(1)}% · 추진제 -${lv}%`:`speed +${(lv*0.8).toFixed(1)}% · propellant -${lv}%`})</small>${cost?` · ${esc(c.enhanceRate(cost.rate))} · ${fmtNum(cost.credits)} ${esc(t().curCredits)} / ${fmtNum(cost.data_shards)} ${esc(t().curShards)}`:` · ${esc(c.enhanceMax)}`}</span>
    ${cost&&r.status!=='enroute'?`<button type="button" class="btn" data-enhance="${r.id}" data-enhance-name="${esc(name)}" data-enhance-level="${lv}" data-enhance-tier="${r.tier}" ${S.enhanceBusy?'disabled':''}>${esc(c.enhance)}</button>`:''}
   </div>`;
  }).join('');
@@ -10580,6 +10862,212 @@ function bindEnhance(root){
  });
 }
 /* 탐사단 화면 */
+
+/* ════════════════ 우주정거장 ════════════════ */
+S.stationData=null;S.stationBusy=false;S.launchSite='ground';S.myStation=null;
+const stationT=()=>S.lang==='ko'?{
+ title:'우주정거장',sub:'나만의 정거장을 건설하세요. 정거장에서 발사하면 항행 시간이 단계별로 단축됩니다. 모든 탐사대의 정거장은 공개 목록과 궤도 지도에서 볼 수 있습니다.',
+ mine:'내 정거장',list:'공개 정거장',map:'궤도 지도',build:'정거장 건설',upgrade:'업그레이드',
+ level:n=>n+'단계',owner:'소유자',launches:'정거장 발사',cut:p=>`항행 시간 −${p}%`,
+ name:'정거장 이름 (2~20자)',motto:'한 줄 소개 (선택)',guest:'건설은 로그인 후 가능합니다. 공개 정거장은 누구나 둘러볼 수 있습니다.',
+ empty:'아직 정거장이 없습니다. 첫 정거장을 건설해 보세요.',search:'정거장·소유자 검색',
+ sortLevel:'단계순',sortRecent:'최신순',tour:'둘러보기',close:'닫기',rename:'이름 변경',
+ max:'최고 단계',cost:'비용',have:'보유',built:'정거장 건설 완료!',upgraded:'정거장 업그레이드 완료!',
+ benefit:'베네핏',pending:'정거장 시스템 준비 중입니다. 잠시 후 다시 확인해 주세요.',
+ rooms:[['도킹 베이','로켓이 정거장에 도킹해 궤도에서 바로 출발합니다.',1],
+  ['추진제 탱크','궤도에서 추진제를 보충해 더 빠른 항로를 잡습니다.',2],
+  ['항법 코어','정밀 궤도 계산으로 항행 경로를 최적화합니다.',3],
+  ['중력 슬링샷','행성 중력을 이용해 추가 가속을 얻습니다.',4],
+  ['워프 게이트','워프 창을 인공적으로 열어 단숨에 출발합니다.',5]],
+ lockedRoom:n=>n+'단계에서 개방',
+}:{
+ title:'Space Station',sub:'Build your own station. Launching from it cuts voyage time by level. Every station is public on the list and orbit map.',
+ mine:'My station',list:'Public stations',map:'Orbit map',build:'Build station',upgrade:'Upgrade',
+ level:n=>'Level '+n,owner:'Owner',launches:'Station launches',cut:p=>`Voyage −${p}%`,
+ name:'Station name (2–20 chars)',motto:'One-line motto (optional)',guest:'Log in to build. Anyone can browse public stations.',
+ empty:'No stations yet. Build the first one.',search:'Search station or owner',
+ sortLevel:'By level',sortRecent:'Recent',tour:'Tour',close:'Close',rename:'Rename',
+ max:'Max level',cost:'Cost',have:'Have',built:'Station built!',upgraded:'Station upgraded!',
+ benefit:'Benefit',pending:'Station system is being prepared. Please check again soon.',
+ rooms:[['Docking Bay','Rockets dock and depart straight from orbit.',1],
+  ['Propellant Tanks','Refuel in orbit for a faster route.',2],
+  ['Navigation Core','Precision orbit math optimizes the route.',3],
+  ['Gravity Slingshot','Borrow planetary gravity for extra speed.',4],
+  ['Warp Gate','Open an artificial warp window and depart instantly.',5]],
+ lockedRoom:n=>'Unlocks at level '+n,
+};
+const stationCostText=c=>c?`${fmtNum(c.credits)} ${t().curCredits} · ${fmtNum(c.data_shards)} ${t().curShards} · ${fmtNum(c.propellant)} ${t().curPropellant}`:'—';
+async function loadStations(q='',sort='level'){
+ const d=await api('/api/stations?q='+encodeURIComponent(q)+'&sort='+sort);
+ S.stationData=d;S.myStation=d.mine||null;
+ if(!S.myStation)S.launchSite='ground';
+ return d;
+}
+async function enterStation(){
+ showView('station');
+ const el=$('view-station');if(!el)return;
+ el.innerHTML=`<div class="list-page"><p class="desc">${esc(t().loading)}</p></div>`;
+ try{await loadStations(S.stationQ||'',S.stationSort||'level')}catch(e){S.stationData={stations:[],mine:null,error:e.message}}
+ renderStation();
+}
+function stationCardHTML(st){
+ const c=stationT();
+ return`<article class="gcard rar-${st.level>=5?'legendary':st.level>=3?'epic':'rare'}">
+  <div class="gc-top"><span class="tier-chip">🛰 ${esc(c.level(st.level))}</span>
+   ${st.is_mine?`<span class="badge owned">${esc(c.mine)}</span>`:''}</div>
+  <div class="gc-name">${esc(st.name)}</div>
+  ${st.motto?`<div class="gc-sub">${esc(st.motto)}</div>`:''}
+  <div class="station-levels">${[1,2,3,4,5].map(i=>`<i class="${i<=st.level?'on':''}"></i>`).join('')}</div>
+  <div class="stat-grid">
+   ${statCell(c.owner,esc(st.owner_name||'—'))}
+   ${statCell(c.benefit,esc(c.cut(st.time_cut_pct)))}
+   ${statCell(c.launches,fmtNum(st.launches||0))}
+  </div>
+  <div class="gc-spacer"></div>
+  <div class="gc-cta"><button type="button" class="btn" data-station-tour="${st.id}">${esc(c.tour)}</button></div>
+ </article>`;
+}
+function renderStation(){
+ const el=$('view-station');if(!el)return;
+ const c=stationT(),d=S.stationData||{stations:[]};
+ const mine=d.mine,w=d.wallet;
+ const canAfford=cost=>w&&cost&&w.credits>=cost.credits&&w.data_shards>=cost.data_shards&&w.propellant>=cost.propellant;
+ const levels=(d.levels||[]).map(l=>`<span class="today-chip">${esc(c.level(l.level))} · ${esc(c.cut(l.time_cut_pct))}</span>`).join('');
+ let mineHTML='';
+ if(d.schema_pending){
+  mineHTML=`<div class="empty"><p>${esc(c.pending)}</p></div>`;
+ }else if(mine){
+  mineHTML=`<div class="station-hero"><div class="station-orbit" aria-hidden="true"></div>
+   <div class="detail-kicker">🛰 ${esc(c.mine)} · ${esc(c.level(mine.level))}</div>
+   <div class="detail-name">${esc(mine.name)}</div>
+   ${mine.motto?`<p class="detail-sub">${esc(mine.motto)}</p>`:''}
+   <div class="station-levels" style="max-width:420px">${[1,2,3,4,5].map(i=>`<i class="${i<=mine.level?'on':''}"></i>`).join('')}</div>
+   <p class="detail-sub">${esc(c.benefit)}: <b style="color:var(--accent-text)">${esc(c.cut(mine.time_cut_pct))}</b>
+    · ${esc(c.launches)} ${fmtNum(mine.launches||0)}
+    · RA ${mine.orbit_ra}° / DEC ${mine.orbit_dec}°</p>
+   <div class="actions" style="justify-content:flex-start;margin-top:14px">
+    <button type="button" class="btn gold" data-station-tour="${mine.id}">${esc(c.tour)}</button>
+    ${mine.next_cost?`<button type="button" class="btn" id="stationUpgrade" ${S.stationBusy||!canAfford(mine.next_cost)?'disabled':''}>
+      ${esc(c.upgrade)} → ${esc(c.level(mine.level+1))} · ${esc(stationCostText(mine.next_cost))}</button>`
+     :`<button type="button" class="btn" disabled>${esc(c.max)}</button>`}
+    <button type="button" class="btn" id="stationRename">${esc(c.rename)}</button>
+   </div>
+   ${w?`<p class="note">${esc(c.have)}: ${fmtNum(w.credits)} ${esc(t().curCredits)} · ${fmtNum(w.data_shards)} ${esc(t().curShards)} · ${fmtNum(w.propellant)} ${esc(t().curPropellant)}</p>`:''}
+  </div>`;
+ }else if(S.user){
+  mineHTML=`<div class="station-hero"><div class="station-orbit" aria-hidden="true"></div>
+   <div class="detail-kicker">🛰 ${esc(c.build)}</div>
+   <div class="detail-name">${S.lang==='ko'?'궤도에 내 거점을':'Your orbital base'}</div>
+   <p class="detail-sub">${esc(c.cost)}: ${esc(stationCostText(d.build_cost))}
+    ${w?` · ${esc(c.have)}: ${fmtNum(w.credits)} / ${fmtNum(w.data_shards)} / ${fmtNum(w.propellant)}`:''}</p>
+   <form id="stationBuildForm" style="display:grid;gap:10px;max-width:480px;margin-top:14px">
+    <input id="stationName" maxlength="20" placeholder="${esc(c.name)}" required>
+    <input id="stationMotto" maxlength="80" placeholder="${esc(c.motto)}">
+    <button type="submit" class="btn gold" ${S.stationBusy||!canAfford(d.build_cost)?'disabled':''}>🛰 ${esc(c.build)}</button>
+   </form></div>`;
+ }else{
+  mineHTML=`<div class="empty"><p>${esc(c.guest)}</p>
+   <div class="actions"><button type="button" class="btn gold" id="stationLogin">${esc(t().login)}</button></div></div>`;
+ }
+ const dots=(d.stations||[]).map(st=>{
+  const x=((Number(st.orbit_ra)||0)%360)/360*100;
+  const y=50-(Number(st.orbit_dec)||0)/90*44;
+  return`<button type="button" class="station-dot${st.is_mine?' mine':''}" data-station-tour="${st.id}"
+   style="left:${x}%;top:${Math.max(6,Math.min(94,y))}%" title="${esc(st.name)} · ${esc(st.owner_name||'')}">
+   <b>🛰</b>${esc(st.name)}</button>`;
+ }).join('');
+ el.innerHTML=`<div class="list-page">
+  <div class="section-head" style="margin-top:8px"><h2>🛰 ${esc(c.title)}</h2>
+   <span class="count">${(d.stations||[]).length}</span></div>
+  <p class="note" style="margin:0 0 10px">${esc(c.sub)}</p>
+  <div class="today-strip" style="margin:0 0 14px">${levels}</div>
+  ${mineHTML}
+  <div class="section-head"><h2>${esc(c.map)}</h2></div>
+  <div class="station-map">${dots||`<p class="note" style="position:absolute;inset:auto 0 12px;text-align:center">${esc(c.empty)}</p>`}</div>
+  <div class="section-head"><h2>${esc(c.list)}</h2></div>
+  <div class="filter-bar"><div class="filter-row">
+   <input id="stationSearch" type="search" placeholder="${esc(c.search)}" value="${esc(S.stationQ||'')}" style="flex:1">
+   <select id="stationSort">
+    <option value="level" ${S.stationSort!=='recent'?'selected':''}>${esc(c.sortLevel)}</option>
+    <option value="recent" ${S.stationSort==='recent'?'selected':''}>${esc(c.sortRecent)}</option>
+   </select></div></div>
+  ${(d.stations||[]).length?`<div class="card-grid">${d.stations.map(stationCardHTML).join('')}</div>`
+   :`<div class="empty"><p>${esc(c.empty)}</p></div>`}
+ </div>`;
+ const login=$('stationLogin');if(login)login.onclick=openAuth;
+ const form=$('stationBuildForm');
+ if(form)form.onsubmit=async e=>{e.preventDefault();
+  if(S.stationBusy)return;S.stationBusy=true;renderStation();
+  try{
+   await api('/api/stations',{method:'POST',body:JSON.stringify({
+    name:$('stationName').value,motto:$('stationMotto').value})});
+   sfx('reward');haptic([40,60,40,60,90]);notice(c.built);
+   await loadStations(S.stationQ||'',S.stationSort||'level');refreshSummary?.().catch(()=>{});
+  }catch(err){notice(err.message)}
+  S.stationBusy=false;renderStation();
+ };
+ const up=$('stationUpgrade');
+ if(up)up.onclick=async()=>{if(S.stationBusy)return;S.stationBusy=true;renderStation();
+  try{await api('/api/stations/upgrade',{method:'POST',body:'{}'});
+   sfx('reward');notice(c.upgraded);
+   await loadStations(S.stationQ||'',S.stationSort||'level');refreshSummary?.().catch(()=>{});
+  }catch(err){notice(err.message)}
+  S.stationBusy=false;renderStation();
+ };
+ const ren=$('stationRename');
+ if(ren)ren.onclick=async()=>{
+  const name=prompt(c.name,mine?.name||'');if(name==null)return;
+  const motto=prompt(c.motto,mine?.motto||'');if(motto==null)return;
+  try{await api('/api/stations/rename',{method:'POST',body:JSON.stringify({name,motto})});
+   await loadStations(S.stationQ||'',S.stationSort||'level');renderStation();
+  }catch(err){notice(err.message)}
+ };
+ const search=$('stationSearch');
+ if(search){let tm;search.oninput=()=>{clearTimeout(tm);tm=setTimeout(async()=>{
+  S.stationQ=search.value;await loadStations(S.stationQ,S.stationSort||'level').catch(()=>{});
+  renderStation();const n=$('stationSearch');n?.focus();n?.setSelectionRange(n.value.length,n.value.length);
+ },350)}}
+ const sort=$('stationSort');
+ if(sort)sort.onchange=async()=>{S.stationSort=sort.value;
+  await loadStations(S.stationQ||'',S.stationSort).catch(()=>{});renderStation()};
+ el.querySelectorAll('[data-station-tour]').forEach(b=>
+  b.onclick=()=>openStationTour(b.dataset.stationTour));
+}
+function openStationTour(id){
+ const st=(S.stationData?.stations||[]).find(x=>x.id===id)||S.myStation;
+ if(!st)return;
+ const c=stationT();
+ let back=$('detailBack');
+ if(!back){back=document.createElement('div');back.id='detailBack';back.className='detail-back';
+  back.setAttribute('role','dialog');back.setAttribute('aria-modal','true');document.body.appendChild(back)}
+ back.innerHTML=`<div class="detail-card">
+  <div class="station-hero" style="margin:14px -22px 0;border-radius:0;border-left:none;border-right:none">
+   <div class="station-orbit" aria-hidden="true"></div>
+   <button type="button" class="detail-close" aria-label="${esc(c.close)}">✕</button>
+   <div class="detail-kicker">🛰 ${esc(c.level(st.level))} · ${esc(c.owner)} ${esc(st.owner_name||'—')}</div>
+   <div class="detail-name">${esc(st.name)}</div>
+   ${st.motto?`<p class="detail-sub">${esc(st.motto)}</p>`:''}
+   <div class="station-levels" style="max-width:420px">${[1,2,3,4,5].map(i=>`<i class="${i<=st.level?'on':''}"></i>`).join('')}</div>
+   <p class="detail-sub">${esc(c.benefit)}: <b style="color:var(--accent-text)">${esc(c.cut(st.time_cut_pct))}</b>
+    · ${esc(c.launches)} ${fmtNum(st.launches||0)} · RA ${st.orbit_ra}° / DEC ${st.orbit_dec}°</p>
+  </div>
+  <div class="detail-sec"><h4>${S.lang==='ko'?'정거장 내부 둘러보기':'STATION TOUR'}</h4>
+   <div class="station-interior">
+    ${c.rooms.map(([name,desc,lv])=>`<div class="station-room${st.level>=lv?'':' locked'}">
+      <h4>${st.level>=lv?'🛰':'🔒'} ${esc(name)}</h4>
+      <p>${st.level>=lv?esc(desc):esc(c.lockedRoom(lv))}</p></div>`).join('')}
+   </div></div>
+  <div class="reg-actions"><button type="button" class="btn gold" id="stationTourOk">${esc(c.close)}</button></div>
+ </div>`;
+ back.classList.add('on');sfx('tap');
+ const close=()=>{back.classList.remove('on');back.innerHTML='';
+  document.removeEventListener('keydown',onKey)};
+ const onKey=e=>{if(e.key==='Escape')close()};
+ document.addEventListener('keydown',onKey);
+ back.querySelector('.detail-close').onclick=close;
+ back.querySelector('#stationTourOk').onclick=close;
+ back.onclick=e=>{if(e.target===back)close()};
+}
 async function enterGuild(){
  showView('guild');
  const el=$('view-guild');if(!el)return;

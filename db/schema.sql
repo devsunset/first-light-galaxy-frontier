@@ -1547,3 +1547,19 @@ UPDATE rocket_variants SET race_speed_factor = 1.410, nominal_factor = 1.410 WHE
 UPDATE rocket_variants SET race_speed_factor = 1.418, nominal_factor = 1.418 WHERE id = 'rk_t5_10';
 -- 망원경 유일 지배 해소: 같은 가격 2등급에 전 수치 열세였던 1등급 가격 인하
 UPDATE telescope_defs SET craft_credits = 480, craft_shards = 48 WHERE id = 'scope_eye_ultra';
+
+-- 우주정거장: 유저당 1개, 단계 1~5, 공개 목록, 정거장 발사 시 항행 단축
+CREATE TABLE IF NOT EXISTS space_stations (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id    uuid NOT NULL UNIQUE REFERENCES profiles(id),
+  name        text NOT NULL,
+  motto       text NOT NULL DEFAULT '',
+  level       int NOT NULL DEFAULT 1 CHECK (level BETWEEN 1 AND 5),
+  orbit_ra    numeric NOT NULL DEFAULT 0,
+  orbit_dec   numeric NOT NULL DEFAULT 0,
+  launches    int NOT NULL DEFAULT 0,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  updated_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS space_stations_name_lower_key ON space_stations (lower(name));
+CREATE INDEX IF NOT EXISTS space_stations_level_idx ON space_stations (level DESC, created_at ASC);

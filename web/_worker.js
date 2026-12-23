@@ -66,6 +66,38 @@ export function voyageDurationSec(distanceLy, rarityTier, speedFactor, rand = Ma
   return { sec: Math.round(Math.min(VOYAGE_MAX_SEC, Math.max(VOYAGE_MIN_SEC, sec))), event: ev };
 }
 
+/** 우주정거장: 단계별 항행 단축과 건설/업그레이드 비용 */
+export const STATION_MAX_LEVEL = 5;
+export const STATION_SPEED = { 1: 1.10, 2: 1.18, 3: 1.27, 4: 1.37, 5: 1.50 };
+export function stationSpeedFactor(level) {
+  return STATION_SPEED[Math.min(STATION_MAX_LEVEL, Math.max(0, int(level) || 0))] || 1;
+}
+export function stationTimeCutPct(level) {
+  return Math.round((1 - 1 / stationSpeedFactor(level)) * 100);
+}
+/** targetLevel(1=건설, 2~5=업그레이드) 비용 */
+export function stationCost(targetLevel) {
+  return {
+    1: { credits: 3000, data_shards: 300, propellant: 200 },
+    2: { credits: 6000, data_shards: 600, propellant: 400 },
+    3: { credits: 12000, data_shards: 1200, propellant: 800 },
+    4: { credits: 24000, data_shards: 2400, propellant: 1600 },
+    5: { credits: 48000, data_shards: 4800, propellant: 3200 },
+  }[targetLevel] || null;
+}
+export function validateStationInput(body = {}) {
+  const name = String(body.name || '').trim().replace(/\s+/g, ' ');
+  if ([...name].length < 2 || [...name].length > 20) {
+    return { ok: false, error: '정거장 이름은 2~20자여야 합니다.' };
+  }
+  if (/[<>&"'`\\/]/.test(name) || /https?:|www\./i.test(name)) {
+    return { ok: false, error: '정거장 이름에 사용할 수 없는 문자가 있습니다.' };
+  }
+  const motto = String(body.motto || '').trim().slice(0, 80);
+  if (/[<>&]/.test(motto)) return { ok: false, error: '소개에 사용할 수 없는 문자가 있습니다.' };
+  return { ok: true, name, motto };
+}
+
 /** 발견자 전용 발사 윈도우 (시간) */
 export function windowHours(rarityTier) {
   return { common: 2, rare: 6, epic: 12, legendary: 24 }[rarityTier] ?? 2;
@@ -3215,6 +3247,7 @@ async function handleLaunch(request, env) {
     throw new HttpError(400, 'bad_route', 'route는 safe/gravity/solar 중 하나여야 합니다.');
   }
   const route = body.route || 'safe';
+  const launchSite = body.launch_site === 'station' ? 'station' : 'ground';
   if (!UUID_RE.test(bodyId) || !UUID_RE.test(rocketId)
       || !validIdempotencyKey(idempotencyKey)) {
     throw new HttpError(400, 'bad_request', 'body_id, rocket_id, idempotency_key가 필요합니다.');
@@ -3293,8 +3326,20 @@ async function handleLaunch(request, env) {
     * (1 - enhanceLv * 0.01)));
   const rFactor = routeFactor(route, crypto.randomUUID()); // 서버 난수: 유저가 멱등키로 판정을 고를 수 없게
   const discovererBonus = inWindow && planet.discoverer_id === user.id ? 1.05 : 1;
+  let station = null;
+  if (launchSite === 'station') {
+    const st = await sql(env,
+      `SELECT id, name, level FROM space_stations WHERE owner_id = $1`, [user.id])
+      .catch(() => []);
+    if (!st.length) {
+      throw new HttpError(409, 'no_station',
+        '우주정거장이 없습니다. 먼저 정거장을 건설해 주세요.');
+    }
+    station = st[0];
+  }
+  const stationFactor = station ? stationSpeedFactor(station.level) : 1;
   const speedFactor = enhanceSpeedFactor(num(rocket.race_speed_factor) || 1, int(rocket.enhance_level))
-    * rFactor * discovererBonus;
+    * rFactor * discovererBonus * stationFactor;
   // 첫 항행 훈련 부스트: 계정 첫 발사(기존 미션 0건)는 최대 30분으로 압축.
   // 판정은 서버에서만 한다 (클라이언트 표시용 training_boost_available과 별개).
   const priorMissions = await sql(env,
@@ -3430,6 +3475,10 @@ async function handleLaunch(request, env) {
     });
   }
 
+  if (station) {
+    await sql(env, `UPDATE space_stations SET launches = launches + 1, updated_at = now()
+                    WHERE id = $1`, [station.id]).catch(() => {});
+  }
   const rivals = await sql(env,
     `SELECT count(*)::int AS n,
             count(*) FILTER (WHERE eta_at < $2::timestamptz)::int AS ahead
@@ -3443,6 +3492,9 @@ async function handleLaunch(request, env) {
     rivals_enroute: rivals[0].n,
     discoverer_bonus: discovererBonus > 1,
     voyage_event: voyage.event,
+    launch_site: launchSite,
+    station: station ? { id: station.id, name: station.name, level: station.level,
+      speed_factor: stationFactor, time_cut_pct: stationTimeCutPct(station.level) } : null,
     voyage_sec: durationSec,
   }, 201);
 }
@@ -6738,6 +6790,177 @@ const GUILD_WEEKLY_SCORE_SQL = `
            AND m.arrived_at >= ${WEEK_START_SQL}) * 25
    ), 0)::int FROM guild_members gm WHERE gm.guild_id = g.id)`;
 
+
+function stationOut(r, myId) {
+  const level = int(r.level) || 1;
+  return {
+    id: r.id, name: r.name, motto: r.motto, level,
+    owner_id: r.owner_id, owner_name: r.owner_name ?? null,
+    orbit_ra: num(r.orbit_ra), orbit_dec: num(r.orbit_dec),
+    launches: int(r.launches) ?? 0,
+    speed_factor: stationSpeedFactor(level),
+    time_cut_pct: stationTimeCutPct(level),
+    is_mine: !!myId && r.owner_id === myId,
+    created_at: r.created_at,
+    next_cost: level < STATION_MAX_LEVEL ? stationCost(level + 1) : null,
+  };
+}
+const STATION_SELECT = `SELECT st.*, p.name AS owner_name
+  FROM space_stations st JOIN profiles p ON p.id = st.owner_id`;
+
+/** GET /api/stations?q=&sort=level|recent — 공개 목록 + 내 정거장 */
+async function handleStations(request, env, url) {
+  const user = await optionalUser(request, env);
+  const q = String(url.searchParams.get('q') || '').trim().slice(0, 40);
+  const like = q ? `%${q.replace(/[%_\\]/g, '\\$&')}%` : null;
+  const sort = url.searchParams.get('sort') === 'recent'
+    ? 'st.created_at DESC' : 'st.level DESC, st.launches DESC, st.created_at ASC';
+  let list = [], mine = null, wallet = null;
+  try {
+    list = await sql(env,
+      `${STATION_SELECT}
+       WHERE ($1::text IS NULL OR st.name ILIKE $1 OR p.name ILIKE $1)
+       ORDER BY ${sort} LIMIT 100`, [like]);
+    if (user) {
+      const [m, w] = await sqlBatch(env, [
+        { query: `${STATION_SELECT} WHERE st.owner_id = $1`, params: [user.id] },
+        { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`,
+          params: [user.id] },
+      ]);
+      mine = m.length ? stationOut(m[0], user.id) : null;
+      wallet = w[0] ? { credits: int(w[0].credits) ?? 0,
+        data_shards: int(w[0].data_shards) ?? 0,
+        propellant: int(w[0].propellant) ?? 0 } : null;
+    }
+  } catch (e) {
+    if (!/space_stations/.test(String(e.message || ''))) throw e;
+    // 스키마 적용 전: 빈 목록으로 정직하게 응답
+    return json({ stations: [], mine: null, wallet: null,
+      build_cost: stationCost(1), max_level: STATION_MAX_LEVEL, schema_pending: true });
+  }
+  return json({
+    stations: list.map(r => stationOut(r, user?.id)),
+    mine, wallet,
+    build_cost: stationCost(1), max_level: STATION_MAX_LEVEL,
+    levels: [1, 2, 3, 4, 5].map(lv => ({ level: lv,
+      speed_factor: stationSpeedFactor(lv), time_cut_pct: stationTimeCutPct(lv),
+      cost: stationCost(lv) })),
+  });
+}
+
+/** POST /api/stations {name, motto} — 건설 (1단계, 원자 차감) */
+async function handleStationBuild(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('station-build:' + user.id, 5, 3600_000);
+  const body = await readJson(request);
+  const v = validateStationInput(body);
+  if (!v.ok) throw new HttpError(400, 'bad_station', v.error);
+  const cost = stationCost(1);
+  const ra = Math.round(Math.random() * 3600) / 10;
+  const dec = Math.round((Math.random() * 120 - 60) * 10) / 10;
+  let rows;
+  try {
+    rows = await sql(env,
+      `WITH paid AS (
+         UPDATE wallets SET credits = credits - $4, data_shards = data_shards - $5,
+           propellant = propellant - $6, updated_at = now()
+         WHERE user_id = $1 AND credits >= $4 AND data_shards >= $5 AND propellant >= $6
+           AND NOT EXISTS (SELECT 1 FROM space_stations WHERE owner_id = $1)
+         RETURNING user_id
+       ), st AS (
+         INSERT INTO space_stations (owner_id, name, motto, level, orbit_ra, orbit_dec)
+         SELECT $1, $2, $3, 1, $7, $8 FROM paid
+         RETURNING id
+       ), led AS (
+         INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+         SELECT $1, c.currency, c.delta, 'station_build', (SELECT id::text FROM st)
+         FROM (VALUES ('credits', -$4), ('data_shards', -$5), ('propellant', -$6))
+              AS c(currency, delta)
+         WHERE EXISTS (SELECT 1 FROM st)
+         RETURNING id
+       )
+       SELECT (SELECT id FROM st) AS id,
+              CASE WHEN (SELECT id FROM st) IS NULL
+                   THEN fl_fail('station_build_failed') ELSE 1 END AS ok`,
+      [user.id, v.name, v.motto, cost.credits, cost.data_shards, cost.propellant, ra, dec]);
+  } catch (e) {
+    if (e.pgCode === '23505') {
+      throw new HttpError(409, 'station_exists_or_name_taken',
+        '이미 정거장이 있거나 사용 중인 정거장 이름입니다.');
+    }
+    if (e.pgCode !== '22P02') throw e;
+    throw new HttpError(409, 'insufficient_resources',
+      `정거장 건설에는 크레딧 ${cost.credits.toLocaleString()}, 데이터 조각 ${cost.data_shards}, 추진제 ${cost.propellant}가 필요합니다.`);
+  }
+  return json({ ok: true, station_id: rows[0].id, name: v.name, level: 1 }, 201);
+}
+
+/** POST /api/stations/upgrade — 단계 업그레이드 (원자 차감) */
+async function handleStationUpgrade(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('station-upgrade:' + user.id, 10, 3600_000);
+  const cur = await sql(env,
+    `SELECT id, level FROM space_stations WHERE owner_id = $1`, [user.id]);
+  if (!cur.length) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
+  const level = int(cur[0].level) || 1;
+  if (level >= STATION_MAX_LEVEL) {
+    throw new HttpError(409, 'station_max', '이미 최고 단계 정거장입니다.');
+  }
+  const cost = stationCost(level + 1);
+  try {
+    await sql(env,
+      `WITH paid AS (
+         UPDATE wallets SET credits = credits - $3, data_shards = data_shards - $4,
+           propellant = propellant - $5, updated_at = now()
+         WHERE user_id = $1 AND credits >= $3 AND data_shards >= $4 AND propellant >= $5
+         RETURNING user_id
+       ), up AS (
+         UPDATE space_stations SET level = level + 1, updated_at = now()
+         WHERE owner_id = $1 AND level = $2 AND EXISTS (SELECT 1 FROM paid)
+         RETURNING id, level
+       ), led AS (
+         INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+         SELECT $1, c.currency, c.delta, 'station_upgrade', (SELECT id::text FROM up)
+         FROM (VALUES ('credits', -$3), ('data_shards', -$4), ('propellant', -$5))
+              AS c(currency, delta)
+         WHERE EXISTS (SELECT 1 FROM up)
+         RETURNING id
+       )
+       SELECT CASE WHEN (SELECT id FROM up) IS NULL
+                   THEN fl_fail('station_upgrade_failed') ELSE 1 END AS ok`,
+      [user.id, level, cost.credits, cost.data_shards, cost.propellant]);
+  } catch (e) {
+    if (e.pgCode !== '22P02') throw e;
+    throw new HttpError(409, 'insufficient_resources',
+      `업그레이드에는 크레딧 ${cost.credits.toLocaleString()}, 데이터 조각 ${cost.data_shards}, 추진제 ${cost.propellant}가 필요합니다.`);
+  }
+  return json({ ok: true, level: level + 1,
+    speed_factor: stationSpeedFactor(level + 1),
+    time_cut_pct: stationTimeCutPct(level + 1) });
+}
+
+/** POST /api/stations/rename {name, motto} */
+async function handleStationRename(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('station-rename:' + user.id, 10, 3600_000);
+  const body = await readJson(request);
+  const v = validateStationInput(body);
+  if (!v.ok) throw new HttpError(400, 'bad_station', v.error);
+  let rows;
+  try {
+    rows = await sql(env,
+      `UPDATE space_stations SET name = $2, motto = $3, updated_at = now()
+       WHERE owner_id = $1 RETURNING id`, [user.id, v.name, v.motto]);
+  } catch (e) {
+    if (e.pgCode === '23505') {
+      throw new HttpError(409, 'name_taken', '이미 사용 중인 정거장 이름입니다.');
+    }
+    throw e;
+  }
+  if (!rows.length) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
+  return json({ ok: true, name: v.name });
+}
+
 function guildOut(r, myGuildId) {
   return {
     id: r.id, name: r.name, emblem: r.emblem, motto: r.motto,
@@ -7005,6 +7228,10 @@ async function handleApi(request, env, url) {
   if (method === 'POST' && path === '/api/comeback/claim') return handleComebackClaim(request, env);
   const enhanceMatch = path.match(/^\/api\/rockets\/([0-9a-f-]{36})\/enhance$/i);
   if (method === 'POST' && enhanceMatch) return handleRocketEnhance(request, env, enhanceMatch[1]);
+  if (method === 'GET' && path === '/api/stations') return handleStations(request, env, url);
+  if (method === 'POST' && path === '/api/stations') return handleStationBuild(request, env);
+  if (method === 'POST' && path === '/api/stations/upgrade') return handleStationUpgrade(request, env);
+  if (method === 'POST' && path === '/api/stations/rename') return handleStationRename(request, env);
   if (method === 'GET' && path === '/api/guilds') return handleGuilds(request, env, url);
   if (method === 'POST' && path === '/api/guilds') return handleGuildCreate(request, env);
   if (method === 'POST' && path === '/api/guilds/leave') return handleGuildLeave(request, env);
