@@ -2990,7 +2990,7 @@ input,select,textarea{font-size:16px}
  linear-gradient(160deg,#101a2e,#05080f 70%);border:1px solid rgba(var(--accent-rgb),.45)}
 .station-orbit{position:absolute;right:-30px;top:-30px;width:230px;height:230px;border-radius:50%;
  border:1px dashed rgba(var(--accent-rgb),.5);animation:stationSpin 26s linear infinite}
-.station-orbit::after{content:"🛰";position:absolute;top:-14px;left:50%;font-size:30px;filter:drop-shadow(0 0 12px rgba(var(--accent-rgb),.8))}
+.station-orbit::after{content:"◆";position:absolute;top:-14px;left:50%;font-size:30px;filter:drop-shadow(0 0 12px rgba(var(--accent-rgb),.8))}
 @keyframes stationSpin{to{transform:rotate(360deg)}}
 .station-levels{display:flex;gap:6px;margin:12px 0}
 .station-levels i{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.12)}
@@ -4625,6 +4625,79 @@ body.scope-full-open .vignette,body.scope-full-open .grain,body.scope-full-open 
  body.scope-full-open .capture-row{background:rgba(3,6,11,.9)!important}
  body.scope-full-open .scope-full .scope-wrap::before{box-shadow:none!important;background:none!important}
 }
+
+/* ═══════════ 32차: 제목 글자 겹침 근본 수정 ═══════════
+   원인: Black Han Sans(400 단일 굵기)에 700~900을 겹쳐 브라우저가
+   합성 볼드(faux bold)로 획을 두껍게 뭉갰고, 음수 자간이 겹쳤다.
+   제목은 Pretendard 실제 굵기만 쓰고 자간 0 이상, 애니메이션 제거. */
+:root{--display:"Pretendard Variable",Pretendard,-apple-system,sans-serif}
+html{font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+body{letter-spacing:0!important}
+html[lang="ko"] body,html[lang="ko"] button,html[lang="ko"] input,
+html[lang="ko"] select,html[lang="ko"] textarea{letter-spacing:0}
+h1,h2,h3,h4,.list-page h1,.section-head h2,.rank-rest-head h2,.hunt-panel h1,
+.rank-hero-copy h1,.modal h2,.help-head h2,.help-topic h3,.detail-name,
+.gc-name,.lp-title,.podium-name,.rank-who,.attempt-card h2,.confirm h2,
+.ev-result h2,.notif-head h2,.settings-group h3,.daily-card h3,.tele-card h3{
+ font-family:var(--sans)!important;font-weight:800!important;
+ letter-spacing:.01em!important;line-height:1.28!important;
+ animation:none!important;transition:none!important;transform:none!important;
+ text-shadow:none!important;font-synthesis:none}
+html[data-font="serif"] h1,html[data-font="serif"] .list-page h1,
+html[data-font="serif"] .modal h2{font-family:"Noto Serif KR",serif!important;font-weight:600!important}
+#tabbar button,nav.main-nav button{font-family:var(--sans)!important;font-weight:700!important;
+ letter-spacing:.02em!important;animation:none!important;transition:none!important}
+#tabbar button[aria-current="page"]{font-weight:800!important}
+.kicker,.tb-kicker,.detail-kicker,.reg-kicker{letter-spacing:.08em!important}
+.btn,.today-chip,.cat-tabs button,.rank-tabs button,.mode-toggle button{
+ letter-spacing:.01em!important;font-synthesis:none}
+/* 스크롤 중 헤더/내비 덮음: 스크롤 컨테이너 여백 + 앵커 여백 */
+.view{scroll-padding-top:16px;scroll-padding-bottom:calc(var(--tabbar-h,0px) + 48px)}
+@media(max-width:760px){
+ .view{scroll-padding-top:14px}
+ main .view,.list-page{padding-bottom:calc(var(--tabbar-h) + 64px)!important}
+ #tabbar button{font-size:12px!important}
+ .readout{grid-template-columns:repeat(2,minmax(0,auto))!important;gap:2px 14px!important;
+  max-width:calc(100% - 124px)!important}
+ .readout span{display:inline-flex;gap:5px;align-items:baseline;white-space:nowrap}
+ .capture-row{max-width:calc(100% - 20px)}
+ .capture-btn{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+}
+/* 배경 겹침 약화 */
+body:not([data-view="planet"]) #stars{opacity:.3!important}
+.vignette{opacity:.55}.grain{display:none!important}
+/* 망원경 등급 라벨: 이미지 위 겹침 대신 흐름 배치 */
+.tele-art .gc-top,.gc-art .gc-top{position:static!important;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.tier-chip{position:static!important}
+/* 도감 탭 수치 깜빡임: 자리 예약 */
+.cat-tabs button{min-height:48px}
+.cat-tabs button b,.cat-tabs button span{min-width:3ch}
+/* 하단 내비 활성/높이 */
+#tabbar{align-items:stretch}
+#tabbar button{height:56px!important;min-height:56px!important;max-height:56px!important;
+ display:flex;align-items:center;justify-content:center}
+#tabbar button[aria-current="page"],#tabbar button.active{
+ background:linear-gradient(180deg,rgba(var(--accent-rgb),.36),rgba(var(--accent-rgb),.16))!important;
+ color:var(--accent-text)!important;box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.6)}
+/* 카운트다운 폭 고정 */
+[data-countdown]{min-width:8ch!important;font-variant-numeric:tabular-nums}
+/* 데스크톱 상점 가격 겹침 */
+.cos-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cos-price{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.3}
+.cos-foot .btn{flex:1 1 130px}
+/* 설명문 줄바꿈 */
+.desc,.sub,.lp-sub{max-width:72ch;word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}
+/* 게시판 하단 빈 공간 */
+#view-board .list-page{min-height:calc(100dvh - 110px)}
+.board-list{flex:1;align-content:start}
+#view-board .empty{min-height:240px;display:grid;place-content:center}
+/* 설정 카드 높이 균일 */
+.settings-grid{align-items:stretch}
+.settings-group{height:100%;display:flex;flex-direction:column}
+.settings-group .settings-actions{margin-top:auto}
+/* 도움말 띄어쓰기: 굵은 글씨 뒤 조사 붙음 방지 */
+.help-topic b,.help-body b{padding-right:.14em;letter-spacing:0!important}
+.help-topic p,.help-topic li{word-spacing:.04em;line-height:1.8}
 </style>
 </head>
 <body data-view="hunt">
@@ -5831,7 +5904,7 @@ function drawScope(now){
   const r=Math.min(6.5,st.s*starGrow);
   const spike=st.mag<=(lite&&scope.dragging?1.8:2.6)?r*(5+Math.log2(1+scope.zoom)*2.2):0;
   drawVectorStar(x,px,py,r,st.col,st.a*tw,spike);starBudget--;
-  if(st.name&&st.mag<=1.25&&scope.zoom>=.9&&py>66&&py<H-88&&px<W-58&&drawnLabels.length<(lite?4:99)){
+  if(st.name&&st.mag<=1.25&&scope.zoom>=.9&&py>118&&py<H-118&&px>72&&px<W-112&&!(Math.abs(px-CX)<84&&Math.abs(py-CY)<46)&&drawnLabels.length<(lite?4:99)){
    x.font='11px "IBM Plex Mono",monospace';
    const lx=px>W-118?px-8-x.measureText(st.name).width:px+8,ly=py-6;
    if(!drawnLabels.some(([ax,ay])=>Math.abs(ax-lx)<86&&Math.abs(ay-ly)<16)){
@@ -5996,7 +6069,7 @@ function drawScope(now){
  }
  if(!rect){
   x.fillStyle='rgba(220,232,248,.85)';x.font='600 11px "IBM Plex Mono",monospace';x.textAlign='center';
-  x.fillText('0',CX,34);x.fillText('90',W-30,CY+3);x.fillText('180',CX,H-24);x.fillText('270',30,CY+3);
+  x.fillText('0',CX,34);x.fillText('90',W-68,CY+3);x.fillText('180',CX,H-24);x.fillText('270',68,CY+3);
   x.textAlign='left';
  }
  /* 비네트 */
@@ -7534,7 +7607,7 @@ function confirmHTML(launching){
     <span class="r-desc">${S.lang==='ko'?'기본 항행 시간':'Standard voyage time'}</span></button>
    <button type="button" class="route-opt" role="radio" aria-checked="${S.launchSite==='station'}"
     data-site="station" ${launching||!S.myStation?'disabled':''}>
-    <span class="r-name">🛰 ${S.myStation?esc(S.myStation.name):(S.lang==='ko'?'내 정거장 없음':'No station')}</span>
+    <span class="r-name">${S.myStation?esc(S.myStation.name):(S.lang==='ko'?'내 정거장 없음':'No station')}</span>
     <span class="r-desc">${S.myStation
       ?(S.lang==='ko'?`정거장 ${S.myStation.level}단계 · 항행 시간 −${S.myStation.time_cut_pct}%`
                      :`Level ${S.myStation.level} · voyage −${S.myStation.time_cut_pct}%`)
@@ -7587,8 +7660,8 @@ async function doLaunch(){
     +(S.lang==='ko'?d.voyage_event.label_ko:d.voyage_event.label_en)
     +(d.voyage_sec?' · '+(S.lang==='ko'?'항행 ':'Voyage ')+etaText(d.voyage_sec):'')),900);
    if(d.station)setTimeout(()=>notice(S.lang==='ko'
-     ?`🛰 ${d.station.name}에서 발사 — 항행 시간 −${d.station.time_cut_pct}%`
-     :`🛰 Launched from ${d.station.name} — voyage −${d.station.time_cut_pct}%`),1700);
+     ?`${d.station.name}에서 발사 — 항행 시간 −${d.station.time_cut_pct}%`
+     :`Launched from ${d.station.name} — voyage −${d.station.time_cut_pct}%`),1700);
    if(d.training_boost)notice(t().trainingBoostApplied);
    if(S.summary)S.summary.training_boost_available=false;
    S.enroute=[mission,...S.enroute.filter(m=>m.id!==mission.id)];
@@ -13522,7 +13595,7 @@ function b5DivisionHTML(d){const v=d.division||{};
  <div class="b5-bar"><i style="width:${v.progress_pct||0}%"></i></div>
  <p>${b5t('이번 주 점수','Weekly score')} ${fmtNum(v.score||0)}${v.next?` · ${b5ko()?v.next.name_ko:v.next.name_en} ${b5t('까지','in')} ${fmtNum(v.next.remaining)}`:''}</p>
  <div class="b5-grid">${(d.divisions||[]).map(x=>`<div class="b5-stat"><b>${b5ko()?x.name_ko:x.name_en}</b>${fmtNum(x.min)}+</div>`).join('')}</div>`}
-function b5GuildGoalHTML(d){return `<h3>🎯 ${b5t('탐사단 공동 목표','Guild Weekly Goal')}</h3>
+function b5GuildGoalHTML(d){return `<h3>${b5t('탐사단 공동 목표','Guild Weekly Goal')}</h3>
  <div class="b5-grid">${(d.tiers||[]).map(g=>`<div class="b5-stat"><b>${g.tier}${b5t('단계','')} ${g.done?'✓':''}</b>
  ${b5t('발견','Discoveries')} ${g.discoveries_now}/${g.discoveries} · ${b5t('도착','Arrivals')} ${g.arrivals_now}/${g.arrivals}
  <div class="b5-bar"><i style="width:${g.progress_pct}%"></i></div></div>`).join('')}</div>
