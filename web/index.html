@@ -168,6 +168,59 @@ body[data-view="hunt"][data-hunt-mode="aim"] .scrim{opacity:.85}
 .rocket-opt .rk-eta{grid-column:3;grid-row:1/3;text-align:right;font-family:var(--mono);font-size:13px;line-height:1.9;color:#dde5f0;white-space:nowrap}
 .rocket-opt .rk-eta b{color:var(--ink);font-weight:500}
 .rocket-opt .rk-eta .faster{color:var(--cyan)}
+/* 행성 화면: 보유 로켓별 도달 시간 비교 */
+.launch-picker{margin-top:30px;border:1px solid rgba(232,201,122,.34);border-radius:16px;padding:18px;
+ background:linear-gradient(165deg,rgba(232,201,122,.10),rgba(7,10,16,.88) 46%,rgba(5,7,11,.94));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 18px 44px rgba(0,0,0,.42);backdrop-filter:blur(8px)}
+.lp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
+.lp-title{font-size:18px;font-weight:750;letter-spacing:-.01em;color:#fff3d4}
+.lp-sub{margin-top:5px;font-size:13px;line-height:1.65;color:var(--muted)}
+.lp-count{flex:none;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--gold);
+ border:1px solid rgba(232,201,122,.45);border-radius:999px;padding:6px 10px;background:rgba(232,201,122,.08);white-space:nowrap}
+.launch-picker .rocket-list{border-top:none;max-height:clamp(238px,32vh,326px);overflow-y:auto;padding-right:4px;scrollbar-width:thin;scrollbar-color:rgba(232,201,122,.45) transparent}
+.launch-picker .toggle{margin-top:6px}
+.lp-loading,.lp-empty{border:1px dashed rgba(255,255,255,.24);border-radius:12px;padding:22px;text-align:center;
+ font-family:var(--mono);font-size:13px;letter-spacing:.08em;color:var(--muted);background:rgba(0,0,0,.28)}
+.rocket-list .rocket-opt{margin-bottom:9px;border:1px solid rgba(255,255,255,.13);border-radius:13px;padding:12px 14px;
+ background:linear-gradient(100deg,rgba(255,255,255,.055),rgba(5,7,11,.62));transition:border-color .2s,background .2s,transform .2s}
+.rocket-list .rocket-opt:last-child{margin-bottom:0}
+.rocket-list .rocket-opt:hover:not(:disabled){border-color:rgba(159,227,242,.48);background:linear-gradient(100deg,rgba(159,227,242,.11),rgba(5,7,11,.62));transform:translateX(2px)}
+.rocket-list .rocket-opt[aria-checked="true"]{border-color:rgba(232,201,122,.88);
+ background:linear-gradient(100deg,rgba(232,201,122,.20),rgba(52,40,16,.48) 58%,rgba(5,7,11,.72));
+ box-shadow:inset 3px 0 0 var(--gold),0 10px 28px rgba(0,0,0,.34),0 0 24px rgba(232,201,122,.13)}
+.rocket-list .rocket-opt:disabled{opacity:.62;cursor:not-allowed}
+.rocket-list .rocket-opt:disabled .rk-name,.rocket-list .rocket-opt:disabled .rk-desc{color:var(--muted)}
+.rocket-opt .rk-name{display:flex;align-items:center;flex-wrap:wrap;column-gap:9px;row-gap:5px;min-width:0}
+.rk-badges{display:inline-flex;gap:6px;flex-wrap:wrap;vertical-align:middle}
+.rk-badge{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.1em;border-radius:999px;padding:3px 8px;white-space:nowrap}
+.rk-badge.fastest{color:#06222b;background:var(--cyan)}
+.rk-badge.selected{color:#241a05;background:var(--gold)}
+.rk-badge.unavailable{color:#f0c08a;border:1px solid rgba(240,192,138,.55);background:rgba(240,192,138,.09)}
+.rocket-opt .rk-eta{display:flex;flex-direction:column;align-items:flex-end;gap:1px;line-height:1.45}
+.rocket-opt .rk-eta small{font-size:10px;letter-spacing:.18em;color:var(--faint);text-transform:uppercase}
+.rocket-opt .rk-eta strong{font-size:17px;color:#fff;font-weight:650;letter-spacing:.01em}
+.rocket-opt .rk-eta .arrival{font-size:12.5px;color:#e8eef7}
+.rocket-opt[aria-checked="true"] .rk-eta strong{color:#ffe3a8}
+#launchBtn{max-width:100%;white-space:normal;text-align:center}
+.launch-actions{flex-wrap:nowrap;align-items:stretch}
+.launch-actions #launchBtn{flex:1}
+.launch-actions #againBtn{flex:none;white-space:nowrap}
+@media (max-width:760px){
+ .launch-picker{padding:14px;border-radius:14px}
+ .lp-head{align-items:center}
+ .lp-title{font-size:16px}.lp-sub{font-size:12px}
+ .launch-picker .rocket-list{max-height:372px}
+ .rocket-list .rocket-opt{grid-template-columns:48px minmax(0,1fr);gap:3px 12px;padding:11px 12px}
+ .rocket-opt .rk-thumb{width:48px;height:48px;grid-row:1/4}
+ .rocket-opt .rk-name{font-size:15px}
+ .rocket-opt .rk-desc{font-size:11.5px;line-height:1.65}
+ .rocket-opt .rk-eta{grid-column:2;grid-row:3;align-items:flex-start;text-align:left;margin-top:5px}
+ .rocket-opt .rk-eta strong{font-size:16px}
+ .rk-badges{margin-left:0;margin-top:5px}
+ .launch-actions{flex-wrap:wrap}
+ .launch-actions #launchBtn{flex-basis:100%}
+}
+@media (prefers-reduced-motion:reduce){.rocket-list .rocket-opt{transition:none}.rocket-list .rocket-opt:hover:not(:disabled){transform:none}}
 /* ── 격납고 ── */
 .hangar-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 22px;align-items:center;padding:20px 8px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(8,11,17,.72),rgba(8,11,17,.25) 82%,transparent);text-shadow:0 1px 10px rgba(0,0,0,.8)}
 .hangar-row .h-name{font-family:var(--serif);font-size:clamp(22px,2.6vw,29px);line-height:1.25}
@@ -527,6 +580,137 @@ body[data-view="hunt"][data-hunt-mode="aim"] .scrim{opacity:.85}
 .rank-who .suffix{font-size:14px;color:var(--muted);font-weight:400}
 .rank-stats{display:flex;gap:9px}
 .rank-stats .stat-cell{min-width:82px}
+/* 랭킹 히어로 · 포디움 */
+.ranking-page{padding-top:clamp(10px,2.4vh,28px)}
+.rank-hero{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(330px,39vw,452px);
+ border:1px solid rgba(232,201,122,.42);border-radius:20px;background:#05070c;
+ box-shadow:0 28px 70px rgba(0,0,0,.58),0 0 44px rgba(232,201,122,.10),inset 0 1px 0 rgba(255,255,255,.12)}
+.rank-hero::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+ background:linear-gradient(90deg,rgba(3,5,9,.94) 0%,rgba(3,5,9,.78) 34%,rgba(3,5,9,.18) 62%,rgba(3,5,9,.08) 100%),
+ linear-gradient(0deg,rgba(3,5,9,.88) 0%,transparent 48%),linear-gradient(180deg,rgba(3,5,9,.28),transparent 34%)}
+.rank-hero::after{content:"";position:absolute;inset:auto 0 0;height:3px;z-index:3;
+ background:linear-gradient(90deg,transparent,#e8c97a 28%,#9fe3f2 58%,transparent);opacity:.9}
+.rank-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 48%;
+ filter:saturate(1.06) contrast(1.03);transform:scale(1.012)}
+.rank-hero-copy{position:absolute;z-index:2;left:clamp(24px,4.5vw,58px);bottom:clamp(26px,4vw,52px);max-width:min(600px,72%)}
+.rank-hero-copy .kicker{display:inline-flex;align-items:center;gap:10px;margin:0 0 16px;padding:7px 12px;
+ border:1px solid rgba(232,201,122,.48);border-radius:999px;background:rgba(4,6,10,.58);backdrop-filter:blur(8px);
+ color:#ffe3a8;font-size:11px;letter-spacing:.3em;line-height:1.4}
+.rank-hero-copy .kicker::before{content:"";width:7px;height:7px;border-radius:50%;background:#e8c97a;box-shadow:0 0 14px #e8c97a}
+.rank-hero-copy h1{font-size:clamp(58px,7vw,94px);line-height:.98;text-shadow:0 4px 34px rgba(0,0,0,.88)}
+.rank-hero-copy .desc{margin-top:18px;max-width:31em;font-size:clamp(15px,1.55vw,18px);line-height:1.78;color:#eef3fa}
+.rank-hero-meta{position:absolute;z-index:2;right:clamp(18px,3vw,38px);bottom:clamp(20px,3vw,38px);
+ display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end;max-width:46%}
+.rank-hero-meta span{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border-radius:999px;
+ border:1px solid rgba(255,255,255,.2);background:rgba(4,6,10,.64);backdrop-filter:blur(10px);
+ font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:#cbd6e6;text-transform:uppercase;white-space:nowrap}
+.rank-hero-meta b{font-size:16px;color:#fff;letter-spacing:0}
+.rank-podium{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr) minmax(0,1fr);
+ gap:16px;align-items:end;margin-top:22px}
+.podium-card{--tc:#9aa7b8;--tc-rgb:154,167,184;position:relative;overflow:hidden;min-height:302px;
+ display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 22px 22px;
+ border:1px solid rgba(var(--tc-rgb),.58);border-radius:18px;
+ background:radial-gradient(circle at 50% -8%,rgba(var(--tc-rgb),.34),transparent 48%),
+ linear-gradient(172deg,rgba(var(--tc-rgb),.20),rgba(9,12,18,.96) 48%,rgba(5,7,11,.98));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.11),0 18px 42px rgba(0,0,0,.5);
+ transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
+.podium-card::before{content:"";position:absolute;inset:0 0 auto;height:4px;
+ background:linear-gradient(90deg,transparent,var(--tc),transparent);opacity:.95}
+.podium-card::after{content:"";position:absolute;left:12%;right:12%;bottom:-58px;height:104px;border-radius:50%;
+ background:radial-gradient(ellipse,rgba(var(--tc-rgb),.32),transparent 70%);pointer-events:none}
+.podium-card:hover{transform:translateY(-5px);border-color:rgba(var(--tc-rgb),.85);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 24px 52px rgba(0,0,0,.58),0 0 36px rgba(var(--tc-rgb),.22)}
+.podium-card.top1{--tc:#e8c97a;--tc-rgb:232,201,122;order:2;min-height:356px;padding-top:30px;
+ border-color:rgba(232,201,122,.78);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 24px 58px rgba(0,0,0,.58),0 0 46px rgba(232,201,122,.18)}
+.podium-card.top2{--tc:#d7e1ee;--tc-rgb:201,212,226;order:1}
+.podium-card.top3{--tc:#e0a06c;--tc-rgb:217,154,104;order:3}
+.podium-card.me{outline:2px solid rgba(232,201,122,.72);outline-offset:-2px}
+.podium-card.empty-seat{border-style:dashed;background:radial-gradient(circle at 50% -8%,rgba(var(--tc-rgb),.16),transparent 48%),
+ linear-gradient(172deg,rgba(var(--tc-rgb),.08),rgba(8,10,15,.92) 52%)}
+.podium-card>*{position:relative;z-index:1}
+.podium-place{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;font-weight:600;
+ letter-spacing:.24em;color:var(--tc);text-transform:uppercase;white-space:nowrap}
+.podium-place svg{width:22px;height:22px;filter:drop-shadow(0 0 10px rgba(var(--tc-rgb),.55))}
+.podium-avatar{width:82px;height:82px;margin-top:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+ font-family:var(--serif);font-size:36px;font-weight:600;color:#fff;text-transform:uppercase;
+ border:2px solid rgba(var(--tc-rgb),.82);
+ background:radial-gradient(circle at 32% 24%,rgba(255,255,255,.38),transparent 34%),
+ radial-gradient(circle at 50% 55%,rgba(var(--tc-rgb),.58),rgba(5,7,11,.94) 74%);
+ box-shadow:0 0 0 7px rgba(var(--tc-rgb),.10),0 0 34px rgba(var(--tc-rgb),.34),inset 0 1px 0 rgba(255,255,255,.28)}
+.top1 .podium-avatar{width:104px;height:104px;font-size:46px;margin-top:22px}
+.empty-seat .podium-avatar{color:var(--tc);border-style:dashed;background:radial-gradient(circle,rgba(var(--tc-rgb),.12),rgba(5,7,11,.9) 72%)}
+.podium-name{max-width:100%;margin-top:18px;font-size:clamp(22px,2.4vw,30px);font-weight:750;line-height:1.22;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top1 .podium-name{font-size:clamp(28px,3vw,38px);color:#fff3d4}
+.podium-role{margin-top:6px;font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+.podium-me{margin-top:11px}
+.podium-score{margin-top:16px;display:flex;align-items:baseline;gap:9px;font-family:var(--mono);color:var(--muted);
+ font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.podium-score b{font-size:34px;line-height:1;color:var(--tc);letter-spacing:0;text-shadow:0 0 22px rgba(var(--tc-rgb),.4)}
+.top1 .podium-score b{font-size:42px}
+.podium-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin-top:auto;padding-top:20px}
+.podium-stats .stat-cell{background:rgba(0,0,0,.38);border-color:rgba(var(--tc-rgb),.2)}
+.podium-stats output{font-size:18px}
+.podium-open{margin-top:14px;max-width:19em;font-size:13.5px;line-height:1.7;color:var(--muted)}
+.rank-rest-head{margin:42px 0 16px;display:flex;align-items:end;justify-content:space-between;gap:18px}
+.rank-rest-head h2{font-size:24px;font-weight:750;letter-spacing:-.01em;padding-left:13px;border-left:3px solid var(--gold)}
+.rank-rest-head span{font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--faint);text-transform:uppercase;white-space:nowrap}
+.rank-rest{display:flex;flex-direction:column;gap:10px}
+.rank-rest .rank-card{grid-template-columns:52px 54px minmax(0,1fr) auto;gap:16px;padding:14px 18px;border-radius:16px}
+.rank-rest .rank-card::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:rgba(var(--tc-rgb),.55)}
+.rank-rest .rank-card.me{--tc:#e8c97a;--tc-rgb:232,201,122;border-color:rgba(232,201,122,.82);
+ background:linear-gradient(100deg,rgba(232,201,122,.22),rgba(8,10,15,.95) 54%)}
+.rank-number{font-family:var(--mono);font-size:19px;font-weight:600;color:var(--muted);text-align:center}
+.rank-card.me .rank-number{color:var(--gold)}
+.rank-avatar{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+ font-family:var(--serif);font-size:22px;font-weight:600;color:#fff;text-transform:uppercase;
+ border:1px solid rgba(var(--tc-rgb),.66);
+ background:radial-gradient(circle at 32% 24%,rgba(255,255,255,.3),transparent 34%),
+ radial-gradient(circle,rgba(var(--tc-rgb),.42),rgba(5,7,11,.94) 74%);
+ box-shadow:0 0 20px rgba(var(--tc-rgb),.22)}
+.rank-rest .rank-who{font-size:19px}
+.rank-rest .rank-stats .stat-cell{min-width:88px;background:rgba(0,0,0,.34)}
+.rank-empty-note{margin-top:18px}
+@media (max-width:900px){
+ .rank-hero-copy{max-width:78%}
+ .rank-hero-meta{display:none}
+ .podium-card{padding-inline:16px}
+ .podium-stats{gap:6px}
+ .podium-stats .stat-cell{padding-inline:3px}
+}
+@media (max-width:760px){
+ .ranking-page{padding-inline:16px}
+ .rank-hero{min-height:368px;border-radius:16px}
+ .rank-hero img{object-position:62% 46%}
+ .rank-hero::before{background:linear-gradient(0deg,rgba(3,5,9,.95) 0%,rgba(3,5,9,.72) 42%,rgba(3,5,9,.08) 76%),
+  linear-gradient(90deg,rgba(3,5,9,.72),transparent 72%)}
+ .rank-hero-copy{left:22px;right:22px;bottom:26px;max-width:none}
+ .rank-hero-copy h1{font-size:58px}
+ .rank-hero-copy .desc{font-size:15px;line-height:1.72}
+ .rank-podium{grid-template-columns:1fr 1fr;gap:11px;margin-top:14px}
+ .podium-card{min-height:282px;padding:20px 13px 16px;border-radius:15px}
+ .podium-card.top1{grid-column:1/3;order:1;min-height:330px}
+ .podium-card.top2{order:2}.podium-card.top3{order:3}
+ .podium-avatar{width:68px;height:68px;font-size:30px;margin-top:16px}
+ .top1 .podium-avatar{width:92px;height:92px;font-size:40px}
+ .podium-name{font-size:20px;margin-top:14px}
+ .top1 .podium-name{font-size:30px}
+ .podium-score b{font-size:29px}.top1 .podium-score b{font-size:38px}
+ .podium-stats{gap:5px;padding-top:16px}
+ .podium-stats .stat-cell label{font-size:8.5px;letter-spacing:.05em}
+ .podium-stats output{font-size:15px}
+ .podium-open{font-size:12px}
+ .rank-rest-head{margin-top:34px}
+ .rank-rest .rank-card{grid-template-columns:38px 46px minmax(0,1fr);gap:11px;padding:13px 14px}
+ .rank-number{font-size:16px}
+ .rank-avatar{width:44px;height:44px;font-size:20px}
+ .rank-rest .rank-who{font-size:17px}
+ .rank-rest .rank-stats{grid-column:1/4;width:100%}
+ .rank-rest .rank-stats .stat-cell{flex:1;min-width:0}
+}
+@media (prefers-reduced-motion:reduce){
+ .podium-card{transition:none}.podium-card:hover{transform:none}
+}
 /* 빈 상태 / 판매 폼 패널 */
 .empty{border:1px dashed rgba(255,255,255,.22);border-radius:14px;padding:28px 24px;margin-top:18px;background:rgba(8,11,17,.55)}
 .market-form{border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:20px 22px;margin-top:22px;
@@ -873,7 +1057,8 @@ desc:(p,y)=>`${p.host_name}를 도는 실제 행성. 이 세계의 빛은 ${y}�
 discoveredByName:(n,d)=>`최초 발견 — ${n} 탐사대장${d?" — "+d:""}`,
 discoveredByGuest:"최초 발견 — 당신 (게스트 탐사)",
 ownerName:n=>`탐사권 보유 — ${n}`,arrived:"ARRIVED — 탐사권 확보",
-launch:"로켓 발사",launchEta:d=>`로켓 발사 — 예상 항행 ${d}`,again:"다른 신호 사냥",toMine:"내 행성 보기",
+launch:"로켓 발사",launchEta:d=>`로켓 발사 — 예상 항행 ${d}`,
+launchEtaRocket:(n,d,a)=>`로켓 발사 — ${n} · ${d} · ${a} 도착`,again:"다른 신호 사냥",toMine:"내 행성 보기",
 confirmTitle:"발사 확인",confirmSub:"항로를 고르고 도착 시각을 확인하라.",
 rocket:"로켓",route:"항로",propellant:"추진제",shards:"조각",credits:"크레딧",
 routes:{safe:["안전 항로","예정대로 항행한다. 변동 없음."],
@@ -894,6 +1079,9 @@ lost:"간발의 차이였다. 항행 기록과 위로 보상이 지급됐다.",
 noRocket:"준비된 로켓이 없다 (항행 중이거나 쿨다운).",
 rocketReady:(n,f)=>`${n} · 속도 ×${f}`,accel:"데모 가속 ×3600",
 chooseRocket:"로켓 선택 — 빠를수록 먼저 도착한다",speedFactor:f=>`속도 ×${f}`,
+launchPickerTitle:"보유 로켓별 도달 시간",launchPickerGuestTitle:"데모 로켓별 도달 시간",launchPickerSub:"안전 항로 기준 예상이다. 로켓을 고르면 발사 버튼의 항행 시간과 도착 일시가 바뀐다.",
+launchPickerGuestSub:"게스트 데모 로켓별 예상이다. 로켓을 고르면 발사 버튼의 항행 시간과 도착 일시가 바뀐다.",
+fastestRocket:"가장 빠름",selectedRocket:"선택됨",ownedRockets:n=>`보유 ${n}대`,demoRockets:n=>`데모 ${n}종`,
 fasterBy:d=>`${d} 단축`,durability:n=>`내구도 ${n}%`,
 rocketEnroute:"항행 중",rocketCooldown:d=>`쿨다운·정비 중 — ${d} 이후 가능`,rocketReadyState:"준비 완료",
 guestRocketNote:"게스트 데모 — 전 등급 체험 가능. 로그인하면 제작해 보유할 수 있다.",
@@ -948,6 +1136,9 @@ claimedAt:d=>`${d} 확보`,discoveredAt:d=>`${d} 발견`,etaShort:d=>`${d} 도�
 rankTitle:"랭킹",rankSub:"탐사권 보유 순. 발견은 이름으로 남고, 소유는 도착으로 정해진다.",
 rankNums:(c,d,w)=>`<span class="unit">보유 <b>${c}</b></span> · <span class="unit">발견 <b>${d}</b></span> · <span class="unit">도착 승리 <b>${w}</b></span>`,
 rankEmpty:"아직 기록이 없다. 첫 발견자가 랭킹의 첫 줄이 된다.",
+rankKicker:"GALAXY FRONTIER · 명예의 전당",rankCaptains:"탐사대장",rankTotalHeld:"확보된 세계",rankTotalFound:"발견 기록",
+rankChampion:"챔피언",rankPlace:n=>`${n}위`,rankPodium:"상위 탐사대장",rankRest:"전체 순위",rankRestCount:n=>`${n}명의 탐사대장`,
+rankOpenSeat:"빈 자리",rankOpenSeatSub:"다음 탐사대장의 이름이 이곳에 새겨진다.",
 loadFail:"불러오지 못했다.",retry:"다시 시도",loading:"불러오는 중…",
 scopeLabel:"망원경 조준경. 방향키로 이동, +/- 확대, 신호 락온 후 Space를 길게 눌러 포착.",
 evKicker:"DEEP SPACE EVENT",evTitle:"심우주 이벤트",
@@ -993,7 +1184,8 @@ desc:(p,y)=>`A real planet orbiting ${p.host_name}. Its light left in ${y} and h
 discoveredByName:(n,d)=>`First discovered by ${n}${d?" — "+d:""}`,
 discoveredByGuest:"First discovered by you (guest expedition)",
 ownerName:n=>`Claim held by ${n}`,arrived:"ARRIVED — CLAIM SECURED",
-launch:"LAUNCH ROCKET",launchEta:d=>`LAUNCH — EST. ${d}`,again:"HUNT ANOTHER SIGNAL",toMine:"MY WORLDS",
+launch:"LAUNCH ROCKET",launchEta:d=>`LAUNCH — EST. ${d}`,
+launchEtaRocket:(n,d,a)=>`LAUNCH — ${n} · ${d} · ARRIVES ${a}`,again:"HUNT ANOTHER SIGNAL",toMine:"MY WORLDS",
 confirmTitle:"Confirm launch",confirmSub:"Choose a route and check the arrival time.",
 rocket:"ROCKET",route:"ROUTE",propellant:"PROPELLANT",shards:"SHARDS",credits:"CREDITS",
 routes:{safe:["SAFE ROUTE","Flies as planned. No variance."],
@@ -1014,6 +1206,9 @@ lost:"So close. Your voyage record and consolation rewards have been granted.",
 noRocket:"No rocket ready (in transit or cooling down).",
 rocketReady:(n,f)=>`${n} · speed ×${f}`,accel:"DEMO ACCEL ×3600",
 chooseRocket:"CHOOSE ROCKET — FASTER ARRIVES FIRST",speedFactor:f=>`speed ×${f}`,
+launchPickerTitle:"ARRIVAL BY OWNED ROCKET",launchPickerGuestTitle:"ARRIVAL BY DEMO ROCKET",launchPickerSub:"Estimates use the safe route. Selecting a rocket updates the launch button's duration and arrival time.",
+launchPickerGuestSub:"Estimates for each demo rocket. Selecting one updates the launch button's duration and arrival time.",
+fastestRocket:"FASTEST",selectedRocket:"SELECTED",ownedRockets:n=>`${n} OWNED`,demoRockets:n=>`${n} DEMO`,
 fasterBy:d=>`${d} faster`,durability:n=>`hull ${n}%`,
 rocketEnroute:"IN TRANSIT",rocketCooldown:d=>`COOLDOWN / REFIT — ready after ${d}`,rocketReadyState:"READY",
 guestRocketNote:"Guest demo — try every tier. Log in to craft and own them.",
@@ -1068,6 +1263,9 @@ claimedAt:d=>`Claimed ${d}`,discoveredAt:d=>`Discovered ${d}`,etaShort:d=>`Arriv
 rankTitle:"Ranking",rankSub:"Ordered by worlds held. Discovery leaves a name; arrival decides ownership.",
 rankNums:(c,d,w)=>`<span class="unit">HELD <b>${c}</b></span> · <span class="unit">FOUND <b>${d}</b></span> · <span class="unit">WON <b>${w}</b></span>`,
 rankEmpty:"No record yet. The first discoverer becomes the first line.",
+rankKicker:"GALAXY FRONTIER · HALL OF FAME",rankCaptains:"CAPTAINS",rankTotalHeld:"WORLDS HELD",rankTotalFound:"DISCOVERIES",
+rankChampion:"CHAMPION",rankPlace:n=>`NO. ${n}`,rankPodium:"TOP CAPTAINS",rankRest:"FULL RANKING",rankRestCount:n=>`${n} CAPTAINS`,
+rankOpenSeat:"OPEN SEAT",rankOpenSeatSub:"The next captain's name will be carved here.",
 loadFail:"Could not load.",retry:"RETRY",loading:"Loading…",
 scopeLabel:"Telescope scope. Arrow keys to pan, +/- to zoom, hold Space to capture when locked on.",
 evKicker:"DEEP SPACE EVENT",evTitle:"Deep Space Event",
@@ -1105,7 +1303,8 @@ const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const S={lang:'ko',user:null,wallet:null,summary:null,enroute:[],clockOffset:0,
  route:'hunt',huntMode:'aim',huntDirty:true,signals:[],scanId:null,guestPool:[],
  current:null,detail:null,launchState:'idle',myMission:null,rivals:[],rivalsCount:0,
- rockets:[],rocketDefs:[],rocketId:null,guestRocketTier:1,craftBusy:null,
+ rockets:[],rocketDefs:[],rocketId:null,guestRocketTier:6,craftBusy:null,
+ rocketsLoaded:false,rocketsLoading:false,rocketsLoadError:null,
  listings:[],marketBusy:null,
  routeChoice:'safe',accel:true,transit:null,pollTimer:null,
  mineCache:null,authMode:'login',
@@ -1916,6 +2115,7 @@ function openPlanet(planet,detail){
  history.replaceState(null,'','#/planet/'+(planet.id||'guest'));
  showView('planet');
  renderPlanet();
+ if(S.user)refreshLaunchRockets();
  if(S.user&&planet.id)refreshPlanetDetail(planet.id);
 }
 async function openPlanetById(id){
@@ -1992,10 +2192,46 @@ function rocketStatsText(r){
  if(!s)return'';
  return t().rocketStats(s.launches??0,s.wins??0,s.win_rate??null,fmtNum(s.total_distance_ly??0));
 }
+function rocketSpeed(r){return Number(r?.race_speed_factor)||1}
+function sortRocketsForLaunch(list){
+ return [...list].sort((a,b)=>{
+  const aa=S.user?rocketAvailable(a):true,ba=S.user?rocketAvailable(b):true;
+  return Number(ba)-Number(aa)||rocketSpeed(b)-rocketSpeed(a)||(b.tier||0)-(a.tier||0)
+   ||String(a.id??a.tier).localeCompare(String(b.id??b.tier));
+ });
+}
+function fastestAvailableRocket(){
+ const list=S.user?S.rockets:GUEST_ROCKETS;
+ return sortRocketsForLaunch(list).find(r=>!S.user||rocketAvailable(r))||null;
+}
+function ensureRocketSelection(){
+ if(!S.user){
+  if(!GUEST_ROCKETS.some(r=>r.tier===S.guestRocketTier))S.guestRocketTier=fastestAvailableRocket()?.tier||6;
+  return;
+ }
+ const current=S.rockets.find(r=>r.id===S.rocketId&&rocketAvailable(r));
+ if(!current)S.rocketId=fastestAvailableRocket()?.id||null;
+}
 function selectedRocket(){
- if(!S.user)return GUEST_ROCKETS.find(r=>r.tier===S.guestRocketTier)||GUEST_ROCKETS[0];
- return S.rockets.find(r=>r.id===S.rocketId&&rocketAvailable(r))
-  ||S.rockets.filter(rocketAvailable).sort((a,b)=>b.tier-a.tier)[0]||null;
+ if(!S.user)return GUEST_ROCKETS.find(r=>r.tier===S.guestRocketTier)||fastestAvailableRocket();
+ return S.rockets.find(r=>r.id===S.rocketId&&rocketAvailable(r))||fastestAvailableRocket();
+}
+async function refreshLaunchRockets(){
+ if(!S.user||S.rocketsLoading)return;
+ S.rocketsLoading=true;S.rocketsLoadError=null;
+ try{
+  const rd=await api('/api/rockets');
+  S.rockets=rd.rockets||[];
+  S.rocketDefs=rd.defs||S.rocketDefs;
+  S.rocketsLoaded=true;
+  ensureRocketSelection();
+  if(rd.wallet){S.wallet=rd.wallet;updateHeader()}
+ }catch(e){
+  S.rocketsLoadError=e.message||t().loadFail;
+ }finally{
+  S.rocketsLoading=false;
+  if(S.route==='planet'&&S.launchState==='idle')renderLaunchZone();
+ }
 }
 function discovererBonus(){
  const d=S.detail?.discovery;
@@ -2084,13 +2320,22 @@ function renderLaunchZone(blocker){
   zone.innerHTML=confirmHTML(st==='launching');
   bindConfirm();
  }else{
+  S.routeChoice='safe';
+  ensureRocketSelection();
+  const rocket=selectedRocket();
   const est=routeEstimate('safe');
   const disc=S.detail?.discovery;
   const windowNote=disc&&disc.is_discoverer&&new Date(disc.window_ends_at).getTime()>nowMs()
    ?`<p class="note" style="color:var(--gold)">${esc(t().windowUntil(dateTimeText(new Date(disc.window_ends_at).getTime())))}</p>`:'';
-  zone.innerHTML=`<div class="actions">
-   <button class="btn gold" id="launchBtn">${esc(t().launchEta(etaText(est.sec)))}</button>
+  const loading=S.user&&!S.rocketsLoaded;
+  const launchLabel=loading?t().loading
+   :rocket?t().launchEtaRocket(rocketName(rocket),etaText(est.sec),dateTimeText(est.arrival))
+   :t().noRocket;
+  zone.innerHTML=`${launchPickerHTML()}
+   <div class="actions launch-actions">
+   <button class="btn gold" id="launchBtn" ${loading||!rocket?'disabled':''}>${esc(launchLabel)}</button>
    <button class="btn" id="againBtn">${t().again}</button></div>${windowNote}`;
+  bindRocketOptions();
   $('launchBtn').onclick=enterConfirm;
  }
  const again=$('againBtn'),mine=$('mineBtn');
@@ -2101,18 +2346,10 @@ function setStatus(html){const el=$('planetStatus');if(el)el.innerHTML=html}
 async function enterConfirm(){
  S.launchState='confirm';
  if(S.user){
-  /* 로켓·경쟁 수 최신화 */
-  try{
-   const [rd]=await Promise.all([api('/api/rockets'),
-    S.current.id?refreshPlanetDetail(S.current.id):Promise.resolve()]);
-   S.rockets=rd.rockets||[];
-   S.rocketDefs=rd.defs||[];
-   if(rd.wallet){S.wallet=rd.wallet;updateHeader()}
-   /* 기존 선택이 여전히 준비 상태면 유지, 아니면 가장 빠른 준비 로켓 */
-   const keep=S.rockets.find(r=>r.id===S.rocketId&&rocketAvailable(r));
-   const fastest=S.rockets.filter(rocketAvailable).sort((a,b)=>b.tier-a.tier)[0];
-   S.rocketId=(keep||fastest)?.id||null;
-  }catch(e){notice(e.message)}
+  /* 로켓·경쟁 수 최신화. 기존 선택이 준비 상태면 유지하고, 아니면 가장 빠른 로켓 선택 */
+  await Promise.all([refreshLaunchRockets(),
+   S.current.id?refreshPlanetDetail(S.current.id):Promise.resolve()]);
+  if(S.rocketsLoadError)notice(S.rocketsLoadError);
  }
  if(S.route==='planet')renderLaunchZone();
  const box=$('confirmBox'),view=$('view-planet');
@@ -2127,30 +2364,70 @@ function rocketStatusText(r){
  return t().rocketReadyState;
 }
 function rocketOptionsHTML(launching){
- /* 보유 로켓(게스트는 전 등급 데모)을 등급 내림차순으로, 로켓별 도착 예상 표시 */
- const list=S.user
-  ?[...S.rockets].sort((a,b)=>b.tier-a.tier||String(a.id).localeCompare(String(b.id)))
-  :[...GUEST_ROCKETS].sort((a,b)=>b.tier-a.tier);
+ /* 준비된 로켓 중 가장 빠른 것부터, 로켓별 소요 시간·도착 일시 표시 */
+ ensureRocketSelection();
+ const list=sortRocketsForLaunch(S.user?S.rockets:GUEST_ROCKETS);
  const sel=selectedRocket();
+ const fastest=fastestAvailableRocket();
  const slowestSec=estimateFor(1,S.routeChoice).sec;
  return list.map(r=>{
   const avail=S.user?rocketAvailable(r):true;
   const checked=S.user?(sel&&r.id===sel.id):r.tier===S.guestRocketTier;
-  const est=estimateFor(r.race_speed_factor||1,S.routeChoice);
+  const isFastest=avail&&fastest&&(S.user?r.id===fastest.id:r.tier===fastest.tier);
+  const est=estimateFor(rocketSpeed(r),S.routeChoice);
   const saved=slowestSec-est.sec;
   const desc=S.user
-   ?`${t().speedFactor((r.race_speed_factor||1).toFixed(2))} · ${rocketStatusText(r)}`+
+   ?`${t().speedFactor(rocketSpeed(r).toFixed(2))} · ${rocketStatusText(r)}`+
     (r.durability!=null?` · ${t().durability(r.durability)}`:'')+
     (rocketStatsText(r)?` · ${rocketStatsText(r)}`:'')
-   :`${t().speedFactor((r.race_speed_factor||1).toFixed(2))} · ${t().demoTier}`;
+   :`${t().speedFactor(rocketSpeed(r).toFixed(2))} · ${t().demoTier}`;
+  const badges=[
+   isFastest?`<span class="rk-badge fastest">${esc(t().fastestRocket)}</span>`:'',
+   checked?`<span class="rk-badge selected">${esc(t().selectedRocket)}</span>`:'',
+   !avail?`<span class="rk-badge unavailable">${esc(rocketStatusText(r))}</span>`:''
+  ].filter(Boolean).join('');
   return`<button class="rocket-opt" role="radio" aria-checked="${!!checked}"
-    data-rocket="${S.user?r.id:r.tier}" ${launching||!avail?'disabled':''}>
+    data-rocket="${esc(S.user?r.id:r.tier)}" ${launching||!avail?'disabled':''}
+    aria-label="${esc(rocketName(r))} · ${esc(t().speedFactor(rocketSpeed(r).toFixed(2)))} · ${esc(etaText(est.sec))} · ${esc(dateTimeText(est.arrival))}">
    <img class="rk-thumb" src="assets/rocket-t${r.tier}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">
-   <span class="rk-name"><span class="tier">T${r.tier}</span>${esc(rocketName(r))}</span>
-   <span class="rk-eta">${t().expectedArrival}<br><b>${dateTimeText(est.arrival)}</b> · ${etaText(est.sec)}`+
-   (saved>60?`<br><span class="faster">${esc(t().fasterBy(etaText(saved)))}</span>`:'')+`</span>
+   <span class="rk-name"><span class="tier">T${r.tier}</span>${esc(rocketName(r))}${badges?`<span class="rk-badges">${badges}</span>`:''}</span>
+   <span class="rk-eta"><small>${esc(t().expectedArrival)}</small><strong>${esc(etaText(est.sec))}</strong>
+    <span class="arrival">${esc(dateTimeText(est.arrival))}</span>`+
+   (saved>60?`<span class="faster">${esc(t().fasterBy(etaText(saved)))}</span>`:'')+`</span>
    <span class="rk-desc">${esc(desc)}</span></button>`;
  }).join('');
+}
+function launchPickerHTML(){
+ const list=S.user?S.rockets:GUEST_ROCKETS;
+ const count=S.user?t().ownedRockets(list.length):t().demoRockets(list.length);
+ const pickerTitle=S.user?t().launchPickerTitle:t().launchPickerGuestTitle;
+ let body='';
+ if(S.user&&!S.rocketsLoaded){
+  body=`<div class="lp-loading">${esc(S.rocketsLoadError||t().loading)}</div>`;
+ }else if(!list.length){
+  body=`<div class="lp-empty">${esc(t().noRocket)}</div>`;
+ }else{
+  body=`<div class="rocket-list" role="radiogroup" aria-label="${esc(pickerTitle)}">${rocketOptionsHTML(false)}</div>`;
+ }
+ return`<section class="launch-picker" aria-label="${esc(pickerTitle)}">
+  <div class="lp-head"><div>
+   <div class="lp-title">${esc(pickerTitle)}</div>
+   <p class="lp-sub">${esc(S.user?t().launchPickerSub:t().launchPickerGuestSub)}</p>
+  </div><span class="lp-count">${esc(count)}</span></div>
+  ${body}
+  ${S.user?'':`<label class="toggle"><input type="checkbox" id="accelChk" ${S.accel?'checked':''}>${esc(t().accel)}</label>`}
+ </section>`;
+}
+function bindRocketOptions(){
+ document.querySelectorAll('.rocket-opt').forEach(b=>{
+  b.onclick=()=>{
+   if(S.user)S.rocketId=b.dataset.rocket;
+   else S.guestRocketTier=Number(b.dataset.rocket);
+   renderLaunchZone();
+  };
+ });
+ const acc=$('accelChk');
+ if(acc)acc.onchange=()=>{S.accel=acc.checked;renderLaunchZone()};
 }
 function confirmHTML(launching){
  const p=S.current,cost=propellantCost(p.rarity_tier);
@@ -2188,18 +2465,10 @@ function confirmHTML(launching){
 }
 function rocketName(r){return S.lang==='ko'?(r.name_ko||r.name_en||'로켓'):(r.name_en||r.name_ko||'ROCKET')}
 function bindConfirm(){
- document.querySelectorAll('.rocket-opt').forEach(b=>{
-  b.onclick=()=>{
-   if(S.user)S.rocketId=b.dataset.rocket;
-   else S.guestRocketTier=Number(b.dataset.rocket);
-   renderLaunchZone();
-  };
- });
+ bindRocketOptions();
  document.querySelectorAll('.route-opt').forEach(b=>{
   b.onclick=()=>{S.routeChoice=b.dataset.route;renderLaunchZone()};
  });
- const acc=$('accelChk');
- if(acc)acc.onchange=()=>{S.accel=acc.checked;renderLaunchZone()};
  const hangar=$('hangarBtn');
  if(hangar)hangar.onclick=()=>{location.hash='#/mine'};
  $('cancelLaunchBtn').onclick=()=>{S.launchState='idle';renderLaunchZone();setStatus('')};
@@ -2488,7 +2757,7 @@ async function craftRocket(tier){
    tier,idempotency_key:crypto.randomUUID()})});
   if(d.wallet)S.wallet=d.wallet;
   const rd=await api('/api/rockets').catch(()=>null);
-  if(rd){S.rockets=rd.rockets||S.rockets;S.rocketDefs=rd.defs||S.rocketDefs;
+  if(rd){S.rockets=rd.rockets||S.rockets;S.rocketsLoaded=true;ensureRocketSelection();S.rocketDefs=rd.defs||S.rocketDefs;
    if(rd.wallet)S.wallet=rd.wallet}
   S.craftBusy=null;
   notice(t().craftDone(rocketName(d.rocket)));
@@ -2558,7 +2827,7 @@ async function refreshMarketData(){
  const [rd,md]=await Promise.all([
   api('/api/rockets').catch(()=>null),
   api('/api/market/rockets').catch(()=>null)]);
- if(rd){S.rockets=rd.rockets||S.rockets;S.rocketDefs=rd.defs||S.rocketDefs;
+ if(rd){S.rockets=rd.rockets||S.rockets;S.rocketsLoaded=true;ensureRocketSelection();S.rocketDefs=rd.defs||S.rocketDefs;
   if(rd.wallet)S.wallet=rd.wallet}
  if(md){S.listings=md.listings||[];if(md.wallet)S.wallet=md.wallet}
  updateHeader();
@@ -2618,7 +2887,7 @@ async function enterMine(){
    api('/api/market/rockets').catch(()=>null)]);
   if(summary)applySummary(summary);
   if(rocketData){
-   S.rockets=rocketData.rockets||[];
+   S.rockets=rocketData.rockets||[];S.rocketsLoaded=true;ensureRocketSelection();
    S.rocketDefs=rocketData.defs||[];
    if(rocketData.wallet)S.wallet=rocketData.wallet;
   }
@@ -3239,7 +3508,7 @@ async function craftVariant(variantId){
   const[rd,cd]=await Promise.all([
    api('/api/rockets').catch(()=>null),
    api('/api/catalog/rockets').catch(()=>null)]);
-  if(rd){S.rockets=rd.rockets||S.rockets;S.rocketDefs=rd.defs||S.rocketDefs;
+  if(rd){S.rockets=rd.rockets||S.rockets;S.rocketsLoaded=true;ensureRocketSelection();S.rocketDefs=rd.defs||S.rocketDefs;
    if(rd.wallet)S.wallet=rd.wallet}
   if(cd)c.rockets=cd.rockets||c.rockets;
   c.craftBusy=null;
@@ -3253,35 +3522,80 @@ async function craftVariant(variantId){
  }
 }
 /* ════════════════ 랭킹 ════════════════ */
+function rankInitial(name){
+ return esc((String(name||'?').trim().charAt(0)||'?').toUpperCase());
+}
+function rankStatsHTML(r){
+ return statCell(t().rankHeld,fmtNum(r?.claims_held??0))+
+  statCell(t().rankFound,fmtNum(r?.discoveries??0))+
+  statCell(t().rankWon,fmtNum(r?.arrivals_won??0));
+}
+function rankHeroHTML(desc,rows=null){
+ const meta=rows?`<div class="rank-hero-meta" aria-label="${esc(t().rankTitle)}">
+   <span>${esc(t().rankCaptains)} <b>${fmtNum(rows.length)}</b></span>
+   <span>${esc(t().rankTotalHeld)} <b>${fmtNum(rows.reduce((n,r)=>n+(Number(r.claims_held)||0),0))}</b></span>
+   <span>${esc(t().rankTotalFound)} <b>${fmtNum(rows.reduce((n,r)=>n+(Number(r.discoveries)||0),0))}</b></span>
+  </div>`:'';
+ return`<section class="rank-hero">
+  <img src="assets/ranking-hero.webp" alt="" aria-hidden="true" decoding="async">
+  <div class="rank-hero-copy">
+   <div class="kicker">${esc(t().rankKicker)}</div>
+   <h1>${esc(t().rankTitle)}</h1>
+   <p class="desc">${esc(desc)}</p>
+  </div>${meta}
+ </section>`;
+}
+function podiumCardHTML(r,place){
+ const me=!!(r&&S.user&&r.name===S.user.name);
+ const crown=place===1?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 1.8-9L10 12l2-7 2 7 5.2-4L21 17Z" fill="rgba(232,201,122,.2)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 20h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`:'';
+ const placeLabel=place===1?t().rankChampion:t().rankPlace(place);
+ if(!r){
+  return`<article class="podium-card top${place} empty-seat" aria-label="${esc(placeLabel)} · ${esc(t().rankOpenSeat)}">
+   <div class="podium-place">${crown}${esc(placeLabel)}</div>
+   <div class="podium-avatar" aria-hidden="true">?</div>
+   <div class="podium-name">${esc(t().rankOpenSeat)}</div>
+   <p class="podium-open">${esc(t().rankOpenSeatSub)}</p>
+   <div class="podium-stats">${rankStatsHTML(null)}</div>
+  </article>`;
+ }
+ return`<article class="podium-card top${place}${me?' me':''}" aria-label="${esc(t().rankPlace(r.rank??place))} · ${esc(r.name)}">
+  <div class="podium-place">${crown}${esc(placeLabel)}</div>
+  <div class="podium-avatar" aria-hidden="true">${rankInitial(r.name)}</div>
+  <div class="podium-name" title="${esc(r.name)}">${esc(r.name)}</div>
+  <div class="podium-role">${esc(t().captainSuffix.trim().replace(/^·\s*/,''))}</div>
+  ${me?`<span class="badge owned podium-me">${esc(t().rankMe)}</span>`:''}
+  <div class="podium-score"><span>${esc(t().rankHeld)}</span><b>${fmtNum(r.claims_held??0)}</b></div>
+  <div class="podium-stats">${rankStatsHTML(r)}</div>
+ </article>`;
+}
+function rankRowHTML(r){
+ const me=!!(S.user&&r.name===S.user.name);
+ return`<article class="rank-card${me?' me':''}" aria-label="${esc(t().rankPlace(r.rank))} · ${esc(r.name)}">
+  <div class="rank-number">${esc(r.rank)}</div>
+  <div class="rank-avatar" aria-hidden="true">${rankInitial(r.name)}</div>
+  <div class="rank-who" title="${esc(r.name)}">${esc(r.name)}<span class="suffix">${esc(t().captainSuffix)}</span>${me?` <span class="badge owned">${esc(t().rankMe)}</span>`:''}</div>
+  <div class="rank-stats">${rankStatsHTML(r)}</div>
+ </article>`;
+}
 async function enterRanking(){
  showView('ranking');
  const el=$('view-ranking');
- el.innerHTML=`<div class="list-page fade"><div class="kicker">FIRST LIGHT</div>
-  <h1>${t().rankTitle}</h1><p class="desc">${t().loading}</p></div>`;
+ el.innerHTML=`<div class="list-page ranking-page fade">${rankHeroHTML(t().loading)}</div>`;
  try{
   const d=await api('/api/leaderboard');
   const rows=d.leaderboard||d.items||[];
-  el.innerHTML=`<div class="list-page fade">
-   <div class="kicker">FIRST LIGHT</div><h1>${t().rankTitle}</h1>
-   <p class="desc">${t().rankSub}</p>
-   <div class="rank-list">
-   ${rows.length?rows.map(r=>{
-    const me=S.user&&r.name===S.user.name;
-    return`
-    <article class="rank-card ${r.rank<=3?'top'+r.rank:''}${me?' me':''}">
-     <div class="rank-medal">${r.rank}</div>
-     <div class="rank-who">${esc(r.name)}${S.lang==='ko'?'<span class="suffix"> 탐사대장</span>':''}${me?` <span class="badge owned">${esc(t().rankMe)}</span>`:''}</div>
-     <div class="rank-stats">
-      ${statCell(t().rankHeld,r.claims_held??0)}
-      ${statCell(t().rankFound,r.discoveries??0)}
-      ${statCell(t().rankWon,r.arrivals_won??0)}
-     </div>
-    </article>`}).join(''):`<div class="empty"><p>${t().rankEmpty}</p></div>`}
-   </div></div>`;
+  const podium=[0,1,2].map(i=>podiumCardHTML(rows[i]||null,i+1)).join('');
+  const rest=rows.slice(3);
+  el.innerHTML=`<div class="list-page ranking-page fade">
+   ${rankHeroHTML(t().rankSub,rows)}
+   <section class="rank-podium" aria-label="${esc(t().rankPodium)}">${podium}</section>
+   ${rows.length?'':`<div class="empty rank-empty-note"><p>${esc(t().rankEmpty)}</p></div>`}
+   ${rest.length?`<div class="rank-rest-head"><h2>${esc(t().rankRest)}</h2><span>${esc(t().rankRestCount(rows.length))}</span></div>
+   <section class="rank-rest" aria-label="${esc(t().rankRest)}">${rest.map(rankRowHTML).join('')}</section>`:''}
+  </div>`;
  }catch(e){
-  el.innerHTML=`<div class="list-page fade"><div class="kicker">FIRST LIGHT</div>
-   <h1>${t().rankTitle}</h1><p class="desc">${esc(e.message||t().loadFail)}</p>
-   <div class="actions"><button class="btn" id="rankRetry">${t().retry}</button></div></div>`;
+  el.innerHTML=`<div class="list-page ranking-page fade">${rankHeroHTML(e.message||t().loadFail)}
+   <div class="actions"><button class="btn" id="rankRetry">${esc(t().retry)}</button></div></div>`;
   $('rankRetry').onclick=enterRanking;
  }
 }
@@ -3445,7 +3759,7 @@ $('authBtn').onclick=async()=>{
   S.user=null;S.wallet=null;S.summary=null;S.enroute=[];S.mineCache=null;
   S.eventState=null;S.eventOdds=null;S.eventGradeOdds=null;S.eventPity=null;
   S.eventHistory=[];S.eventError=null;hideEventFx();
-  S.rockets=[];S.rocketDefs=[];S.rocketId=null;S.listings=[];
+  S.rockets=[];S.rocketDefs=[];S.rocketId=null;S.rocketsLoaded=false;S.rocketsLoadError=null;S.listings=[];
   S.huntDirty=true;updateAuthUI();renderBanner();
   location.hash='#/hunt';enterHunt(true);
   return;
