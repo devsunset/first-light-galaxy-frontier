@@ -2241,7 +2241,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visibl
  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 14px 34px rgba(0,0,0,.48),0 0 26px rgba(var(--accent-rgb),.16)}
 .today-banner .tb-kicker{font-family:var(--mono);font-size:10px;font-weight:800;letter-spacing:.26em;color:var(--accent-text)}
 .today-banner .tb-main{margin-top:4px;font-size:14.5px;font-weight:800;line-height:1.55;color:var(--accent-text)}
-.today-banner .tb-sub{margin-top:3px;font-size:12px;line-height:1.6;color:#d8cdb2}
+.today-banner .tb-sub{margin-top:3px;font-size:12px;line-height:1.5;color:#d8cdb2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ═══════════ 사용자 설정: 테마·폰트·연출 ═══════════ */
 html[data-theme="nebula"]{--gold:#c9a8ff;--cyan:#b3a1ff;--epic:#e0a8ff;--accent:#b98cff;--accent-hi:#e6d4ff;--accent-lo:#7c4dff;--accent-text:#eadcff;--accent-bright:#d0a2ff;--accent-rgb:185,140,255;--accent-bright-rgb:208,162,255}
 html[data-theme="solar"]{--gold:#ffb347;--cyan:#ffd76a;--epic:#ff9a8a;--accent:#ff9a3c;--accent-hi:#ffd9a0;--accent-lo:#d96c00;--accent-text:#ffe3bd;--accent-bright:#ffb347;--accent-rgb:255,154,60;--accent-bright-rgb:255,179,71}
@@ -9089,7 +9089,7 @@ const OWN_T={
   seasonPlace:p=>p===10?'4~10위':`${p}위`,rankAll:'전체 랭킹',rankWeek:'주간 리그',
   todayKicker:'TODAY · 오늘의 추천 신호',
   todayMain:(g,sector)=>`오늘은 ${sector} · ${g}등급 신호가 잘 잡히는 날입니다`,
-  todaySub:'추천은 날짜 기준으로 매일 바뀝니다. 고등급 신호일수록 발견 보상이 큽니다.',todaySubActual:'지금 스캔된 신호 중 가장 높은 등급입니다. 고등급 신호일수록 발견 보상이 큽니다.',
+  todaySub:'매일 바뀌는 추천 · 고등급일수록 보상 큼',todaySubActual:'스캔된 신호 중 최고 등급 · 고등급일수록 보상 큼',
   kindAll:'전체 종류',kindClaims:'보유 행성',kindDiscoveries:'발견 기록',kindEnroute:'항행 중',
   kindPast:'지난 항행',kindRockets:'로켓 격납고',kindTelescopes:'망원경',kindItems:'보유 아이템',kindMarket:'로켓 거래소',
   mineSearch:'행성·별칭·로켓·아이템 검색',loadedOnly:'불러온 항목 안에서 검색합니다. 더 보기를 누르면 검색 범위가 넓어집니다.'},
@@ -9124,7 +9124,7 @@ const OWN_T={
   seasonPlace:p=>p===10?'4th–10th':`#${p}`,rankAll:'All-time',rankWeek:'Weekly league',
   todayKicker:'TODAY · Recommended signal',
   todayMain:(g,sector)=>`Grade ${g} signals are running hot in ${sector} today`,
-  todaySub:'The recommendation rotates daily. Higher-grade signals pay bigger discovery rewards.',todaySubActual:'The highest grade among the signals scanned right now. Higher-grade signals pay bigger discovery rewards.',
+  todaySub:'Rotates daily · higher grade, bigger rewards',todaySubActual:'Highest grade scanned · higher grade, bigger rewards',
   kindAll:'All kinds',kindClaims:'Held worlds',kindDiscoveries:'Discovery record',kindEnroute:'In transit',
   kindPast:'Past voyages',kindRockets:'Rocket hangar',kindTelescopes:'Telescopes',kindItems:'Owned items',kindMarket:'Rocket market',
   mineSearch:'Search worlds, nicknames, rockets, items',loadedOnly:'Searching loaded items. Load more to widen the search.'}};
