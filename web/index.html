@@ -3710,7 +3710,9 @@ html[lang="ko"] .today-banner .tb-kicker,html[lang="ko"] .title-chip{letter-spac
 .boot-bar i{width:46%;transform:none;box-shadow:none;will-change:auto}
 
 /* 포착 홀드: 터치 스크롤/콜아웃이 pointercancel을 일으키지 않게 */
-.capture-btn{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.capture-btn{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative;z-index:7;pointer-events:auto}
+.capture-row{z-index:7}
+.capture-btn.is-waiting{opacity:.75}
 .capture-btn .cap-label{pointer-events:none}
 /* 로딩바: 실제 진행률 scaleX (위치 애니메이션 없음) */
 #bootSkeleton{transition:opacity .3s ease!important}
@@ -4769,7 +4771,8 @@ function scopeStep(dt){
  const prevLocked=scope.locked;
  const lockIn=clamp(64/Math.sqrt(scope.zoom),30,64),lockOut=lockIn*1.45;
  if(scope.locked>=0){
-  if(S.signals[scope.locked]._d>lockOut)scope.locked=-1;
+  /* 포착 홀드 중에는 표류로 고정이 풀려 홀드가 취소되지 않게 유지 */
+  if(S.signals[scope.locked]._d>lockOut&&!holdTimer)scope.locked=-1;
  }else if(bestD<=lockIn)scope.locked=best;
  if(scope.locked!==prevLocked)onLockChange();
  scope.stage=scope.locked>=0?3:bestD<=150?2:bestD<=300?1:0;
@@ -5224,7 +5227,11 @@ function updateCaptureBtn(){
   :t().captureWait;
  const span=btn.querySelector('.cap-label');
  if(span&&span.textContent!==label)span.textContent=label;
- btn.disabled=!locked||scope.capturing;
+ /* 비활성 버튼은 포인터 이벤트를 삼켜 홀드 시작 자체가 막힌다.
+    항상 눌리게 두고, 고정 안 된 상태의 안내는 holdBegin이 한다. */
+ btn.disabled=false;
+ btn.setAttribute('aria-disabled',String(!locked||scope.capturing));
+ btn.classList.toggle('is-waiting',!locked);
  btn.classList.toggle('gold',locked);
  const arc=btn.querySelector('.arc circle');
  if(arc)arc.style.strokeDashoffset=String(176*(1-clamp(scope.captureHold,0,1)));
@@ -5235,31 +5242,48 @@ function updateCaptureBtn(){
   bar.style.width=(scope.locked===i?100:clamp(100-d/4.2,3,96))+'%';
  });
 }
-/* 포착: 700ms 길게 누르기 */
-let holdStart=0,holdRaf=null,holdDoneAt=0;
+/* 포착: 700ms 길게 누르기 — 타이머 기반 상태머신.
+   rAF 스로틀/조준 고정 풀림/버튼 비활성화에 흔들리지 않게
+   시작 시점의 신호를 고정하고, 완료 판정은 타이머와 릴리스 양쪽에서 한다. */
+let holdStart=0,holdTimer=null,holdTick=null,holdDoneAt=0,holdIndex=-1;
+const HOLD_MS=700;
+function holdPaint(){
+ const cb=$('captureBtn');if(!cb)return;
+ cb.style.transform=`scale(${1+clamp(scope.captureHold,0,1)*.05})`;
+ const arc=cb.querySelector('.arc circle');
+ if(arc)arc.style.strokeDashoffset=String(176*(1-clamp(scope.captureHold,0,1)));
+}
+function holdFinish(){
+ if(holdIndex<0)return;
+ const idx=holdIndex;
+ holdClear();holdDoneAt=performance.now();
+ captureSignal(idx);
+}
+function holdClear(){
+ if(holdTimer)clearTimeout(holdTimer);
+ if(holdTick)clearInterval(holdTick);
+ holdTimer=null;holdTick=null;holdIndex=-1;scope.captureHold=0;
+ const cb=$('captureBtn');if(cb)cb.style.transform='';
+}
 function holdBegin(){
- if(scope.locked<0||scope.capturing||holdRaf)return;
+ if(scope.capturing||holdTimer)return;
+ if(scope.locked<0||!S.signals[scope.locked]){notice(t().captureWait);return}
+ holdIndex=scope.locked;
  holdStart=performance.now();
- const step=()=>{
-  scope.captureHold=(performance.now()-holdStart)/700;
-  if(Math.random()<.25)haptic(6);
-  const cb=$('captureBtn');
-  if(cb){cb.style.transform=`scale(${1+clamp(scope.captureHold,0,1)*.05})`;
-   const arc=cb.querySelector('.arc circle');
-   if(arc)arc.style.strokeDashoffset=String(176*(1-clamp(scope.captureHold,0,1)))}
-  if(scope.locked<0){holdCancel();return}
-  if(scope.captureHold>=1){scope.captureHold=0;holdRaf=null;holdDoneAt=performance.now();
-   const cb2=$('captureBtn');if(cb2)cb2.style.transform='';
-   captureSignal(scope.locked);return}
-  holdRaf=requestAnimationFrame(step);
- };
- holdRaf=requestAnimationFrame(step);
+ scope.vx=0;scope.vy=0;scope.fly=null; /* 홀드 중 표류로 고정이 풀리지 않게 */
+ scope.captureHold=0;holdPaint();
+ holdTick=setInterval(()=>{
+  scope.captureHold=clamp((performance.now()-holdStart)/HOLD_MS,0,1);
+  if(Math.random()<.2)haptic(6);
+  holdPaint();
+ },40);
+ holdTimer=setTimeout(()=>{scope.captureHold=1;holdPaint();holdFinish()},HOLD_MS);
 }
 function holdCancel(shortTap){
- const wasHolding=!!holdRaf,held=wasHolding?performance.now()-holdStart:0;
- if(holdRaf)cancelAnimationFrame(holdRaf);
- holdRaf=null;scope.captureHold=0;
- const cb=$('captureBtn');if(cb)cb.style.transform='';
+ const wasHolding=!!holdTimer,held=wasHolding?performance.now()-holdStart:0;
+ /* 타이머가 늦게 돌았어도 700ms 이상 눌렀으면 릴리스 시점에 완료 */
+ if(wasHolding&&held>=HOLD_MS){holdFinish();return}
+ holdClear();
  updateCaptureBtn();
  if(shortTap&&wasHolding&&held<350&&performance.now()-holdDoneAt>400)notice(t().captureHelp);
 }
@@ -5840,7 +5864,7 @@ function renderHunt(){
    <div class="readout" id="readout" aria-hidden="true"></div>
    <div class="capture-row">
     <span class="capture-help">${t().captureHelp}</span>
-    <button class="btn capture-btn" id="captureBtn" disabled>
+    <button type="button" class="btn capture-btn" id="captureBtn">
      <svg class="arc" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"></circle></svg>
      <span class="cap-label">${t().captureWait}</span>
     </button>
@@ -5979,9 +6003,16 @@ function bindScopeInput(){
  const btn=$('captureBtn');
  btn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
   try{btn.setPointerCapture(e.pointerId)}catch(err){}
-  if(typeof B5!=='undefined'&&B5.captureToggle)return;
+  /* 토글 방식도 pointerdown에서 처리한다. preventDefault가 click을
+     억제하므로 click 핸들러에 맡기면 토글 모드에서 영원히 시작 안 된다. */
+  if(typeof B5!=='undefined'&&B5.captureToggle){
+   if(holdTimer)holdCancel(false);else holdBegin();
+   return;
+  }
   holdBegin()});
- btn.addEventListener('pointerup',e=>{e.preventDefault();holdCancel(true)});
+ btn.addEventListener('pointerup',e=>{e.preventDefault();
+  if(typeof B5!=='undefined'&&B5.captureToggle)return;
+  holdCancel(true)});
  btn.addEventListener('pointercancel',()=>holdCancel(false));
  btn.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)holdBegin()}});
  btn.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();holdCancel()}});
@@ -12506,10 +12537,7 @@ document.addEventListener('pointerdown',e=>{
 setInterval(()=>{if(!B5.compassVoice||S.route!=='hunt')return;
  try{const locked=scope.locked;announce(locked>=0?b5t('신호에 고정됐습니다','Signal locked')
   :b5t('신호를 탐색 중입니다','Searching for signals'))}catch(e){}},6000);
-/* 포착 토글 방식 */
-document.addEventListener('click',e=>{
- if(!B5.captureToggle)return;const btn=e.target.closest('#captureBtn');if(!btn||btn.disabled)return;
- if(scope.captureHold>0){holdCancel()}else{holdBegin()}},true);
+/* 포착 토글 방식은 버튼 pointerdown에서 직접 처리한다 (bindScopeInput) */
 /* 행성 드래그 회전 */
 document.addEventListener('pointerdown',e=>{
  const wrap=e.target.closest('.planet-wrap,.planet-stage,#planetCanvas');if(!wrap||S.route!=='planet')return;

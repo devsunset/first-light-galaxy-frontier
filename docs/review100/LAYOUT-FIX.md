@@ -201,3 +201,9 @@
 80. 진행 바 width 트랜지션(레이아웃) 제거, 투어 transition:all을 transform/opacity로 제한.
 81. 등록 행성 부유 제거, 카드 will-change 상시 제거, reduced-motion 보강.
 - 검증: 인라인 JS node --check 통과, node api/test.mjs 통과. 브라우저 실측은 부모 몫.
+
+## 16차: 포착 홀드 근본 수정
+82. 홀드 상태머신을 rAF에서 타이머 기반으로 교체. 시작 시점 신호 고정, 홀드 중 표류 정지·고정 유지, 릴리스 시점 완료 판정 추가.
+83. 포착 버튼 비활성화 제거(비활성 버튼이 포인터 이벤트를 삼킴). 고정 안 된 상태는 안내 토스트.
+84. 토글 방식을 click에서 pointerdown으로 이동(preventDefault가 click을 억제해 토글 모드에서 시작 불가였음).
+- 검증: 홀드 상태머신 노드 시뮬레이션(완료/짧은 탭 취소/고정 풀림/고정 없음) 통과, 인라인 JS node --check, node api/test.mjs 통과.
