@@ -1140,6 +1140,80 @@ function validateCredentials(body) {
   return { email, password };
 }
 
+
+/* ───────────────────────── 초대 보상 ─────────────────────────
+   초대 링크(?ref=코드)로 가입하면 초대자·피초대자 모두 보상을 받는다.
+   보상은 게임 재화(크레딧·이벤트 티켓)뿐이며 현금 가치는 없다.
+   지급은 applyGrant 멱등 키 + invite_rewards PK로 1회만 보장한다. */
+export const INVITE_REWARD = { inviter: { credits: 800, tickets: 2 }, invitee: { credits: 500, tickets: 1 } };
+const INVITE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export function makeInviteCode(rand = Math.random) {
+  let code = 'FL-';
+  for (let i = 0; i < 6; i++) code += INVITE_ALPHABET[Math.floor(rand() * INVITE_ALPHABET.length)];
+  return code;
+}
+export function normalizeInviteCode(v) {
+  const code = String(v || '').trim().toUpperCase();
+  return /^FL-[A-HJ-KM-NP-Z2-9]{6}$/.test(code) ? code : null;
+}
+async function ensureInviteCode(env, userId) {
+  const rows = await sql(env, `SELECT invite_code FROM profiles WHERE id = $1`, [userId]);
+  if (rows[0]?.invite_code) return rows[0].invite_code;
+  for (let i = 0; i < 6; i++) {
+    const code = makeInviteCode();
+    try {
+      const upd = await sql(env,
+        `UPDATE profiles SET invite_code = $2 WHERE id = $1 AND invite_code IS NULL
+         RETURNING invite_code`, [userId, code]);
+      if (upd[0]?.invite_code) return upd[0].invite_code;
+      const again = await sql(env, `SELECT invite_code FROM profiles WHERE id = $1`, [userId]);
+      if (again[0]?.invite_code) return again[0].invite_code;
+    } catch (e) {
+      if (e.pgCode !== '23505') throw e; // 코드 충돌이면 다시 뽑는다
+    }
+  }
+  return null;
+}
+/** 신규 가입 직후 호출. ref 코드가 유효하고 본인이 아니면 양쪽에 보상. 실패해도 가입은 막지 않는다. */
+async function applyInviteReward(env, inviteeId, refCode) {
+  const code = normalizeInviteCode(refCode);
+  if (!code) return null;
+  try {
+    const rows = await sql(env, `SELECT id, name FROM profiles WHERE invite_code = $1`, [code]);
+    const inviter = rows[0];
+    if (!inviter || inviter.id === inviteeId) return null;
+    const ins = await sql(env,
+      `INSERT INTO invite_rewards (invitee_id, inviter_id) VALUES ($1,$2)
+       ON CONFLICT (invitee_id) DO NOTHING RETURNING invitee_id`,
+      [inviteeId, inviter.id]);
+    if (!ins.length) return null; // 이미 보상받음
+    await sql(env, `UPDATE profiles SET invited_by = $2 WHERE id = $1 AND invited_by IS NULL`,
+      [inviteeId, inviter.id]);
+    await applyGrant(env, {
+      userId: inviter.id, source: 'invite_reward',
+      payload: { credits: INVITE_REWARD.inviter.credits, data_shards: 0, propellant: 0, items: {} },
+      key: `invite:inviter:${inviteeId}`,
+    });
+    await applyGrant(env, {
+      userId: inviteeId, source: 'invite_welcome',
+      payload: { credits: INVITE_REWARD.invitee.credits, data_shards: 0, propellant: 0, items: {} },
+      key: `invite:invitee:${inviteeId}`,
+    });
+    await grantEventTickets(env, {
+      userId: inviter.id, amount: INVITE_REWARD.inviter.tickets, source: 'invite',
+      key: `event-ticket:invite:${inviteeId}`,
+    });
+    await grantEventTickets(env, {
+      userId: inviteeId, amount: INVITE_REWARD.invitee.tickets, source: 'invite_welcome',
+      key: `event-ticket:invite-welcome:${inviteeId}`,
+    });
+    return { inviter_name: inviter.name, reward: INVITE_REWARD.invitee };
+  } catch (e) {
+    console.error('invite reward failed', e.message);
+    return null;
+  }
+}
+
 async function handleSignup(request, env) {
   rateLimit('signup:' + (request.headers.get('CF-Connecting-IP') || 'local'), 10, 3600_000);
   const body = await readJson(request);
@@ -1171,8 +1245,11 @@ async function handleSignup(request, env) {
     userId: profile.id, amount: 3, source: 'signup',
     key: `event-ticket:signup:${profile.id}`,
   });
+  const inviteCode = await ensureInviteCode(env, profile.id).catch(() => null);
+  const invite = await applyInviteReward(env, profile.id, body.ref);
   const cookie = await sessionCookie(env, profile, request);
-  return json({ id: profile.id, email: profile.email, name: profile.name }, 201, { 'Set-Cookie': cookie });
+  return json({ id: profile.id, email: profile.email, name: profile.name,
+    invite_code: inviteCode, invite }, 201, { 'Set-Cookie': cookie });
 }
 
 
@@ -1265,6 +1342,8 @@ async function handleGoogleAuth(request, env) {
         userId: profile.id, amount: 3, source: 'signup',
         key: `event-ticket:signup:${profile.id}`,
       });
+      await ensureInviteCode(env, profile.id).catch(() => null);
+      await applyInviteReward(env, profile.id, body.ref);
     }
   }
   await sql(env, `UPDATE profiles SET last_login_at = now() WHERE id = $1`, [profile.id]);
@@ -1380,7 +1459,7 @@ async function handleMe(request, env) {
   // 지난 주 시즌 보상 lazy 정산: 지갑 조회 전에 돌려 보상이 바로 보이게 한다
   const seasonPaid = await settlePreviousSeason(env);
   const [profiles, wallets, eventStates] = await sqlBatch(env, [
-    { query: `SELECT id, email, name, created_at, must_change_password, title_id FROM profiles WHERE id = $1`, params: [user.id] },
+    { query: `SELECT id, email, name, created_at, must_change_password, title_id, invite_code, cosmetics_equipped FROM profiles WHERE id = $1`, params: [user.id] },
     { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`, params: [user.id] },
     { query: `SELECT tickets, last_free_date FROM event_state WHERE user_id = $1`, params: [user.id] },
   ]);
@@ -1400,6 +1479,10 @@ async function handleMe(request, env) {
     is_admin: isAdminUser(
       { email: profiles[0].email, name: profiles[0].name }, env),
     notifications_unread: await unreadNotificationCount(env, user.id),
+    invite_code: profiles[0].invite_code || await ensureInviteCode(env, user.id).catch(() => null),
+    cosmetics_equipped: (typeof profiles[0].cosmetics_equipped === 'string'
+      ? JSON.parse(profiles[0].cosmetics_equipped || '{}')
+      : profiles[0].cosmetics_equipped) || {},
   });
 }
 
@@ -3978,6 +4061,8 @@ export function sanitizeSettings(input) {
   const scale = Number(src.fontScale);
   if ([0.9, 1, 1.1, 1.2].includes(scale)) out.fontScale = scale;
   if (typeof src.sound === 'boolean') out.sound = src.sound;
+  if (typeof src.music === 'boolean') out.music = src.music;
+  if (typeof src.haptics === 'boolean') out.haptics = src.haptics;
   return out;
 }
 async function handleSettings(request, env) {
@@ -5154,6 +5239,242 @@ async function handleReportDelete(request, env, reportId) {
   return json({ ok: true, id: reportId });
 }
 
+
+/* ───────────────────────── 코스메틱 상점 · 시즌패스 ─────────────────────────
+   원칙: 외형만 판매한다. 속도·성능·추진제·에너지·발견 확률은 팔지 않는다.
+   현재 결제는 붙어 있지 않다 — 크레딧(게임에서 번 재화)으로만 구매 가능하고,
+   프리미엄 재화(노바)와 시즌패스 프리미엄 트랙은 "준비 중"으로 정직하게 표시한다. */
+export const COSMETICS = [
+  // 행성 테마 (전초기지 조명)
+  { id: 'theme_eclipse', kind: 'planet_theme', rarity: 'epic', price: 2400,
+    name_ko: '일식 골드 테마', name_en: 'Eclipse Gold Theme',
+    desc_ko: '전초기지를 일식의 금빛으로 물들입니다.', desc_en: 'Bathes your outpost in eclipse gold.' },
+  { id: 'theme_void', kind: 'planet_theme', rarity: 'epic', price: 2400,
+    name_ko: '보이드 바이올렛 테마', name_en: 'Void Violet Theme',
+    desc_ko: '심우주의 보랏빛 조명입니다.', desc_en: 'Deep-space violet lighting.' },
+  { id: 'theme_reef', kind: 'planet_theme', rarity: 'rare', price: 1200,
+    name_ko: '산호초 테마', name_en: 'Coral Reef Theme',
+    desc_ko: '따뜻한 산호빛 전초기지입니다.', desc_en: 'A warm coral-lit outpost.' },
+  { id: 'theme_ember', kind: 'planet_theme', rarity: 'rare', price: 1200,
+    name_ko: '잿불 테마', name_en: 'Ember Theme',
+    desc_ko: '꺼지지 않는 잿불빛 조명입니다.', desc_en: 'Smoldering ember light.' },
+  // 로켓 스킨 (아트 색상)
+  { id: 'skin_crimson', kind: 'rocket_skin', rarity: 'rare', price: 1500,
+    name_ko: '크림슨 도장', name_en: 'Crimson Livery',
+    desc_ko: '로켓 전체를 붉은 도장으로 바꿉니다.', desc_en: 'Repaints your rockets crimson.' },
+  { id: 'skin_void', kind: 'rocket_skin', rarity: 'epic', price: 3000,
+    name_ko: '보이드 도장', name_en: 'Void Livery',
+    desc_ko: '보랏빛 심우주 도장입니다.', desc_en: 'Violet deep-space livery.' },
+  { id: 'skin_aurora', kind: 'rocket_skin', rarity: 'epic', price: 3000,
+    name_ko: '오로라 도장', name_en: 'Aurora Livery',
+    desc_ko: '청록 오로라빛 도장입니다.', desc_en: 'Teal aurora livery.' },
+  { id: 'skin_solar', kind: 'rocket_skin', rarity: 'legendary', price: 6000,
+    name_ko: '솔라 플레어 도장', name_en: 'Solar Flare Livery',
+    desc_ko: '태양 플레어처럼 타오르는 황금 도장입니다.', desc_en: 'Blazing golden solar-flare livery.' },
+  // 칭호 프레임 (탐사대장 칩·프로필)
+  { id: 'frame_gold', kind: 'title_frame', rarity: 'rare', price: 1000,
+    name_ko: '황금 프레임', name_en: 'Golden Frame',
+    desc_ko: '탐사대장 이름에 황금 테두리를 두릅니다.', desc_en: 'A golden frame around your captain name.' },
+  { id: 'frame_void', kind: 'title_frame', rarity: 'epic', price: 2600,
+    name_ko: '보이드 프레임', name_en: 'Void Frame',
+    desc_ko: '보랏빛으로 빛나는 프레임입니다.', desc_en: 'A glowing violet frame.' },
+  { id: 'frame_aurora', kind: 'title_frame', rarity: 'epic', price: 2600,
+    name_ko: '오로라 프레임', name_en: 'Aurora Frame',
+    desc_ko: '청록빛으로 빛나는 프레임입니다.', desc_en: 'A glowing teal frame.' },
+  { id: 'frame_prism', kind: 'title_frame', rarity: 'legendary', price: 9000,
+    name_ko: '프리즘 프레임', name_en: 'Prism Frame',
+    desc_ko: '무지갯빛으로 흐르는 최고급 프레임입니다.', desc_en: 'A flowing prismatic prestige frame.' },
+];
+export const COSMETIC_KINDS = ['planet_theme', 'rocket_skin', 'title_frame'];
+export function cosmeticDef(id) { return COSMETICS.find(c => c.id === id) || null; }
+
+/** 시즌패스 단계: 무료 트랙은 이번 주 활동 점수로 실제 수령 가능, 프리미엄은 준비 중 */
+export const PASS_TIERS = [
+  { tier: 1, points: 10, free: { credits: 150, data_shards: 0 },
+    premium: { label_ko: '크레딧 600', label_en: '600 credits' } },
+  { tier: 2, points: 30, free: { credits: 250, data_shards: 20 },
+    premium: { label_ko: '이벤트 티켓 2장', label_en: '2 event tickets' } },
+  { tier: 3, points: 60, free: { credits: 400, data_shards: 40 },
+    premium: { label_ko: '시즌 한정 행성 테마', label_en: 'Season-exclusive planet theme' } },
+  { tier: 4, points: 100, free: { credits: 700, data_shards: 80 },
+    premium: { label_ko: '크레딧 2,000', label_en: '2,000 credits' } },
+  { tier: 5, points: 160, free: { credits: 1200, data_shards: 150 },
+    premium: { label_ko: '시즌 한정 칭호 프레임', label_en: 'Season-exclusive title frame' } },
+];
+export function passTierForPoints(points) {
+  let reached = 0;
+  for (const t of PASS_TIERS) if (points >= t.points) reached = t.tier;
+  return reached;
+}
+
+/** 이번 주 활동 점수: 발견 10 · 선착 25 · 확보 점수 합산 (주간 리그와 같은 주 경계) */
+async function weeklyActivityPoints(env, userId) {
+  const rows = await sql(env, `
+    SELECT
+      (SELECT count(*)::int FROM discoveries
+        WHERE discoverer_id = $1 AND discovered_at >= date_trunc('week', now())) AS discoveries,
+      (SELECT count(*)::int FROM missions
+        WHERE user_id = $1 AND status = 'arrived_won'
+          AND arrived_at >= date_trunc('week', now())) AS arrivals,
+      (SELECT COALESCE(sum(${PLANET_SCORE_SQL}), 0)::int
+         FROM claims c JOIN celestial_bodies b ON b.id = c.body_id
+        WHERE c.owner_id = $1 AND c.claimed_at >= date_trunc('week', now())) AS score`,
+    [userId]);
+  const r = rows[0] || {};
+  return {
+    discoveries: int(r.discoveries) ?? 0,
+    arrivals: int(r.arrivals) ?? 0,
+    score: int(r.score) ?? 0,
+    points: (int(r.discoveries) ?? 0) * 10 + (int(r.arrivals) ?? 0) * 25 + (int(r.score) ?? 0),
+  };
+}
+
+async function optionalUser(request, env) {
+  try { return await requireUser(request, env); } catch { return null; }
+}
+
+/** GET /api/shop — 게스트도 상품 조회 가능, 보유·장착·패스는 로그인 시 */
+async function handleShop(request, env) {
+  const user = await optionalUser(request, env);
+  const season = seasonInfo();
+  let owned = [], equipped = {}, wallet = null, pass = null, invite = null;
+  if (user) {
+    const [ownedRows, profRows, walletRows, activity, inviteRows] = await sqlBatch(env, [
+      { query: `SELECT cosmetic_id FROM user_cosmetics WHERE user_id = $1`, params: [user.id] },
+      { query: `SELECT cosmetics_equipped, invite_code FROM profiles WHERE id = $1`, params: [user.id] },
+      { query: `SELECT credits, data_shards FROM wallets WHERE user_id = $1`, params: [user.id] },
+      { query: `SELECT 1 AS ok`, params: [] },
+      { query: `SELECT count(*)::int AS n FROM invite_rewards WHERE inviter_id = $1`, params: [user.id] },
+    ]);
+    owned = ownedRows.map(r => r.cosmetic_id);
+    const rawEq = profRows[0]?.cosmetics_equipped;
+    equipped = (typeof rawEq === 'string' ? JSON.parse(rawEq || '{}') : rawEq) || {};
+    wallet = walletRows[0]
+      ? { credits: int(walletRows[0].credits), data_shards: int(walletRows[0].data_shards) }
+      : { credits: 0, data_shards: 0 };
+    const act = await weeklyActivityPoints(env, user.id);
+    const claimedRows = await sql(env,
+      `SELECT idempotency_key FROM reward_grants
+        WHERE user_id = $1 AND source = 'season_pass_free'
+          AND idempotency_key LIKE $2`,
+      [user.id, `pass:${season.season}:${user.id}:%`]);
+    const claimed = claimedRows.map(r => Number(String(r.idempotency_key).split(':').pop()));
+    pass = { ...season, points: act.points, activity: act,
+             reached_tier: passTierForPoints(act.points), claimed_tiers: claimed };
+    invite = {
+      code: profRows[0]?.invite_code || await ensureInviteCode(env, user.id).catch(() => null),
+      invited_count: int(inviteRows[0]?.n) ?? 0,
+      reward: INVITE_REWARD,
+    };
+  }
+  return json({
+    cosmetics: COSMETICS, owned, equipped, wallet,
+    pass: pass || { ...season, points: 0, reached_tier: 0, claimed_tiers: [] },
+    pass_tiers: PASS_TIERS,
+    invite,
+    premium: { currency: 'nova', available: false }, // 결제 미연동 — 정직 표기
+    server_time: new Date().toISOString(),
+  });
+}
+
+/** POST /api/shop/buy {cosmetic_id} — 크레딧 차감 + 보유 등록을 한 트랜잭션으로 */
+async function handleShopBuy(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('shop-buy:' + user.id, 60, 3600_000);
+  const body = await readJson(request);
+  const def = cosmeticDef(String(body.cosmetic_id || ''));
+  if (!def) throw new HttpError(404, 'cosmetic_not_found', '상품을 찾을 수 없습니다.');
+  const ownedRows = await sql(env,
+    `SELECT cosmetic_id FROM user_cosmetics WHERE user_id = $1 AND cosmetic_id = $2`,
+    [user.id, def.id]);
+  if (ownedRows.length) throw new HttpError(409, 'already_owned', '이미 보유한 코스메틱입니다.');
+  // 잔액 부족이면 UPDATE가 0행 → 보유 등록도 같은 배치에서 조건부로 막는다
+  const results = await sqlBatch(env, [
+    { query: `INSERT INTO wallets (user_id) VALUES ($1) ON CONFLICT DO NOTHING`, params: [user.id] },
+    { query: `UPDATE wallets SET credits = credits - $2, updated_at = now()
+              WHERE user_id = $1 AND credits >= $2 RETURNING credits`,
+      params: [user.id, def.price] },
+  ]);
+  if (!results[1].length) {
+    throw new HttpError(409, 'insufficient_credits', '크레딧이 부족합니다. 탐사와 일일 과제로 모아 보세요.');
+  }
+  try {
+    await sqlBatch(env, [
+      { query: `INSERT INTO user_cosmetics (user_id, cosmetic_id) VALUES ($1,$2)`,
+        params: [user.id, def.id] },
+      { query: `INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+                VALUES ($1,'credits',$2,'cosmetic_buy',$3)`,
+        params: [user.id, -def.price, def.id] },
+    ]);
+  } catch (e) {
+    // 보유 등록 실패 시 차감 환불 (부분 실패로 돈만 사라지지 않게)
+    await sql(env, `UPDATE wallets SET credits = credits + $2, updated_at = now() WHERE user_id = $1`,
+      [user.id, def.price]).catch(() => {});
+    if (e.pgCode === '23505') throw new HttpError(409, 'already_owned', '이미 보유한 코스메틱입니다.');
+    throw e;
+  }
+  return json({ ok: true, cosmetic_id: def.id, credits: int(results[1][0].credits) });
+}
+
+/** POST /api/shop/equip {cosmetic_id|null, kind} — 보유한 것만 장착, null이면 해제 */
+async function handleShopEquip(request, env) {
+  const user = await requireUser(request, env);
+  const body = await readJson(request);
+  const kind = String(body.kind || '');
+  if (!COSMETIC_KINDS.includes(kind)) throw new HttpError(400, 'bad_kind', '잘못된 코스메틱 종류입니다.');
+  const id = body.cosmetic_id ? String(body.cosmetic_id) : null;
+  if (id) {
+    const def = cosmeticDef(id);
+    if (!def || def.kind !== kind) throw new HttpError(404, 'cosmetic_not_found', '상품을 찾을 수 없습니다.');
+    const ownedRows = await sql(env,
+      `SELECT cosmetic_id FROM user_cosmetics WHERE user_id = $1 AND cosmetic_id = $2`,
+      [user.id, id]);
+    if (!ownedRows.length) throw new HttpError(403, 'not_owned', '보유하지 않은 코스메틱입니다.');
+  }
+  const rows = await sql(env, `SELECT cosmetics_equipped FROM profiles WHERE id = $1`, [user.id]);
+  const raw = rows[0]?.cosmetics_equipped;
+  const equipped = (typeof raw === 'string' ? JSON.parse(raw || '{}') : raw) || {};
+  if (id) equipped[kind] = id; else delete equipped[kind];
+  const queries = [
+    { query: `UPDATE profiles SET cosmetics_equipped = $2::jsonb WHERE id = $1`,
+      params: [user.id, JSON.stringify(equipped)] },
+  ];
+  // 행성 테마는 보유 행성 전초기지 조명에 즉시 반영한다
+  if (kind === 'planet_theme' && id) {
+    queries.push({
+      query: `UPDATE claims SET outpost_theme = $2 WHERE owner_id = $1`,
+      params: [user.id, id.replace('theme_', '')],
+    });
+  }
+  await sqlBatch(env, queries);
+  return json({ ok: true, equipped });
+}
+
+/** POST /api/pass/claim {tier} — 시즌패스 무료 트랙 수령 (멱등) */
+async function handlePassClaim(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('pass-claim:' + user.id, 60, 3600_000);
+  const body = await readJson(request);
+  const tier = PASS_TIERS.find(t => t.tier === Number(body.tier));
+  if (!tier) throw new HttpError(404, 'tier_not_found', '패스 단계를 찾을 수 없습니다.');
+  const act = await weeklyActivityPoints(env, user.id);
+  if (act.points < tier.points) {
+    throw new HttpError(409, 'tier_locked',
+      `아직 ${tier.tier}단계에 도달하지 못했습니다. (활동 점수 ${act.points}/${tier.points})`);
+  }
+  const season = seasonInfo();
+  const key = `pass:${season.season}:${user.id}:${tier.tier}`;
+  const before = await sql(env,
+    `SELECT idempotency_key FROM reward_grants WHERE idempotency_key = $1`, [key]);
+  await applyGrant(env, {
+    userId: user.id, source: 'season_pass_free',
+    payload: { credits: tier.free.credits, data_shards: tier.free.data_shards, propellant: 0, items: {} },
+    key,
+  });
+  return json({ ok: true, tier: tier.tier, reward: tier.free,
+                already_claimed: before.length > 0, points: act.points });
+}
+
 // ───────────────────────── 라우터 ─────────────────────────
 
 async function handleApi(request, env, url) {
@@ -5182,6 +5503,10 @@ async function handleApi(request, env, url) {
   if (method === 'GET' && path === '/api/auth/me') return handleMe(request, env);
   if (method === 'POST' && path === '/api/auth/forgot-password') return handleForgotPassword(request, env);
   if (method === 'POST' && path === '/api/auth/change-password') return handleChangePassword(request, env);
+  if (method === 'GET' && path === '/api/shop') return handleShop(request, env);
+  if (method === 'POST' && path === '/api/shop/buy') return handleShopBuy(request, env);
+  if (method === 'POST' && path === '/api/shop/equip') return handleShopEquip(request, env);
+  if (method === 'POST' && path === '/api/pass/claim') return handlePassClaim(request, env);
   if (method === 'POST' && path === '/api/scan') return handleScan(request, env);
   if (method === 'POST' && path === '/api/discover') return handleDiscover(request, env);
   if (method === 'GET' && path === '/api/rockets') return handleRockets(request, env);

@@ -1391,3 +1391,28 @@ CREATE INDEX IF NOT EXISTS feedback_reports_user_created_idx
   ON feedback_reports (user_id, created_at DESC, id DESC) WHERE user_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS feedback_reports_created_idx
   ON feedback_reports (created_at DESC, id DESC);
+
+-- ───────────────────────── 코스메틱 상점 · 초대 보상 ─────────────────────────
+-- 코스메틱은 외형만 바꾼다. 속도·성능·발견 확률은 어떤 경우에도 판매하지 않는다.
+-- 상품 정의의 단일 출처는 api/worker.js COSMETICS 상수다 (가격·이름·종류).
+CREATE TABLE IF NOT EXISTS user_cosmetics (
+  user_id     uuid NOT NULL REFERENCES profiles(id),
+  cosmetic_id text NOT NULL,
+  acquired_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, cosmetic_id)
+);
+-- 장착 상태: {"planet_theme":"theme_eclipse","rocket_skin":"skin_void","title_frame":"frame_gold"}
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS cosmetics_equipped jsonb NOT NULL DEFAULT '{}'::jsonb;
+-- 초대 코드: 가입 시 발급, 기존 계정은 첫 조회 때 lazy 발급 (유일 인덱스로 충돌 방지)
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS invite_code text;
+CREATE UNIQUE INDEX IF NOT EXISTS profiles_invite_code_key
+  ON profiles (invite_code) WHERE invite_code IS NOT NULL;
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS invited_by uuid REFERENCES profiles(id);
+-- 초대 보상 지급 기록 (피초대자 1인당 1회, 멱등 키는 reward_grants가 보장)
+CREATE TABLE IF NOT EXISTS invite_rewards (
+  invitee_id  uuid PRIMARY KEY REFERENCES profiles(id),
+  inviter_id  uuid NOT NULL REFERENCES profiles(id),
+  rewarded_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS invite_rewards_inviter_idx
+  ON invite_rewards (inviter_id, rewarded_at DESC);

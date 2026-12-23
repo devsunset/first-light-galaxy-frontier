@@ -2,11 +2,36 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="FIRST LIGHT: GALAXY FRONTIER — 실제 외계행성 데이터로 신호를 포착해 행성을 발견하고, 로켓을 발사해 선착 경쟁으로 탐사권을 확보하는 우주 탐사 게임">
+<meta name="keywords" content="외계행성, 우주 탐사, 천문학, NASA, 행성 발견, 로켓, 게임">
+<link rel="canonical" href="https://first-light-galaxy-frontier.pages.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FIRST LIGHT: GALAXY FRONTIER">
+<meta property="og:title" content="FIRST LIGHT: GALAXY FRONTIER">
+<meta property="og:description" content="실제 외계행성 6,488개의 신호를 포착해 발견자로 이름을 남기고, 로켓 선착 경쟁으로 탐사권을 확보하세요.">
+<meta property="og:url" content="https://first-light-galaxy-frontier.pages.dev/">
+<meta property="og:image" content="https://first-light-galaxy-frontier.pages.dev/assets/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FIRST LIGHT: GALAXY FRONTIER">
+<meta name="twitter:description" content="실제 외계행성 데이터 기반 우주 탐사 게임 — 발견하고, 발사하고, 선착하세요.">
+<meta name="twitter:image" content="https://first-light-galaxy-frontier.pages.dev/assets/og-image.jpg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FIRST LIGHT">
+<link rel="manifest" href="/manifest.webmanifest">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"FIRST LIGHT: GALAXY FRONTIER","url":"https://first-light-galaxy-frontier.pages.dev/","genre":["Simulation","Strategy"],"gamePlatform":"Web Browser","applicationCategory":"Game","operatingSystem":"Any","inLanguage":["ko","en"],"description":"실제 외계행성 데이터로 탐사하고 로켓 선착 경쟁으로 탐사권을 확보하는 우주 탐사 게임","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}
+</script>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<link rel="apple-touch-icon" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#040508">
 <title>FIRST LIGHT: GALAXY FRONTIER</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Mono:wght@400;500;600;700&family=Noto+Serif+KR:wght@600&display=swap" rel="stylesheet">
@@ -2446,9 +2471,177 @@ button.podium-name{display:block;margin-left:auto;margin-right:auto;text-align:c
 }
 @media (prefers-reduced-motion:reduce){.notif-panel.on,.profile-modal,.confirm-modal{animation:none}}
 
+/* ═══════════ 상용앱 마감: 부팅 스켈레톤 · 오프라인 · 설치 · 튜토리얼 · 상점 ═══════════ */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip-link{position:fixed;left:14px;top:-60px;z-index:200;padding:12px 18px;border-radius:12px;
+ background:linear-gradient(180deg,#ffe9b0,#dcbd85);color:#1b1405;font-weight:900;text-decoration:none;transition:top .2s}
+.skip-link:focus{top:14px}
+#bootSkeleton{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
+ background:radial-gradient(ellipse 80% 60% at 50% 38%,rgba(38,58,88,.55),transparent 65%),#040508;
+ transition:opacity .55s ease}
+#bootSkeleton.done{opacity:0;pointer-events:none}
+.boot-planet{width:118px;height:118px;border-radius:50%;position:relative;
+ background:radial-gradient(circle at 34% 28%,#bfe3f5,#3d7ca8 42%,#173a5c 72%,#0a1c30);
+ box-shadow:0 0 70px rgba(120,190,240,.45),inset -22px -14px 44px rgba(0,0,0,.65),inset 6px 6px 18px rgba(255,255,255,.25);
+ animation:bootFloat 2.6s ease-in-out infinite}
+.boot-planet::after{content:"";position:absolute;inset:-26px -44px;border:1.5px solid rgba(220,189,133,.75);
+ border-radius:50%;transform:rotate(-16deg) scaleY(.42);box-shadow:0 0 18px rgba(220,189,133,.35)}
+@keyframes bootFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.boot-title{font-family:var(--serif);letter-spacing:.42em;font-size:19px;color:#f4e7c8;text-align:center;padding-left:.42em}
+.boot-sub{font-family:var(--mono);font-size:11px;letter-spacing:.34em;color:var(--faint);padding-left:.34em}
+.boot-bar{width:min(280px,70vw);height:5px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.1);
+ box-shadow:inset 0 1px 3px rgba(0,0,0,.7)}
+.boot-bar i{display:block;height:100%;width:38%;border-radius:99px;
+ background:linear-gradient(90deg,#9fe3f2,#dcbd85);box-shadow:0 0 14px rgba(220,189,133,.8);
+ animation:bootSlide 1.25s ease-in-out infinite}
+@keyframes bootSlide{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
+#offlineBanner{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translate(-50%,-140%);z-index:110;
+ display:flex;align-items:center;gap:12px;max-width:min(94vw,560px);padding:12px 16px;border-radius:16px;
+ background:linear-gradient(160deg,rgba(84,38,24,.96),rgba(30,14,10,.97));border:1px solid rgba(255,170,120,.55);
+ box-shadow:0 22px 50px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.16);color:#ffe4d2;font-size:14.5px;font-weight:700;
+ transition:transform .4s cubic-bezier(.22,.8,.24,1)}
+#offlineBanner.on{transform:translate(-50%,0)}
+#offlineBanner button{flex:none;padding:8px 14px;border-radius:10px;cursor:pointer;font:inherit;font-weight:900;
+ border:1px solid rgba(255,200,160,.6);background:rgba(255,170,120,.16);color:#ffe9d8}
+#installBanner{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);transform:translate(-50%,180%);z-index:95;
+ display:flex;align-items:center;gap:14px;width:min(94vw,520px);padding:14px 16px;border-radius:20px;
+ background:linear-gradient(155deg,rgba(34,48,70,.97),rgba(8,12,20,.98));border:1px solid rgba(220,189,133,.55);
+ box-shadow:0 28px 70px rgba(0,0,0,.68),0 0 34px rgba(220,189,133,.16),inset 0 1px 0 rgba(255,255,255,.16);
+ transition:transform .45s cubic-bezier(.22,.8,.24,1)}
+#installBanner.on{transform:translate(-50%,0)}
+#installBanner img{width:52px;height:52px;border-radius:14px;flex:none;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+#installBanner .ib-text{flex:1;min-width:0}
+#installBanner .ib-text b{display:block;font-size:16px;color:#ffe9bb}
+#installBanner .ib-text span{font-size:13px;color:var(--muted);line-height:1.5}
+#installBanner .ib-actions{display:flex;gap:8px;flex:none}
+#installBanner .ib-actions button{padding:11px 16px;border-radius:12px;cursor:pointer;font:inherit;font-weight:900;min-height:44px}
+#installBanner .ib-yes{border:none;color:#1b1405;background:linear-gradient(180deg,#ffe9b0,#dcbd85 55%,#b9955a);
+ box-shadow:0 8px 22px rgba(220,189,133,.35),inset 0 1px 0 rgba(255,255,255,.7)}
+#installBanner .ib-no{border:1px solid rgba(200,216,238,.35);background:rgba(255,255,255,.05);color:var(--muted)}
+@media (min-width:900px){#installBanner{bottom:26px}}
+/* 튜토리얼 스포트라이트 */
+#tourRoot{position:fixed;inset:0;z-index:105;display:none}
+#tourRoot.on{display:block}
+.tour-dim{position:absolute;inset:0;background:rgba(2,4,8,.72);backdrop-filter:blur(2px)}
+.tour-spot{position:absolute;border-radius:18px;border:2px solid rgba(255,215,106,.95);
+ box-shadow:0 0 0 9999px rgba(2,4,8,.72),0 0 34px rgba(255,215,106,.55),inset 0 0 24px rgba(255,215,106,.14);
+ transition:all .45s cubic-bezier(.22,.8,.24,1);pointer-events:none}
+.tour-card{position:absolute;width:min(92vw,400px);padding:20px 21px;border-radius:20px;
+ background:linear-gradient(160deg,rgba(36,50,74,.98),rgba(8,12,20,.98));border:1px solid rgba(220,189,133,.6);
+ box-shadow:0 30px 80px rgba(0,0,0,.72),0 0 36px rgba(220,189,133,.16),inset 0 1px 0 rgba(255,255,255,.16);
+ transition:all .45s cubic-bezier(.22,.8,.24,1)}
+.tour-step{font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:var(--cyan)}
+.tour-card h2{font-size:21px;font-weight:900;margin:7px 0 8px;color:#ffe9bb;line-height:1.3}
+.tour-card p{font-size:15px;line-height:1.72;color:#e6edf7}
+.tour-dots{display:flex;gap:6px;margin:15px 0 4px}
+.tour-dots i{width:22px;height:5px;border-radius:99px;background:rgba(255,255,255,.16)}
+.tour-dots i.on{background:linear-gradient(90deg,#9fe3f2,#dcbd85);box-shadow:0 0 10px rgba(220,189,133,.7)}
+.tour-actions{display:flex;gap:9px;margin-top:14px}
+.tour-actions button{flex:1;padding:13px 10px;border-radius:13px;cursor:pointer;font:inherit;font-weight:900;min-height:48px}
+.tour-next{border:none;color:#1b1405;background:linear-gradient(180deg,#ffe9b0,#dcbd85 55%,#b9955a);
+ box-shadow:0 10px 26px rgba(220,189,133,.35),inset 0 1px 0 rgba(255,255,255,.7)}
+.tour-skip{border:1px solid rgba(200,216,238,.35);background:rgba(255,255,255,.05);color:var(--muted)}
+/* 오늘의 탐사 스트립 (리텐션 표면) */
+.today-strip{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.today-chip{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px;cursor:pointer;
+ font:inherit;font-size:12.5px;font-weight:800;color:#e8eff8;text-decoration:none;
+ background:linear-gradient(180deg,rgba(46,62,86,.8),rgba(14,20,30,.85));border:1px solid rgba(200,216,238,.32);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 18px rgba(0,0,0,.38);transition:transform .15s,border-color .2s}
+.today-chip:hover{transform:translateY(-1px);border-color:rgba(255,215,106,.65)}
+.today-chip b{color:#ffd76a}
+.today-chip.done{opacity:.62}.today-chip.done b{color:#8fe3c8}
+.today-chip.gold{border-color:rgba(255,215,106,.65);background:linear-gradient(180deg,rgba(92,68,26,.85),rgba(40,30,12,.9));color:#ffe9bb}
+/* 상점 */
+.shop-hero{position:relative;overflow:hidden;border-radius:22px;padding:20px 22px;margin-top:14px;
+ background:linear-gradient(140deg,rgba(92,68,26,.5),rgba(20,26,40,.85) 55%,rgba(8,12,20,.95));
+ border:1px solid rgba(220,189,133,.5);box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.16)}
+.shop-hero h2{font-size:23px;font-weight:900;color:#ffe9bb}
+.shop-hero p{margin-top:6px;font-size:14.5px;line-height:1.7;color:#e9dfc8;max-width:44em}
+.shop-wallet{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.cos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:13px;margin-top:14px}
+.cos-card{position:relative;padding:16px;border-radius:19px;overflow:hidden;
+ background:linear-gradient(155deg,rgba(34,48,70,.72),rgba(9,13,21,.92));border:1px solid rgba(200,216,238,.24);
+ box-shadow:0 18px 44px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.13)}
+.cos-card.equipped{border-color:rgba(255,215,106,.85);box-shadow:0 18px 44px rgba(0,0,0,.5),0 0 26px rgba(255,215,106,.28),inset 0 1px 0 rgba(255,255,255,.16)}
+.cos-preview{height:86px;border-radius:14px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;
+ box-shadow:inset 0 2px 14px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.2)}
+.cos-preview .cos-planet{width:54px;height:54px;border-radius:50%;
+ background:radial-gradient(circle at 34% 28%,#cfe9f7,#4d8ab5 45%,#1c4266 75%,#0c2238);
+ box-shadow:0 0 26px rgba(140,205,245,.5),inset -12px -8px 22px rgba(0,0,0,.6)}
+.cos-preview .cos-frame-name{font-weight:900;font-size:16px;color:#ffe9bb;padding:9px 18px;border-radius:999px;
+ background:rgba(6,9,15,.72)}
+.cos-name{font-size:16.5px;font-weight:900;color:#fff}
+.cos-desc{font-size:13px;line-height:1.6;color:var(--muted);margin-top:4px;min-height:2.6em}
+.cos-foot{display:flex;align-items:center;gap:9px;margin-top:12px}
+.cos-price{font-weight:900;color:#ffd76a;font-size:15.5px}
+.cos-foot .btn{margin-left:auto;min-height:44px;padding:10px 16px;border-radius:12px}
+.pass-track{display:grid;gap:10px;margin-top:14px}
+.pass-row{display:grid;grid-template-columns:64px 1fr 1fr;gap:10px;align-items:stretch}
+.pass-tier{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:15px;padding:10px 4px;
+ background:linear-gradient(180deg,rgba(46,62,86,.8),rgba(14,20,30,.9));border:1px solid rgba(200,216,238,.3);text-align:center}
+.pass-tier b{font-size:19px;color:#ffe9bb}.pass-tier span{font-size:11px;color:var(--muted)}
+.pass-cell{padding:12px 14px;border-radius:15px;border:1px solid rgba(200,216,238,.22);
+ background:linear-gradient(150deg,rgba(255,255,255,.055),rgba(255,255,255,.015));font-size:14px;line-height:1.55}
+.pass-cell.premium{border-color:rgba(179,161,214,.5);background:linear-gradient(150deg,rgba(90,64,140,.32),rgba(20,14,38,.7))}
+.pass-cell .pc-label{font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;color:var(--cyan)}
+.pass-cell.premium .pc-label{color:#cdbcf2}
+.pass-cell .btn{min-height:40px;padding:8px 14px;border-radius:11px;margin-top:8px}
+.pass-progress{height:12px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.09);
+ box-shadow:inset 0 2px 6px rgba(0,0,0,.65);margin-top:12px}
+.pass-progress i{display:block;height:100%;border-radius:99px;
+ background:linear-gradient(90deg,#9fe3f2,#dcbd85,#ffd76a);box-shadow:0 0 16px rgba(255,215,106,.65);
+ transition:width .8s cubic-bezier(.22,.8,.24,1)}
+@media (max-width:640px){.pass-row{grid-template-columns:52px 1fr 1fr;gap:7px}.cos-grid{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}}
+/* 코스메틱 적용: 로켓 스킨 · 칭호 프레임 · 전초기지 테마 */
+body[data-rocket-skin="skin_crimson"] .rocket-art img,body[data-rocket-skin="skin_crimson"] .rk-thumb{filter:hue-rotate(-52deg) saturate(1.35)}
+body[data-rocket-skin="skin_void"] .rocket-art img,body[data-rocket-skin="skin_void"] .rk-thumb{filter:hue-rotate(52deg) saturate(1.25)}
+body[data-rocket-skin="skin_aurora"] .rocket-art img,body[data-rocket-skin="skin_aurora"] .rk-thumb{filter:hue-rotate(96deg) saturate(1.2)}
+body[data-rocket-skin="skin_solar"] .rocket-art img,body[data-rocket-skin="skin_solar"] .rk-thumb{filter:hue-rotate(-18deg) saturate(1.55) brightness(1.12)}
+body[data-frame="frame_gold"] .captain{border:1.5px solid rgba(255,215,106,.9);box-shadow:0 0 18px rgba(255,215,106,.4),inset 0 1px 0 rgba(255,255,255,.25)}
+body[data-frame="frame_void"] .captain{border:1.5px solid rgba(179,161,255,.95);box-shadow:0 0 20px rgba(150,110,255,.55),inset 0 1px 0 rgba(255,255,255,.25)}
+body[data-frame="frame_aurora"] .captain{border:1.5px solid rgba(110,240,205,.95);box-shadow:0 0 20px rgba(80,230,190,.5),inset 0 1px 0 rgba(255,255,255,.25)}
+body[data-frame="frame_prism"] .captain{border:1.5px solid transparent;
+ background:linear-gradient(rgba(10,14,22,.92),rgba(10,14,22,.92)) padding-box,linear-gradient(115deg,#ffd76a,#ff9ad5,#9fe3f2,#8fe3c8,#ffd76a) border-box;
+ box-shadow:0 0 22px rgba(255,180,220,.45)}
+.outpost[data-theme="eclipse"]{--op-c:#ffd76a}.outpost[data-theme="void"]{--op-c:#b3a1ff}
+.outpost[data-theme="reef"]{--op-c:#ffab91}.outpost[data-theme="ember"]{--op-c:#ff8a5c}
+/* 약관·개인정보 */
+.legal-body{font-size:14.5px;line-height:1.85;color:#dde6f2}
+.legal-body h3{font-size:16.5px;font-weight:900;color:#ffe9bb;margin:20px 0 7px}
+.legal-body h3:first-child{margin-top:2px}
+.legal-body p,.legal-body li{margin-bottom:7px}
+.legal-body ul{padding-left:19px}
+.legal-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.legal-links button{background:none;border:none;cursor:pointer;font:inherit;font-size:13px;font-weight:700;
+ color:var(--faint);text-decoration:underline;text-underline-offset:3px;padding:8px 4px;min-height:40px}
+.legal-links button:hover{color:#ffe9bb}
+.app-footer{margin:34px 0 8px;padding:18px 4px 6px;border-top:1px solid rgba(200,216,238,.16);
+ font-size:12.5px;line-height:1.8;color:var(--faint)}
+.app-footer .legal-links{margin-top:6px}
+.season-count{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;margin-top:11px;
+ background:linear-gradient(180deg,rgba(92,68,26,.8),rgba(40,30,12,.9));border:1px solid rgba(255,215,106,.6);
+ color:#ffe9bb;font-weight:900;font-size:14px;box-shadow:0 10px 24px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.2)}
+.season-count .sc-dot{width:8px;height:8px;border-radius:50%;background:#ffd76a;box-shadow:0 0 12px #ffd76a;animation:sigPulse 1.8s ease-in-out infinite}
+.skel{border-radius:16px;background:linear-gradient(100deg,rgba(255,255,255,.05) 40%,rgba(255,255,255,.13) 50%,rgba(255,255,255,.05) 60%);
+ background-size:220% 100%;animation:skelSlide 1.3s linear infinite;border:1px solid rgba(200,216,238,.14)}
+@keyframes skelSlide{from{background-position:180% 0}to{background-position:-60% 0}}
+@media (prefers-reduced-motion:reduce){
+ .boot-planet,.boot-bar i,.skel,.season-count .sc-dot{animation:none}
+ #bootSkeleton,#installBanner,#offlineBanner,.tour-spot,.tour-card{transition:none}
+}
 </style>
 </head>
 <body data-view="hunt">
+<a class="skip-link" href="#main">본문으로 건너뛰기</a>
+<div id="bootSkeleton" role="status" aria-label="FIRST LIGHT 불러오는 중">
+  <div class="boot-planet" aria-hidden="true"></div>
+  <div><div class="boot-title">FIRST LIGHT</div><div class="boot-sub">GALAXY FRONTIER</div></div>
+  <div class="boot-bar" aria-hidden="true"><i></i></div>
+</div>
+<div id="offlineBanner" role="alert" hidden>
+  <span id="offlineText">오프라인 상태입니다. 연결이 돌아오면 자동으로 이어집니다.</span>
+  <button type="button" id="offlineRetry">다시 연결</button>
+</div>
 <canvas id="stars"></canvas>
 <div id="planetWrap"><canvas id="planet" width="900" height="900"></canvas></div>
 <canvas id="traj"></canvas>
@@ -2489,6 +2682,7 @@ button.podium-name{display:block;margin-left:auto;margin-right:auto;text-align:c
     <section class="view" id="view-event"></section>
     <section class="view" id="view-catalog"></section>
     <section class="view" id="view-board"></section>
+    <section class="view" id="view-shop"></section>
   </main>
 </div>
 <nav id="tabbar" aria-label="Primary"></nav>
@@ -2525,6 +2719,10 @@ button.podium-name{display:block;margin-left:auto;margin-right:auto;text-align:c
     <div class="modal-msg" id="authMsg"></div>
     <button type="button" class="modal-switch" id="authForgot"></button>
     <button type="button" class="modal-switch" id="authSwitch"></button>
+    <div class="legal-links">
+      <button type="button" data-legal="terms">이용약관</button>
+      <button type="button" data-legal="privacy">개인정보처리방침</button>
+    </div>
   </form>
 </div>
 <div class="modal-back" id="pwModal" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
@@ -3043,7 +3241,19 @@ let noticeTimer=null;
 function notice(msg){const n=$('notice');n.textContent=msg;n.classList.add('on');announce(msg);
  clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>n.classList.remove('on'),7000)}
 async function api(path,opts={}){
- const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts});
+ const method=(opts.method||'GET').toUpperCase();
+ let r;
+ try{
+  r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts});
+ }catch(e){
+  if(method==='GET'&&navigator.onLine){
+   await new Promise(res=>setTimeout(res,700));
+   r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts});
+  }else{
+   updateOfflineUI();
+   throw new Error(S.lang==='ko'?'네트워크에 연결할 수 없습니다. 연결을 확인해 주세요.':'Network unavailable. Check your connection.');
+  }
+ }
  const d=await r.json().catch(()=>({}));
  if(d&&d.server_time)S.clockOffset=new Date(d.server_time).getTime()-Date.now();
  if(!r.ok){const e=new Error(d.message||('HTTP '+r.status));e.status=r.status;e.code=d.code||d.error;throw e}
@@ -3719,7 +3929,7 @@ function hintText(){
 }
 function onLockChange(){
  updateClueBox(true);
- if(scope.locked>=0)announce(t().locked+' — '+t().signal+' '+'ABCDEFG'[scope.locked]);
+ if(scope.locked>=0){announce(t().locked+' — '+t().signal+' '+'ABCDEFG'[scope.locked]);sfx('lock');haptic(18)}
 }
 function updateCaptureBtn(){
  const btn=$('captureBtn');if(!btn)return;
@@ -3811,14 +4021,14 @@ async function attemptDiscovery(index){
    if(d.energy)S.energy=d.energy;
    if(d.success===false){
     sig.failCount=(sig.failCount||0)+1;sig.success_rate=d.next_success_rate;
-    notice(t().attemptFail(Math.round((d.next_success_rate||0)*100)));
+    sfx('fail');haptic([40,60,40]);notice(t().attemptFail(Math.round((d.next_success_rate||0)*100)));
     updateClueBox(true);updateCaptureBtn();updateHeader();
     return;
    }
    S.huntDirty=true;
    S.justDiscovered={grade:d.signal_grade||sig.grade||1,planetId:d.planet?.id,at:Date.now()};
    if(d.reward)notice(t().discoveryReward(fmtNum(d.reward.credits||0),fmtNum(d.reward.data_shards||0)));
-   openPlanet(d.planet,d);
+   openPlanet(d.planet,d);sfx('discover');haptic([25,45,25]);
    celebrateDiscovery(S.justDiscovered.grade,d.planet?.name);
   }else{
    if(curEnergy()<1){notice(t().noEnergy);return}
@@ -3826,13 +4036,13 @@ async function attemptDiscovery(index){
    const rate=signalRate(sig);
    if(Math.random()>=rate){
     sig.failCount=(sig.failCount||0)+1;
-    notice(t().attemptFail(Math.round(signalRate(sig)*100)));
+    sfx('fail');haptic([40,60,40]);notice(t().attemptFail(Math.round(signalRate(sig)*100)));
     updateClueBox(true);updateCaptureBtn();updateHeader();
     return;
    }
    S.huntDirty=true;S.guestDiscoveries++;
    S.justDiscovered={grade:sig.grade||1,planetId:sig.planet?.id,at:Date.now()};
-   openPlanet(sig.planet,guestDetail(sig.planet));
+   openPlanet(sig.planet,guestDetail(sig.planet));sfx('discover');haptic([25,45,25]);
    celebrateDiscovery(S.justDiscovered.grade,sig.planet?.name);
   }
  }catch(e){
@@ -3842,7 +4052,7 @@ async function attemptDiscovery(index){
  }finally{scope.capturing=false;updateCaptureBtn()}
 }
 async function captureSignal(index){
- if(scope.capturing)return;scope.capturing=true;updateCaptureBtn();
+ if(scope.capturing)return;scope.capturing=true;updateCaptureBtn();sfx('capture');haptic(35);
  /* 포착 단계: 셔터 암전 → 플레어. 이 단계에서는 발견자가 되지 않는다. */
  if(!REDUCED){
   const sh=$('shutter'),fl=$('flare'),wrap=$('planetWrap');
@@ -4218,6 +4428,7 @@ function huntShell(inner){
    <h1>${t().huntTitle}</h1>
    <p class="desc">${esc(t().pick(Math.min(10,sectorPlan(S.sector).count+curTelescope().signal_bonus)))}</p>
    ${todayBannerHTML()}
+   ${todayStripHTML()}
    ${sectorNavHTML()}
    <div class="scope-chip"><span>${esc(t().teleChip(telescopeName(curTelescope()),curTelescope().tier))}</span>
     <span class="grow"></span><span>${esc(t().energyLabel(curEnergy(),12))}</span>
@@ -5053,7 +5264,7 @@ async function doLaunch(){
    rank=mission.rank;rivalsCount=mission.rivals;
   }
   S.rivalsCount=rivalsCount;
-  attachMission(mission);
+  attachMission(mission);sfx('launch');haptic([60,50,120]);
   $('notice').classList.remove('on');
   const zone=$('launchZone');if(zone)zone.innerHTML='';setStatus('');
   if(S.transit)S.transit.rank=rank;
@@ -5067,7 +5278,7 @@ async function doLaunch(){
   S.launchState='confirm';
   if(S.route==='planet'){renderLaunchZone();
    setStatus(`${t().launchFail} — ${esc(e.message)}`)}
-  notice(t().launchFail+' — '+e.message);
+  sfx('error');notice(t().launchFail+' — '+e.message);
  }
 }
 function guestLaunch(){
@@ -5149,6 +5360,7 @@ async function onTransitArrived(){
   S.transit.progress=1;
   renderLaunchZone();
   if(won)setStatus(`<span class="stamp">${t().arrived}</span>`);
+  sfx(won?'arrive':'fail');haptic(won?[40,60,40,60,90]:[60,80,60]);
   notice(won?t().arrivedNotice(S.current.name):t().lostNotice(S.current.name));
   S.myMission=null;
   return;
@@ -6440,7 +6652,14 @@ function openHelp(topic='start'){
    <button type="button" class="help-close" aria-label="${S.lang==='ko'?'닫기':'Close'}">×</button></div>
   <nav class="help-nav" aria-label="${esc(h.title)}">${h.topics.map(x=>
    `<button type="button" data-help-nav="${x.id}" aria-current="${x.id===topic}">${esc(x.title.split(' — ')[0])}</button>`).join('')}</nav>
-  <div class="help-body">${h.topics.map(x=>
+  <div class="help-body">
+   <div class="actions" style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:16px">
+    <button type="button" class="btn gold" id="helpTourBtn">${esc(commT().replayTour)}</button>
+    <button type="button" class="btn" data-goto-shop="1">${esc(commT().shop)}</button>
+    <button type="button" class="btn" data-legal="terms">${esc(commT().legalTerms)}</button>
+    <button type="button" class="btn" data-legal="privacy">${esc(commT().legalPrivacy)}</button>
+   </div>
+   ${h.topics.map(x=>
    `<section class="help-topic${x.id===topic?' active':''}" id="help-${x.id}"><h3>${esc(x.title)}</h3>${x.body}</section>`).join('')}
   </div></div>`;
  back.classList.add('on');
@@ -6452,6 +6671,8 @@ function openHelp(topic='start'){
  };
  back.querySelectorAll('[data-help-nav]').forEach(b=>b.onclick=()=>goto(b.dataset.helpNav));
  back.querySelector('.help-close').onclick=closeHelp;
+ const ht=back.querySelector('#helpTourBtn');
+ if(ht)ht.onclick=()=>{closeHelp();if(S.route!=='hunt')location.hash='#/hunt';setTimeout(()=>startTour(true),S.route==='hunt'?60:700)};
  requestAnimationFrame(()=>{goto(topic);back.querySelector('.help-close')?.focus()});
 }
 function closeHelp(){
@@ -6461,6 +6682,7 @@ function closeHelp(){
  helpReturnFocus=null;
 }
 document.addEventListener('click',e=>{
+ if(e.target.closest?.('[data-goto-shop]')){e.preventDefault();location.hash='#/shop'}
  const b=e.target.closest?.('[data-help]');
  if(b){e.preventDefault();openHelp(b.dataset.help||'start')}
 });
@@ -6519,7 +6741,7 @@ const matchQuery=(q,...fields)=>!q||fields.some(v=>(v||'').toString().toLowerCas
 
 /* ════════════════ 사용자 설정: 테마 · 폰트 · 글자 크기 · 사운드 · 연출 ════════════════ */
 const SETTINGS_KEY='fl-settings';
-const SETTINGS_DEFAULT={theme:'deep',font:'display',fontScale:1,sound:false,effects:'full'};
+const SETTINGS_DEFAULT={theme:'deep',font:'display',fontScale:1,sound:false,music:false,haptics:true,effects:'full'};
 function loadSettings(){
  try{return{...SETTINGS_DEFAULT,...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}'),
   sound:localStorage.getItem('fl-sound')==='1'}}
@@ -6591,21 +6813,37 @@ function openSettings(){
    ${group('theme',h.theme,h.themes,([v,n,sub])=>opt('theme',v,n,sub,`<span class="theme-dot ${v}" aria-hidden="true"></span>`))}
    ${group('font',h.font,h.fonts,([v,n,sub])=>opt('font',v,n,sub))}
    ${group('fontScale',h.fontScale,h.scales,([v,n,sub])=>opt('fontScale',v,n,sub))}
-   ${group('sound',h.sound,h.sounds,([v,n,sub])=>opt('sound',v,n,sub))}
+   ${group('sound',commT().soundGroup,commT().sounds2,([v,n,sub])=>opt('sound',v,n,sub))}
+   ${group('music',commT().music,commT().musics,([v,n,sub])=>opt('music',v,n,sub))}
+   ${group('haptics',commT().haptics,commT().hapticsOpts,([v,n,sub])=>opt('haptics',v,n,sub))}
    ${group('effects',h.effects,h.effectsOpts,([v,n,sub])=>opt('effects',v,n,sub))}
   </div><p class="settings-note">${esc(h.note)}</p>
    <div class="actions" style="display:flex;gap:9px;flex-wrap:wrap;margin-top:14px">
     <button type="button" class="btn gold" data-report-open-modal>${esc(reportT().btn)}</button>
     <button type="button" class="btn" data-report-board>${esc(S.user?.is_admin?reportT().board:reportT().myTitle)}</button>
+    <button type="button" class="btn" data-goto-shop="1">${esc(commT().shop)}</button>
+    <button type="button" class="btn" id="settingsTourBtn">${esc(commT().replayTour)}</button>
+    <button type="button" class="btn" id="settingsInstallBtn">${esc(commT().installApp)}</button>
+   </div>
+   <div class="legal-links">
+    <button type="button" data-legal="terms">${esc(commT().legalTerms)}</button>
+    <button type="button" data-legal="privacy">${esc(commT().legalPrivacy)}</button>
    </div></div></div>`;
  back.classList.add('on');
  back.querySelector('.help-close').onclick=closeHelp;
  back.querySelectorAll('[data-setting]').forEach(b=>b.onclick=()=>{
   const key=b.dataset.setting;let val=b.dataset.value;
   if(key==='fontScale')val=Number(val);
-  if(key==='sound')val=val==='true';
-  S.settings[key]=val;saveSettings();openSettings();
+  if(key==='sound'||key==='music'||key==='haptics')val=val==='true';
+  S.settings[key]=val;saveSettings();
+  if(key==='music')setMusic(val);
+  if(key==='sound'&&val)sfx('reward');
+  openSettings();
  });
+ const tourBtn=back.querySelector('#settingsTourBtn');
+ if(tourBtn)tourBtn.onclick=()=>{closeHelp();if(S.route!=='hunt')location.hash='#/hunt';setTimeout(()=>startTour(true),S.route==='hunt'?60:700)};
+ const instBtn=back.querySelector('#settingsInstallBtn');
+ if(instBtn)instBtn.onclick=()=>{closeHelp();promptInstall()};
  requestAnimationFrame(()=>back.querySelector('.help-close')?.focus());
 }
 document.addEventListener('click',e=>{
@@ -7398,6 +7636,9 @@ function renderCatalog(){
   <div class="section-head" style="margin-top:8px"><h2>${esc(catT().title)}</h2>
    <span class="count">${esc(catT().count(list.length,total))}</span></div>
   <p class="note" style="margin:0 0 8px">${esc(catT().sub)}</p>
+  <div class="today-strip" style="margin:0 0 12px">
+   <button type="button" class="today-chip gold" data-goto-shop="1">◆ ${esc(commT().shop)} · ${esc(commT().pass)}</button>
+  </div>
   <div class="cat-tabs" role="tablist">
    <button data-cat-tab="rockets" aria-selected="${c.tab==='rockets'}">${esc(catT().rockets)} 100</button>
    <button data-cat-tab="telescopes" aria-selected="${c.tab==='telescopes'}">${esc(catT().telescopes)} 30</button>
@@ -8486,6 +8727,9 @@ function seasonRewardHTML(rk){
  return`<div class="season-banner">
   <h3>${esc(ownT().seasonTitle(rk.season.season))} ${helpBtn('claim',ownT().rankWeek)}</h3>
   <p>${esc(ownT().seasonSub(dateTimeText(new Date(rk.season.week_ends_at).getTime())))}</p>
+  <div class="season-count"><span class="sc-dot"></span>${esc(commT().todaySeason)}
+   <span data-countdown="${new Date(rk.season.week_ends_at).getTime()}"></span></div>
+  <div class="actions" style="margin-top:12px"><button type="button" class="btn gold" data-goto-shop="1">${esc(commT().pass)} · ${esc(commT().shop)}</button></div>
   <h3 class="road-subhead" style="margin-top:16px">${esc(rt.seasonRewards)}</h3>
   <table class="season-table"><thead><tr>
    <th>${esc(rt.seasonPlaceCol)}</th><th>${esc(rt.seasonCreditsCol)}</th><th>${esc(rt.seasonShardsCol)}</th>
@@ -8609,7 +8853,7 @@ async function pollMissions(force){
     const d=await api('/api/planets/'+S.current.id).catch(()=>null);
     if(d){
      S.detail=d;
-     if(d.claim?.is_owner){S.launchState='arrived';notice(t().arrivedNotice(S.current.name))}
+     if(d.claim?.is_owner){S.launchState='arrived';sfx('arrive');haptic([40,60,40,60,90]);notice(t().arrivedNotice(S.current.name))}
      else if(d.claim?.owner_id){S.launchState='lost';notice(t().lostNotice(S.current.name))}
      S.myMission=null;S.transit=null;
      renderLaunchZone();
@@ -8679,7 +8923,7 @@ async function initGoogleAuth(){
 async function onGoogleCredential(resp){
  $('authMsg').textContent=t().authWorking;
  try{
-  const d=await api('/api/auth/google',{method:'POST',body:JSON.stringify({credential:resp.credential})});
+  const d=await api('/api/auth/google',{method:'POST',body:JSON.stringify({credential:resp.credential,ref:storedRefCode()})});
   $('authModal').classList.remove('on');
   const me=await api('/api/auth/me').catch(()=>d);
   await afterLogin(me,!!d.is_new);
@@ -8688,6 +8932,7 @@ async function onGoogleCredential(resp){
  }
 }
 async function afterLogin(user,isSignup){
+ if(user?.cosmetics_equipped)applyCosmetics(user.cosmetics_equipped);
  S.user={id:user.id,name:user.name||user.email?.split('@')[0]||'captain',email:user.email,is_admin:!!user.is_admin};
  if(user.wallet){S.wallet=user.wallet;S.teleportCores=user.wallet.teleport_cores??0;if(user.wallet.energy)S.energy=user.wallet.energy}
  S.huntDirty=true;S.mineCache=null;
@@ -8753,6 +8998,7 @@ $('authForm').onsubmit=async e=>{
   }else{
    const body={email:$('authEmail').value.trim(),password:$('authPassword').value};
    if(S.authMode==='signup'&&$('authName').value.trim())body.name=$('authName').value.trim();
+   if(S.authMode==='signup'&&storedRefCode())body.ref=storedRefCode();
    const d=await api('/api/auth/'+S.authMode,{method:'POST',body:JSON.stringify(body)});
    $('authModal').classList.remove('on');
    /* 지갑 표시를 위해 me 조회 (가입 보상 반영) */
@@ -8780,7 +9026,7 @@ function renderNav(){
 }
 function showView(route){
  S.route=route;
- for(const r of['hunt','planet','mine','ranking','event','catalog','board'])
+ for(const r of['hunt','planet','mine','ranking','event','catalog','board','shop'])
   $('view-'+r).classList.toggle('on',r===route);
  if(route!=='event')hideEventFx();
  document.body.dataset.view=route;
@@ -8803,6 +9049,7 @@ function routeFromHash(){
  if(h==='ranking'){enterRanking();return}
  if(h==='catalog'){enterCatalog();return}
  if(h==='board'){enterBoard();return}
+ if(h==='shop'){enterShop();return}
  enterHunt(false);
 }
 addEventListener('hashchange',routeFromHash);
@@ -8821,9 +9068,631 @@ $('langBtn').onclick=()=>{
  else if(S.route==='ranking')enterRanking();
  else if(S.route==='catalog')renderCatalog();
  else if(S.route==='board')renderBoard();
+ else if(S.route==='shop')enterShop();
  const rb=$('reportBtn');
  if(rb){rb.setAttribute('aria-label',reportT().btn);rb.title=reportT().btn}
 };
+/* ════════════════ 상용앱 마감: 사운드·햅틱·PWA·튜토리얼·상점·초대·약관 ════════════════
+   원칙: 외형만 판다. 속도·성능·확률은 어떤 경우에도 판매하지 않는다.
+   결제는 아직 붙어 있지 않다 — 프리미엄 재화/패스는 "준비 중"으로 정직하게 표시한다. */
+const COMM_T={
+ ko:{shop:'코스메틱 상점',shopSub:'행성 테마·로켓 스킨·칭호 프레임으로 탐사대를 꾸미세요. 외형만 바뀌고, 속도·성능·발견 확률은 어떤 경우에도 판매하지 않습니다.',
+  shopGuest:'게스트도 상품을 둘러볼 수 있습니다. 구매와 장착은 로그인 후 가능합니다.',
+  kinds:{planet_theme:'행성 테마',rocket_skin:'로켓 스킨',title_frame:'칭호 프레임'},
+  buy:'구매',owned:'보유 중',equip:'장착',equipped:'장착 중',unequip:'해제',loginToBuy:'로그인하고 구매',
+  credits:'크레딧',novaSoon:'프리미엄 재화 노바 · 결제 준비 중',
+  bought:n=>`${n}을(를) 구매했습니다. 장착해 보세요.`,equipDone:'장착했습니다.',unequipDone:'해제했습니다.',
+  pass:'시즌패스',passSub:s=>`${s} 시즌 · 이번 주 활동 점수로 무료 보상을 받으세요. 발견 10점 · 선착 25점 · 확보 점수 합산.`,
+  passFree:'무료',passPremium:'프리미엄 · 준비 중',passClaim:'보상 받기',passClaimed:'수령 완료',
+  passLocked:p=>`${p}점 도달 시 열립니다`,passPoints:(p,n)=>`활동 점수 ${p}점${n?` · 다음 단계까지 ${n}점`:''}`,
+  passGuest:'로그인하면 이번 주 활동 점수와 보상 수령 상태가 표시됩니다.',
+  passDone:r=>`시즌패스 보상 수령 — ${r}`,
+  invite:'친구 초대',inviteSub:'초대 링크로 친구가 가입하면 두 분 모두 크레딧과 이벤트 티켓을 받습니다.',
+  inviteMine:(c,n)=>`내 초대 코드 ${c} · 지금까지 ${n}명 초대`,
+  inviteCopy:'초대 링크 복사',inviteShare:'공유하기',inviteCopied:'초대 링크를 복사했습니다.',
+  inviteReward:(a,b)=>`친구 가입 시 나 +${a} 크레딧 · 친구 +${b} 크레딧`,
+  inviteGuest:'로그인하면 내 초대 링크가 생깁니다.',
+  refWelcome:n=>`${n} 탐사대장의 초대로 오셨군요. 가입하시면 보너스 크레딧을 받습니다.`,
+  todayDaily:'오늘 과제',todayEvent:'무료 이벤트',todaySeason:'시즌 종료까지',todayShop:'상점',
+  todaySignup:'가입하고 기록 남기기',todayInvite:'친구 초대 보상',
+  tourSkip:'건너뛰기',tourNext:'다음',tourDone:'탐사 시작',
+  tour:[
+   {title:'신호를 골라 보세요',body:'망원경이 실제 외계행성의 신호를 잡았습니다. 등급이 높을수록 귀하고 보상도 큽니다. 마음에 드는 신호 카드를 눌러 보세요.'},
+   {title:'망원경으로 조준하세요',body:'화면을 드래그해 하늘을 둘러보고, 신호를 조준경 중심에 맞추면 조준이 고정됩니다. 휠이나 두 손가락으로 확대할 수도 있습니다.'},
+   {title:'포착은 발견이 아닙니다',body:'조준이 고정되면 포착 버튼을 길게 누르세요. 그다음 발견 시도를 선택해야 최초 발견자로 기록됩니다. 성공 확률과 에너지 비용이 먼저 표시됩니다.'},
+   {title:'발사해서 선착하세요',body:'발견한 행성은 로켓이 먼저 도착한 탐사대가 탐사권을 가집니다. 발견자에게는 먼저 발사할 수 있는 우선 기간이 주어집니다.'},
+   {title:'매일 돌아올 이유',body:'출석·일일 과제·주간 리그·심우주 이벤트로 크레딧과 부품을 모아 더 좋은 망원경과 로켓을 만드세요. 도움말(?)에서 언제든 이 안내를 다시 볼 수 있습니다.'}],
+  legalTerms:'이용약관',legalPrivacy:'개인정보처리방침',
+  installTitle:'홈 화면에 FIRST LIGHT 설치',installDesc:'앱처럼 빠르게 열고, 오프라인에서도 탐사할 수 있습니다.',
+  installYes:'설치',installLater:'나중에',
+  installIos:'Safari 공유 버튼 → "홈 화면에 추가"를 누르면 앱처럼 설치됩니다.',
+  offline:'오프라인 상태입니다. 연결이 돌아오면 자동으로 이어집니다.',offlineRetry:'다시 연결',
+  onlineBack:'다시 연결됐습니다.',
+  music:'배경음',musics:[[true,'켜기','잔잔한 우주 앰비언트'],[false,'끄기','조용한 탐사']],
+  haptics:'진동 피드백',hapticsOpts:[[true,'켜기','포착·발견·발사 시 진동'],[false,'끄기','진동 없음']],
+  soundGroup:'효과음',sounds2:[[true,'켜기','클릭·포착·발견·발사 효과음'],[false,'끄기','조용한 탐사']],
+  replayTour:'튜토리얼 다시 보기',installApp:'앱 설치하기',
+  footerNote:'FIRST LIGHT: GALAXY FRONTIER · 행성 데이터 NASA Exoplanet Archive · 별 데이터 HYG Database. 탐사권은 서비스 내 권리이며 실제 천체의 법적 소유권이 아닙니다.'},
+ en:{shop:'Cosmetic Shop',shopSub:'Dress up your expedition with planet themes, rocket skins, and title frames. Looks only — speed, performance, and discovery odds are never sold.',
+  shopGuest:'Guests can browse. Log in to buy and equip.',
+  kinds:{planet_theme:'Planet Themes',rocket_skin:'Rocket Skins',title_frame:'Title Frames'},
+  buy:'Buy',owned:'Owned',equip:'Equip',equipped:'Equipped',unequip:'Remove',loginToBuy:'Log in to buy',
+  credits:'credits',novaSoon:'Premium currency Nova · payments coming soon',
+  bought:n=>`Purchased ${n}. Try equipping it.`,equipDone:'Equipped.',unequipDone:'Removed.',
+  pass:'Season Pass',passSub:s=>`${s} season · earn free rewards with this week's activity points. Discovery 10 · first arrival 25 · claim score.`,
+  passFree:'Free',passPremium:'Premium · coming soon',passClaim:'Claim',passClaimed:'Claimed',
+  passLocked:p=>`Unlocks at ${p} pts`,passPoints:(p,n)=>`${p} activity points${n?` · ${n} to next tier`:''}`,
+  passGuest:'Log in to see your weekly points and claim status.',
+  passDone:r=>`Season pass reward claimed — ${r}`,
+  invite:'Invite Friends',inviteSub:'When a friend signs up with your link, you both receive credits and event tickets.',
+  inviteMine:(c,n)=>`My code ${c} · ${n} invited so far`,
+  inviteCopy:'Copy invite link',inviteShare:'Share',inviteCopied:'Invite link copied.',
+  inviteReward:(a,b)=>`On signup: you +${a} credits · friend +${b} credits`,
+  inviteGuest:'Log in to get your invite link.',
+  refWelcome:n=>`You arrived via Captain ${n}'s invite. Sign up to receive bonus credits.`,
+  todayDaily:'Daily quests',todayEvent:'Free event',todaySeason:'Season ends in',todayShop:'Shop',
+  todaySignup:'Sign up & keep records',todayInvite:'Invite rewards',
+  tourSkip:'Skip',tourNext:'Next',tourDone:'Start exploring',
+  tour:[
+   {title:'Pick a signal',body:'Your telescope caught signals from real exoplanets. Higher grades are rarer and pay more. Tap a signal card you like.'},
+   {title:'Aim the telescope',body:'Drag to sweep the sky and center a signal to lock on. Scroll or pinch to zoom.'},
+   {title:'Capture is not discovery',body:'Once locked, hold the capture button. Then choose to attempt discovery to be recorded as first discoverer. Odds and energy cost are shown first.'},
+   {title:'Launch and arrive first',body:'The claim goes to the first rocket to arrive. As discoverer, you get a priority launch window.'},
+   {title:'Reasons to return daily',body:'Attendance, daily quests, the weekly league, and deep-space events fund better telescopes and rockets. Replay this guide anytime from Help (?).'}],
+  legalTerms:'Terms of Service',legalPrivacy:'Privacy Policy',
+  installTitle:'Install FIRST LIGHT',installDesc:'Open it like an app and explore even offline.',
+  installYes:'Install',installLater:'Later',
+  installIos:'Tap Safari Share → "Add to Home Screen" to install.',
+  offline:'You are offline. We will reconnect automatically.',offlineRetry:'Reconnect',
+  onlineBack:'Back online.',
+  music:'Background music',musics:[[true,'On','Calm space ambience'],[false,'Off','Quiet exploration']],
+  haptics:'Haptic feedback',hapticsOpts:[[true,'On','Vibrate on capture, discovery, launch'],[false,'Off','No vibration']],
+  soundGroup:'Sound effects',sounds2:[[true,'On','Click, capture, discovery, launch sounds'],[false,'Off','Quiet exploration']],
+  replayTour:'Replay tutorial',installApp:'Install app',
+  footerNote:'FIRST LIGHT: GALAXY FRONTIER · Planet data NASA Exoplanet Archive · Star data HYG Database. Claims are in-service rights, not legal ownership of real celestial bodies.'}};
+const commT=()=>COMM_T[S.lang]||COMM_T.ko;
+
+/* ── 효과음 (WebAudio 합성, 파일 없음) ── */
+function audioReady(){
+ try{
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  return audioCtx;
+ }catch(e){return null}
+}
+function tone(freq,dur,type='sine',vol=.12,delay=0,slideTo=null){
+ const ctx=audioReady();if(!ctx)return;
+ const t0=ctx.currentTime+delay;
+ const osc=ctx.createOscillator(),gain=ctx.createGain();
+ osc.type=type;osc.frequency.setValueAtTime(freq,t0);
+ if(slideTo)osc.frequency.exponentialRampToValueAtTime(slideTo,t0+dur);
+ gain.gain.setValueAtTime(0.0001,t0);
+ gain.gain.exponentialRampToValueAtTime(vol,t0+0.02);
+ gain.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+ osc.connect(gain).connect(ctx.destination);
+ osc.start(t0);osc.stop(t0+dur+0.05);
+}
+function noiseBurst(dur=.5,vol=.14,delay=0,from=400,to=2400){
+ const ctx=audioReady();if(!ctx)return;
+ const t0=ctx.currentTime+delay;
+ const len=Math.floor(ctx.sampleRate*dur);
+ const buf=ctx.createBuffer(1,len,ctx.sampleRate);
+ const data=buf.getChannelData(0);
+ for(let i=0;i<len;i++)data[i]=(Math.random()*2-1)*(1-i/len);
+ const src=ctx.createBufferSource();src.buffer=buf;
+ const filter=ctx.createBiquadFilter();filter.type='bandpass';filter.Q.value=1.1;
+ filter.frequency.setValueAtTime(from,t0);
+ filter.frequency.exponentialRampToValueAtTime(to,t0+dur);
+ const gain=ctx.createGain();
+ gain.gain.setValueAtTime(0.0001,t0);
+ gain.gain.exponentialRampToValueAtTime(vol,t0+0.06);
+ gain.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+ src.connect(filter).connect(gain).connect(ctx.destination);
+ src.start(t0);
+}
+const SFX={
+ click:()=>tone(880,.07,'sine',.045),
+ lock:()=>{tone(1174,.14,'sine',.09);tone(1568,.2,'sine',.08,.07)},
+ capture:()=>{noiseBurst(.34,.16,0,2600,500);tone(2093,.16,'triangle',.07,.05)},
+ discover:()=>{[659,880,1174].forEach((f,i)=>tone(f,.42,'triangle',.11,i*.11))},
+ fail:()=>tone(220,.4,'sine',.1,0,146),
+ launch:()=>{noiseBurst(1.5,.2,0,220,3200);tone(98,1.4,'sawtooth',.05,0,392)},
+ arrive:()=>{[523,659,784,1046].forEach((f,i)=>tone(f,.55,'triangle',.12,i*.13))},
+ reward:()=>{tone(1318,.22,'sine',.09);tone(1760,.34,'sine',.09,.09)},
+ error:()=>tone(185,.28,'square',.05),
+};
+function sfx(name){
+ if(!S.settings?.sound)return;
+ try{SFX[name]?.()}catch(e){/* 사운드 실패는 게임에 영향 없음 */}
+}
+function haptic(pattern){
+ if(S.settings?.haptics===false)return;
+ try{navigator.vibrate?.(pattern)}catch(e){}
+}
+/* 배경음: 느린 패드 코드 (설정에서 켤 때만, 제스처 이후) */
+let musicNodes=null;
+function setMusic(on){
+ if(on&&!musicNodes){
+  const ctx=audioReady();if(!ctx)return;
+  const master=ctx.createGain();master.gain.value=0;
+  master.gain.linearRampToValueAtTime(.05,ctx.currentTime+2.5);
+  const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=720;
+  filter.connect(master).connect(ctx.destination);
+  const oscs=[110,164.81,220,329.63].map((f,i)=>{
+   const o=ctx.createOscillator();o.type=i<2?'sine':'triangle';o.frequency.value=f;
+   const g=ctx.createGain();g.gain.value=i<2?.5:.16;
+   const lfo=ctx.createOscillator();lfo.frequency.value=.05+i*.021;
+   const lfoGain=ctx.createGain();lfoGain.gain.value=.09;
+   lfo.connect(lfoGain).connect(g.gain);
+   o.connect(g).connect(filter);o.start();lfo.start();
+   return{o,lfo};
+  });
+  musicNodes={master,oscs};
+ }else if(!on&&musicNodes){
+  const ctx=audioCtx,{master,oscs}=musicNodes;musicNodes=null;
+  try{
+   master.gain.linearRampToValueAtTime(0,ctx.currentTime+1.2);
+   setTimeout(()=>oscs.forEach(({o,lfo})=>{try{o.stop();lfo.stop()}catch(e){}}),1400);
+  }catch(e){}
+ }
+}
+
+/* ── 오프라인 감지 ── */
+function updateOfflineUI(){
+ const bar=$('offlineBanner');if(!bar)return;
+ const off=!navigator.onLine;
+ bar.hidden=!off;bar.classList.toggle('on',off);
+ $('offlineText').textContent=commT().offline;
+ $('offlineRetry').textContent=commT().offlineRetry;
+}
+addEventListener('offline',updateOfflineUI);
+addEventListener('online',()=>{updateOfflineUI();notice(commT().onlineBack)});
+
+/* ── PWA 설치 ── */
+let deferredInstall=null;
+addEventListener('beforeinstallprompt',e=>{
+ e.preventDefault();deferredInstall=e;
+ let dismissed=0;try{dismissed=Number(localStorage.getItem('fl-install-dismissed')||0)}catch(err){}
+ if(Date.now()-dismissed>7*86400e3)showInstallBanner();
+});
+addEventListener('appinstalled',()=>{hideInstallBanner();deferredInstall=null});
+function isStandalone(){
+ return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+}
+function showInstallBanner(){
+ if(isStandalone())return;
+ const bar=$('installBanner');if(!bar)return;
+ $('installTitle').textContent=commT().installTitle;
+ $('installDesc').textContent=commT().installDesc;
+ $('installYes').textContent=commT().installYes;
+ $('installLater').textContent=commT().installLater;
+ bar.hidden=false;requestAnimationFrame(()=>bar.classList.add('on'));
+}
+function hideInstallBanner(){
+ const bar=$('installBanner');if(!bar)return;
+ bar.classList.remove('on');setTimeout(()=>{bar.hidden=true},480);
+}
+async function promptInstall(){
+ if(deferredInstall){
+  deferredInstall.prompt();
+  const choice=await deferredInstall.userChoice.catch(()=>null);
+  if(choice?.outcome==='accepted')hideInstallBanner();
+  deferredInstall=null;return;
+ }
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ notice(ios?commT().installIos:commT().installDesc);
+}
+function registerServiceWorker(){
+ if(!('serviceWorker' in navigator))return;
+ if(location.protocol!=='https:'&&location.hostname!=='localhost')return;
+ navigator.serviceWorker.register('/sw.js').catch(()=>{/* 오프라인 캐시는 부가 기능 */});
+}
+
+/* ── 초대 코드 수신 (?ref=FL-XXXXXX) ── */
+function captureRefCode(){
+ try{
+  const ref=new URLSearchParams(location.search).get('ref');
+  if(ref&&/^FL-[A-HJ-KM-NP-Z2-9]{6}$/i.test(ref))
+   localStorage.setItem('fl-ref',ref.toUpperCase());
+ }catch(e){}
+}
+function storedRefCode(){
+ try{return localStorage.getItem('fl-ref')}catch(e){return null}
+}
+function inviteLink(code){
+ return location.origin+location.pathname+'?ref='+encodeURIComponent(code)+'#/hunt';
+}
+async function copyText(text,msg){
+ try{await navigator.clipboard.writeText(text);notice(msg);return true}
+ catch(e){
+  const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);
+  ta.select();try{document.execCommand('copy');notice(msg)}catch(err){notice(text)}
+  ta.remove();return false;
+ }
+}
+async function shareInvite(code){
+ const url=inviteLink(code);
+ const text=S.lang==='ko'
+  ?'FIRST LIGHT에서 실제 외계행성을 발견하고 로켓 선착 경쟁에 참여해 보세요. 초대 링크로 가입하면 보너스 크레딧을 받습니다.'
+  :'Discover real exoplanets and race rockets to claim them in FIRST LIGHT. Sign up with my invite for bonus credits.';
+ if(navigator.share){
+  try{await navigator.share({title:'FIRST LIGHT: GALAXY FRONTIER',text,url});return}catch(e){if(e.name==='AbortError')return}
+ }
+ copyText(url,commT().inviteCopied);
+}
+
+/* ── 오늘의 탐사 스트립: 첫 화면 리텐션 표면 ── */
+function seasonEndsAtMs(){
+ const d=new Date(nowMs());
+ const monday=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()));
+ monday.setUTCDate(monday.getUTCDate()-((monday.getUTCDay()+6)%7));
+ return monday.getTime()+7*86400e3;
+}
+function todayStripHTML(){
+ const c=commT();
+ if(!S.user){
+  return`<div class="today-strip">
+   <button type="button" class="today-chip gold" data-today="signup">★ ${esc(c.todaySignup)}</button>
+   <button type="button" class="today-chip" data-today="event">✦ ${esc(c.todayEvent)}</button>
+   <button type="button" class="today-chip" data-today="shop">◆ ${esc(c.todayShop)}</button>
+  </div>`;
+ }
+ const quests=S.daily||[];
+ const done=quests.filter(q=>q.claimed).length;
+ const claimable=quests.some(q=>q.completed&&!q.claimed);
+ const dailyLabel=quests.length?`${c.todayDaily} <b>${done}/${quests.length}</b>${claimable?' · 보상 대기':''}`:c.todayDaily;
+ return`<div class="today-strip">
+  <button type="button" class="today-chip${claimable?' gold':''}" data-today="daily">◈ ${dailyLabel}</button>
+  <button type="button" class="today-chip" data-today="event">✦ ${esc(c.todayEvent)}</button>
+  <button type="button" class="today-chip" data-today="season">♛ ${esc(c.todaySeason)} <b data-countdown="${seasonEndsAtMs()}"></b></button>
+  <button type="button" class="today-chip" data-today="invite">✉ ${esc(c.todayInvite)}</button>
+ </div>`;
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest?.('[data-today]');if(!b)return;
+ const go=b.dataset.today;
+ if(go==='signup')openAuth();
+ else if(go==='event')location.hash='#/event';
+ else if(go==='daily')location.hash='#/mine';
+ else if(go==='season')location.hash='#/ranking';
+ else if(go==='shop')location.hash='#/shop';
+ else if(go==='invite')location.hash='#/shop';
+});
+
+/* ── 코스메틱 상점 · 시즌패스 · 초대 ── */
+S.shop=null;S.shopBusy=false;
+const COS_PREVIEW={
+ theme_eclipse:'radial-gradient(circle at 50% 0%,rgba(255,215,106,.5),rgba(60,44,14,.9) 70%)',
+ theme_void:'radial-gradient(circle at 50% 0%,rgba(179,161,255,.5),rgba(34,22,70,.92) 70%)',
+ theme_reef:'radial-gradient(circle at 50% 0%,rgba(255,171,145,.5),rgba(80,36,26,.9) 70%)',
+ theme_ember:'radial-gradient(circle at 50% 0%,rgba(255,138,92,.55),rgba(74,30,14,.92) 70%)',
+ skin_crimson:'linear-gradient(150deg,rgba(255,90,90,.45),rgba(50,10,14,.92))',
+ skin_void:'linear-gradient(150deg,rgba(170,130,255,.45),rgba(24,14,54,.92))',
+ skin_aurora:'linear-gradient(150deg,rgba(110,240,205,.42),rgba(8,44,40,.92))',
+ skin_solar:'linear-gradient(150deg,rgba(255,215,106,.6),rgba(84,52,8,.92))',
+ frame_gold:'linear-gradient(150deg,rgba(255,215,106,.32),rgba(30,24,10,.92))',
+ frame_void:'linear-gradient(150deg,rgba(179,161,255,.36),rgba(22,16,48,.92))',
+ frame_aurora:'linear-gradient(150deg,rgba(110,240,205,.34),rgba(8,40,36,.92))',
+ frame_prism:'linear-gradient(130deg,rgba(255,215,106,.4),rgba(255,154,213,.36),rgba(159,227,242,.4),rgba(20,18,36,.92))',
+};
+const FRAME_BORDER={
+ frame_gold:'1.5px solid rgba(255,215,106,.9)',frame_void:'1.5px solid rgba(179,161,255,.95)',
+ frame_aurora:'1.5px solid rgba(110,240,205,.95)',frame_prism:'1.5px solid rgba(255,190,230,.95)'};
+function applyCosmetics(equipped){
+ const eq=equipped||S.cosmeticsEquipped||{};
+ S.cosmeticsEquipped=eq;
+ if(eq.rocket_skin)document.body.dataset.rocketSkin=eq.rocket_skin;
+ else delete document.body.dataset.rocketSkin;
+ if(eq.title_frame)document.body.dataset.frame=eq.title_frame;
+ else delete document.body.dataset.frame;
+}
+async function enterShop(){
+ showView('shop');
+ const el=$('view-shop');
+ el.innerHTML=`<div class="list-page fade"><div class="kicker">FIRST LIGHT · SHOP</div>
+  <h1>${esc(commT().shop)}</h1>
+  <div class="skel" style="height:120px;margin-top:16px"></div>
+  <div class="cos-grid">${'<div class="skel" style="height:210px"></div>'.repeat(4)}</div></div>`;
+ try{
+  S.shop=await api('/api/shop');
+  if(S.shop.equipped)applyCosmetics(S.shop.equipped);
+ }catch(e){
+  el.innerHTML=`<div class="list-page fade"><div class="kicker">FIRST LIGHT · SHOP</div>
+   <h1>${esc(commT().shop)}</h1><p class="desc">${esc(e.message)}</p>
+   <div class="actions"><button class="btn gold" id="shopRetry">${esc(t().retry||'다시 불러오기')}</button></div></div>`;
+  $('shopRetry').onclick=enterShop;return;
+ }
+ renderShop();
+}
+function cosCardHTML(item){
+ const c=commT(),shop=S.shop;
+ const owned=shop.owned.includes(item.id);
+ const equipped=shop.equipped?.[item.kind]===item.id;
+ const name=S.lang==='ko'?item.name_ko:item.name_en;
+ const desc=S.lang==='ko'?item.desc_ko:item.desc_en;
+ const preview=item.kind==='title_frame'
+  ?`<span class="cos-frame-name" style="border:${FRAME_BORDER[item.id]||'1px solid #dcbd85'}">${esc(S.user?.name||'FIRST LIGHT')}</span>`
+  :item.kind==='rocket_skin'
+   ?`<img src="assets/rocket-t3.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" style="height:82px;object-fit:contain;${{skin_crimson:'filter:hue-rotate(-52deg) saturate(1.35)',skin_void:'filter:hue-rotate(52deg) saturate(1.25)',skin_aurora:'filter:hue-rotate(96deg) saturate(1.2)',skin_solar:'filter:hue-rotate(-18deg) saturate(1.55) brightness(1.12)'}[item.id]||''}">`
+   :`<span class="cos-planet"></span>`;
+ const btn=!S.user
+  ?`<button class="btn gold" data-cos-login="1">${esc(c.loginToBuy)}</button>`
+  :equipped?`<button class="btn" data-cos-equip="${item.id}" data-cos-kind="${item.kind}" data-cos-off="1">${esc(c.unequip)}</button>`
+  :owned?`<button class="btn gold" data-cos-equip="${item.id}" data-cos-kind="${item.kind}">${esc(c.equip)}</button>`
+  :`<button class="btn gold" data-cos-buy="${item.id}" ${S.shopBusy?'disabled':''}>${esc(c.buy)}</button>`;
+ return`<article class="cos-card${equipped?' equipped':''}">
+  <div class="cos-preview" style="background:${COS_PREVIEW[item.id]||'rgba(255,255,255,.05)'}">${preview}</div>
+  <span class="tier-chip">${esc(rarityText(item.rarity))}</span>
+  ${equipped?`<span class="badge owned">${esc(c.equipped)}</span>`:owned?`<span class="badge">${esc(c.owned)}</span>`:''}
+  <div class="cos-name" style="margin-top:8px">${esc(name)}</div>
+  <p class="cos-desc">${esc(desc)}</p>
+  <div class="cos-foot"><span class="cos-price">◈ ${fmtNum(item.price)}</span>${btn}</div>
+ </article>`;
+}
+function passHTML(){
+ const c=commT(),shop=S.shop,pass=shop.pass||{};
+ const tiers=shop.pass_tiers||[];
+ const maxPoints=tiers.length?tiers[tiers.length-1].points:1;
+ const next=tiers.find(x=>pass.points<x.points);
+ const rows=tiers.map(x=>{
+  const reached=pass.points>=x.points;
+  const claimed=(pass.claimed_tiers||[]).includes(x.tier);
+  const freeBtn=!S.user?''
+   :claimed?`<button class="btn" disabled>${esc(c.passClaimed)}</button>`
+   :reached?`<button class="btn gold" data-pass-claim="${x.tier}" ${S.shopBusy?'disabled':''}>${esc(c.passClaim)}</button>`
+   :`<button class="btn" disabled>${esc(c.passLocked(x.points))}</button>`;
+  return`<div class="pass-row">
+   <div class="pass-tier"><b>${x.tier}</b><span>${x.points} pts</span></div>
+   <div class="pass-cell"><span class="pc-label">${esc(c.passFree)}</span>
+    <div>◈ ${fmtNum(x.free.credits)} ${esc(c.credits)}${x.free.data_shards?` · ✦ ${fmtNum(x.free.data_shards)}`:''}</div>${freeBtn}</div>
+   <div class="pass-cell premium"><span class="pc-label">${esc(c.passPremium)}</span>
+    <div>${esc(S.lang==='ko'?x.premium.label_ko:x.premium.label_en)}</div></div>
+  </div>`;
+ }).join('');
+ return`<div class="section-head"><h2>${esc(c.pass)}</h2></div>
+  <p class="note" style="margin:0 0 4px">${esc(S.user?c.passSub(pass.season||''):c.passGuest)}</p>
+  <div class="season-count"><span class="sc-dot"></span>${esc(c.todaySeason)}
+   <span data-countdown="${new Date(pass.week_ends_at||seasonEndsAtMs()).getTime()}"></span></div>
+  ${S.user?`<p class="note" style="margin-top:10px">${esc(c.passPoints(pass.points||0,next?next.points-pass.points:0))}</p>
+  <div class="pass-progress"><i style="width:${clamp((pass.points||0)/maxPoints*100,0,100)}%"></i></div>`:''}
+  <div class="pass-track">${rows}</div>`;
+}
+function inviteHTML(){
+ const c=commT(),inv=S.shop?.invite;
+ if(!S.user||!inv?.code){
+  return`<div class="section-head"><h2>${esc(c.invite)}</h2></div>
+   <p class="note" style="margin:0 0 4px">${esc(c.inviteSub)} ${esc(c.inviteGuest)}</p>
+   <div class="actions"><button class="btn gold" data-cos-login="1">${esc(t().login)}</button></div>`;
+ }
+ return`<div class="section-head"><h2>${esc(c.invite)}</h2></div>
+  <p class="note" style="margin:0 0 4px">${esc(c.inviteSub)}
+   ${esc(c.inviteReward(fmtNum(inv.reward.inviter.credits),fmtNum(inv.reward.invitee.credits)))}.</p>
+  <p class="note" style="margin:0 0 4px"><b style="color:#ffe9bb">${esc(c.inviteMine(inv.code,inv.invited_count))}</b></p>
+  <div class="actions">
+   <button class="btn gold" id="inviteCopyBtn">${esc(c.inviteCopy)}</button>
+   <button class="btn" id="inviteShareBtn">${esc(c.inviteShare)}</button>
+  </div>`;
+}
+function renderShop(){
+ const el=$('view-shop'),c=commT(),shop=S.shop;
+ if(!el||!shop)return;
+ const scroll=el.scrollTop;
+ const wallet=shop.wallet;
+ const sections=Object.keys(c.kinds).map(kind=>`
+  <div class="section-head"><h2>${esc(c.kinds[kind])}</h2></div>
+  <div class="cos-grid">${shop.cosmetics.filter(x=>x.kind===kind).map(cosCardHTML).join('')}</div>`).join('');
+ el.innerHTML=`<div class="list-page fade">
+  <div class="kicker">FIRST LIGHT · SHOP</div>
+  <h1>${esc(c.shop)}</h1>
+  <div class="shop-hero"><h2>✦ ${esc(c.shop)}</h2><p>${esc(c.shopSub)}</p>
+   <div class="shop-wallet">
+    ${wallet?`<span class="today-chip gold">◈ ${fmtNum(wallet.credits)} ${esc(c.credits)}</span>
+    <span class="today-chip">✦ ${fmtNum(wallet.data_shards)}</span>`:''}
+    <span class="today-chip">${esc(c.novaSoon)}</span>
+   </div>
+   ${S.user?'':`<p style="margin-top:10px">${esc(c.shopGuest)}</p>`}
+  </div>
+  ${sections}
+  ${passHTML()}
+  ${inviteHTML()}
+  <footer class="app-footer">${esc(c.footerNote)}
+   <div class="legal-links">
+    <button type="button" data-legal="terms">${esc(c.legalTerms)}</button>
+    <button type="button" data-legal="privacy">${esc(c.legalPrivacy)}</button>
+    <button type="button" data-report-open-modal>${esc(reportT().btn)}</button>
+   </div>
+  </footer>
+ </div>`;
+ el.scrollTop=scroll;
+ el.querySelectorAll('[data-cos-login]').forEach(b=>b.onclick=()=>openAuth());
+ el.querySelectorAll('[data-cos-buy]').forEach(b=>b.onclick=()=>buyCosmetic(b.dataset.cosBuy));
+ el.querySelectorAll('[data-cos-equip]').forEach(b=>b.onclick=()=>
+  equipCosmetic(b.dataset.cosOff?null:b.dataset.cosEquip,b.dataset.cosKind));
+ el.querySelectorAll('[data-pass-claim]').forEach(b=>b.onclick=()=>claimPass(Number(b.dataset.passClaim)));
+ const copyBtn=$('inviteCopyBtn'),shareBtn=$('inviteShareBtn');
+ if(copyBtn)copyBtn.onclick=()=>copyText(inviteLink(S.shop.invite.code),c.inviteCopied);
+ if(shareBtn)shareBtn.onclick=()=>shareInvite(S.shop.invite.code);
+ tickCountdowns();
+}
+async function refreshShop(){
+ try{S.shop=await api('/api/shop');applyCosmetics(S.shop.equipped)}catch(e){}
+ if(S.route==='shop')renderShop();
+}
+async function buyCosmetic(id){
+ if(S.shopBusy)return;S.shopBusy=true;renderShop();
+ try{
+  const d=await api('/api/shop/buy',{method:'POST',body:JSON.stringify({cosmetic_id:id})});
+  const item=S.shop.cosmetics.find(x=>x.id===id);
+  sfx('reward');haptic([30,40,30]);
+  notice(commT().bought(S.lang==='ko'?item?.name_ko:item?.name_en));
+  if(S.wallet&&d.credits!=null){S.wallet.credits=d.credits;updateHeader()}
+  await refreshShop();
+ }catch(e){sfx('error');notice(e.message)}
+ S.shopBusy=false;if(S.route==='shop')renderShop();
+}
+async function equipCosmetic(id,kind){
+ if(S.shopBusy)return;S.shopBusy=true;
+ try{
+  const d=await api('/api/shop/equip',{method:'POST',
+   body:JSON.stringify({cosmetic_id:id,kind})});
+  applyCosmetics(d.equipped);
+  if(S.shop)S.shop.equipped=d.equipped;
+  sfx('click');notice(id?commT().equipDone:commT().unequipDone);
+ }catch(e){sfx('error');notice(e.message)}
+ S.shopBusy=false;if(S.route==='shop')renderShop();
+}
+async function claimPass(tier){
+ if(S.shopBusy)return;S.shopBusy=true;renderShop();
+ try{
+  const d=await api('/api/pass/claim',{method:'POST',body:JSON.stringify({tier})});
+  sfx('reward');haptic([30,40,60]);
+  notice(commT().passDone(rewardText(d.reward)));
+  await Promise.all([refreshShop(),refreshSummary().catch(()=>{})]);
+ }catch(e){sfx('error');notice(e.message)}
+ S.shopBusy=false;if(S.route==='shop')renderShop();
+}
+
+/* ── 약관 · 개인정보처리방침 ── */
+const LEGAL_T={
+ ko:{terms:{title:'이용약관',body:`
+  <h3>1. 서비스 소개</h3><p>FIRST LIGHT: GALAXY FRONTIER(이하 "서비스")는 실제 천문 관측 데이터(NASA Exoplanet Archive, HYG Database)를 기반으로 행성을 발견하고, 로켓 선착 경쟁으로 서비스 내 탐사권을 확보하는 게임입니다. 이론상 천체는 관측 분포를 따라 절차 생성되며 실측 천체와 구분해 표시합니다.</p>
+  <h3>2. 탐사권의 성격</h3><p>탐사권은 서비스 안에서만 유효한 게임 내 권리입니다. 실제 천체에 대한 법적 소유권·재산권을 부여하지 않으며, 현금으로 환전할 수 없습니다. 최초 발견자 기록은 서비스 운영 기간 동안 유지됩니다.</p>
+  <h3>3. 계정</h3><p>이메일과 비밀번호 또는 Google 계정으로 가입할 수 있습니다. 계정 정보의 관리 책임은 이용자에게 있으며, 타인의 계정을 도용하거나 부정하게 이용해서는 안 됩니다.</p>
+  <h3>4. 게임 재화와 아이템</h3><p>크레딧·데이터 조각·추진제 등 게임 재화는 서비스 안에서만 사용되며 현금 가치가 없습니다. 확률형 이벤트의 확률은 화면에 공개됩니다. 속도·성능·발견 확률은 유료로 판매하지 않습니다.</p>
+  <h3>5. 금지 행위</h3><ul><li>자동화 프로그램·매크로를 이용한 부정 플레이</li><li>서버 취약점 악용, 데이터 변조 시도</li><li>욕설·혐오 표현이 포함된 별칭·방명록 작성</li><li>타인의 권리를 침해하는 행위</li></ul>
+  <h3>6. 서비스 변경·중단</h3><p>운영자는 밸런스 조정, 기능 추가·변경, 점검을 위해 서비스를 일시 중단할 수 있습니다. 중대한 변경은 서비스 안에서 사전에 알립니다.</p>
+  <h3>7. 문의</h3><p>건의·버그 신고 기능으로 문의해 주세요. 신고 내용은 운영자만 확인할 수 있습니다.</p>`},
+  privacy:{title:'개인정보처리방침',body:`
+  <h3>1. 수집하는 정보</h3><ul><li>가입 시: 이메일, 탐사대장 이름, 비밀번호 해시(원문은 저장하지 않습니다)</li><li>Google 로그인 시: Google이 제공하는 이메일과 계정 식별자</li><li>게임 이용 기록: 발견·항행·거래·보상 기록</li><li>신고 시: 작성 내용과 화면·기기 정보(자동 첨부)</li></ul>
+  <h3>2. 이용 목적</h3><p>계정 인증, 게임 진행 저장, 랭킹·연대기 표시, 부정 이용 방지, 문의 응대에만 사용합니다.</p>
+  <h3>3. 보관과 파기</h3><p>계정이 유지되는 동안 보관하며, 삭제 요청 시 지체 없이 파기합니다. 비밀번호는 복호화할 수 없는 해시로 저장합니다.</p>
+  <h3>4. 제3자 제공</h3><p>법령에 따른 경우를 제외하고 개인정보를 제3자에게 제공하지 않습니다. 인프라는 Cloudflare와 Neon을 사용합니다.</p>
+  <h3>5. 쿠키</h3><p>로그인 세션 유지용 쿠키(HttpOnly)를 사용합니다. 광고·추적 쿠키는 사용하지 않습니다.</p>
+  <h3>6. 문의</h3><p>개인정보 관련 문의는 건의·버그 신고로 접수해 주세요.</p>`}},
+ en:{terms:{title:'Terms of Service',body:`
+  <h3>1. The Service</h3><p>FIRST LIGHT: GALAXY FRONTIER is a game where you discover planets from real astronomical data (NASA Exoplanet Archive, HYG Database) and secure in-service exploration claims through rocket races. Theoretical bodies are procedurally generated from observed distributions and are always labeled as such.</p>
+  <h3>2. Nature of Claims</h3><p>Claims are in-service game rights only. They grant no legal ownership of real celestial bodies and cannot be exchanged for cash. First-discoverer records persist for the life of the service.</p>
+  <h3>3. Accounts</h3><p>You may sign up with email/password or a Google account. You are responsible for your credentials.</p>
+  <h3>4. Game Currency and Items</h3><p>Credits, data shards, and propellant have no cash value. Random-event odds are disclosed in-game. Speed, performance, and discovery odds are never sold.</p>
+  <h3>5. Prohibited Conduct</h3><ul><li>Automation or macros for unfair play</li><li>Exploiting vulnerabilities or tampering with data</li><li>Abusive nicknames or guestbook messages</li><li>Infringing others' rights</li></ul>
+  <h3>6. Changes</h3><p>We may adjust balance, add or change features, or pause the service for maintenance, with notice in-game for major changes.</p>
+  <h3>7. Contact</h3><p>Use the feedback/bug report feature. Reports are visible only to the operator.</p>`},
+  privacy:{title:'Privacy Policy',body:`
+  <h3>1. What We Collect</h3><ul><li>On signup: email, captain name, password hash (never the raw password)</li><li>Google sign-in: email and account identifier from Google</li><li>Gameplay records: discoveries, voyages, trades, rewards</li><li>Reports: your message plus attached screen/device info</li></ul>
+  <h3>2. Purpose</h3><p>Authentication, saving progress, rankings and chronicles, abuse prevention, and support only.</p>
+  <h3>3. Retention</h3><p>Kept while your account exists and deleted on request. Passwords are stored as irreversible hashes.</p>
+  <h3>4. Third Parties</h3><p>We do not sell or share personal data except as required by law. Infrastructure runs on Cloudflare and Neon.</p>
+  <h3>5. Cookies</h3><p>We use an HttpOnly session cookie only. No advertising or tracking cookies.</p>
+  <h3>6. Contact</h3><p>Use the feedback/bug report feature for privacy inquiries.</p>`}}};
+function openLegal(kind){
+ const doc=(LEGAL_T[S.lang]||LEGAL_T.ko)[kind];if(!doc)return;
+ const back=ensureHelpModal();
+ helpReturnFocus=document.activeElement;
+ back.innerHTML=`<div class="help-modal">
+  <div class="help-head"><span class="help-btn lg" aria-hidden="true">§</span>
+   <div><h2 id="helpTitle">${esc(doc.title)}</h2><p>FIRST LIGHT: GALAXY FRONTIER</p></div>
+   <button type="button" class="help-close" aria-label="${S.lang==='ko'?'닫기':'Close'}">×</button></div>
+  <div class="help-body"><div class="legal-body">${doc.body}</div>
+   <div class="legal-links">
+    <button type="button" data-legal="terms">${esc(commT().legalTerms)}</button>
+    <button type="button" data-legal="privacy">${esc(commT().legalPrivacy)}</button>
+    <button type="button" data-report-open-modal>${esc(reportT().btn)}</button>
+   </div></div></div>`;
+ back.classList.add('on');
+ back.querySelector('.help-close').onclick=closeHelp;
+ requestAnimationFrame(()=>back.querySelector('.help-close')?.focus());
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest?.('[data-legal]');
+ if(b){e.preventDefault();openLegal(b.dataset.legal)}
+});
+
+/* ── 온보딩 튜토리얼 ── */
+let tourStep=-1;
+const TOUR_TARGETS=['.sig-card','.scope-wrap','#captureBtn','#tabbar','#mainNav'];
+function tourTargetEl(i){
+ const sel=TOUR_TARGETS[i];
+ let el=sel?document.querySelector(sel):null;
+ if(el&&el.offsetParent===null&&getComputedStyle(el).position!=='fixed')el=null;
+ if(!el&&i>=3)el=document.querySelector('#tabbar')?.offsetParent?$('tabbar'):$('mainNav');
+ return el;
+}
+function startTour(force=false){
+ if(!force){try{if(localStorage.getItem('fl-tour-done'))return}catch(e){}}
+ if(S.route!=='hunt'){location.hash='#/hunt'}
+ tourStep=0;
+ const root=$('tourRoot');root.classList.add('on');
+ renderTourStep();
+}
+function endTour(){
+ tourStep=-1;
+ const root=$('tourRoot');root.classList.remove('on');root.innerHTML='';
+ try{localStorage.setItem('fl-tour-done','1')}catch(e){}
+}
+function renderTourStep(){
+ const root=$('tourRoot'),c=commT(),steps=c.tour;
+ if(tourStep<0||tourStep>=steps.length){endTour();return}
+ const step=steps[tourStep];
+ root.innerHTML=`<div class="tour-dim"></div><div class="tour-spot" id="tourSpot"></div>
+  <div class="tour-card" id="tourCard">
+   <div class="tour-step">FIRST LIGHT · ${tourStep+1} / ${steps.length}</div>
+   <h2 id="tourTitle">${esc(step.title)}</h2><p>${esc(step.body)}</p>
+   <div class="tour-dots">${steps.map((_,i)=>`<i class="${i===tourStep?'on':''}"></i>`).join('')}</div>
+   <div class="tour-actions">
+    <button type="button" class="tour-skip" id="tourSkip">${esc(c.tourSkip)}</button>
+    <button type="button" class="tour-next" id="tourNext">${esc(tourStep===steps.length-1?c.tourDone:c.tourNext)}</button>
+   </div></div>`;
+ $('tourSkip').onclick=endTour;
+ $('tourNext').onclick=()=>{sfx('click');tourStep++;renderTourStep()};
+ positionTour();
+ requestAnimationFrame(()=>$('tourNext')?.focus({preventScroll:true}));
+}
+function positionTour(){
+ if(tourStep<0)return;
+ const spot=$('tourSpot'),card=$('tourCard');if(!spot||!card)return;
+ const el=tourTargetEl(tourStep);
+ /* 대상이 화면 밖에 있으면 먼저 보이게 스크롤한 뒤 다시 잰다 */
+ if(el){
+  const r0=el.getBoundingClientRect();
+  if(r0.bottom<70||r0.top>innerHeight-70){
+   el.scrollIntoView({block:'center',behavior:REDUCED?'auto':'smooth'});
+   setTimeout(positionTour,420);return;
+  }
+ }
+ const vw=innerWidth,vh=innerHeight;
+ let rect=null;
+ if(el){
+  rect=el.getBoundingClientRect();
+  if(rect.width<10||rect.height<10)rect=null;
+ }
+ const dim=document.querySelector('.tour-dim');
+ if(dim)dim.style.background=rect?'transparent':'rgba(2,4,8,.72)';
+ if(rect){
+  const pad=8;
+  spot.style.left=(rect.left-pad)+'px';spot.style.top=(rect.top-pad)+'px';
+  spot.style.width=(rect.width+pad*2)+'px';spot.style.height=(rect.height+pad*2)+'px';
+  spot.style.opacity='1';
+ }else{
+  spot.style.opacity='0';spot.style.width='0';spot.style.height='0';
+  spot.style.left=vw/2+'px';spot.style.top=vh/2+'px';
+ }
+ const cardW=Math.min(vw*.92,400);
+ card.style.width=cardW+'px';
+ const cardH=card.offsetHeight||240;
+ let left,top;
+ if(rect&&rect.bottom+cardH+24<vh){left=clamp(rect.left,12,vw-cardW-12);top=rect.bottom+18}
+ else if(rect&&rect.top-cardH-24>0){left=clamp(rect.left,12,vw-cardW-12);top=rect.top-cardH-18}
+ else{left=(vw-cardW)/2;top=clamp(vh-cardH-90,70,vh-cardH-16)}
+ card.style.left=left+'px';card.style.top=top+'px';
+}
+addEventListener('resize',()=>{if(tourStep>=0)positionTour()});
+document.addEventListener('keydown',e=>{
+ if(tourStep<0)return;
+ if(e.key==='Escape')endTour();
+ if(e.key==='ArrowRight'){tourStep++;renderTourStep()}
+ if(e.key==='ArrowLeft'&&tourStep>0){tourStep--;renderTourStep()}
+});
+
 /* ════════════════ 메인 루프 + 부팅 ════════════════ */
 let lastFrame=performance.now();
 function loop(now){
@@ -8838,9 +9707,24 @@ function loop(now){
  requestAnimationFrame(loop);
 }
 setInterval(()=>{tickCountdowns();tickPlanetStatus()},1000);
-window.__FL={S,scope,enterHunt,openPlanet,captureSignal,enterEvent,drawEvent,renderEvent}; /* 검증용 훅 */
+window.__FL={S,scope,enterHunt,openPlanet,captureSignal,enterEvent,drawEvent,renderEvent,startTour,enterShop}; /* 검증용 훅 */
+document.addEventListener('click',e=>{
+ const b=e.target.closest?.('button');
+ if(b&&!b.disabled&&!b.closest('#tourRoot'))sfx('click');
+},{passive:true});
 (async function boot(){
  applySettings();updateAuthUI();renderNav();
+ captureRefCode();updateOfflineUI();registerServiceWorker();
+ const ibYes=$('installYes'),ibLater=$('installLater');
+ if(ibYes)ibYes.onclick=promptInstall;
+ if(ibLater)ibLater.onclick=()=>{
+  hideInstallBanner();
+  try{localStorage.setItem('fl-install-dismissed',String(Date.now()))}catch(e){}
+ };
+ $('offlineRetry').onclick=()=>{updateOfflineUI();if(navigator.onLine)routeFromHash()};
+ /* 배경음은 첫 사용자 제스처 이후에만 시작 (브라우저 정책) */
+ addEventListener('pointerdown',()=>{if(S.settings?.music)setMusic(true)},{once:true});
+ if(storedRefCode()&&!S.user)setTimeout(()=>notice(commT().refWelcome('FIRST LIGHT')),1200);
  try{
   const d=await fetch('data/planets.json').then(r=>r.json());
   S.guestPool=d.planets;
@@ -8853,6 +9737,7 @@ window.__FL={S,scope,enterHunt,openPlanet,captureSignal,enterEvent,drawEvent,ren
   const me=await api('/api/auth/me');
   if(me&&(me.name||me.email)){
    S.user={id:me.id,name:me.name||me.email.split('@')[0],email:me.email,is_admin:!!me.is_admin};
+   if(me.cosmetics_equipped)applyCosmetics(me.cosmetics_equipped);
    S.title=me.title||null;syncSettingsFromAccount();
    S.wallet=me.wallet||null;
    updateAuthUI();
@@ -8867,8 +9752,23 @@ window.__FL={S,scope,enterHunt,openPlanet,captureSignal,enterEvent,drawEvent,ren
  }catch(e){/* 게스트 */}
  routeFromHash();
  requestAnimationFrame(loop);
+ /* 부팅 스켈레톤 종료 + 첫 방문 튜토리얼 */
+ const skel=$('bootSkeleton');
+ if(skel){skel.classList.add('done');setTimeout(()=>skel.remove(),650)}
+ if(S.user)loadDaily().then(()=>{if(S.route==='hunt')renderHunt()}).catch(()=>{});
+ setTimeout(()=>{if(S.route==='hunt')startTour(false)},900);
 })();
 </script>
+<div id="installBanner" role="dialog" aria-label="앱 설치 안내" hidden>
+  <img src="/icons/icon-192.png" alt="" aria-hidden="true">
+  <div class="ib-text"><b id="installTitle">홈 화면에 FIRST LIGHT 설치</b>
+  <span id="installDesc">앱처럼 빠르게 열고, 오프라인에서도 탐사할 수 있습니다.</span></div>
+  <div class="ib-actions">
+    <button type="button" class="ib-no" id="installLater">나중에</button>
+    <button type="button" class="ib-yes" id="installYes">설치</button>
+  </div>
+</div>
+<div id="tourRoot" role="dialog" aria-modal="true" aria-labelledby="tourTitle"></div>
 <div id="warpFlash" aria-hidden="true"></div>
 </body>
 </html>

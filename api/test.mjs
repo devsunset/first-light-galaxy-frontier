@@ -24,6 +24,8 @@ import {
   seasonRankingQuery, planetMarketListQuery, NOTIFICATION_KINDS, verifyGoogleIdToken,
   REPORT_CATEGORIES, REPORT_STATUSES, isAdminUser, adminEmails,
   validateReportInput, validateReportUpdate, sanitizeReportContext,
+  COSMETICS, COSMETIC_KINDS, cosmeticDef, PASS_TIERS, passTierForPoints,
+  INVITE_REWARD, makeInviteCode, normalizeInviteCode,
 } from './worker.js';
 import { readFileSync } from 'node:fs';
 
@@ -1007,6 +1009,59 @@ check('신고: 스키마 테이블·인덱스 멱등 + 알림 종류 등록', ()
   assert.match(schema, /feedback_reports_status_created_idx/);
   assert.match(schema, /feedback_reports_user_created_idx/);
   assert.ok(NOTIFICATION_KINDS.includes('report_status'));
+});
+
+check('코스메틱 상점: 종류·가격·고유 ID, 성능 판매 없음', () => {
+  assert.equal(COSMETICS.length, 12);
+  assert.equal(new Set(COSMETICS.map(c => c.id)).size, 12);
+  for (const kind of COSMETIC_KINDS)
+    assert.equal(COSMETICS.filter(c => c.kind === kind).length, 4, kind);
+  for (const c of COSMETICS) {
+    assert.ok(c.price > 0 && c.name_ko && c.name_en && c.desc_ko);
+    assert.ok(!('speed' in c) && !('factor' in c) && !('propellant' in c));
+  }
+  assert.equal(cosmeticDef('skin_solar').kind, 'rocket_skin');
+  assert.equal(cosmeticDef('nope'), null);
+  // 희귀도가 높을수록 비싸다 (종류 안에서)
+  const rank = { rare: 1, epic: 2, legendary: 3 };
+  for (const kind of COSMETIC_KINDS) {
+    const items = COSMETICS.filter(c => c.kind === kind)
+      .sort((a, b) => rank[a.rarity] - rank[b.rarity]);
+    for (let i = 1; i < items.length; i++)
+      assert.ok(items[i].price >= items[i - 1].price, `${kind} 가격 역전`);
+  }
+});
+check('시즌패스 단계: 점수 단조·도달 판정', () => {
+  for (let i = 1; i < PASS_TIERS.length; i++)
+    assert.ok(PASS_TIERS[i].points > PASS_TIERS[i - 1].points);
+  assert.equal(passTierForPoints(0), 0);
+  assert.equal(passTierForPoints(10), 1);
+  assert.equal(passTierForPoints(59), 2);
+  assert.equal(passTierForPoints(10000), 5);
+});
+check('초대 코드: 형식·정규화·보상표', () => {
+  let seed = 0.12345;
+  const rand = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  for (let i = 0; i < 200; i++) {
+    const code = makeInviteCode(rand);
+    assert.match(code, /^FL-[A-HJ-KM-NP-Z2-9]{6}$/);
+    assert.equal(normalizeInviteCode(code.toLowerCase()), code);
+  }
+  assert.equal(normalizeInviteCode('FL-IO0O11'), null); // 헷갈리는 문자 제외
+  assert.equal(normalizeInviteCode(''), null);
+  assert.ok(INVITE_REWARD.inviter.credits > 0 && INVITE_REWARD.invitee.credits > 0);
+});
+check('설정 정제: 음악·햅틱 불리언 통과', () => {
+  assert.deepEqual(sanitizeSettings({ music: true, haptics: false }),
+    { music: true, haptics: false });
+  assert.deepEqual(sanitizeSettings({ music: 'yes', haptics: 1 }), {});
+});
+check('상점·초대 스키마 멱등', () => {
+  const schema = readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8');
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS user_cosmetics/);
+  assert.match(schema, /ADD COLUMN IF NOT EXISTS cosmetics_equipped/);
+  assert.match(schema, /ADD COLUMN IF NOT EXISTS invite_code/);
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS invite_rewards/);
 });
 
 console.log(`\n${passed} checks passed`);
