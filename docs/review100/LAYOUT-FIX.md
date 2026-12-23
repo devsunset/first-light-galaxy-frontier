@@ -189,3 +189,15 @@
 ## 14차: 포착 홀드 복원 + 로딩 진행바
 - 포착 버튼에 touch-action:none·user-select·touch-callout 차단을 적용해 모바일 길게 누르기 시 스크롤/콜아웃으로 pointercancel이 발생하던 문제를 해소. 포인터 캡처 적용, pointerleave 취소 제거, 진행 링 직접 갱신, 짧은 탭은 안내 토스트만, 더블탭 줌이 버튼 입력을 가로채지 않게 제외, 토글 방식과 홀드 방식 충돌 방지.
 - 로딩바 정적 46% 고정을 실제 진행률(데이터 45% → 인증 72% → 화면 90% → 완료 100%) scaleX transition으로 교체. 위치 애니메이션 없이 100% 후 페이드아웃.
+
+## 15차: 애니메이션 떨림 전수 제거 (유리병·정거장 궤도)
+74. 전 화면 필름 그레인 steps 이동 애니메이션 정지 (모든 화면 떨림의 공통 원인).
+75. 정거장 궤도: 점선 테두리 회전+위성 drop-shadow 필터 제거, 실선·단일 레이어
+    transform rotate로 교체. 정거장 점 필터도 제거.
+76. 유리병 떠다니기 진폭 축소(±3도/6px)+레이어 고정, 던지기는 transform/opacity 유지.
+77. box-shadow 펄스(업적·포착·준비 배지)를 opacity 펄스로 교체.
+78. background-position 무한 샤인(전설 카드) 정적화.
+79. 이벤트 빔 height 애니메이션을 scaleY transform으로 교체, 그림자 제거.
+80. 진행 바 width 트랜지션(레이아웃) 제거, 투어 transition:all을 transform/opacity로 제한.
+81. 등록 행성 부유 제거, 카드 will-change 상시 제거, reduced-motion 보강.
+- 검증: 인라인 JS node --check 통과, node api/test.mjs 통과. 브라우저 실측은 부모 몫.

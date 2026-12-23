@@ -3716,6 +3716,45 @@ html[lang="ko"] .today-banner .tb-kicker,html[lang="ko"] .title-chip{letter-spac
 #bootSkeleton{transition:opacity .3s ease!important}
 #bootSkeleton .boot-bar i{width:100%;transform-origin:left center;transform:scaleX(.08);
  transition:transform .35s ease!important;animation:none!important;box-shadow:none;will-change:transform}
+
+/* 애니메이션 떨림 제거: transform/opacity만, 그림자·필터·배경·크기 애니메이션 금지 */
+/* 1) 전 화면 필름 그레인 steps 이동이 모든 화면을 떨리게 함 → 정지 */
+.grain{animation:none;transform:none}
+/* 2) 정거장 궤도: 점선 테두리 회전+drop-shadow 필터가 매 프레임 재래스터 → 실선·필터 제거, 단일 레이어 회전 */
+.station-orbit{border-style:solid;border-color:rgba(var(--accent-rgb),.28);
+ will-change:transform;transform:translateZ(0);backface-visibility:hidden}
+.station-orbit::after{filter:none;text-shadow:none;transform:translateX(-50%)}
+.station-dot b{filter:none}
+@keyframes stationSpin{from{transform:translateZ(0) rotate(0)}to{transform:translateZ(0) rotate(360deg)}}
+/* 3) 유리병: 이모지 회전 진폭 축소+레이어 고정, 던지기는 transform만 유지 */
+.note-bottle{will-change:transform;transform:translateZ(0);backface-visibility:hidden}
+@keyframes bottleFloat{0%,100%{transform:translateZ(0) translateY(0) rotate(-3deg)}
+ 50%{transform:translateZ(0) translateY(-6px) rotate(3deg)}}
+.bottle-fly{will-change:transform,opacity;backface-visibility:hidden}
+/* 4) box-shadow 펄스 → opacity 펄스로 교체 */
+@keyframes achPulse{0%,100%{opacity:1}50%{opacity:.82}}
+@keyframes capturePulse{0%,100%{opacity:1}50%{opacity:.86}}
+@keyframes readyPulse{0%,100%{opacity:1}50%{opacity:.55}}
+.ach-card.claimable{box-shadow:0 22px 50px rgba(0,0,0,.55),0 0 28px rgba(var(--accent-rgb),.32)}
+.capture-btn.gold{box-shadow:0 0 18px 1px rgba(var(--accent-rgb),.35)}
+/* 5) background-position 무한 샤인 → 정적 그라데이션 (스켈레톤 로딩만 유지) */
+.gcard.rar-legendary::before{animation:none}
+.gcard.rar-legendary .gc-art::after{animation:none}
+/* 6) 이벤트 빔 height 애니메이션 → scaleY */
+.ev-beam{height:76vh;transform:translateX(-50%) scaleY(0);transform-origin:bottom center;box-shadow:none}
+@keyframes evBeam{0%{transform:translateX(-50%) scaleY(0);opacity:0}25%{opacity:1}
+ 70%{transform:translateX(-50%) scaleY(.95);opacity:1}
+ 100%{transform:translateX(-50%) scaleY(1);opacity:0}}
+/* 7) 바 너비 트랜지션(레이아웃) 제거, 투어 transition:all 제거 */
+.bar>i,.stat-bar i,.sig-strength i,.progress i,.season-bar i,.b5-bar i,
+.banner-row .b-progress,.clue-line{transition:none}
+.tour-spot,.tour-card{transition:transform .35s ease,opacity .35s ease}
+/* 8) 등록 행성 부유 제거, 카드 호버 will-change 상시 제거 */
+.reg-planet{animation:none}
+.gcard{will-change:auto}
+@media(prefers-reduced-motion:reduce){
+ .station-orbit,.note-bottle,.bottle-fly,.reg-planet,.grain{animation:none!important}
+}
 </style>
 </head>
 <body data-view="hunt">
