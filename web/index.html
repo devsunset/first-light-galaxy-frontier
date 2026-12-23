@@ -3771,8 +3771,14 @@ function scopeMetrics(){
  return{c,w,h,cx:w/2,cy:h/2,size:Math.max(w,h),R,ppd:R/34*scope.zoom,
   rect:document.body.classList.contains('scope-full-open')}; /* px per degree */
 }
+/* 망원경은 360° 회전한다: 신호는 전 하늘(적경 0~360°)에 흩어져 있고
+   패닝은 끝없이 순환한다. chart_x(±30 압축 좌표)를 실제 각도로 펼친다. */
+function sigPos(sig){
+ return{x:wrapDeg((sig.chart_x||0)*6),y:clamp((sig.chart_y||0)*2.4,-80,80)};
+}
 function sigScreen(sig,m){
- return[m.cx+wrapDeg(sig.chart_x-scope.cx)*m.ppd, m.cy-(sig.chart_y-scope.cy)*m.ppd];
+ const p=sigPos(sig);
+ return[m.cx+wrapDeg(p.x-scope.cx)*m.ppd, m.cy-(p.y-scope.cy)*m.ppd];
 }
 function scopeStep(dt){
  /* 부드러운 줌 보간 (휠/버튼/키 입력은 zoomTarget만 움직인다) */
@@ -3801,7 +3807,8 @@ function scopeStep(dt){
  if(scope.keys.has('ArrowRight'))scope.cx+=ksp;
  if(scope.keys.has('ArrowUp'))scope.cy+=ksp;
  if(scope.keys.has('ArrowDown'))scope.cy-=ksp;
- scope.cy=clamp(scope.cy,-85-scope.field.dec,85-scope.field.dec); /* RA는 무한 순환, DEC만 극지방 한계 */
+ scope.cx=wrapDeg(scope.cx); /* 360° 회전: 끝없이 돌아간다 */
+ scope.cy=clamp(scope.cy,-85-scope.field.dec,85-scope.field.dec);
  /* 최근접 신호 + 단계 + 히스테리시스 락온 */
  const m=scopeMetrics();if(!m||!S.signals.length){scope.nearest=-1;scope.locked=-1;return}
  let best=-1,bestD=1e9;
@@ -3821,8 +3828,9 @@ function scopeStep(dt){
  /* 자석 보조: 드래그/키 입력이 없을 때 96px 안쪽에서 중심 쪽으로 부드럽게 */
  if(!scope.dragging&&scope.keys.size===0&&best>=0&&bestD<96&&bestD>2&&Math.abs(scope.vx)+Math.abs(scope.vy)<2){
   const sig=S.signals[best],pull=dt*1.5*(1-bestD/96);
-  scope.cx+=wrapDeg(sig.chart_x-scope.cx)*pull;
-  scope.cy+=(sig.chart_y-scope.cy)*pull;
+  const sp=sigPos(sig);
+  scope.cx+=wrapDeg(sp.x-scope.cx)*pull;
+  scope.cy+=(sp.y-scope.cy)*pull;
  }
  /* 30초 힌트 강화 */
  if(!scope.hinted&&scope.locked<0&&performance.now()-scope.startedAt>30000){
@@ -4007,8 +4015,8 @@ function drawScope(now){
  /* 노이즈 점 (벌칙 없음, 신호와 혼합 · 120° 타일 순환, 고배율에서는 사라짐) */
  const noiseFade=1-smooth01((scope.zoom-2.5)/2.5);
  for(const n of noiseFade>0?scope.noise:[]){
-  const dx=((n.x-scope.cx+60)%120+120)%120-60;
-  const dy=((n.y-scope.cy+60)%120+120)%120-60;
+  const dx=wrapDeg(n.x*3-scope.cx);
+  const dy=((n.y*1.4-scope.cy+85)%170+170)%170-85;
   const px=CX+dx*ppd,py=CY-dy*ppd;
   if(px<0||py<0||px>W||py>H)continue;
   const blink=REDUCED?.5:.35+.4*Math.abs(Math.sin(now/1400+n.ph));
@@ -4159,7 +4167,9 @@ function readoutText(){
 function updateReadout(){
  const el=$('readout');if(!el)return;
  const r=readoutText();
- el.innerHTML=`<span>RA <b>${r.ra}</b></span><span>DEC <b>${r.dec}</b></span>`+
+ const heading=((scope.cx%360)+360)%360;
+ const card=(S.lang==='ko'?['북','북동','동','남동','남','남서','서','북서']:['N','NE','E','SE','S','SW','W','NW'])[Math.round(heading/45)%8];
+ el.innerHTML=`<span>${S.lang==='ko'?'방위':'AZ'} <b>${card} ${Math.round(heading)}°</b></span><span>RA <b>${r.ra}</b></span><span>DEC <b>${r.dec}</b></span>`+
   `<span>MAG <b>${r.mag}</b></span><span>FOV <b>${r.fov}</b></span><span class="snr">SNR <b>${r.snr}</b></span>`;
  el.classList.toggle('locked',scope.locked>=0);
 }
@@ -4208,7 +4218,7 @@ function updateClueBox(force){
 }
 function hintText(){
  const sig=S.signals[scope.nearest];if(!sig)return'';
- const dx=wrapDeg(sig.chart_x-scope.cx),dy=sig.chart_y-scope.cy;
+ const sp=sigPos(sig),dx=wrapDeg(sp.x-scope.cx),dy=sp.y-scope.cy;
  const ang=(Math.atan2(dx,dy)*180/Math.PI+360)%360; /* 북=0 시계방향 */
  return t().hintDir(t().dirs[Math.round(ang/45)%8]);
 }
@@ -4818,7 +4828,7 @@ function renderHunt(){
  $('clueBox').addEventListener('click',e=>{
   const card=e.target.closest('.sig-card');if(!card)return;
   const sg=S.signals[+card.dataset.sig];if(!sg||scope.capturing)return;
-  scope.fly={x:sg.chart_x,y:sg.chart_y};scope.vx=scope.vy=0;
+  scope.fly=sigPos(sg);scope.vx=scope.vy=0;
   const c=$('scope');if(c)c.focus({preventScroll:true});
  });
  updateClueBox(true);updateReadout();updateCaptureBtn();
