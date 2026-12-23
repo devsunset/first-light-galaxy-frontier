@@ -11973,8 +11973,8 @@ const stationT=()=>S.lang==='ko'?{
  mine:'내 정거장',list:'공개 정거장',map:'궤도 지도',build:'정거장 건설',upgrade:'업그레이드',
  level:n=>n+'단계',owner:'소유자',launches:'정거장 발사',cut:p=>`항행 시간 −${p}%`,
  name:'정거장 이름 (2~20자)',motto:'한 줄 소개 (선택)',guest:'건설은 로그인 후 가능합니다. 공개 정거장은 누구나 둘러볼 수 있습니다.',
- empty:'아직 정거장이 없습니다. 첫 정거장을 건설해 보세요.',search:'정거장·소유자 검색',
- sortLevel:'단계순',sortRecent:'최신순',tour:'둘러보기',close:'닫기',rename:'이름 변경',
+ empty:'아직 정거장이 없습니다. 첫 정거장을 건설해 보세요.',search:'정거장 이름·소개 검색',noResult:'조건에 맞는 정거장이 없습니다. 검색어나 단계 필터를 바꿔 보세요.',
+ sortLevel:'단계순',sortRecent:'최신순',sortLaunches:'발사 많은 순',allLevels:'전체 단계',tour:'둘러보기',close:'닫기',rename:'이름 변경',
  max:'최고 단계',cost:'비용',have:'보유',built:'정거장 건설 완료!',upgraded:'정거장 업그레이드 완료!',
  benefit:'베네핏',pending:'정거장 시스템 준비 중입니다. 잠시 후 다시 확인해 주세요.',
  rooms:[['도킹 베이','로켓이 정거장에 도킹해 궤도에서 바로 출발합니다.',1],
@@ -11988,8 +11988,8 @@ const stationT=()=>S.lang==='ko'?{
  mine:'My station',list:'Public stations',map:'Orbit map',build:'Build station',upgrade:'Upgrade',
  level:n=>'Level '+n,owner:'Owner',launches:'Station launches',cut:p=>`Voyage −${p}%`,
  name:'Station name (2–20 chars)',motto:'One-line motto (optional)',guest:'Log in to build. Anyone can browse public stations.',
- empty:'No stations yet. Build the first one.',search:'Search station or owner',
- sortLevel:'By level',sortRecent:'Recent',tour:'Tour',close:'Close',rename:'Rename',
+ empty:'No stations yet. Build the first one.',search:'Search name or motto',noResult:'No stations match. Try another keyword or level filter.',
+ sortLevel:'By level',sortRecent:'Recent',sortLaunches:'Most launches',allLevels:'All levels',tour:'Tour',close:'Close',rename:'Rename',
  max:'Max level',cost:'Cost',have:'Have',built:'Station built!',upgraded:'Station upgraded!',
  benefit:'Benefit',pending:'Station system is being prepared. Please check again soon.',
  rooms:[['Docking Bay','Rockets dock and depart straight from orbit.',1],
@@ -12000,8 +12000,8 @@ const stationT=()=>S.lang==='ko'?{
  lockedRoom:n=>'Unlocks at level '+n,
 };
 const stationCostText=c=>c?`${fmtNum(c.credits)} ${t().curCredits} · ${fmtNum(c.data_shards)} ${t().curShards} · ${fmtNum(c.propellant)} ${t().curPropellant}`:'—';
-async function loadStations(q='',sort='level'){
- const d=await api('/api/stations?q='+encodeURIComponent(q)+'&sort='+sort);
+async function loadStations(q='',sort='level',level=''){
+ const d=await api('/api/stations?q='+encodeURIComponent(q)+'&sort='+sort+(level?'&level='+encodeURIComponent(level):''));
  S.stationData=d;S.myStation=d.mine||null;
  if(!S.myStation)S.launchSite='ground';
  return d;
@@ -12150,7 +12150,7 @@ async function enterStation(){
  showView('station');
  const el=$('view-station');if(!el)return;
  el.innerHTML=`<div class="list-page"><p class="desc">${esc(t().loading)}</p></div>`;
- try{await loadStations(S.stationQ||'',S.stationSort||'level')}catch(e){S.stationData={stations:[],mine:null,error:e.message}}
+ try{await loadStations(S.stationQ||'',S.stationSort||'level',S.stationLevel||'')}catch(e){S.stationData={stations:[],mine:null,error:e.message}}
  renderStation();
 }
 function stationCardHTML(st){
@@ -12230,12 +12230,17 @@ function renderStation(){
   <div class="section-head"><h2>${esc(c.list)}</h2></div>
   <div class="filter-bar"><div class="filter-row">
    <input id="stationSearch" type="search" placeholder="${esc(c.search)}" value="${esc(S.stationQ||'')}" style="flex:1">
+   <select id="stationLevel" aria-label="${esc(c.allLevels)}">
+    <option value="" ${!S.stationLevel?'selected':''}>${esc(c.allLevels)}</option>
+    ${[1,2,3,4,5].map(n=>`<option value="${n}" ${String(S.stationLevel)===String(n)?'selected':''}>${esc(c.level(n))}</option>`).join('')}
+   </select>
    <select id="stationSort">
-    <option value="level" ${S.stationSort!=='recent'?'selected':''}>${esc(c.sortLevel)}</option>
+    <option value="level" ${!S.stationSort||S.stationSort==='level'?'selected':''}>${esc(c.sortLevel)}</option>
     <option value="recent" ${S.stationSort==='recent'?'selected':''}>${esc(c.sortRecent)}</option>
+    <option value="launches" ${S.stationSort==='launches'?'selected':''}>${esc(c.sortLaunches)}</option>
    </select></div></div>
   ${(d.stations||[]).length?`<div class="card-grid">${d.stations.map(stationCardHTML).join('')}</div>`
-   :`<div class="empty"><p>${esc(c.empty)}</p></div>`}
+   :`<div class="empty"><p>${esc(S.stationQ||S.stationLevel?c.noResult:c.empty)}</p></div>`}
  </div>`;
  const login=$('stationLogin');if(login)login.onclick=openAuth;
  const form=$('stationBuildForm');
@@ -12245,7 +12250,7 @@ function renderStation(){
    await api('/api/stations',{method:'POST',body:JSON.stringify({
     name:$('stationName').value,motto:$('stationMotto').value})});
    sfx('reward');haptic([40,60,40,60,90]);notice(c.built);
-   await loadStations(S.stationQ||'',S.stationSort||'level');refreshSummary?.().catch(()=>{});
+   await loadStations(S.stationQ||'',S.stationSort||'level',S.stationLevel||'');refreshSummary?.().catch(()=>{});
   }catch(err){notice(err.message)}
   S.stationBusy=false;renderStation();
  };
@@ -12253,7 +12258,7 @@ function renderStation(){
  if(up)up.onclick=async()=>{if(S.stationBusy)return;S.stationBusy=true;renderStation();
   try{await api('/api/stations/upgrade',{method:'POST',body:'{}'});
    sfx('reward');notice(c.upgraded);
-   await loadStations(S.stationQ||'',S.stationSort||'level');refreshSummary?.().catch(()=>{});
+   await loadStations(S.stationQ||'',S.stationSort||'level',S.stationLevel||'');refreshSummary?.().catch(()=>{});
   }catch(err){notice(err.message)}
   S.stationBusy=false;renderStation();
  };
@@ -12262,17 +12267,20 @@ function renderStation(){
   const name=prompt(c.name,mine?.name||'');if(name==null)return;
   const motto=prompt(c.motto,mine?.motto||'');if(motto==null)return;
   try{await api('/api/stations/rename',{method:'POST',body:JSON.stringify({name,motto})});
-   await loadStations(S.stationQ||'',S.stationSort||'level');renderStation();
+   await loadStations(S.stationQ||'',S.stationSort||'level',S.stationLevel||'');renderStation();
   }catch(err){notice(err.message)}
  };
  const search=$('stationSearch');
  if(search){let tm;search.oninput=()=>{clearTimeout(tm);tm=setTimeout(async()=>{
-  S.stationQ=search.value;await loadStations(S.stationQ,S.stationSort||'level').catch(()=>{});
+  S.stationQ=search.value;await loadStations(S.stationQ,S.stationSort||'level',S.stationLevel||'').catch(()=>{});
   renderStation();const n=$('stationSearch');n?.focus();n?.setSelectionRange(n.value.length,n.value.length);
  },350)}}
  const sort=$('stationSort');
  if(sort)sort.onchange=async()=>{S.stationSort=sort.value;
-  await loadStations(S.stationQ||'',S.stationSort).catch(()=>{});renderStation()};
+  await loadStations(S.stationQ||'',S.stationSort,S.stationLevel||'').catch(()=>{});renderStation()};
+ const levelSel=$('stationLevel');
+ if(levelSel)levelSel.onchange=async()=>{S.stationLevel=levelSel.value;
+  await loadStations(S.stationQ||'',S.stationSort||'level',S.stationLevel).catch(()=>{});renderStation()};
  el.querySelectorAll('[data-station-tour]').forEach(b=>
   b.onclick=()=>openStationTour(b.dataset.stationTour));
 }

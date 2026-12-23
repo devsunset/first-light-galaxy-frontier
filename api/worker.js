@@ -6830,19 +6830,33 @@ function stationOut(r, myId) {
 const STATION_SELECT = `SELECT st.*, p.name AS owner_name
   FROM space_stations st JOIN profiles p ON p.id = st.owner_id`;
 
-/** GET /api/stations?q=&sort=level|recent — 공개 목록 + 내 정거장 */
+/** 정거장 공개 목록 조회 조건: 이름·소개 검색, 단계 필터, 단계/최신/발사순 정렬 */
+export function stationListQuery(qRaw, sortRaw, levelRaw) {
+  const q = String(qRaw || '').trim().slice(0, 40);
+  const like = q ? `%${q.replace(/[%_\\]/g, '\\$&')}%` : null;
+  const levelNum = Number(levelRaw);
+  const level = Number.isInteger(levelNum) && levelNum >= 1 && levelNum <= STATION_MAX_LEVEL
+    ? levelNum : null;
+  const sort = sortRaw === 'recent' ? 'st.created_at DESC'
+    : sortRaw === 'launches' ? 'st.launches DESC, st.level DESC, st.created_at ASC'
+    : 'st.level DESC, st.launches DESC, st.created_at ASC';
+  return {
+    text: `${STATION_SELECT}
+       WHERE ($1::text IS NULL OR st.name ILIKE $1 OR st.motto ILIKE $1)
+         AND ($2::int IS NULL OR st.level = $2)
+       ORDER BY ${sort} LIMIT 100`,
+    params: [like, level],
+  };
+}
+
+/** GET /api/stations?q=&sort=level|recent|launches&level=1..5 — 공개 목록 + 내 정거장 */
 async function handleStations(request, env, url) {
   const user = await optionalUser(request, env);
-  const q = String(url.searchParams.get('q') || '').trim().slice(0, 40);
-  const like = q ? `%${q.replace(/[%_\\]/g, '\\$&')}%` : null;
-  const sort = url.searchParams.get('sort') === 'recent'
-    ? 'st.created_at DESC' : 'st.level DESC, st.launches DESC, st.created_at ASC';
+  const query = stationListQuery(url.searchParams.get('q'),
+    url.searchParams.get('sort'), url.searchParams.get('level'));
   let list = [], mine = null, wallet = null;
   try {
-    list = await sql(env,
-      `${STATION_SELECT}
-       WHERE ($1::text IS NULL OR st.name ILIKE $1 OR p.name ILIKE $1)
-       ORDER BY ${sort} LIMIT 100`, [like]);
+    list = await sql(env, query.text, query.params);
     if (user) {
       const [m, w] = await sqlBatch(env, [
         { query: `${STATION_SELECT} WHERE st.owner_id = $1`, params: [user.id] },

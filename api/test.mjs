@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import {
   durationHours, softCapHours, windowHours, propellantCost, routeFactor,
   voyageBaseSec, voyageDurationSec, rollVoyageEvent, VOYAGE_MIN_SEC, VOYAGE_MAX_SEC,
-  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL,
+  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL, stationListQuery,
   validateNoteInput, NOTE_MAX_LENGTH, NOTE_DAILY_SEND, NOTE_DAILY_RECEIVE,
   divisionForScore, guildGoalState, collectionSetState, setBonusForEquipped, voyageRiskLabel, streakMilestone,
   decideArrivals, rewardFor, hashPassword, verifyPassword, signJwt, verifyJwt,
@@ -1355,6 +1355,14 @@ check('station input validation', () => {
 check('station launch shortens voyage', () =>
   assert.ok(voyageDurationSec(124, 'rare', stationSpeedFactor(5), 0.5).sec
     < voyageDurationSec(124, 'rare', 1, 0.5).sec));
+check('station list query searches name and motto, filters level, sorts launches', () => {
+  const q = stationListQuery(' 항구% ', 'launches', '3');
+  assert.ok(q.text.includes('st.name ILIKE $1 OR st.motto ILIKE $1'));
+  assert.ok(!q.text.includes('p.name ILIKE'));
+  assert.deepEqual(q.params, ['%항구\\%%', 3]);
+  assert.ok(q.text.includes('st.launches DESC'));
+  assert.deepEqual(stationListQuery('', 'bogus', '9').params, [null, null]);
+});
 console.log('station checks passed');
 
 
