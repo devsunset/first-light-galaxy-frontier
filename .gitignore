@@ -15,3 +15,4 @@ __pycache__/
 
 # 로컬
 .DS_Store
+web/screenshots/
