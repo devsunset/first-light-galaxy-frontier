@@ -3477,6 +3477,90 @@ body:has(#installBanner.on) .b5-fab{display:none!important}
 @media(max-width:380px){header .icon-btn{width:34px;height:34px;min-height:34px}header{gap:6px}}
 /* 이벤트 3열 카드 줄바꿈 완화 */
 @media(max-width:760px){.ev-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.ev-stat b{word-break:keep-all}}
+
+/* LAYOUT-FIX 8차: 모바일 재검수 잔여 결함 (2026-12-24) */
+/* 공통: 모달 불투명 통일, 탭바 하단 여백 */
+.help-modal,.modal,.detail-card,.attempt-card,.reg-card,.profile-card,.confirm-card,.notif-panel{
+ background:linear-gradient(168deg,#141c2c,#0a0f1a 55%,#070b13)!important}
+.help-back,.modal-back,.detail-back,.profile-back,.confirm-back,#attemptBox{
+ background:rgba(2,3,6,.86)!important}
+#tabbar{padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+main .view,.list-page{padding-bottom:calc(var(--tabbar-h) + 56px)}
+html[lang="ko"] .sig-stat label,html[lang="ko"] .ev-status label,html[lang="ko"] .attempt-step,
+html[lang="ko"] .list-page h1,html[lang="ko"] .section-head h2{letter-spacing:.01em!important}
+/* 탐사 HUD: 값 줄꺾임 방지, 라벨 겹침 완화 */
+.readout>span{white-space:nowrap}
+.readout b{white-space:nowrap}
+.capture-btn:disabled{opacity:1;background:rgba(10,15,26,.94);color:#aeb9c9}
+.today-strip{mask-image:linear-gradient(90deg,#000 90%,transparent)}
+/* 신호 목록: 라벨 고정 열, 등급 칩 균일, 하단 빈 공간 제거 */
+.sig-stats{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px}
+.sig-stat{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:baseline;gap:6px}
+.sig-stat label{white-space:nowrap;letter-spacing:.01em}
+.sig-stat b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sig-grade{min-width:52px;justify-content:center}
+.sig-card{padding-bottom:10px}
+.sig-strength{margin-top:6px}
+/* 발견 모달 */
+.attempt-clues span{min-height:32px;display:inline-flex;align-items:center}
+.attempt-rate{position:relative}
+.attempt-rate-label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:12px 0 6px}
+/* 내 행성·도감: ? 버튼·검색/필터 정렬·망원경 카드 */
+.help-btn{width:36px;height:36px;min-height:36px;flex:none}
+.help-btn.lg{width:40px;height:40px;min-height:40px}
+.filter-row{align-items:flex-start}
+.filter-expand{margin-top:22px}
+.tele-card{display:flex;flex-direction:column;height:100%}
+.tele-card .btn{min-height:46px;margin-top:auto}
+.tele-card .badge,.tele-card .tier-chip{min-height:26px;display:inline-flex;align-items:center}
+/* 이벤트: 3카드·진행바·보상 칩 */
+.ev-status label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev-status .bar,.b5-bar{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.12);min-height:10px}
+.ev-card .gc-cta{margin-top:auto}
+.ev-card .chip,.ev-reward{min-height:34px;display:inline-flex;align-items:center}
+/* 도감: 칩 행 스크롤 힌트, 메타 말줄임 */
+.b5-cat-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;
+ mask-image:linear-gradient(90deg,#000 90%,transparent)}
+.b5-cat-chips::-webkit-scrollbar{display:none}
+.b5-cat-chips .btn{flex:0 0 auto;white-space:nowrap}
+.gcard .gc-meta,.gcard .gc-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 상세 모달: 스크롤바·핸들·마지막 카드 */
+.detail-card{scrollbar-width:none}
+.detail-card::-webkit-scrollbar{width:0;height:0}
+.detail-art{margin-top:10px}
+.detail-grid>div:last-child:nth-child(odd){grid-column:1/-1}
+/* 랭킹: 디비전 바 넘침·라벨·히어로 */
+.b5-panel{overflow:hidden}
+.b5-bar{max-width:100%}
+.b5-bar i{max-width:100%}
+.b5-stat{overflow:hidden;overflow-wrap:anywhere}
+.rank-hero-copy h1{text-shadow:0 4px 34px rgba(0,0,0,.95)}
+/* 정거장: 단계 칩·지도 안내 중앙 */
+.station-map .note{inset:50% 0 auto!important;transform:translateY(-50%)}
+#view-station .today-chip,#view-station .chip{white-space:nowrap}
+/* 상점: 미리보기 잘림·sticky 불투명·제목 중복 완화 */
+.shop-hero{overflow:hidden}
+#view-shop .section-head{position:sticky;top:0;z-index:6;
+ background:#070b13;padding:10px 0}
+#view-shop img{object-fit:contain}
+#view-shop .gcard .gc-art img{object-fit:cover}
+/* 탐사단: 가로 오버플로 방지 */
+#view-guild{overflow-x:hidden}
+#view-guild .filter-row,#view-guild form{display:flex;flex-wrap:wrap;gap:8px;max-width:100%}
+#view-guild input[type="search"],#view-guild input[type="text"]{flex:1 1 160px;min-width:0}
+#view-guild button{flex:none}
+/* 설정/도움말/알림/로그인 */
+.settings-grid .btn,.settings-grid button{min-height:48px}
+.help-nav button{min-height:44px;height:auto;display:inline-flex;align-items:center;justify-content:center}
+.notif-item{min-height:56px}
+#googleBtn{overflow:hidden;max-width:100%}
+#googleBtn iframe{max-width:100%!important}
+@media(max-width:760px){
+ .sig-stats{grid-template-columns:1fr 1fr}
+ .readout{grid-template-columns:repeat(3,auto)}
+ .ev-status label{font-size:9px}
+ .filter-expand{margin-top:20px;height:46px}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -5000,7 +5084,8 @@ function showAttemptConfirm(index){
    <span>${esc(methodText(sig.method))}</span>
   </div>
   <p>${esc(t().attemptDesc(rate,curEnergy()))}</p>
-  <div class="attempt-rate"><i class="${rate<40?'rate-low':rate<65?'rate-mid':'rate-high'}" style="width:${rate}%;background:${rate<40?'#ff8a76':rate<65?'#ffd76a':'#7ee8a8'}"></i></div>
+  <div class="attempt-rate-label"><span>${S.lang==='ko'?'발견 성공률':'Discovery rate'}</span><b>${rate}%</b></div>
+  <div class="attempt-rate" role="progressbar" aria-valuenow="${rate}" aria-valuemin="0" aria-valuemax="100"><i class="${rate<40?'rate-low':rate<65?'rate-mid':'rate-high'}" style="width:${rate}%;background:${rate<40?'#ff8a76':rate<65?'#ffd76a':'#7ee8a8'}"></i></div>
   ${rate<40?`<p class="teleport-note">${S.lang==='ko'?'성공률이 낮습니다. 실패하면 다음 시도 성공률이 오릅니다.':'Low odds — a miss raises your next attempt rate.'}</p>`:''}
   <div class="actions">
    <button class="btn gold" id="attemptGo" ${curEnergy()<1?'disabled':''}>${esc(t().attemptGo)} · ${rate}%</button>
@@ -12354,9 +12439,13 @@ function b5CatalogChips(){
  if(S.route!=='catalog')return;const view=$('view-catalog');
  if(!view||view.querySelector('.b5-cat-chips'))return;
  const bar=document.createElement('div');bar.className='b5-cat-chips';bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:10px 0';
- const chips=[[b5t('전체','All'),()=>true],[b5t('전설','Legendary'),c=>/전설|legendary/i.test(c.textContent)],
-  [b5t('보유 중','Owned'),c=>/보유|owned/i.test(c.textContent)],
-  [b5t('고속 로켓','Fast rockets'),c=>{const m=c.textContent.match(/×\s*(1\.\d+)/);return m&&+m[1]>=1.3}]];
+ const tab=view.querySelector('[data-cat-tab][aria-selected="true"]')?.dataset.catTab||'rockets';
+ const base=[[b5t('전체','All'),()=>true],[b5t('전설','Legendary'),c=>/전설|legendary/i.test(c.textContent)],
+  [b5t('보유 중','Owned'),c=>/보유|owned/i.test(c.textContent)]];
+ const extra=tab==='rockets'?[[b5t('고속 로켓','Fast rockets'),c=>{const m=c.textContent.match(/×\s*(1\.\d+)/);return m&&+m[1]>=1.3}]]
+  :tab==='telescopes'?[[b5t('고배율','High zoom'),c=>/×\s*(?:[2-9]|\d{2,})/.test(c.textContent)]]
+  :[[b5t('에픽 이상','Epic+'),c=>/에픽|전설|epic|legendary/i.test(c.textContent)]];
+ const chips=[...base,...extra];
  chips.forEach(([label,fn])=>{const b=document.createElement('button');b.className='btn';b.textContent=label;
   b.onclick=()=>{view.querySelectorAll('.gcard').forEach(c=>c.style.display=fn(c)?'':'none');
    notice(label+' · '+[...view.querySelectorAll('.gcard')].filter(c=>c.style.display!=='none').length)};
