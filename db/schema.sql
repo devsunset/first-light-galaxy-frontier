@@ -603,7 +603,7 @@ CREATE INDEX IF NOT EXISTS user_rockets_variant_idx
 
 -- 이벤트 보상 로켓 지급 기록 (추첨당 최대 1대, 멱등)
 CREATE TABLE IF NOT EXISTS event_rocket_grants (
-  draw_id        bigint PRIMARY KEY REFERENCES event_draws(id),
+  draw_id        uuid PRIMARY KEY REFERENCES event_draws(id),
   user_id        uuid NOT NULL REFERENCES profiles(id),
   user_rocket_id uuid NOT NULL REFERENCES user_rockets(id),
   variant_id     text NOT NULL REFERENCES rocket_variants(id),

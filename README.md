@@ -40,6 +40,13 @@ React + Three.js PWA / Cloudflare Pages·Workers·KV / Neon Postgres+Auth / GitH
     `POST /api/events/draw`(멱등키, 서버 RNG). 현금 뽑기 없음 — 티켓은
     가입 3장 + 발견/출석/도착 시 1장, 하루 1회 무료 기회. 확률 공개
     (일반 55/희귀 30/에픽 12/전설 3), 천장 에픽 이상 15회·전설 40회 보장.
+  - 카탈로그: 로켓 변형 100종(6등급 내 변형, 등급 역전 없음·캡 1.52,
+    전설은 이벤트 보상 전용)과 아이템 100종(기존 6종 포함).
+    `GET /api/catalog/rockets|items`(게스트 조회 가능, 로그인 시 보유 수량),
+    제작은 `POST /api/rockets/craft`에 `variant_id` 지정. 에픽/전설 이벤트
+    추첨 시 보너스 로켓 확률 지급(에픽 10%·전설 50%). 시드는
+    `pipeline/gen_catalog.py`가 결정적으로 생성해 `db/schema.sql` 마커 구간과
+    `web/data/catalog.json`(게스트 폴백)에 쓴다. 프론트 도감 화면 `#/catalog`.
   - DB 접속: `@neondatabase/serverless` 없이 Neon SQL-over-HTTP를 fetch로
     직접 호출. 배치 쿼리는 단일 트랜잭션.
   - 도착 판정: eta_at 최솟값 승리, claims CAS, arrival_attempts 처리 잠금,

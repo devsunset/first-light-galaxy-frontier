@@ -631,7 +631,7 @@ body[data-view="hunt"][data-hunt-mode="aim"] .scrim{opacity:.85}
   .list-page{padding-bottom:110px}
   .banner-row .b-name{white-space:nowrap}
   .banner-row .b-meta{white-space:normal;text-align:right;font-size:11px}
-  #tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:linear-gradient(0deg,rgba(4,5,8,.97) 72%,rgba(4,5,8,.82));border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  #tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:linear-gradient(0deg,rgba(4,5,8,.97) 72%,rgba(4,5,8,.82));border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
   #tabbar button{background:none;border:none;border-top:1px solid transparent;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--faint);cursor:pointer;min-height:60px;text-transform:uppercase;padding-left:.14em}
   #tabbar button[aria-current="page"]{color:var(--ink);border-top-color:var(--gold)}
   main{padding-bottom:60px}
@@ -763,6 +763,32 @@ nav.main-nav button[aria-current="page"]{color:#1b1405;font-weight:700;
   #cine .cine-eta,#cine .cine-sub{transition:none}
   .clue-line{transition:none}
 }
+
+/* ═══ 도감 ═══ */
+.cat-tabs{display:flex;gap:8px;margin-top:20px}
+.cat-tabs button{font-family:var(--mono);font-size:13px;letter-spacing:.14em;color:var(--muted);
+ border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);border-radius:999px;
+ padding:10px 18px;cursor:pointer;min-height:44px}
+.cat-tabs button[aria-selected="true"]{color:#0d0f13;background:var(--gold);border-color:var(--gold);font-weight:700}
+.cat-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.cat-controls input[type="search"],.cat-controls select{background:rgba(8,11,17,.78);
+ border:1px solid rgba(230,233,238,.35);color:var(--ink);font-size:14px;
+ padding:11px 13px;border-radius:10px;min-height:46px}
+.cat-controls input[type="search"]{flex:1 1 220px;min-width:0}
+.cat-owned{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);
+ min-height:46px;cursor:pointer}
+.cat-owned input{width:19px;height:19px;accent-color:var(--gold)}
+.gc-art.cat-item-art{height:128px}
+.gc-art.cat-item-art svg{height:104px;width:104px}
+@media (max-width:760px){
+ #tabbar button{padding-left:6px;padding-right:6px;font-size:12px;letter-spacing:.04em}
+ .gc-art.rocket-art .gc-top{gap:6px}
+ .gc-art.rocket-art .tier-chip{font-size:10px;padding:3px 7px;letter-spacing:.08em}
+ .gc-art.rocket-art .badge{font-size:10px;padding:3px 7px}
+ .cat-controls select{flex:1 1 30%}
+ .gc-art.cat-item-art{height:96px}
+ .gc-art.cat-item-art svg{height:78px;width:78px}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -799,6 +825,7 @@ nav.main-nav button[aria-current="page"]{color:#1b1405;font-weight:700;
     <section class="view" id="view-mine"></section>
     <section class="view" id="view-ranking"></section>
     <section class="view" id="view-event"></section>
+    <section class="view" id="view-catalog"></section>
   </main>
 </div>
 <nav id="tabbar" aria-label="Primary"></nav>
@@ -833,7 +860,7 @@ nav.main-nav button[aria-current="page"]{color:#1b1405;font-weight:700;
 <script>
 /* ════════════════ FIRST LIGHT — 조준 탐사 · 발사 상태 기계 · 내 행성 ════════════════ */
 const I18N={
-ko:{nav:{hunt:"탐사",mine:"내 행성",event:"이벤트",ranking:"랭킹"},sector:"섹터 01",huntTitle:"신호를<br>추적하라",
+ko:{nav:{hunt:"탐사",mine:"내 행성",event:"이벤트",catalog:"도감",ranking:"랭킹"},sector:"섹터 01",huntTitle:"신호를<br>추적하라",
 pick:"신호 세 개가 잡혔다. 망원경을 움직여 하나를 중심에 맞춰라.",
 aim:"조준",list:"목록",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
 clueHead:"신호 단서",clueWait:"신호에 가까워지면 단서가 드러난다. 드래그로 패닝, 휠·핀치로 확대.",
@@ -953,7 +980,7 @@ badgeLocked:"미보유",badgeDemo:"데모",badgeMine:"내 등록",
 rankHeld:"보유",rankFound:"발견",rankWon:"도착 승리",rankMe:"나",
 curCredits:"크레딧",curShards:"조각",curPropellant:"추진제",curTickets:"티켓",
 probLabel:"확률",rewardLabel:"보상"},
-en:{nav:{hunt:"HUNT",mine:"MY WORLDS",event:"EVENT",ranking:"RANKING"},sector:"SECTOR 01",huntTitle:"Chase<br>the signal",
+en:{nav:{hunt:"HUNT",mine:"MY WORLDS",event:"EVENT",catalog:"CATALOG",ranking:"RANKING"},sector:"SECTOR 01",huntTitle:"Chase<br>the signal",
 pick:"Three signals caught. Move the telescope and center one.",
 aim:"AIM",list:"LIST",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
 clueHead:"SIGNAL CLUES",clueWait:"Clues surface as you close in. Drag to pan, wheel or pinch to zoom.",
@@ -1111,8 +1138,9 @@ function rocketTraitHTML(tier){
  const tr=(ROCKET_TRAITS[S.lang]||ROCKET_TRAITS.ko)[tier];if(!tr)return'';
  return`<div class="gc-trait"><span class="pro">${esc(tr[0])}</span><span class="con">${esc(tr[1])}</span></div>`;
 }
-function rocketArtHTML(tier,topHTML=''){
- return`<div class="gc-art rocket-art"><img src="assets/rocket-t${tier}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">${topHTML}</div>`;
+function rocketArtHTML(tier,topHTML='',hueRotate=0){
+ const style=hueRotate?` style="filter:hue-rotate(${hueRotate}deg)"`:'';
+ return`<div class="gc-art rocket-art"><img src="assets/rocket-t${tier}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"${style}>${topHTML}</div>`;
 }
 const EVENT_ART_IDS=['meteor_shower','signal_amplify','supply_capsule','comet_tail','derelict_probe','drive_blueprint','nova_burst','first_light_echo'];
 const eventArtId=e=>EVENT_ART_IDS.includes(e?.id)?e.id:EVENT_ART_IDS.includes(e?.event_id)?e.event_id:'first_light_echo';
@@ -2491,7 +2519,7 @@ function marketHTML(){
   return`<article class="gcard tier-${r.tier}">
    ${rocketArtHTML(r.tier,`<div class="gc-top"><span class="tier-chip">TIER ${r.tier}</span>
     ${l.is_mine?`<span class="badge owned">${esc(t().badgeMine)}</span>`
-              :`<span class="badge">${esc(t().sellerIs(l.seller_name||'—'))}</span>`}</div>`)}
+              :`<span class="badge">${esc(t().sellerIs(l.seller_name||'—'))}</span>`}</div>`,r.hue_rotate||0)}
    <div class="gc-name">${esc(rocketName(r))}</div>
    ${rocketTraitHTML(r.tier)}
    ${statBar(t().statSpeed,'×'+factor.toFixed(2),speedPct(factor))}
@@ -2989,6 +3017,7 @@ async function drawEvent(source){
    const d=await api('/api/events/draw',{method:'POST',
     body:JSON.stringify({source,idempotency_key:crypto.randomUUID()})});
    draw=d.draw;duplicate=!!d.duplicate;
+   if(d.bonus_rocket)notice(catT().bonusRocket(rocketName(d.bonus_rocket)));
    if(d.state)S.eventState=d.state;
    if(d.wallet){
     S.wallet={...(S.wallet||{}),...d.wallet};
@@ -3022,6 +3051,205 @@ async function drawEvent(source){
    try{applyEventData(await api('/api/events'));updateHeader()}catch(_){}
   }
   if(S.route==='event')renderEvent();
+ }
+}
+/* ════════════════ 도감 (로켓 변형 100종 / 아이템 100종) ════════════════ */
+const CAT_T={
+ ko:{title:'도감',sub:'로켓 변형 100종과 아이템 100종. 등급 아트에 제조사별 색상 변형이 입혀진다. 전설 로켓은 심우주 이벤트 보상으로만 얻을 수 있다.',
+  rockets:'로켓',items:'아이템',search:'이름·제조사 검색',allTier:'전 등급',allRarity:'전 희귀도',
+  allCategory:'전 카테고리',ownedOnly:'보유만',more:'더 보기',loading:'카탈로그를 불러오는 중…',
+  loadFail:'카탈로그를 불러오지 못했다.',empty:'조건에 맞는 항목이 없다.',
+  sortDefault:'기본순',sortSpeed:'속도순',sortCost:'가격순',sortRarity:'희귀도순',sortName:'이름순',
+  maker:'제조사',propEff:'추진제 효율',wear:'마모/항행',cooldown:'쿨다운',hour:'시간',
+  eventOnly:'이벤트 보상 전용',craftEvent:'제작 · 이벤트 보상',craftOnly:'제작',
+  obtain:{discovery:'발견 보상',event:'이벤트 보상',mission:'미션 보상',market:'거래',craft:'제작 재료'},
+  category:{lens:'렌즈',sensor:'센서',filter:'필터',mount:'마운트',analyzer:'분석기',antenna:'안테나',
+   material:'재료',consumable:'소모품',blueprint:'설계도',collectible:'수집품',box:'상자'},
+  owned:n=>`보유 ${n}`,notOwned:'미보유',count:(a,b)=>`${a} / ${b}종`,
+  bonusRocket:name=>`보너스 로켓 획득 — ${name}`},
+ en:{title:'Catalog',sub:'100 rocket variants and 100 items. Tier art carries each maker\u2019s color variant. Legendary rockets come only from deep-space event rewards.',
+  rockets:'Rockets',items:'Items',search:'Search name or maker',allTier:'All tiers',allRarity:'All rarities',
+  allCategory:'All categories',ownedOnly:'Owned only',more:'Show more',loading:'Loading catalog…',
+  loadFail:'Could not load the catalog.',empty:'Nothing matches these filters.',
+  sortDefault:'Default',sortSpeed:'Speed',sortCost:'Price',sortRarity:'Rarity',sortName:'Name',
+  maker:'Maker',propEff:'Propellant eff.',wear:'Wear/flight',cooldown:'Cooldown',hour:'h',
+  eventOnly:'Event reward only',craftEvent:'Craft · event reward',craftOnly:'Craft',
+  obtain:{discovery:'Discovery reward',event:'Event reward',mission:'Mission reward',market:'Market',craft:'Crafting'},
+  category:{lens:'Lens',sensor:'Sensor',filter:'Filter',mount:'Mount',analyzer:'Analyzer',antenna:'Antenna',
+   material:'Material',consumable:'Consumable',blueprint:'Blueprint',collectible:'Collectible',box:'Box'},
+  owned:n=>`Owned ${n}`,notOwned:'Not owned',count:(a,b)=>`${a} / ${b}`,
+  bonusRocket:name=>`Bonus rocket acquired — ${name}`}};
+const catT=()=>CAT_T[S.lang]||CAT_T.ko;
+const CAT_RARITY_ORDER={common:0,rare:1,epic:2,legendary:3};
+S.catalog={tab:'rockets',q:'',tier:'',rarity:'',category:'',sort:'default',
+ ownedOnly:false,rockets:null,items:null,loading:false,error:null,shown:48,craftBusy:null};
+async function enterCatalog(){
+ showView('catalog');
+ if(!S.catalog.rockets&&!S.catalog.loading)await loadCatalog();
+ renderCatalog();
+}
+async function loadCatalog(){
+ const c=S.catalog;c.loading=true;c.error=null;renderCatalog();
+ try{
+  const[rd,id]=await Promise.all([api('/api/catalog/rockets'),api('/api/catalog/items')]);
+  c.rockets=rd.rockets||[];c.items=id.items||[];
+ }catch(e){
+  /* API 불가 시 정적 카탈로그 폴백 (보유 정보 없음) */
+  try{
+   const d=await fetch('data/catalog.json').then(r=>r.json());
+   c.rockets=(d.rockets||[]).map(r=>({...r,craftable:r.obtain!=='event',owned_count:0}));
+   c.items=(d.items||[]).map(i=>({...i,owned_count:0}));
+  }catch(_){c.error=e}
+ }
+ c.loading=false;
+ if(S.route==='catalog')renderCatalog();
+}
+function catalogFiltered(){
+ const c=S.catalog,q=c.q.trim().toLowerCase();
+ let list=(c.tab==='rockets'?c.rockets:c.items)||[];
+ list=list.filter(x=>{
+  if(c.ownedOnly&&!(x.owned_count>0))return false;
+  if(c.rarity&&x.rarity!==c.rarity)return false;
+  if(c.tab==='rockets'&&c.tier&&x.tier!==Number(c.tier))return false;
+  if(c.tab==='items'&&c.category&&x.category!==c.category)return false;
+  if(q&&![x.name_ko,x.name_en,x.maker_ko,x.maker_en].some(v=>(v||'').toLowerCase().includes(q)))return false;
+  return true;
+ });
+ const byName=(a,b)=>(S.lang==='ko'?a.name_ko:a.name_en).localeCompare(S.lang==='ko'?b.name_ko:b.name_en);
+ if(c.sort==='speed')list=[...list].sort((a,b)=>(b.race_speed_factor||0)-(a.race_speed_factor||0));
+ else if(c.sort==='cost')list=[...list].sort((a,b)=>(a.craft_credits||0)-(b.craft_credits||0));
+ else if(c.sort==='rarity')list=[...list].sort((a,b)=>CAT_RARITY_ORDER[b.rarity]-CAT_RARITY_ORDER[a.rarity]||byName(a,b));
+ else if(c.sort==='name')list=[...list].sort(byName);
+ return list;
+}
+function catalogRocketCard(r){
+ const c=S.catalog,w=S.wallet||{credits:0,data_shards:0};
+ const ownedTiers=S.rockets.map(x=>x.tier);
+ const needsTier=S.user&&r.craftable&&r.tier>1&&!ownedTiers.includes(r.tier-1)?r.tier-1:null;
+ const shortC=Math.max(0,r.craft_credits-(w.credits||0));
+ const shortS=Math.max(0,r.craft_shards-(w.data_shards||0));
+ const busy=c.craftBusy===r.id;
+ const canCraftNow=!!S.user&&r.craftable&&!needsTier&&!shortC&&!shortS&&!busy;
+ const badge=r.owned_count>0
+  ?`<span class="badge owned">${esc(catT().owned(r.owned_count))}</span>`
+  :`<span class="badge">${esc(catT().notOwned)}</span>`;
+ const obtainText=r.obtain==='event'?catT().eventOnly
+  :r.obtain==='craft_event'?catT().craftEvent:catT().craftOnly;
+ const costRow=r.craftable?`<div class="cost-label">${esc(t().craftCostLabel)}</div><div class="cost-row">
+   <span class="cost${S.user&&shortC?' short':''}">${curIcon('credits')}${fmtNum(r.craft_credits)}${S.user?`<span class="have">/ ${fmtNum(w.credits||0)}</span>${shortC?`<span class="short-amt">−${fmtNum(shortC)}</span>`:''}`:''}</span>
+   <span class="cost${S.user&&shortS?' short':''}">${curIcon('data_shards')}${fmtNum(r.craft_shards)}${S.user?`<span class="have">/ ${fmtNum(w.data_shards||0)}</span>${shortS?`<span class="short-amt">−${fmtNum(shortS)}</span>`:''}`:''}</span>
+  </div>`:'';
+ return`<article class="gcard rar-${r.rarity}${r.owned_count>0?'':' locked'}">
+  ${rocketArtHTML(r.tier,`<div class="gc-top"><span class="tier-chip">TIER ${r.tier} · ${esc(rarityText(r.rarity))}</span>${badge}</div>`,r.hue_rotate||0)}
+  <div class="gc-name">${esc(rocketName(r))}</div>
+  <div class="gc-sub">${esc(catT().maker)} · ${esc(S.lang==='ko'?r.maker_ko:r.maker_en)} · ${esc(obtainText)}</div>
+  ${statBar(t().statSpeed,'×'+Number(r.race_speed_factor).toFixed(2),speedPct(r.race_speed_factor))}
+  <div class="stat-grid">
+   ${statCell(catT().propEff,Math.round((2-r.propellant_factor)*100)+'<small>%</small>')}
+   ${statCell(catT().wear,'−'+r.durability_wear)}
+   ${statCell(catT().cooldown,Number(r.cooldown_hours).toFixed(1)+'<small>'+catT().hour+'</small>')}
+  </div>
+  ${costRow}
+  <div class="gc-spacer"></div>
+  ${needsTier?`<div class="gc-notes"><div class="gc-note warn">${esc(t().craftNeedsTier(needsTier))}</div></div>`:''}
+  ${S.user&&r.craftable?`<div class="gc-cta"><button class="btn craft-btn" data-craft-variant="${r.id}" ${canCraftNow?'':'disabled'} aria-busy="${busy}">${busy?t().crafting:t().craft}</button></div>`:''}
+ </article>`;
+}
+function catalogItemCard(it){
+ const badge=it.owned_count>0
+  ?`<span class="badge owned">${esc(catT().owned(it.owned_count))}</span>`
+  :`<span class="badge">${esc(catT().notOwned)}</span>`;
+ const iconKind={lens:'planet',sensor:'data_shards',filter:'event_ticket',mount:'flag',
+  analyzer:'credits',antenna:'rocket',material:'data_shards',consumable:'propellant',
+  blueprint:'item',collectible:'flag',box:'item'}[it.category]||'item';
+ return`<article class="gcard rar-${it.rarity}${it.owned_count>0?'':' locked'}">
+  <div class="gc-top"><span class="tier-chip">${esc(catT().category[it.category]||it.category)} · ${esc(rarityText(it.rarity))}</span>${badge}</div>
+  <div class="gc-art cat-item-art">${curIcon(iconKind)}</div>
+  <div class="gc-name">${esc(S.lang==='ko'?it.name_ko:it.name_en)}</div>
+  <div class="gc-sub">${esc(S.lang==='ko'?it.effect_ko:it.effect_en)}</div>
+  <div class="gc-spacer"></div>
+  <div class="gc-notes"><div class="gc-note">${esc(catT().obtain[it.obtain]||it.obtain||'')}</div></div>
+ </article>`;
+}
+function renderCatalog(){
+ const el=$('view-catalog');if(!el)return;
+ const c=S.catalog;
+ const list=catalogFiltered();
+ const total=(c.tab==='rockets'?c.rockets:c.items)?.length||0;
+ const shown=list.slice(0,c.shown);
+ const rarityOpts=['',...Object.keys(CAT_RARITY_ORDER)].map(r=>
+  `<option value="${r}" ${c.rarity===r?'selected':''}>${r?esc(rarityText(r)):esc(catT().allRarity)}</option>`).join('');
+ const tierOpts=['',1,2,3,4,5,6].map(v=>
+  `<option value="${v}" ${String(c.tier)===String(v)?'selected':''}>${v?'TIER '+v:esc(catT().allTier)}</option>`).join('');
+ const catOpts=['',...Object.keys(catT().category)].map(v=>
+  `<option value="${v}" ${c.category===v?'selected':''}>${v?esc(catT().category[v]):esc(catT().allCategory)}</option>`).join('');
+ const sortOpts=[['default',catT().sortDefault],['speed',catT().sortSpeed],
+  ['cost',catT().sortCost],['rarity',catT().sortRarity],['name',catT().sortName]]
+  .filter(([v])=>c.tab==='rockets'||!['speed','cost'].includes(v))
+  .map(([v,label])=>`<option value="${v}" ${c.sort===v?'selected':''}>${esc(label)}</option>`).join('');
+ el.innerHTML=`<div class="list-page">
+  <div class="section-head" style="margin-top:8px"><h2>${esc(catT().title)}</h2>
+   <span class="count">${esc(catT().count(list.length,total))}</span></div>
+  <p class="note" style="margin:0 0 8px">${esc(catT().sub)}</p>
+  <div class="cat-tabs" role="tablist">
+   <button data-cat-tab="rockets" aria-selected="${c.tab==='rockets'}">${esc(catT().rockets)} 100</button>
+   <button data-cat-tab="items" aria-selected="${c.tab==='items'}">${esc(catT().items)} 100</button>
+  </div>
+  <div class="cat-controls">
+   <input id="catSearch" type="search" placeholder="${esc(catT().search)}" value="${esc(c.q)}" aria-label="${esc(catT().search)}">
+   ${c.tab==='rockets'?`<select id="catTier" aria-label="Tier">${tierOpts}</select>`
+                      :`<select id="catCategory" aria-label="Category">${catOpts}</select>`}
+   <select id="catRarity" aria-label="Rarity">${rarityOpts}</select>
+   <select id="catSort" aria-label="Sort">${sortOpts}</select>
+   <label class="cat-owned"><input id="catOwned" type="checkbox" ${c.ownedOnly?'checked':''}> ${esc(catT().ownedOnly)}</label>
+  </div>
+  ${c.loading?`<p class="desc" style="margin-top:28px">${esc(catT().loading)}</p>`
+   :c.error?`<p class="desc" style="margin-top:28px">${esc(catT().loadFail)}</p>`
+   :list.length?`<div class="card-grid">${shown.map(x=>c.tab==='rockets'?catalogRocketCard(x):catalogItemCard(x)).join('')}</div>
+     ${list.length>c.shown?`<div class="actions" style="justify-content:center;margin-top:26px">
+       <button class="btn" id="catMore">${esc(catT().more)} (${fmtNum(list.length-c.shown)})</button></div>`:''}`
+   :`<div class="empty"><p>${esc(catT().empty)}</p></div>`}
+ </div>`;
+ el.querySelectorAll('[data-cat-tab]').forEach(b=>b.onclick=()=>{
+  c.tab=b.dataset.catTab;c.shown=48;
+  if(c.tab==='items'&&['speed','cost'].includes(c.sort))c.sort='default';
+  renderCatalog();
+ });
+ const search=$('catSearch');
+ if(search)search.oninput=()=>{c.q=search.value;c.shown=48;
+  const pos=search.selectionStart;renderCatalog();
+  const s2=$('catSearch');if(s2){s2.focus();s2.setSelectionRange(pos,pos)}};
+ const bind=(id,key)=>{const n=$(id);if(n)n.onchange=()=>{c[key]=n.value;c.shown=48;renderCatalog()}};
+ bind('catTier','tier');bind('catCategory','category');bind('catRarity','rarity');bind('catSort','sort');
+ const owned=$('catOwned');
+ if(owned)owned.onchange=()=>{c.ownedOnly=owned.checked;c.shown=48;renderCatalog()};
+ const more=$('catMore');
+ if(more)more.onclick=()=>{c.shown+=48;renderCatalog()};
+ el.querySelectorAll('[data-craft-variant]').forEach(b=>
+  b.onclick=()=>craftVariant(b.dataset.craftVariant));
+}
+async function craftVariant(variantId){
+ const c=S.catalog;
+ if(c.craftBusy)return;
+ c.craftBusy=variantId;renderCatalog();
+ try{
+  const d=await api('/api/rockets/craft',{method:'POST',body:JSON.stringify({
+   variant_id:variantId,idempotency_key:crypto.randomUUID()})});
+  if(d.wallet)S.wallet=d.wallet;
+  const[rd,cd]=await Promise.all([
+   api('/api/rockets').catch(()=>null),
+   api('/api/catalog/rockets').catch(()=>null)]);
+  if(rd){S.rockets=rd.rockets||S.rockets;S.rocketDefs=rd.defs||S.rocketDefs;
+   if(rd.wallet)S.wallet=rd.wallet}
+  if(cd)c.rockets=cd.rockets||c.rockets;
+  c.craftBusy=null;
+  notice(t().craftDone(rocketName(d.rocket)));
+  updateHeader();
+  if(S.route==='catalog')renderCatalog();
+ }catch(e){
+  c.craftBusy=null;
+  notice(t().craftFail+' — '+e.message);
+  if(S.route==='catalog')renderCatalog();
  }
 }
 /* ════════════════ 랭킹 ════════════════ */
@@ -3245,7 +3473,7 @@ $('authForm').onsubmit=async e=>{
 };
 /* ════════════════ 라우팅 ════════════════ */
 function renderNav(){
- const items=['hunt','mine','event','ranking'];
+ const items=['hunt','mine','event','catalog','ranking'];
  const html=items.map(r=>`<button data-nav="${r}" aria-current="${S.route===r||(r==='hunt'&&S.route==='planet')?'page':'false'}">${t().nav[r]}</button>`).join('');
  $('mainNav').innerHTML=html;$('tabbar').innerHTML=html;
  document.querySelectorAll('[data-nav]').forEach(b=>{
@@ -3258,7 +3486,7 @@ function renderNav(){
 }
 function showView(route){
  S.route=route;
- for(const r of['hunt','planet','mine','ranking','event'])
+ for(const r of['hunt','planet','mine','ranking','event','catalog'])
   $('view-'+r).classList.toggle('on',r===route);
  if(route!=='event')hideEventFx();
  document.body.dataset.view=route;
@@ -3279,6 +3507,7 @@ function routeFromHash(){
  if(h==='mine'){enterMine();return}
  if(h==='event'){enterEvent();return}
  if(h==='ranking'){enterRanking();return}
+ if(h==='catalog'){enterCatalog();return}
  enterHunt(false);
 }
 addEventListener('hashchange',routeFromHash);
@@ -3295,6 +3524,7 @@ $('langBtn').onclick=()=>{
  else if(S.route==='mine')S.user?renderMine():enterMine();
  else if(S.route==='event')S.user&&!S.eventState?enterEvent():renderEvent();
  else if(S.route==='ranking')enterRanking();
+ else if(S.route==='catalog')renderCatalog();
 };
 /* ════════════════ 메인 루프 + 부팅 ════════════════ */
 let lastFrame=performance.now();
@@ -3302,7 +3532,7 @@ function loop(now){
  const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
  drawStars(now);
  rot+=S.route==='hunt'?.00012:.00035;
- if(texture&&document.body.dataset.view!=='mine'&&document.body.dataset.view!=='ranking'&&document.body.dataset.view!=='event')drawPlanet();
+ if(texture&&document.body.dataset.view!=='mine'&&document.body.dataset.view!=='ranking'&&document.body.dataset.view!=='event'&&document.body.dataset.view!=='catalog')drawPlanet();
  if(S.route==='hunt'&&S.huntMode==='aim'&&$('scope')){
   scopeStep(dt);drawScope(now);
  }

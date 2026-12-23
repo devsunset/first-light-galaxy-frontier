@@ -89,10 +89,34 @@ export function canCraft({ tier, ownedTiers = [], wallet = {} }) {
   };
 }
 
+/** 변형 로켓 제작 비용 (카탈로그 행 기준). 이벤트 전용은 제작 불가. */
+export function variantCraftCost(variant) {
+  if (!variant || variant.obtain === 'event') return null;
+  return { credits: Number(variant.craft_credits), data_shards: Number(variant.craft_shards) };
+}
+
+/** 변형 추진제 효율을 반영한 발사 비용 (최소 10) */
+export function propellantCostFor(rarityTier, propellantFactor = 1) {
+  const f = Math.min(1.5, Math.max(0.5, Number(propellantFactor) || 1));
+  return Math.max(10, Math.round(propellantCost(rarityTier) * f));
+}
+
+/** 이벤트 추첨 등급별 보너스 로켓(변형) 지급 확률 */
+export function eventRocketChance(grade) {
+  return { epic: 0.10, legendary: 0.50 }[grade] ?? 0;
+}
+
 function seedHash(str) {
   let h = 2166136261 >>> 0;
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   return h >>> 0;
+}
+
+/** 이벤트 보상 변형 선택: obtain이 event/craft_event인 풀에서 결정적 선택 */
+export function pickEventVariant(variants, seedStr) {
+  const pool = (variants || []).filter(v => v.obtain === 'event' || v.obtain === 'craft_event');
+  if (!pool.length) return null;
+  return pool[seedHash(String(seedStr)) % pool.length];
 }
 
 /** 항로 배율. 발사 시점에 시드로 고정되어 스냅샷에 저장된다. 변동 ±10% 이내. */
@@ -797,6 +821,45 @@ async function handleEventDraw(request, env) {
       throw e;
     }
     const r = rows[0];
+    // 보너스 로켓: 에픽/전설 추첨 시 이벤트 풀 변형을 확률 지급.
+    // event_rocket_grants(draw_id PK)로 재시도에도 중복 지급이 없다.
+    let bonusRocket = null;
+    const chance = eventRocketChance(event.grade);
+    if (chance > 0) {
+      // draw_id 해시로 결정적 판정: 재시도해도 같은 결과 (확률 부풀리기 방지)
+      const bonusRoll = seedHash(`event-rocket-roll:${r.draw_id}`) / 4294967296;
+      if (bonusRoll < chance) {
+        const pool = await sql(env,
+          `SELECT id, tier, name_ko, name_en, maker_ko, maker_en, rarity, obtain,
+                  race_speed_factor, hue_rotate
+           FROM rocket_variants WHERE obtain IN ('event', 'craft_event') ORDER BY sort`);
+        const variant = pickEventVariant(pool, `event-rocket:${r.draw_id}`);
+        if (variant) {
+          const granted = await sql(env,
+            `WITH rocket AS (
+               INSERT INTO user_rockets (user_id, tier, variant_id)
+               SELECT $1, $2, $3
+               WHERE NOT EXISTS (SELECT 1 FROM event_rocket_grants WHERE draw_id = $4)
+               RETURNING id
+             ), grant_row AS (
+               INSERT INTO event_rocket_grants (draw_id, user_id, user_rocket_id, variant_id)
+               SELECT $4, $1, id, $3 FROM rocket
+               ON CONFLICT (draw_id) DO NOTHING RETURNING user_rocket_id
+             )
+             SELECT user_rocket_id FROM grant_row`,
+            [user.id, int(variant.tier), variant.id, r.draw_id]);
+          if (granted.length) {
+            bonusRocket = {
+              id: granted[0].user_rocket_id, variant_id: variant.id,
+              tier: int(variant.tier), name_ko: variant.name_ko, name_en: variant.name_en,
+              maker_ko: variant.maker_ko, maker_en: variant.maker_en,
+              rarity: variant.rarity, race_speed_factor: num(variant.race_speed_factor),
+              hue_rotate: int(variant.hue_rotate) ?? 0,
+            };
+          }
+        }
+      }
+    }
     const [draws, wallets] = await sqlBatch(env, [
       { query: `SELECT id, event_id, grade, source, reward, pity_guaranteed, created_at
                 FROM event_draws WHERE id = $1`, params: [r.draw_id] },
@@ -806,6 +869,7 @@ async function handleEventDraw(request, env) {
     const w = wallets[0] || { credits: 0, data_shards: 0, propellant: 0 };
     return json({
       draw: eventDrawOut(draws[0]),
+      bonus_rocket: bonusRocket,
       duplicate: !!r.duplicate,
       state: eventStateOut({
         tickets: r.tickets, pity_count: r.pity_count,
@@ -889,8 +953,12 @@ async function settleBody(env, bodyId) {
         { query: `UPDATE arrival_attempts SET result = $2 WHERE mission_id = $1`,
           params: [m.id, won ? 'won' : 'lost'] },
         { query: `UPDATE user_rockets SET status = 'ready',
-                         cooldown_until = $2::timestamptz + interval '1 hour',
-                         durability = GREATEST(0, durability - 5)
+                         cooldown_until = $2::timestamptz + (COALESCE(
+                           (SELECT cooldown_hours FROM rocket_variants
+                            WHERE id = user_rockets.variant_id), 1) || ' hours')::interval,
+                         durability = GREATEST(0, durability - COALESCE(
+                           (SELECT durability_wear FROM rocket_variants
+                            WHERE id = user_rockets.variant_id), 5))
                   WHERE id = $1`, params: [m.user_rocket_id, m.eta_at] },
         { query: `INSERT INTO mission_events (mission_id, body_id, user_id, event_type, payload)
                   VALUES ($1,$2,$3,$4,$5::jsonb)`,
@@ -1117,7 +1185,15 @@ function rocketOut(r) {
   return {
     id: r.id, tier: int(r.tier), status: r.status,
     cooldown_until: r.cooldown_until, durability: int(r.durability),
-    name_ko: r.name_ko, name_en: r.name_en, race_speed_factor: num(r.race_speed_factor),
+    // 변형이 있으면 변형 이름이 로켓 이름, 등급명은 tier_name_*로 병기
+    name_ko: r.variant_name_ko ?? r.name_ko, name_en: r.variant_name_en ?? r.name_en,
+    tier_name_ko: r.name_ko, tier_name_en: r.name_en,
+    variant_id: r.variant_id ?? null,
+    variant_rarity: r.variant_rarity ?? null,
+    maker_ko: r.maker_ko ?? null, maker_en: r.maker_en ?? null,
+    hue_rotate: int(r.hue_rotate) ?? 0,
+    propellant_factor: num(r.propellant_factor) ?? 1,
+    race_speed_factor: num(r.race_speed_factor),
     stats: rocketStatsOut(r),
     crafted_by_name: r.crafted_by_name ?? null,
     prev_owners: int(r.prev_owners) ?? 0,
@@ -1135,17 +1211,27 @@ const ROCKET_STATS_SQL = `
   (SELECT COALESCE(sum(m.distance_ly_snapshot), 0) FROM missions m WHERE m.user_rocket_id = ur.id) AS total_distance_ly,
   (SELECT count(*)::int FROM rocket_transfers rt WHERE rt.user_rocket_id = ur.id) AS prev_owners`;
 
+/** 변형 정보 조인 조각: ur/rd 별칭이 있는 쿼리에서 사용 */
+const ROCKET_VARIANT_COLS = `
+  ur.variant_id, rv.name_ko AS variant_name_ko, rv.name_en AS variant_name_en,
+  rv.rarity AS variant_rarity, rv.maker_ko, rv.maker_en, rv.hue_rotate,
+  rv.propellant_factor,
+  COALESCE(rv.race_speed_factor, rd.race_speed_factor) AS race_speed_factor`;
+const ROCKET_VARIANT_JOIN = `LEFT JOIN rocket_variants rv ON rv.id = ur.variant_id`;
+
 async function handleRockets(request, env) {
   const user = await requireUser(request, env);
   const [defs, mine, wallets] = await sqlBatch(env, [
     { query: `SELECT tier, name_ko, name_en, nominal_factor, race_speed_factor
               FROM rocket_defs ORDER BY tier` },
     { query: `SELECT ur.id, ur.tier, ur.status, ur.cooldown_until, ur.durability,
-                     rd.name_ko, rd.name_en, rd.race_speed_factor,
+                     rd.name_ko, rd.name_en,
                      cp.name AS crafted_by_name,
                      rl.id AS listing_id, rl.price_credits AS listing_price,
+                     ${ROCKET_VARIANT_COLS},
                      ${ROCKET_STATS_SQL}
               FROM user_rockets ur JOIN rocket_defs rd ON rd.tier = ur.tier
+              ${ROCKET_VARIANT_JOIN}
               LEFT JOIN profiles cp ON cp.id = ur.crafted_by
               LEFT JOIN rocket_listings rl
                 ON rl.user_rocket_id = ur.id AND rl.status = 'active'
@@ -1167,7 +1253,8 @@ async function handleRockets(request, env) {
 }
 
 /**
- * POST /api/rockets/craft {tier, idempotency_key}
+ * POST /api/rockets/craft {tier, idempotency_key} 또는 {variant_id, idempotency_key}
+ * 변형 제작 시 비용/등급은 rocket_variants 카탈로그가 기준 (이벤트 전용은 제작 불가).
  * 잔액 검증 + 차감 + 로켓 생성 + 제작 기록 + 원장을 단일 SQL 문장(CTE)으로
  * 원자 처리한다. 어느 단계든 실패하면 전체가 롤백되어 부분 차감이 없다.
  * 같은 idempotency_key 재시도는 기존 제작 결과를 반환한다.
@@ -1176,23 +1263,37 @@ async function handleCraftRocket(request, env) {
   const user = await requireUser(request, env);
   rateLimit('craft:' + user.id, 30, 3600_000);
   const body = await readJson(request);
-  const tier = Number(body.tier);
   const idempotencyKey = String(body.idempotency_key || '');
-  const cost = craftCost(tier);
-  if (!cost || !Number.isInteger(tier)) {
-    throw new HttpError(400, 'bad_tier', 'tier는 1~6 정수여야 합니다.');
-  }
   if (!idempotencyKey) {
     throw new HttpError(400, 'bad_request', 'idempotency_key가 필요합니다.');
+  }
+  // 변형 제작: 카탈로그에서 등급/비용을 가져온다 (클라이언트 값 신뢰 안 함)
+  let variant = null;
+  if (body.variant_id) {
+    const vrows = await sql(env,
+      `SELECT id, tier, obtain, craft_credits, craft_shards
+       FROM rocket_variants WHERE id = $1`, [String(body.variant_id)]);
+    if (!vrows.length) throw new HttpError(404, 'variant_not_found', '로켓 변형을 찾을 수 없습니다.');
+    variant = vrows[0];
+    if (variant.obtain === 'event') {
+      throw new HttpError(403, 'event_only_variant',
+        '이 변형은 심우주 이벤트 보상으로만 얻을 수 있습니다.');
+    }
+  }
+  const tier = variant ? int(variant.tier) : Number(body.tier);
+  const cost = variant ? variantCraftCost(variant) : craftCost(tier);
+  if (!cost || !Number.isInteger(tier)) {
+    throw new HttpError(400, 'bad_tier', 'tier는 1~6 정수여야 합니다.');
   }
 
   const existing = await sql(env,
     `SELECT ur.id, ur.tier, ur.status, ur.cooldown_until, ur.durability,
-            rd.name_ko, rd.name_en, rd.race_speed_factor,
+            rd.name_ko, rd.name_en, ${ROCKET_VARIANT_COLS},
             rc.credits_cost, rc.shards_cost
      FROM rocket_crafts rc
      JOIN user_rockets ur ON ur.id = rc.user_rocket_id
      JOIN rocket_defs rd ON rd.tier = ur.tier
+     ${ROCKET_VARIANT_JOIN}
      WHERE rc.user_id = $1 AND rc.idempotency_key = $2`, [user.id, idempotencyKey]);
   if (existing.length) {
     return json({
@@ -1213,11 +1314,12 @@ async function handleCraftRocket(request, env) {
                                   WHERE user_id = $1 AND tier = $2 - 1))
          RETURNING credits, data_shards, propellant
        ), rocket AS (
-         INSERT INTO user_rockets (user_id, tier, crafted_by)
-         SELECT $1, $2, $1 FROM paid RETURNING id, tier, status, cooldown_until, durability
+         INSERT INTO user_rockets (user_id, tier, crafted_by, variant_id)
+         SELECT $1, $2, $1, $6 FROM paid
+         RETURNING id, tier, status, cooldown_until, durability, variant_id
        ), craft AS (
-         INSERT INTO rocket_crafts (user_id, user_rocket_id, tier, credits_cost, shards_cost, idempotency_key)
-         SELECT $1, id, $2, $3, $4, $5 FROM rocket RETURNING id
+         INSERT INTO rocket_crafts (user_id, user_rocket_id, tier, credits_cost, shards_cost, idempotency_key, variant_id)
+         SELECT $1, id, $2, $3, $4, $5, $6 FROM rocket RETURNING id
        ), led AS (
          INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
          SELECT $1, 'credits', -$3, 'rocket_craft', id::text FROM craft
@@ -1226,21 +1328,27 @@ async function handleCraftRocket(request, env) {
          RETURNING id
        )
        SELECT r.id, r.tier, r.status, r.cooldown_until, r.durability,
-              rd.name_ko, rd.name_en, rd.race_speed_factor,
+              rd.name_ko, rd.name_en,
+              r.variant_id, rv.name_ko AS variant_name_ko, rv.name_en AS variant_name_en,
+              rv.rarity AS variant_rarity, rv.maker_ko, rv.maker_en, rv.hue_rotate,
+              rv.propellant_factor,
+              COALESCE(rv.race_speed_factor, rd.race_speed_factor) AS race_speed_factor,
               p.credits, p.data_shards, p.propellant
        FROM rocket r
        JOIN rocket_defs rd ON rd.tier = r.tier
+       LEFT JOIN rocket_variants rv ON rv.id = r.variant_id
        CROSS JOIN paid p`,
-      [user.id, tier, cost.credits, cost.data_shards, idempotencyKey]);
+      [user.id, tier, cost.credits, cost.data_shards, idempotencyKey, variant?.id ?? null]);
   } catch (e) {
     // 동시 재시도로 멱등키 충돌: 문장 전체 롤백(차감 없음) 후 기존 결과 반환
     if (e.pgCode === '23505') {
       const dup = await sql(env,
         `SELECT ur.id, ur.tier, ur.status, ur.cooldown_until, ur.durability,
-                rd.name_ko, rd.name_en, rd.race_speed_factor
+                rd.name_ko, rd.name_en, ${ROCKET_VARIANT_COLS}
          FROM rocket_crafts rc
          JOIN user_rockets ur ON ur.id = rc.user_rocket_id
          JOIN rocket_defs rd ON rd.tier = ur.tier
+         ${ROCKET_VARIANT_JOIN}
          WHERE rc.user_id = $1 AND rc.idempotency_key = $2`, [user.id, idempotencyKey]);
       if (dup.length) return json({ rocket: rocketOut(dup[0]), cost, deduplicated: true });
     }
@@ -1300,12 +1408,14 @@ async function handleMarketList(request, env) {
     { query: `SELECT rl.id AS listing_id, rl.price_credits, rl.seller_id,
                      rl.created_at AS listing_created_at, sp.name AS seller_name,
                      ur.id, ur.tier, ur.status, ur.cooldown_until, ur.durability,
-                     rd.name_ko, rd.name_en, rd.race_speed_factor,
+                     rd.name_ko, rd.name_en,
                      cp.name AS crafted_by_name,
+                     ${ROCKET_VARIANT_COLS},
                      ${ROCKET_STATS_SQL}
               FROM rocket_listings rl
               JOIN user_rockets ur ON ur.id = rl.user_rocket_id
               JOIN rocket_defs rd ON rd.tier = ur.tier
+              ${ROCKET_VARIANT_JOIN}
               JOIN profiles sp ON sp.id = rl.seller_id
               LEFT JOIN profiles cp ON cp.id = ur.crafted_by
               WHERE rl.status = 'active'
@@ -1463,13 +1573,16 @@ async function handleLaunch(request, env) {
   }
 
   const rockets = await sql(env,
-    `SELECT ur.id, ur.tier, ur.status, ur.cooldown_until, rd.race_speed_factor
+    `SELECT ur.id, ur.tier, ur.status, ur.cooldown_until, ur.variant_id,
+            COALESCE(rv.race_speed_factor, rd.race_speed_factor) AS race_speed_factor,
+            COALESCE(rv.propellant_factor, 1) AS propellant_factor
      FROM user_rockets ur JOIN rocket_defs rd ON rd.tier = ur.tier
+     LEFT JOIN rocket_variants rv ON rv.id = ur.variant_id
      WHERE ur.id = $1 AND ur.user_id = $2`, [rocketId, user.id]);
   if (!rockets.length) throw new HttpError(404, 'rocket_not_found', '로켓을 찾을 수 없습니다.');
   const rocket = rockets[0];
 
-  const cost = propellantCost(planet.rarity_tier);
+  const cost = propellantCostFor(planet.rarity_tier, num(rocket.propellant_factor));
   const rFactor = routeFactor(route, `${user.id}:${idempotencyKey}`);
   const discovererBonus = inWindow && planet.discoverer_id === user.id ? 1.05 : 1;
   const speedFactor = num(rocket.race_speed_factor) * rFactor * discovererBonus;
@@ -1731,7 +1844,9 @@ export function myMissionsQuery(userId, { statuses = null, cursor = null, limit 
     query: `SELECT m.*, b.name AS body_name, b.host_name, b.ra, b.dec,
               b.visual_seed, b.rarity_tier,
               ${CURSOR_TS('m.launched_at')} AS _cursor_ts,
-              ur.tier AS rocket_tier, rd.name_ko AS rocket_name_ko, rd.name_en AS rocket_name_en,
+              ur.tier AS rocket_tier,
+              COALESCE(rv.name_ko, rd.name_ko) AS rocket_name_ko,
+              COALESCE(rv.name_en, rd.name_en) AS rocket_name_en,
               d.discoverer_id, dp.name AS discoverer_name,
               c.owner_id, c.status AS claim_status, op.name AS owner_name,
               (SELECT count(*)::int FROM missions r
@@ -1742,6 +1857,7 @@ export function myMissionsQuery(userId, { statuses = null, cursor = null, limit 
             JOIN celestial_bodies b ON b.id = m.body_id
             JOIN user_rockets ur ON ur.id = m.user_rocket_id
             JOIN rocket_defs rd ON rd.tier = ur.tier
+            LEFT JOIN rocket_variants rv ON rv.id = ur.variant_id
             LEFT JOIN discoveries d ON d.body_id = m.body_id
             LEFT JOIN profiles dp ON dp.id = d.discoverer_id
             LEFT JOIN claims c ON c.body_id = m.body_id
@@ -1858,14 +1974,119 @@ async function handleAttendance(request, env) {
 async function handleInventory(request, env) {
   const user = await requireUser(request, env);
   const rows = await sql(env,
-    `SELECT i.item_id, i.quantity, d.kind, d.name_ko, d.name_en, d.tier
+    `SELECT i.item_id, i.quantity, d.kind, d.name_ko, d.name_en, d.tier,
+            d.category, d.effect_ko, d.effect_en, d.obtain
      FROM inventory i JOIN item_defs d ON d.id = i.item_id
-     WHERE i.user_id = $1 AND i.quantity > 0 ORDER BY d.kind, i.item_id`, [user.id]);
+     WHERE i.user_id = $1 AND i.quantity > 0 ORDER BY d.sort, i.item_id`, [user.id]);
   return json({
     inventory: rows.map(r => ({
       item_id: r.item_id, quantity: int(r.quantity), kind: r.kind,
-      name_ko: r.name_ko, name_en: r.name_en, tier: r.tier,
+      name_ko: r.name_ko, name_en: r.name_en, tier: r.tier, rarity: r.tier,
+      category: r.category, effect_ko: r.effect_ko, effect_en: r.effect_en,
+      obtain: r.obtain,
     })),
+  });
+}
+
+// ───────────────────────── 카탈로그 (로켓 변형 100종 / 아이템 100종) ─────────────────────────
+//
+// 도감용 조회 API. 비로그인(게스트)도 카탈로그는 볼 수 있고, 로그인 시 보유
+// 수량이 함께 내려간다. 필터: ?tier=1..6 &rarity=common|rare|epic|legendary
+// &category=lens|... &q=검색어. 전체 100종이라 한 번에 내려주고 프론트에서
+// 추가 필터/정렬한다 (페이지네이션 불필요한 규모).
+
+const CATALOG_RARITIES = ['common', 'rare', 'epic', 'legendary'];
+
+function catalogFilters(url) {
+  const tier = url.searchParams.get('tier');
+  const rarity = url.searchParams.get('rarity');
+  const category = url.searchParams.get('category');
+  const q = (url.searchParams.get('q') || '').trim().slice(0, 60);
+  if (tier !== null && !/^[1-6]$/.test(tier)) {
+    throw new HttpError(400, 'bad_filter', 'tier는 1~6이어야 합니다.');
+  }
+  if (rarity !== null && !CATALOG_RARITIES.includes(rarity)) {
+    throw new HttpError(400, 'bad_filter', 'rarity 값이 올바르지 않습니다.');
+  }
+  if (category !== null && !/^[a-z_]{1,30}$/.test(category)) {
+    throw new HttpError(400, 'bad_filter', 'category 값이 올바르지 않습니다.');
+  }
+  return { tier: tier ? Number(tier) : null, rarity, category, q };
+}
+
+function variantCatalogOut(r) {
+  return {
+    id: r.id, tier: int(r.tier), name_ko: r.name_ko, name_en: r.name_en,
+    maker_ko: r.maker_ko, maker_en: r.maker_en, rarity: r.rarity,
+    race_speed_factor: num(r.race_speed_factor), nominal_factor: num(r.nominal_factor),
+    propellant_factor: num(r.propellant_factor),
+    durability_wear: int(r.durability_wear), cooldown_hours: num(r.cooldown_hours),
+    craft_credits: int(r.craft_credits), craft_shards: int(r.craft_shards),
+    craftable: r.obtain !== 'event', obtain: r.obtain,
+    hue_rotate: int(r.hue_rotate) ?? 0,
+    owned_count: int(r.owned_count) ?? 0,
+  };
+}
+
+async function handleCatalogRockets(request, env, url) {
+  const user = await currentUser(request, env);
+  const f = catalogFilters(url);
+  const rows = await sql(env,
+    `SELECT rv.*,
+            (SELECT count(*)::int FROM user_rockets ur
+             WHERE ur.variant_id = rv.id AND ur.user_id = $1) AS owned_count
+     FROM rocket_variants rv
+     WHERE ($2::int IS NULL OR rv.tier = $2)
+       AND ($3::text IS NULL OR rv.rarity = $3)
+       AND ($4 = '' OR rv.name_ko ILIKE '%' || $4 || '%'
+                     OR rv.name_en ILIKE '%' || $4 || '%'
+                     OR rv.maker_ko ILIKE '%' || $4 || '%'
+                     OR rv.maker_en ILIKE '%' || $4 || '%')
+     ORDER BY rv.sort`,
+    [user?.id ?? null, f.tier, f.rarity, f.q]);
+  // 등급 기본형 보유 수 (variant_id NULL)도 함께 알려준다
+  let baseOwned = {};
+  if (user) {
+    const base = await sql(env,
+      `SELECT tier, count(*)::int AS n FROM user_rockets
+       WHERE user_id = $1 AND variant_id IS NULL GROUP BY tier`, [user.id]);
+    baseOwned = Object.fromEntries(base.map(r => [int(r.tier), int(r.n)]));
+  }
+  return json({
+    rockets: rows.map(variantCatalogOut),
+    total: rows.length,
+    base_owned: baseOwned,
+    logged_in: !!user,
+    server_time: new Date().toISOString(),
+  });
+}
+
+async function handleCatalogItems(request, env, url) {
+  const user = await currentUser(request, env);
+  const f = catalogFilters(url);
+  const rows = await sql(env,
+    `SELECT d.id, d.kind, d.category, d.name_ko, d.name_en, d.tier AS rarity,
+            d.effect_ko, d.effect_en, d.obtain,
+            COALESCE((SELECT i.quantity FROM inventory i
+                      WHERE i.item_id = d.id AND i.user_id = $1), 0) AS owned_count
+     FROM item_defs d
+     WHERE d.category IS NOT NULL
+       AND ($2::text IS NULL OR d.tier = $2)
+       AND ($3::text IS NULL OR d.category = $3)
+       AND ($4 = '' OR d.name_ko ILIKE '%' || $4 || '%'
+                     OR d.name_en ILIKE '%' || $4 || '%')
+     ORDER BY d.sort`,
+    [user?.id ?? null, f.rarity, f.category, f.q]);
+  return json({
+    items: rows.map(r => ({
+      id: r.id, kind: r.kind, category: r.category, rarity: r.rarity,
+      name_ko: r.name_ko, name_en: r.name_en,
+      effect_ko: r.effect_ko, effect_en: r.effect_en, obtain: r.obtain,
+      owned_count: int(r.owned_count) ?? 0,
+    })),
+    total: rows.length,
+    logged_in: !!user,
+    server_time: new Date().toISOString(),
   });
 }
 
@@ -1911,6 +2132,8 @@ async function handleApi(request, env, url) {
   if (method === 'GET' && path === '/api/leaderboard') return handleLeaderboard(request, env);
   if (method === 'POST' && path === '/api/attendance') return handleAttendance(request, env);
   if (method === 'GET' && path === '/api/inventory') return handleInventory(request, env);
+  if (method === 'GET' && path === '/api/catalog/rockets') return handleCatalogRockets(request, env, url);
+  if (method === 'GET' && path === '/api/catalog/items') return handleCatalogItems(request, env, url);
   if (method === 'GET' && path === '/api/events') return handleEvents(request, env);
   if (method === 'POST' && path === '/api/events/draw') return handleEventDraw(request, env);
   throw new HttpError(404, 'not_found', '요청한 API가 없습니다.');

@@ -8,7 +8,9 @@ import {
   ROCKET_CRAFT_COSTS, craftCost, canCraft,
   EVENT_TABLE, EVENT_PITY_EPIC, EVENT_PITY_LEGENDARY,
   eventGradeOdds, pickEvent, drawsUntilGuarantee,
+  variantCraftCost, propellantCostFor, eventRocketChance, pickEventVariant,
 } from './worker.js';
+import { readFileSync } from 'node:fs';
 
 let passed = 0;
 const check = (name, fn) => { fn(); passed++; console.log('ok -', name); };
@@ -295,6 +297,85 @@ check('drawsUntilGuarantee', () => {
   assert.deepEqual(drawsUntilGuarantee(0, 0), { epic: 15, legendary: 40 });
   assert.deepEqual(drawsUntilGuarantee(14, 39), { epic: 1, legendary: 1 });
   assert.deepEqual(drawsUntilGuarantee(3, 10), { epic: 12, legendary: 30 });
+});
+
+// 카탈로그: 로켓 변형 100종 + 아이템 100종 (pipeline/gen_catalog.py 산출물)
+const catalog = JSON.parse(readFileSync(new URL('../web/data/catalog.json', import.meta.url)));
+check('카탈로그 개수: 로켓 100 / 아이템 100, id·이름 중복 없음', () => {
+  assert.equal(catalog.rockets.length, 100);
+  assert.equal(catalog.items.length, 100);
+  assert.equal(new Set(catalog.rockets.map(r => r.id)).size, 100);
+  assert.equal(new Set(catalog.rockets.map(r => r.name_ko)).size, 100);
+  assert.equal(new Set(catalog.items.map(i => i.id)).size, 100);
+  assert.equal(new Set(catalog.items.map(i => i.name_ko)).size, 100);
+  // 기존 아이템 6종 포함
+  for (const id of ['part_box', 'part_box_rare', 'arrival_stamp',
+                    'priority_offer', 'blueprint_drive', 'nova_core']) {
+    assert.ok(catalog.items.some(i => i.id === id), id);
+  }
+});
+check('로켓 등급 분포 24/22/20/16/12/6, 희귀도 40/37/17/6', () => {
+  const byTier = {}, byRarity = {};
+  for (const r of catalog.rockets) {
+    byTier[r.tier] = (byTier[r.tier] || 0) + 1;
+    byRarity[r.rarity] = (byRarity[r.rarity] || 0) + 1;
+  }
+  assert.deepEqual(byTier, { 1: 24, 2: 22, 3: 20, 4: 16, 5: 12, 6: 6 });
+  assert.deepEqual(byRarity, { common: 40, rare: 37, epic: 17, legendary: 6 });
+});
+check('로켓 배율: 등급 역전 없음 + 캡 1.52 + 하한 1.00', () => {
+  for (let tier = 1; tier < 6; tier++) {
+    const curMax = Math.max(...catalog.rockets.filter(r => r.tier === tier)
+      .map(r => r.race_speed_factor));
+    const nxtMin = Math.min(...catalog.rockets.filter(r => r.tier === tier + 1)
+      .map(r => r.race_speed_factor));
+    assert.ok(curMax < nxtMin, `tier ${tier}: ${curMax} < ${nxtMin}`);
+  }
+  for (const r of catalog.rockets) {
+    assert.ok(r.race_speed_factor >= 1.00 && r.race_speed_factor <= 1.52, r.id);
+    assert.ok(r.propellant_factor >= 0.85 && r.propellant_factor <= 1.18, r.id);
+    assert.ok(r.craft_credits > 0 && r.craft_shards > 0, r.id);
+  }
+});
+check('획득 경로: 전설은 이벤트 전용, 나머지는 제작 가능', () => {
+  for (const r of catalog.rockets) {
+    if (r.rarity === 'legendary') {
+      assert.equal(r.obtain, 'event', r.id);
+      assert.equal(variantCraftCost(r), null, r.id);
+    } else {
+      assert.ok(['craft', 'craft_event'].includes(r.obtain), r.id);
+      assert.ok(variantCraftCost(r).credits > 0, r.id);
+    }
+  }
+  assert.equal(variantCraftCost(null), null);
+});
+check('아이템 카테고리 분포: 부품 52 + 재료 16 + 소모품 12 + 설계도/수집품 8씩 + 상자 4', () => {
+  const byCat = {};
+  for (const i of catalog.items) byCat[i.category] = (byCat[i.category] || 0) + 1;
+  assert.deepEqual(byCat, {
+    lens: 10, sensor: 10, filter: 8, mount: 8, analyzer: 8, antenna: 8,
+    material: 16, consumable: 12, blueprint: 8, collectible: 8, box: 4,
+  });
+  for (const i of catalog.items) {
+    assert.ok(i.effect_ko && i.effect_en && i.obtain, i.id);
+    if (i.rarity === 'legendary') assert.equal(i.obtain, 'event', i.id);
+  }
+});
+check('propellantCostFor: 효율 배율 반영 + 최소값', () => {
+  assert.equal(propellantCostFor('common', 1), 100);
+  assert.equal(propellantCostFor('common', 0.85), 85);
+  assert.equal(propellantCostFor('legendary', 1.18), 944);
+  assert.equal(propellantCostFor('common', 0.01), 50); // 배율 하한 0.5 clamp
+});
+check('이벤트 보너스 로켓: 확률 + 풀 선택 결정성', () => {
+  assert.equal(eventRocketChance('common'), 0);
+  assert.equal(eventRocketChance('rare'), 0);
+  assert.equal(eventRocketChance('epic'), 0.10);
+  assert.equal(eventRocketChance('legendary'), 0.50);
+  const a = pickEventVariant(catalog.rockets, 'event-rocket:42');
+  assert.deepEqual(a, pickEventVariant(catalog.rockets, 'event-rocket:42'));
+  assert.ok(['event', 'craft_event'].includes(a.obtain));
+  assert.equal(pickEventVariant([], 'x'), null);
 });
 
 console.log(`\n${passed} checks passed`);
