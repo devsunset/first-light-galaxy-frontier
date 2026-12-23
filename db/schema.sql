@@ -838,3 +838,97 @@ ON CONFLICT (id) DO UPDATE SET kind = EXCLUDED.kind, name_ko = EXCLUDED.name_ko,
   effect_ko = EXCLUDED.effect_ko, effect_en = EXCLUDED.effect_en,
   obtain = EXCLUDED.obtain, sort = EXCLUDED.sort;
 -- END GENERATED CATALOG
+
+-- ───────────────────────── 무한 탐사: 이론상 천체 ─────────────────────────
+-- 실제 카탈로그(NASA 6,488개)는 origin='observed'. 그 너머 심우주는 시드 기반
+-- 절차 생성 이론 천체(origin='theoretical')를 스캔 시점에 실체화해 무한히 공급한다.
+-- 발견/소유/거래/연대기는 실측과 동일하게 동작하고, UI에서 이론 천체로 구분 표시한다.
+ALTER TABLE celestial_bodies ADD COLUMN IF NOT EXISTS origin text NOT NULL DEFAULT 'observed';
+ALTER TABLE celestial_bodies ADD COLUMN IF NOT EXISTS gen_seed text;
+ALTER TABLE celestial_bodies ADD COLUMN IF NOT EXISTS gen_version integer;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'celestial_bodies_origin_check') THEN
+    ALTER TABLE celestial_bodies ADD CONSTRAINT celestial_bodies_origin_check
+      CHECK (origin IN ('observed','theoretical'));
+  END IF;
+END $$;
+CREATE INDEX IF NOT EXISTS celestial_bodies_origin_sector_idx
+  ON celestial_bodies (origin, sector_id, status);
+-- 미발견 이론 천체 정리(30일)용 부분 인덱스
+CREATE INDEX IF NOT EXISTS celestial_bodies_theoretical_created_idx
+  ON celestial_bodies (created_at) WHERE origin = 'theoretical';
+
+-- 텔레포트 코어 (101번째 아이템, 장기 목표급 고가 소모품)
+INSERT INTO item_defs (id, kind, name_ko, name_en, tier, category, effect_ko, effect_en, obtain, sort)
+VALUES ('teleport_core','consumable','텔레포트 코어','Teleport Core','legendary','consumable',
+        '항행 중 사용 시 즉시 도착한다. 사용 시점 기준으로 선착이 판정된다. 크레딧 30,000 + 데이터 조각 1,500.',
+        'Instantly arrive while in transit. First-arrival is judged at the moment of use. 30,000 credits + 1,500 data shards.',
+        'craft', 1000)
+ON CONFLICT (id) DO UPDATE SET name_ko=EXCLUDED.name_ko, name_en=EXCLUDED.name_en,
+  tier=EXCLUDED.tier, category=EXCLUDED.category, effect_ko=EXCLUDED.effect_ko,
+  effect_en=EXCLUDED.effect_en, obtain=EXCLUDED.obtain, sort=EXCLUDED.sort;
+
+-- 망원경 장비: 장착 망원경이 관측 섹터/신호 수/등급 분포/줌/단서 정밀도를 결정한다
+CREATE TABLE IF NOT EXISTS telescope_defs (
+  id            text PRIMARY KEY,
+  tier          integer NOT NULL CHECK (tier BETWEEN 1 AND 6),
+  name_ko       text NOT NULL,
+  name_en       text NOT NULL,
+  maker_ko      text NOT NULL,
+  maker_en      text NOT NULL,
+  max_sector    integer NOT NULL,
+  signal_bonus  integer NOT NULL DEFAULT 0,
+  grade_bias    numeric NOT NULL DEFAULT 1,
+  zoom_max      numeric NOT NULL DEFAULT 2,
+  clue_level    integer NOT NULL DEFAULT 1 CHECK (clue_level BETWEEN 1 AND 3),
+  craft_credits bigint NOT NULL DEFAULT 0,
+  craft_shards  bigint NOT NULL DEFAULT 0,
+  sort          integer NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS user_telescopes (
+  user_id      uuid NOT NULL REFERENCES profiles(id),
+  telescope_id text NOT NULL REFERENCES telescope_defs(id),
+  equipped     boolean NOT NULL DEFAULT false,
+  obtained_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, telescope_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS user_telescopes_one_equipped_idx
+  ON user_telescopes (user_id) WHERE equipped;
+INSERT INTO telescope_defs
+  (id,tier,name_ko,name_en,maker_ko,maker_en,max_sector,signal_bonus,grade_bias,zoom_max,clue_level,craft_credits,craft_shards,sort) VALUES
+  ('scope_eye',1,'육안 · 쌍안경','Eyes · Binoculars','퍼스트라이트 광학','First Light Optics',1,0,1,2.0,1,0,0,1),
+  ('scope_eye_pro',1,'프로 쌍안경 12×50','Pro Binoculars 12×50','퍼스트라이트 광학','First Light Optics',1,0,1.5,2.2,1,300,30,2),
+  ('scope_refractor',2,'굴절망원경 102ED','Refractor 102ED','갈릴레오 공방','Galileo Works',2,0,2,2.5,2,800,80,3),
+  ('scope_refractor_pro',2,'아포크로매틱 굴절 130','Apochromatic Refractor 130','갈릴레오 공방','Galileo Works',2,1,2.5,2.8,2,1600,160,4),
+  ('scope_reflector',3,'반사망원경 300 돕소니안','Reflector 300 Dobsonian','뉴턴 헤리티지','Newton Heritage',3,1,2.5,3.0,2,2500,300,5),
+  ('scope_reflector_pro',3,'리치-크레티앙 400','Ritchey-Chrétien 400','뉴턴 헤리티지','Newton Heritage',3,1,3,3.2,3,4500,540,6),
+  ('scope_radio',4,'전파망원경 12m','Radio Telescope 12m','헤르츠 어레이','Hertz Array',4,1,3,3.5,3,7000,800,7),
+  ('scope_radio_pro',4,'전파 간섭 어레이','Radio Interferometer Array','헤르츠 어레이','Hertz Array',5,2,3.5,4.0,3,12000,1400,8),
+  ('scope_space',5,'우주망원경 허블급','Space Telescope Hubble-class','오비탈 옵틱스','Orbital Optics',6,2,3.5,4.5,3,16000,1800,9),
+  ('scope_space_pro',5,'적외선 우주망원경 웹급','Infrared Space Telescope Webb-class','오비탈 옵틱스','Orbital Optics',8,2,4,5.0,3,26000,2900,10),
+  ('scope_interfero',6,'광학 간섭계 배열','Optical Interferometer Array','퍼스트라이트 심우주','First Light Deep Space',99,3,4,6.0,3,40000,4000,11),
+  ('scope_interfero_pro',6,'행성 간섭계 퍼스트라이트','Planetary Interferometer First Light','퍼스트라이트 심우주','First Light Deep Space',99,3,5,7.0,3,70000,7000,12)
+ON CONFLICT (id) DO UPDATE SET tier=EXCLUDED.tier, name_ko=EXCLUDED.name_ko, name_en=EXCLUDED.name_en,
+  maker_ko=EXCLUDED.maker_ko, maker_en=EXCLUDED.maker_en, max_sector=EXCLUDED.max_sector,
+  signal_bonus=EXCLUDED.signal_bonus, grade_bias=EXCLUDED.grade_bias, zoom_max=EXCLUDED.zoom_max,
+  clue_level=EXCLUDED.clue_level, craft_credits=EXCLUDED.craft_credits,
+  craft_shards=EXCLUDED.craft_shards, sort=EXCLUDED.sort;
+
+-- 관측 에너지: 포착 시도 비용 (상한 12, 30분마다 1 재생 — 무한 클릭 방지)
+CREATE TABLE IF NOT EXISTS user_energy (
+  user_id    uuid PRIMARY KEY REFERENCES profiles(id),
+  energy     integer NOT NULL DEFAULT 12 CHECK (energy >= 0),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS capture_attempts (
+  attempt_key  text PRIMARY KEY,
+  user_id      uuid NOT NULL REFERENCES profiles(id),
+  scan_id      uuid,
+  signal_index integer,
+  success      boolean NOT NULL,
+  rate         numeric NOT NULL,
+  energy_after integer NOT NULL,
+  created_at   timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE scan_sessions ADD COLUMN IF NOT EXISTS fail_counts jsonb NOT NULL DEFAULT '{}'::jsonb;

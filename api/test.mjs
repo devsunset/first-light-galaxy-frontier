@@ -9,6 +9,8 @@ import {
   EVENT_TABLE, EVENT_PITY_EPIC, EVENT_PITY_LEGENDARY,
   eventGradeOdds, pickEvent, drawsUntilGuarantee,
   variantCraftCost, propellantCostFor, eventRocketChance, pickEventVariant,
+  generateTheoreticalBody, sectorSignalPlan, sectorUnlockRequirement, validateNickname,
+  signalGrade, discoveryShardReward, telescopeSignalCount, distanceBand, tempBand, TELEPORT_PRICE, captureSuccessRate, regeneratedEnergy, ENERGY_MAX,
 } from './worker.js';
 import { readFileSync } from 'node:fs';
 
@@ -301,16 +303,16 @@ check('drawsUntilGuarantee', () => {
 
 // 카탈로그: 로켓 변형 100종 + 아이템 100종 (pipeline/gen_catalog.py 산출물)
 const catalog = JSON.parse(readFileSync(new URL('../web/data/catalog.json', import.meta.url)));
-check('카탈로그 개수: 로켓 100 / 아이템 100, id·이름 중복 없음', () => {
+check('카탈로그 개수: 로켓 100 / 아이템 101(텔레포트 포함), id·이름 중복 없음', () => {
   assert.equal(catalog.rockets.length, 100);
-  assert.equal(catalog.items.length, 100);
+  assert.equal(catalog.items.length, 101); // 100종 + 텔레포트 코어
   assert.equal(new Set(catalog.rockets.map(r => r.id)).size, 100);
   assert.equal(new Set(catalog.rockets.map(r => r.name_ko)).size, 100);
-  assert.equal(new Set(catalog.items.map(i => i.id)).size, 100);
-  assert.equal(new Set(catalog.items.map(i => i.name_ko)).size, 100);
+  assert.equal(new Set(catalog.items.map(i => i.id)).size, 101);
+  assert.equal(new Set(catalog.items.map(i => i.name_ko)).size, 101);
   // 기존 아이템 6종 포함
   for (const id of ['part_box', 'part_box_rare', 'arrival_stamp',
-                    'priority_offer', 'blueprint_drive', 'nova_core']) {
+                    'priority_offer', 'blueprint_drive', 'nova_core', 'teleport_core']) {
     assert.ok(catalog.items.some(i => i.id === id), id);
   }
 });
@@ -354,11 +356,11 @@ check('아이템 카테고리 분포: 부품 52 + 재료 16 + 소모품 12 + 설
   for (const i of catalog.items) byCat[i.category] = (byCat[i.category] || 0) + 1;
   assert.deepEqual(byCat, {
     lens: 10, sensor: 10, filter: 8, mount: 8, analyzer: 8, antenna: 8,
-    material: 16, consumable: 12, blueprint: 8, collectible: 8, box: 4,
+    material: 16, consumable: 13, blueprint: 8, collectible: 8, box: 4, // 소모품 +텔레포트 코어
   });
   for (const i of catalog.items) {
     assert.ok(i.effect_ko && i.effect_en && i.obtain, i.id);
-    if (i.rarity === 'legendary') assert.equal(i.obtain, 'event', i.id);
+    if (i.rarity === 'legendary' && i.id !== 'teleport_core') assert.equal(i.obtain, 'event', i.id);
   }
 });
 check('propellantCostFor: 효율 배율 반영 + 최소값', () => {
@@ -376,6 +378,115 @@ check('이벤트 보너스 로켓: 확률 + 풀 선택 결정성', () => {
   assert.deepEqual(a, pickEventVariant(catalog.rockets, 'event-rocket:42'));
   assert.ok(['event', 'craft_event'].includes(a.obtain));
   assert.equal(pickEventVariant([], 'x'), null);
+});
+
+
+// ── 무한 탐사: 이론상 천체 절차 생성 ──
+check('섹터 신호 계획: 1~3 혼합, 4+ 심우주 전부 이론', () => {
+  assert.deepEqual(sectorSignalPlan(1), { sector: 1, signalCount: 5, theoreticalCount: 1, observedCount: 4 });
+  assert.deepEqual(sectorSignalPlan(3), { sector: 3, signalCount: 7, theoreticalCount: 3, observedCount: 4 });
+  const deep = sectorSignalPlan(9);
+  assert.equal(deep.observedCount, 0);
+  assert.equal(deep.theoreticalCount, deep.signalCount);
+});
+check('섹터 해금: 발견 3회마다 한 섹터씩', () => {
+  assert.equal(sectorUnlockRequirement(1), 0);
+  assert.equal(sectorUnlockRequirement(2), 3);
+  assert.equal(sectorUnlockRequirement(4), 9);
+  assert.ok(sectorUnlockRequirement(50) > sectorUnlockRequirement(49));
+});
+check('이론 천체 결정성: 같은 시드 = 같은 천체, 다른 시드 = 다른 천체', () => {
+  const a = generateTheoreticalBody('seed-abc', 4);
+  assert.deepEqual(a, generateTheoreticalBody('seed-abc', 4));
+  assert.notEqual(a.name, generateTheoreticalBody('seed-xyz', 4).name);
+  assert.equal(a.origin, 'theoretical');
+  assert.equal(a.discovery_year, null);
+  assert.match(a.name, /^FL-[0-9A-Z]{5} [bcde]$/);
+});
+check('이론 천체 분포 타당성 (섹터 4, 4000개)', () => {
+  const bodies = Array.from({ length: 4000 }, (_, i) => generateTheoreticalBody('dist-' + i, 4));
+  const tiers = {};
+  for (const b of bodies) {
+    tiers[b.rarity_tier] = (tiers[b.rarity_tier] || 0) + 1;
+    assert.ok(b.distance_ly >= 8000 && b.distance_ly <= 24000, b.distance_ly);
+    assert.ok(b.radius_earth >= 0.5 && b.radius_earth <= 22);
+    assert.ok(b.mass_earth >= 0.1 && b.mass_earth <= 4000);
+    assert.ok(b.eq_temp_k >= 40 && b.eq_temp_k <= 2500);
+    assert.ok(b.orbital_period_days >= 1 && b.orbital_period_days <= 1500);
+    assert.ok(b.ra >= 0 && b.ra < 360 && b.dec >= -90 && b.dec <= 90);
+    // 질량-반지름 상관: 큰 행성이 대체로 무겁다
+    if (b.radius_earth > 8) assert.ok(b.mass_earth > 20, `${b.radius_earth}R ${b.mass_earth}M`);
+    if (b.radius_earth < 1.2) assert.ok(b.mass_earth < 5, `${b.radius_earth}R ${b.mass_earth}M`);
+  }
+  assert.ok((tiers.legendary || 0) / 4000 < 0.05, JSON.stringify(tiers));
+  assert.ok(((tiers.epic || 0) + (tiers.legendary || 0)) / 4000 < 0.30, JSON.stringify(tiers));
+  const median = [...bodies].sort((a, b) => a.radius_earth - b.radius_earth)[2000].radius_earth;
+  assert.ok(median > 1.5 && median < 4.5, '반지름 중앙값 ' + median);
+  const mHosts = bodies.filter(b => b.host_spectral_type === 'M').length / 4000;
+  assert.ok(mHosts > 0.45 && mHosts < 0.65, 'M형 비율 ' + mHosts);
+});
+check('심우주 거리 캡: 섹터가 깊어져도 은하 규모 이내', () => {
+  for (let i = 0; i < 200; i++) {
+    const b = generateTheoreticalBody('deep-' + i, 30);
+    assert.ok(b.distance_ly <= 120000 && b.distance_ly >= 60000, b.distance_ly);
+  }
+});
+check('별칭 검증: 길이/금칙어/링크/삭제', () => {
+  assert.deepEqual(validateNickname('  푸른   고향 '), { ok: true, nickname: '푸른 고향' });
+  assert.deepEqual(validateNickname(''), { ok: true, nickname: null });
+  assert.deepEqual(validateNickname(null), { ok: true, nickname: null });
+  assert.equal(validateNickname('가'.repeat(25)).ok, false);
+  assert.equal(validateNickname('운영자').ok, false);
+  assert.equal(validateNickname('<script>').ok, false);
+  assert.equal(validateNickname('www.example.com').ok, false);
+});
+
+check('신호 등급 1~10 구간 + 보상 비례', () => {
+  assert.equal(signalGrade(0), 1);
+  assert.equal(signalGrade(14.9), 1);
+  assert.equal(signalGrade(25), 3);
+  assert.equal(signalGrade(45), 6);
+  assert.equal(signalGrade(55), 8);
+  assert.equal(signalGrade(83), 10);
+  assert.equal(signalGrade(null), 1);
+  assert.equal(discoveryShardReward(1), 30);
+  assert.equal(discoveryShardReward(10), 120);
+});
+
+check('망원경 신호 수: 보너스 + 상한 10', () => {
+  assert.equal(telescopeSignalCount({ signalCount: 5 }, { signal_bonus: 0 }), 5);
+  assert.equal(telescopeSignalCount({ signalCount: 5 }, { signal_bonus: 3 }), 8);
+  assert.equal(telescopeSignalCount({ signalCount: 8 }, { signal_bonus: 3 }), 10);
+  assert.equal(telescopeSignalCount({ signalCount: 8 }, null), 8);
+});
+check('단서 정밀도: 망원경 등급별 거리/온도 구간', () => {
+  assert.equal(distanceBand(40, 1), '15-50');
+  assert.equal(distanceBand(40, 2), '25-60');
+  assert.equal(distanceBand(40, 3), '34-46');
+  assert.equal(tempBand(280, 1), '230-320K');
+  assert.equal(tempBand(280, 2), '250-300K');
+  assert.equal(tempBand(280, 3), '255-305K');
+  assert.equal(distanceBand(null, 3), null);
+});
+check('텔레포트 코어 가격: 장기 목표급 고가', () => {
+  assert.equal(TELEPORT_PRICE.credits, 30000);
+  assert.equal(TELEPORT_PRICE.data_shards, 1500);
+});
+
+check('발견 성공률: 등급 높을수록 어렵고 망원경/실패 누적으로 상승', () => {
+  assert.ok(Math.abs(captureSuccessRate(1, 1) - 0.95) < 1e-9);
+  assert.ok(Math.abs(captureSuccessRate(10, 1) - 0.35) < 1e-9);
+  assert.ok(captureSuccessRate(10, 6) > captureSuccessRate(10, 1));
+  assert.ok(captureSuccessRate(5, 1, 2) > captureSuccessRate(5, 1, 0));
+  assert.equal(captureSuccessRate(1, 6, 5), 0.98); // 상한
+  for (let g = 1; g < 10; g++) assert.ok(captureSuccessRate(g, 3) > captureSuccessRate(g + 1, 3));
+});
+check('관측 에너지 재생: 30분당 1, 상한 12', () => {
+  const t0 = 1_000_000_000_000;
+  assert.equal(regeneratedEnergy(5, t0, t0 + 29 * 60_000), 5);
+  assert.equal(regeneratedEnergy(5, t0, t0 + 30 * 60_000), 6);
+  assert.equal(regeneratedEnergy(5, t0, t0 + 10 * 3600_000), ENERGY_MAX);
+  assert.equal(regeneratedEnergy(12, t0, t0 + 3600_000), 12);
 });
 
 console.log(`\n${passed} checks passed`);

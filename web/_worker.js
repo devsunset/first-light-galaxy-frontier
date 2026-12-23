@@ -305,6 +305,186 @@ export function chartCoords(seed, count, { range = CHART_RANGE_DEG, minSep = CHA
   return pts;
 }
 
+// ───────────────────────── 이론상 천체 절차 생성 (무한 탐사) ─────────────────────────
+//
+// 실제 카탈로그(NASA 행성 6,488개)는 유한하다. 그 너머는 "이론상 천체"를
+// 시드 기반 결정적 절차 생성으로 무한히 공급한다. 실측인 척하지 않는다:
+// origin='theoretical' 로 저장·표시하고, 파라미터 분포만 실제 외계행성
+// 관측 분포와 물리 상관관계를 따른다.
+//  - 모항성: 은하 원반 항성형 분포 가중 (M형 다수) → Teff/질량/반지름 상관
+//  - 행성 반지름: 슈퍼지구·서브넵튠 봉우리 + 가스거인 꼬리 (관측 반지름 분포)
+//  - 질량: 반지름 구간별 질량-반지름 관계 + 산포
+//  - 공전주기 → 케플러 제3법칙으로 궤도반경, 모항성 광도로 평형온도 계산
+// 섹터 구조: 1~3은 실측 중심 + 이론 신호 혼합, 4+ 심우주는 전부 이론 천체.
+// 실측이 소진돼도 이론 신호로 채워 스캔은 절대 마르지 않는다.
+export const THEORETICAL_SOURCE = 'FIRST LIGHT Theoretical Survey (procedural)';
+export const THEORETICAL_GEN_VERSION = 1;
+// 텔레포트 코어: 장기 목표급 고가 소모품. 항행 중 사용 시 즉시 도착(사용 시점 기준 선착 판정).
+// 현금 판매 없음 — 가격이 곧 남용 제한이다.
+export const TELEPORT_ITEM_ID = 'teleport_core';
+export const TELEPORT_PRICE = { credits: 30000, data_shards: 1500 };
+
+/** 섹터별 신호 수/이론 신호 수. 섹터 4+는 심우주(이론 천체만). */
+export function sectorSignalPlan(sector) {
+  const s = Math.max(1, Math.trunc(Number(sector)) || 1);
+  const signalCount = Math.min(4 + s, 8);
+  const theoreticalCount = s >= 4 ? signalCount : s; // 1→1/5, 2→2/6, 3→3/7
+  return { sector: s, signalCount, theoreticalCount, observedCount: signalCount - theoreticalCount };
+}
+
+/** 섹터 해금 조건: 누적 발견 수. 섹터 2=3회, 3=6회, 4=9회 … (깊어질수록 계속) */
+export function sectorUnlockRequirement(sector) {
+  const s = Math.max(1, Math.trunc(Number(sector)) || 1);
+  return s <= 1 ? 0 : (s - 1) * 3;
+}
+
+function gauss(rng) { // Box-Muller
+  const u = Math.max(rng(), 1e-9), v = rng();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+const logUniform = (rng, lo, hi) => Math.exp(Math.log(lo) + rng() * (Math.log(hi) - Math.log(lo)));
+const uniform = (rng, lo, hi) => lo + rng() * (hi - lo);
+function pickWeighted(rng, table) {
+  let r = rng();
+  for (const [w, v] of table) { if ((r -= w) <= 0) return v; }
+  return table[table.length - 1][1];
+}
+
+/**
+ * 이론상 천체 1개 생성. 같은 seedKey+sector면 항상 같은 결과(결정적).
+ * 반환 필드는 celestial_bodies 컬럼과 1:1 대응한다.
+ */
+export function generateTheoreticalBody(seedKey, sector) {
+  const s = Math.max(1, Math.trunc(Number(sector)) || 1);
+  const rng = mulberry32(seedHash(`theoretical:v${THEORETICAL_GEN_VERSION}:${s}:${String(seedKey)}`));
+
+  // 거리: 섹터별 구간에서 로그균일. 심우주는 섹터마다 멀어지되 은하 규모(12만 광년)에서 캡.
+  const [dLo, dHi] = s === 1 ? [5, 100] : s === 2 ? [100, 1000] : s === 3 ? [1000, 8000]
+    : [Math.min(8000 * Math.pow(1.8, s - 4), 60000), Math.min(24000 * Math.pow(1.8, s - 4), 120000)];
+  const distanceLy = logUniform(rng, dLo, dHi);
+
+  // 모항성: 항성형 분포 (M 55% / K 25% / G 12% / F 6% / A 2%)
+  const host = pickWeighted(rng, [
+    [0.55, { type: 'M', teff: [2600, 3900], mass: [0.1, 0.6], radius: [0.15, 0.6] }],
+    [0.25, { type: 'K', teff: [3900, 5300], mass: [0.6, 0.9], radius: [0.6, 0.95] }],
+    [0.12, { type: 'G', teff: [5300, 6000], mass: [0.9, 1.1], radius: [0.95, 1.15] }],
+    [0.06, { type: 'F', teff: [6000, 7500], mass: [1.1, 1.6], radius: [1.15, 1.6] }],
+    [0.02, { type: 'A', teff: [7500, 10000], mass: [1.6, 2.5], radius: [1.6, 2.5] }],
+  ]);
+  const hostTeff = uniform(rng, ...host.teff);
+  const hostMass = uniform(rng, ...host.mass);
+  const hostRadius = uniform(rng, ...host.radius);
+
+  // 행성 반지름: 관측 분포의 봉우리(슈퍼지구/서브넵튠) + 가스거인 꼬리
+  const radiusClass = pickWeighted(rng, [[0.45, 1.8], [0.30, 3.2], [0.15, 5.5], [0.10, 11]]);
+  const radiusEarth = Math.min(22, Math.max(0.5, radiusClass * Math.exp(gauss(rng) * 0.32)));
+
+  // 질량: 구간별 질량-반지름 관계 + 산포
+  let massEarth;
+  if (radiusEarth < 2) massEarth = Math.pow(radiusEarth, 3.7) * uniform(rng, 0.7, 1.2);
+  else if (radiusEarth < 6) massEarth = 1.4 * Math.pow(radiusEarth, 1.9) * uniform(rng, 0.6, 1.1);
+  else massEarth = 40 * Math.pow(radiusEarth / 6, 1.6) * uniform(rng, 0.7, 1.8);
+  massEarth = Math.min(4000, Math.max(0.1, massEarth));
+
+  // 공전주기 → 케플러 제3법칙 궤도반경 → 평형온도 (알베도 0.3 가정)
+  const periodDays = logUniform(rng, 1, 1500);
+  const aAU = Math.cbrt(hostMass * Math.pow(periodDays / 365.25, 2));
+  const eqTempK = Math.min(2500, Math.max(40,
+    hostTeff * Math.sqrt((0.00465 * hostRadius) / (2 * aAU)) * Math.pow(0.7, 0.25)));
+
+  // 발견 방식: 먼 섹터일수록 미시중력렌즈 비중 증가
+  const microW = s >= 3 ? 0.25 : 0.10;
+  const method = pickWeighted(rng, [
+    [0.55 - microW / 2, 'Transit'], [0.25, 'Radial Velocity'],
+    [microW, 'Microlensing'], [0.05, 'Imaging'], [0.05 + microW / 2, 'Transit Timing Variations'],
+  ]);
+
+  // 희귀도: 거리(로그) + 지구 유사도(반지름·온도) — 실측 카탈로그와 같은 임계값
+  const distScore = Math.min(1, Math.log10(distanceLy / 4) / Math.log10(120000 / 4));
+  const radiusSim = Math.exp(-Math.pow(Math.log(radiusEarth / 1.3), 2) / 0.45);
+  const tempSim = Math.exp(-Math.pow((eqTempK - 255) / 55, 2));
+  const rarityScore = Math.round((15 * distScore + 42.5 * radiusSim + 42.5 * tempSim) * 100) / 100;
+  const rarityTier = rarityScore >= 75 ? 'legendary' : rarityScore >= 55 ? 'epic'
+    : rarityScore >= 35 ? 'rare' : 'common';
+
+  // 명명: FL-{코드} 모항성 + 행성 문자. 실측 명명과 겹치지 않는 탐사 명명 체계.
+  const code = (seedHash(`name:${String(seedKey)}`) % 0xFFFFFF).toString(36).toUpperCase().padStart(5, '0');
+  const hostName = `FL-${code}`;
+  const letter = 'bcde'[Math.floor(rng() * 4)];
+
+  return {
+    source: THEORETICAL_SOURCE,
+    source_id: `FLT-${String(seedKey)}`,
+    name: `${hostName} ${letter}`,
+    host_name: hostName,
+    ra: Math.round(rng() * 360 * 1e4) / 1e4,
+    dec: Math.round((Math.asin(uniform(rng, -1, 1)) * 180 / Math.PI) * 1e4) / 1e4,
+    distance_pc: Math.round((distanceLy / 3.26156) * 1000) / 1000,
+    distance_ly: Math.round(distanceLy * 1000) / 1000,
+    radius_earth: Math.round(radiusEarth * 1000) / 1000,
+    mass_earth: Math.round(massEarth * 1000) / 1000,
+    orbital_period_days: Math.round(periodDays * 1000) / 1000,
+    eq_temp_k: Math.round(eqTempK * 10) / 10,
+    discovery_year: null, // 실측이 아니므로 발견 연도 없음 (UI에서 이론 표기)
+    discovery_method: method,
+    discovery_facility: 'FIRST LIGHT 심우주 관측망',
+    system_star_count: rng() < 0.3 ? 2 : 1,
+    system_planet_count: 1 + Math.floor(rng() * 5),
+    host_teff_k: Math.round(hostTeff),
+    host_radius_solar: Math.round(hostRadius * 1000) / 1000,
+    host_mass_solar: Math.round(hostMass * 1000) / 1000,
+    host_spectral_type: host.type,
+    rarity_score: rarityScore,
+    rarity_tier: rarityTier,
+    sector_id: s,
+    visual_seed: seedHash(`visual:${String(seedKey)}`) % 2147483647,
+    origin: 'theoretical',
+    gen_seed: String(seedKey),
+    gen_version: THEORETICAL_GEN_VERSION,
+  };
+}
+
+// ───────────────────────── 신호 등급 1~10 ─────────────────────────
+//
+// 희귀도 점수(0~100)를 10등급으로 환산한다. 실측 카탈로그 점수 분포
+// (중앙값 25, p90 45, 최대 ~83)에 맞춰 구간을 나눠 10등급은 전설급만 닿는다.
+// 등급은 신호 카드/조준 마커에 표시되고, 발견 보상(데이터 조각)이 등급에 비례한다.
+const SIGNAL_GRADE_BANDS = [15, 22, 28, 34, 40, 46, 52, 60, 70]; // 미만이면 해당 등급
+export function signalGrade(rarityScore) {
+  const score = Number(rarityScore) || 0;
+  let grade = 1;
+  for (const band of SIGNAL_GRADE_BANDS) { if (score >= band) grade++; else break; }
+  return Math.min(10, grade);
+}
+/** 발견 보상 데이터 조각: 1등급 30개(기존값) → 10등급 120개 */
+export function discoveryShardReward(grade) {
+  return 20 + Math.min(10, Math.max(1, Math.trunc(Number(grade)) || 1)) * 10;
+}
+
+// ───────────────────────── 행성 별칭 (최초 발견자 명명) ─────────────────────────
+//
+// 별칭은 공식명이 아니라 탐사대 명칭이다. 최초 발견자만 지을 수 있고,
+// 모든 사용자에게 공식명과 함께 "명명: {발견자} 탐사대장"으로 공유 표시된다.
+const NICKNAME_BANNED = ['admin', 'administrator', '운영자', '관리자', 'official', '공식',
+  '시발', '씨발', '병신', '개새끼', '좆', 'fuck', 'shit', 'bitch'];
+export function validateNickname(raw) {
+  if (raw === null || raw === undefined) return { ok: true, nickname: null };
+  const nickname = String(raw).trim().replace(/\s+/g, ' ');
+  if (!nickname) return { ok: true, nickname: null }; // 빈 값 = 별칭 삭제
+  if ([...nickname].length > 24) return { ok: false, error: '별칭은 24자 이하여야 합니다.' };
+  if (/[<>&"'`\\/]/.test(nickname) || /[\u0000-\u001f\u007f]/.test(nickname)) {
+    return { ok: false, error: '별칭에 사용할 수 없는 문자가 있습니다.' };
+  }
+  if (/https?:|www\.|\.com|\.net|\.kr/i.test(nickname)) {
+    return { ok: false, error: '별칭에 링크를 넣을 수 없습니다.' };
+  }
+  const lower = nickname.toLowerCase();
+  if (NICKNAME_BANNED.some(w => lower.includes(w))) {
+    return { ok: false, error: '사용할 수 없는 별칭입니다.' };
+  }
+  return { ok: true, nickname };
+}
+
 // ───────────────────────── 키셋 커서 페이지네이션 (순수 로직) ─────────────────────────
 //
 // 커서 = base64url(JSON {ts, id}). ts는 DB가 준 ISO 문자열(마이크로초 포함)을 그대로
@@ -487,6 +667,7 @@ function planetOut(r) {
     discovery_method: r.discovery_method, rarity_tier: r.rarity_tier,
     rarity_score: num(r.rarity_score), sector_id: int(r.sector_id),
     visual_seed: int(r.visual_seed), is_famous: !!r.is_famous,
+    origin: r.origin || 'observed', is_theoretical: r.origin === 'theoretical',
   };
 }
 
@@ -619,7 +800,7 @@ async function handleMe(request, env) {
   return json({
     id: profiles[0].id, email: profiles[0].email, name: profiles[0].name,
     wallet: { credits: int(w.credits), data_shards: int(w.data_shards), propellant: int(w.propellant),
-              event_tickets: int(es?.tickets) ?? 0 },
+              event_tickets: int(es?.tickets) ?? 0, teleport_cores: await teleportCount(env, user.id), energy: await currentEnergy(env, user.id) },
     event_free_available: !es?.last_free_date
       || String(es.last_free_date).slice(0, 10) < new Date().toISOString().slice(0, 10),
   });
@@ -999,39 +1180,249 @@ async function settleAll(env, limit = 100) {
 
 // ───────────────────────── 스캔 / 발견 ─────────────────────────
 
-function distanceBand(ly) {
+export function distanceBand(ly, clueLevel = 1) {
   if (ly == null) return null;
-  return ly < 15 ? '<15' : ly < 50 ? '15-50' : '50+';
+  if (clueLevel >= 3) { // 정밀 단서: ±15% 구간
+    const lo = Math.max(1, Math.round(ly * 0.85)), hi = Math.round(ly * 1.15);
+    return `${lo.toLocaleString()}-${hi.toLocaleString()}`;
+  }
+  if (clueLevel === 2) {
+    return ly < 10 ? '<10' : ly < 25 ? '10-25' : ly < 60 ? '25-60' : ly < 150 ? '60-150'
+      : ly < 400 ? '150-400' : ly < 1000 ? '400-1,000' : ly < 3000 ? '1,000-3,000'
+      : ly < 10000 ? '3,000-10,000' : '10,000+';
+  }
+  return ly < 15 ? '<15' : ly < 50 ? '15-50' : ly < 500 ? '50-500'
+    : ly < 5000 ? '500-5,000' : '5,000+';
 }
-function tempBand(k) {
+export function tempBand(k, clueLevel = 1) {
   if (k == null) return null;
+  if (clueLevel >= 3) return `${Math.round(k - 25)}-${Math.round(k + 25)}K`;
+  if (clueLevel === 2) {
+    return k < 200 ? '<200K' : k < 250 ? '200-250K' : k < 300 ? '250-300K'
+      : k < 400 ? '300-400K' : '400K+';
+  }
   return k < 230 ? '<230K' : k < 320 ? '230-320K' : '320K+';
+}
+
+/** 이론 천체를 DB에 실체화한다 (발견/소유/거래가 실측과 동일하게 동작하도록). */
+async function materializeTheoretical(env, sector, count, gradeBias = 1) {
+  // 망원경 등급이 높을수록 후보 풀에서 고등급 신호를 골라낸다 (후보 자체는 DB에 남기지 않음)
+  const poolSize = Math.max(count, Math.ceil(count * gradeBias));
+  const candidates = [];
+  for (let i = 0; i < poolSize; i++) {
+    const seedKey = [...crypto.getRandomValues(new Uint8Array(9))]
+      .map(b => b.toString(36).padStart(2, '0')).join('');
+    candidates.push(generateTheoreticalBody(seedKey, sector));
+  }
+  candidates.sort((a, b) => b.rarity_score - a.rarity_score);
+  const chosen = gradeBias > 1 ? candidates.slice(0, count) : candidates;
+  const out = [];
+  for (const g of chosen) {
+    const rows = await sql(env,
+      `INSERT INTO celestial_bodies
+         (source, source_id, name, host_name, ra, dec, distance_pc, distance_ly,
+          radius_earth, mass_earth, orbital_period_days, eq_temp_k, discovery_year,
+          discovery_method, discovery_facility, system_star_count, system_planet_count,
+          host_teff_k, host_radius_solar, host_mass_solar, rarity_score, rarity_tier,
+          sector_id, visual_seed, origin, gen_seed, gen_version, raw_json, status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
+               $21,$22,$23,$24,$25,$26,$27,$28::jsonb,'released')
+       ON CONFLICT (source, source_id) DO UPDATE SET updated_at = now()
+       RETURNING id, distance_ly, eq_temp_k, discovery_method, origin, rarity_score`,
+      [g.source, g.source_id, g.name, g.host_name, g.ra, g.dec, g.distance_pc, g.distance_ly,
+       g.radius_earth, g.mass_earth, g.orbital_period_days, g.eq_temp_k, g.discovery_year,
+       g.discovery_method, g.discovery_facility, g.system_star_count, g.system_planet_count,
+       g.host_teff_k, g.host_radius_solar, g.host_mass_solar, g.rarity_score, g.rarity_tier,
+       g.sector_id, g.visual_seed, g.origin, g.gen_seed, g.gen_version,
+       JSON.stringify({ host_spectral_type: g.host_spectral_type, gen_version: g.gen_version })]);
+    out.push(rows[0]);
+  }
+  return out;
+}
+
+
+export const BASE_TELESCOPE_ID = 'scope_eye';
+export function telescopeSignalCount(plan, telescope) {
+  return Math.min(10, plan.signalCount + (telescope?.signal_bonus || 0));
+}
+function telescopeOut(r, owned, equipped) {
+  return {
+    id: r.id, tier: int(r.tier), name_ko: r.name_ko, name_en: r.name_en,
+    maker_ko: r.maker_ko, maker_en: r.maker_en,
+    max_sector: int(r.max_sector), signal_bonus: int(r.signal_bonus),
+    grade_bias: num(r.grade_bias), zoom_max: num(r.zoom_max),
+    clue_level: int(r.clue_level),
+    craft_credits: int(r.craft_credits), craft_shards: int(r.craft_shards),
+    owned: !!owned, equipped: !!equipped,
+  };
+}
+async function equippedTelescope(env, userId) {
+  // 기존 유저 포함: 기본 망원경은 처음 조회할 때 지급·장착된다
+  await sql(env,
+    `INSERT INTO user_telescopes (user_id, telescope_id, equipped)
+     SELECT $1, $2, NOT EXISTS (SELECT 1 FROM user_telescopes WHERE user_id = $1 AND equipped)
+     ON CONFLICT (user_id, telescope_id) DO NOTHING`, [userId, BASE_TELESCOPE_ID]).catch(() => {});
+  const rows = await sql(env,
+    `SELECT d.* FROM user_telescopes u JOIN telescope_defs d ON d.id = u.telescope_id
+     WHERE u.user_id = $1 AND u.equipped LIMIT 1`, [userId]);
+  if (rows.length) return telescopeOut(rows[0], true, true);
+  const base = await sql(env, `SELECT * FROM telescope_defs WHERE id = $1`, [BASE_TELESCOPE_ID]);
+  return base.length ? telescopeOut(base[0], true, true)
+    : { id: BASE_TELESCOPE_ID, tier: 1, max_sector: 1, signal_bonus: 0, grade_bias: 1, zoom_max: 2, clue_level: 1 };
+}
+async function handleTelescopes(request, env) {
+  const user = await requireUser(request, env);
+  const equipped = await equippedTelescope(env, user.id);
+  const rows = await sql(env,
+    `SELECT d.*, (u.telescope_id IS NOT NULL) AS owned, COALESCE(u.equipped,false) AS equipped
+     FROM telescope_defs d
+     LEFT JOIN user_telescopes u ON u.telescope_id = d.id AND u.user_id = $1
+     ORDER BY d.sort`, [user.id]);
+  return json({ telescopes: rows.map(r => telescopeOut(r, r.owned, r.equipped)), equipped });
+}
+async function handleTelescopeCraft(request, env) {
+  const user = await requireUser(request, env);
+  const body = await readJson(request);
+  const telescopeId = String(body.telescope_id || '');
+  const key = String(body.idempotency_key || '').slice(0, 128);
+  if (!telescopeId || !key) throw new HttpError(400, 'bad_request', 'telescope_id와 idempotency_key가 필요합니다.');
+  const defs = await sql(env, `SELECT * FROM telescope_defs WHERE id = $1`, [telescopeId]);
+  if (!defs.length) throw new HttpError(404, 'not_found', '망원경을 찾을 수 없습니다.');
+  const def = defs[0];
+  const owned = await sql(env,
+    `SELECT 1 FROM user_telescopes WHERE user_id = $1 AND telescope_id = $2`, [user.id, telescopeId]);
+  if (owned.length) throw new HttpError(409, 'already_owned', '이미 보유한 망원경입니다.');
+  const grantKey = `telescope-craft:${user.id}:${key}`;
+  const rows = await sql(env,
+    `WITH g AS (
+       INSERT INTO reward_grants (user_id, source, payload, idempotency_key)
+       VALUES ($1,'telescope_craft',$2::jsonb,$3) ON CONFLICT (idempotency_key) DO NOTHING
+       RETURNING id
+     ), ded AS (
+       UPDATE wallets SET credits = credits - $4, data_shards = data_shards - $5, updated_at = now()
+       WHERE user_id = $1 AND credits >= $4 AND data_shards >= $5 AND EXISTS (SELECT 1 FROM g)
+       RETURNING credits
+     ), ins AS (
+       INSERT INTO user_telescopes (user_id, telescope_id)
+       SELECT $1, $6 WHERE EXISTS (SELECT 1 FROM ded)
+       ON CONFLICT (user_id, telescope_id) DO NOTHING
+       RETURNING telescope_id
+     ), led AS (
+       INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+       SELECT $1,'credits',-$4,'telescope_craft',$3 WHERE EXISTS (SELECT 1 FROM ded) AND $4 > 0
+       UNION ALL
+       SELECT $1,'data_shards',-$5,'telescope_craft',$3 WHERE EXISTS (SELECT 1 FROM ded) AND $5 > 0
+       RETURNING id
+     )
+     SELECT (SELECT telescope_id FROM ins) AS telescope_id`,
+    [user.id, JSON.stringify({ telescope_id: telescopeId }), grantKey,
+     int(def.craft_credits), int(def.craft_shards), telescopeId]);
+  if (!rows[0]?.telescope_id) {
+    await sql(env, `DELETE FROM reward_grants WHERE idempotency_key = $1 AND applied_at IS NULL`,
+      [grantKey]).catch(() => {});
+    throw new HttpError(409, 'insufficient_balance',
+      `제작 비용이 부족합니다. 크레딧 ${int(def.craft_credits).toLocaleString()} + 데이터 조각 ${int(def.craft_shards).toLocaleString()}가 필요합니다.`);
+  }
+  await sql(env, `UPDATE reward_grants SET applied_at = now() WHERE idempotency_key = $1`,
+    [grantKey]).catch(() => {});
+  return json({ ok: true, telescope: telescopeOut(def, true, false) }, 201);
+}
+async function handleTelescopeEquip(request, env) {
+  const user = await requireUser(request, env);
+  const body = await readJson(request);
+  const telescopeId = String(body.telescope_id || '');
+  const owned = await sql(env,
+    `SELECT 1 FROM user_telescopes WHERE user_id = $1 AND telescope_id = $2`, [user.id, telescopeId]);
+  if (!owned.length) throw new HttpError(403, 'not_owned', '보유하지 않은 망원경은 장착할 수 없습니다.');
+  await sqlBatch(env, [
+    { query: `UPDATE user_telescopes SET equipped = false WHERE user_id = $1 AND equipped`,
+      params: [user.id] },
+    { query: `UPDATE user_telescopes SET equipped = true WHERE user_id = $1 AND telescope_id = $2`,
+      params: [user.id, telescopeId] },
+  ]);
+  return json({ ok: true, equipped: await equippedTelescope(env, user.id) });
 }
 
 async function handleScan(request, env) {
   const user = await requireUser(request, env);
   rateLimit('scan:' + user.id, 60, 3600_000);
   const body = await readJson(request);
-  const sector = [1, 2, 3].includes(Number(body.sector_id)) ? Number(body.sector_id) : 1;
+  const sectorRaw = Math.trunc(Number(body.sector_id));
+  const sector = Number.isInteger(sectorRaw) && sectorRaw >= 1 && sectorRaw <= 99 ? sectorRaw : 1;
 
-  // 신호 개수: 섹터가 깊을수록 더 많이 포착 (5/6/7)
-  const signalCount = 4 + sector;
-  // 미발견 행성 우선, 부족하면 탐사권 미확보 행성으로 채운다 (경주 합류)
-  let rows = await sql(env,
-    `SELECT b.id, b.distance_ly, b.eq_temp_k, b.discovery_method
-     FROM celestial_bodies b
-     WHERE b.sector_id = $1 AND b.status = 'released'
-       AND NOT EXISTS (SELECT 1 FROM discoveries d WHERE d.body_id = b.id)
-     ORDER BY random() LIMIT $2`, [sector, signalCount]);
-  if (rows.length < signalCount) {
-    const extra = await sql(env,
-      `SELECT b.id, b.distance_ly, b.eq_temp_k, b.discovery_method
-       FROM celestial_bodies b JOIN claims c ON c.body_id = b.id
-       WHERE b.sector_id = $1 AND b.status = 'released' AND c.owner_id IS NULL
-       ORDER BY random() LIMIT $2`, [sector, signalCount - rows.length]);
-    rows = rows.concat(extra);
+  // 섹터 해금: 누적 발견 수 기준 (심우주는 계속 깊어진다)
+  const required = sectorUnlockRequirement(sector);
+  if (required > 0) {
+    const dc = await sql(env,
+      `SELECT count(*)::int AS n FROM discoveries WHERE discoverer_id = $1`, [user.id]);
+    if ((dc[0]?.n ?? 0) < required) {
+      throw new HttpError(403, 'sector_locked',
+        `섹터 ${sector}는 누적 발견 ${required}회부터 해금됩니다. (현재 ${dc[0]?.n ?? 0}회)`);
+    }
   }
-  if (!rows.length) throw new HttpError(404, 'no_signals', '이 섹터에 남은 신호가 없습니다.');
+
+  const telescope = await equippedTelescope(env, user.id);
+  if (sector > telescope.max_sector) {
+    throw new HttpError(403, 'telescope_required',
+      `섹터 ${sector}는 지금 망원경(${telescope.name_ko})으로 관측할 수 없습니다. 더 큰 망원경이 필요합니다. (관측 가능 섹터 ${telescope.max_sector}까지)`);
+  }
+  const basePlan = sectorSignalPlan(sector);
+  const signalCount = telescopeSignalCount(basePlan, telescope);
+  const plan = {
+    signalCount,
+    observedCount: Math.min(signalCount, basePlan.observedCount + telescope.signal_bonus),
+    theoreticalCount: signalCount - Math.min(signalCount, basePlan.observedCount + telescope.signal_bonus),
+  };
+  // 실측 신호: 미발견 우선, 부족하면 탐사권 미확보로 채운다 (경주 합류).
+  // 그래도 부족하면 이론 신호로 채워 스캔이 절대 마르지 않게 한다.
+  let rows = [];
+  if (plan.observedCount > 0) {
+    const poolLimit = Math.max(plan.observedCount,
+      Math.ceil(plan.observedCount * telescope.grade_bias));
+    rows = await sql(env,
+      `SELECT b.id, b.distance_ly, b.eq_temp_k, b.discovery_method, b.origin, b.rarity_score
+       FROM celestial_bodies b
+       WHERE b.sector_id = $1 AND b.status = 'released' AND b.origin = 'observed'
+         AND NOT EXISTS (SELECT 1 FROM discoveries d WHERE d.body_id = b.id)
+       ORDER BY random() LIMIT $2`, [sector, poolLimit]);
+    if (rows.length > plan.observedCount) {
+      // 고등급 망원경일수록 후보 풀에서 희귀한 신호를 골라낸다
+      rows.sort((a, b) => (b.rarity_score ?? 0) - (a.rarity_score ?? 0));
+      const picked = [];
+      while (picked.length < plan.observedCount && rows.length) {
+        const idx = Math.min(rows.length - 1,
+          Math.floor(Math.pow(Math.random(), 1 + telescope.grade_bias / 2) * rows.length));
+        picked.push(rows.splice(idx, 1)[0]);
+      }
+      rows = picked;
+    }
+    if (rows.length < plan.observedCount) {
+      const extra = await sql(env,
+        `SELECT b.id, b.distance_ly, b.eq_temp_k, b.discovery_method, b.origin, b.rarity_score
+         FROM celestial_bodies b JOIN claims c ON c.body_id = b.id
+         WHERE b.sector_id = $1 AND b.status = 'released' AND b.origin = 'observed'
+           AND c.owner_id IS NULL
+         ORDER BY random() LIMIT $2`, [sector, plan.observedCount - rows.length]);
+      const seen = new Set(rows.map(r => r.id));
+      rows = rows.concat(extra.filter(r => !seen.has(r.id)));
+    }
+  }
+  const theoreticalNeeded = plan.signalCount - rows.length;
+  if (theoreticalNeeded > 0) {
+    rows = rows.concat(await materializeTheoretical(env, sector, theoreticalNeeded, telescope.grade_bias));
+  }
+  // 실측/이론이 섞여 보이도록 셔플 (신호 단계에서는 출처를 숨긴다)
+  for (let i = rows.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [rows[i], rows[j]] = [rows[j], rows[i]];
+  }
+  // 오래된 미발견 이론 천체 정리 (DB 무한 증가 방지, 발견/소유/항행 기록은 보존)
+  sql(env,
+    `DELETE FROM celestial_bodies b
+     WHERE b.origin = 'theoretical' AND b.created_at < now() - interval '30 days'
+       AND NOT EXISTS (SELECT 1 FROM discoveries d WHERE d.body_id = b.id)
+       AND NOT EXISTS (SELECT 1 FROM claims c WHERE c.body_id = b.id)
+       AND NOT EXISTS (SELECT 1 FROM missions m WHERE m.body_id = b.id)`).catch(() => {});
 
   const session = await sql(env,
     `INSERT INTO scan_sessions (user_id, sector_id, signal_body_ids)
@@ -1046,13 +1437,17 @@ async function handleScan(request, env) {
     expires_at: session[0].expires_at,
     chart_range_deg: CHART_RANGE_DEG,
     chart_min_sep_deg: CHART_MIN_SEP_DEG,
+    telescope,
+    energy: await currentEnergy(env, user.id),
     signals: rows.map((r, i) => ({
       index: i,
       chart_x: coords[i].chart_x,
       chart_y: coords[i].chart_y,
-      distance_band: distanceBand(num(r.distance_ly)),
-      temp_band: tempBand(num(r.eq_temp_k)),
+      distance_band: distanceBand(num(r.distance_ly), telescope.clue_level),
+      temp_band: tempBand(num(r.eq_temp_k), telescope.clue_level),
       discovery_method: r.discovery_method,
+      signal_grade: signalGrade(r.rarity_score),
+      success_rate: captureSuccessRate(signalGrade(r.rarity_score), telescope.tier),
     })),
   });
 }
@@ -1098,7 +1493,8 @@ async function planetDetail(env, bodyId, viewerId) {
       status: r.claim_status || 'undiscovered',
       owner_id: r.owner_id, owner_name: r.owner_name,
       claimed_at: r.claimed_at, first_arrival_name: r.first_arrival_name,
-      nickname: r.nickname, is_owner: !!viewerId && viewerId === r.owner_id,
+      nickname: r.nickname, nickname_by: r.nickname ? r.discoverer_name : null,
+      is_owner: !!viewerId && viewerId === r.owner_id,
     },
     enroute: enroute.map(m => ({
       mission_id: m.id, captain_name: m.captain_name,
@@ -1114,6 +1510,30 @@ async function planetDetail(env, bodyId, viewerId) {
   };
 }
 
+
+export const ENERGY_MAX = 12;
+export const ENERGY_REGEN_MS = 30 * 60_000; // 30분마다 1
+export function captureSuccessRate(grade, telescopeTier = 1, failCount = 0) {
+  // 신호 등급 1=95% → 10=35%, 망원경 등급당 +4%, 실패 누적당 +12% (신호 분석 진전)
+  const base = 0.95 - (Math.min(10, Math.max(1, grade)) - 1) * (0.60 / 9);
+  const rate = base + (Math.min(6, Math.max(1, telescopeTier)) - 1) * 0.04 + failCount * 0.12;
+  return Math.min(0.98, Math.max(0.10, rate));
+}
+export function regeneratedEnergy(energy, updatedAtMs, nowMs) {
+  const gained = Math.floor((nowMs - updatedAtMs) / ENERGY_REGEN_MS);
+  return Math.min(ENERGY_MAX, energy + Math.max(0, gained));
+}
+async function currentEnergy(env, userId) {
+  await sql(env, `INSERT INTO user_energy (user_id) VALUES ($1) ON CONFLICT DO NOTHING`, [userId]);
+  const rows = await sql(env,
+    `SELECT energy, updated_at FROM user_energy WHERE user_id = $1`, [userId]);
+  const r = rows[0];
+  const now = Date.now();
+  const regen = regeneratedEnergy(int(r.energy), new Date(r.updated_at).getTime(), now);
+  const nextInSec = regen >= ENERGY_MAX ? null
+    : Math.max(0, Math.ceil((ENERGY_REGEN_MS - ((now - new Date(r.updated_at).getTime()) % ENERGY_REGEN_MS)) / 1000));
+  return { energy: regen, energy_max: ENERGY_MAX, next_energy_in_sec: nextInSec };
+}
 async function handleDiscover(request, env) {
   const user = await requireUser(request, env);
   rateLimit('discover:' + user.id, 60, 3600_000);
@@ -1124,7 +1544,7 @@ async function handleDiscover(request, env) {
     throw new HttpError(400, 'bad_request', 'scan_id와 signal_index가 필요합니다.');
   }
   const sessions = await sql(env,
-    `SELECT id, signal_body_ids, expires_at, consumed_at FROM scan_sessions
+    `SELECT id, signal_body_ids, expires_at, consumed_at, fail_counts FROM scan_sessions
      WHERE id = $1 AND user_id = $2`, [scanId, user.id]);
   const session = sessions[0];
   if (!session) throw new HttpError(404, 'scan_not_found', '스캔 세션을 찾을 수 없습니다.');
@@ -1136,9 +1556,56 @@ async function handleDiscover(request, env) {
   if (!bodyId) throw new HttpError(400, 'bad_signal', '신호 인덱스가 올바르지 않습니다.');
 
   const bodies = await sql(env,
-    `SELECT id, rarity_tier, discovery_method FROM celestial_bodies WHERE id = $1`, [bodyId]);
+    `SELECT id, rarity_tier, rarity_score, discovery_method FROM celestial_bodies WHERE id = $1`, [bodyId]);
   if (!bodies.length) throw new HttpError(404, 'planet_not_found', '행성을 찾을 수 없습니다.');
   const planet = bodies[0];
+
+  // 포착 시도: 관측 에너지 1 소모 + 서버 성공 판정 (멱등 attempt_key)
+  const attemptKey = String(body.attempt_key || '').slice(0, 128)
+    || `auto:${user.id}:${scanId}:${index}:${Date.now()}`;
+  const prevAttempt = await sql(env,
+    `SELECT success, rate, energy_after FROM capture_attempts WHERE attempt_key = $1 AND user_id = $2`,
+    [attemptKey, user.id]);
+  const telescope = await equippedTelescope(env, user.id);
+  const grade = signalGrade(planet.rarity_score);
+  const failCounts = session.fail_counts || {};
+  const failCount = int(failCounts[String(index)]) || 0;
+  const rate = captureSuccessRate(grade, telescope.tier, failCount);
+  let energyAfter;
+  if (prevAttempt.length) {
+    if (!prevAttempt[0].success) {
+      return json({ success: false, duplicate: true, success_rate: num(prevAttempt[0].rate),
+        signal_grade: grade, energy: await currentEnergy(env, user.id),
+        message: '신호 분석에 실패했습니다. 신호가 약해졌지만, 분석이 쌓여 다음 시도 성공률이 오릅니다.' });
+    }
+    energyAfter = int(prevAttempt[0].energy_after);
+  } else {
+    const cur = await currentEnergy(env, user.id);
+    if (cur.energy < 1) {
+      throw new HttpError(409, 'no_energy',
+        `관측 에너지가 부족합니다. 에너지는 30분마다 1씩 재생됩니다. (다음 재생까지 약 ${Math.ceil((cur.next_energy_in_sec || 0) / 60)}분)`);
+    }
+    const roll = env.CAPTURE_FORCE_SUCCESS === '1' ? 0 : Math.random();
+    const success = roll < rate;
+    energyAfter = cur.energy - 1;
+    const ins = await sql(env,
+      `INSERT INTO capture_attempts (attempt_key, user_id, scan_id, signal_index, success, rate, energy_after)
+       VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (attempt_key) DO NOTHING RETURNING attempt_key`,
+      [attemptKey, user.id, scanId, index, success, rate, energyAfter]);
+    if (!ins.length) throw new HttpError(409, 'attempt_conflict', '이미 처리된 포착 시도입니다.');
+    await sql(env,
+      `UPDATE user_energy SET energy = $2, updated_at = now() WHERE user_id = $1`,
+      [user.id, energyAfter]);
+    if (!success) {
+      await sql(env,
+        `UPDATE scan_sessions SET fail_counts = fail_counts || $2::jsonb WHERE id = $1`,
+        [scanId, JSON.stringify({ [String(index)]: failCount + 1 })]).catch(() => {});
+      return json({ success: false, success_rate: rate,
+        next_success_rate: captureSuccessRate(grade, telescope.tier, failCount + 1),
+        signal_grade: grade, energy: await currentEnergy(env, user.id),
+        message: '신호 분석에 실패했습니다. 에너지를 소모했지만 분석이 쌓여 다음 시도 성공률이 오릅니다.' });
+    }
+  }
   const windowEnd = new Date(Date.now() + windowHours(planet.rarity_tier) * 3600_000).toISOString();
 
   const inserted = await sql(env,
@@ -1160,7 +1627,7 @@ async function handleDiscover(request, env) {
     ]);
     await applyGrant(env, {
       userId: user.id, source: 'discovery',
-      payload: { credits: 0, data_shards: 30, propellant: 0, items: {} },
+      payload: { credits: 0, data_shards: discoveryShardReward(signalGrade(planet.rarity_score)), propellant: 0, items: {} },
       key: `discover:${bodyId}:${user.id}`,
     });
     await grantEventTickets(env, {
@@ -1170,7 +1637,8 @@ async function handleDiscover(request, env) {
   }
   await settleBody(env, bodyId);
   const detail = await planetDetail(env, bodyId, user.id);
-  return json({ ...detail, is_first_discoverer: isFirstDiscoverer });
+  return json({ ...detail, success: true, success_rate: rate, signal_grade: grade,
+    energy: await currentEnergy(env, user.id), is_first_discoverer: isFirstDiscoverer });
 }
 
 // ───────────────────────── 로켓 / 발사 / 미션 ─────────────────────────
@@ -1847,13 +2315,13 @@ async function handleMyClaims(request, env, url) {
 export function myMissionsQuery(userId, { statuses = null, cursor = null, limit = 21 } = {}) {
   return {
     query: `SELECT m.*, b.name AS body_name, b.host_name, b.ra, b.dec,
-              b.visual_seed, b.rarity_tier,
+              b.visual_seed, b.rarity_tier, b.origin,
               ${CURSOR_TS('m.launched_at')} AS _cursor_ts,
               ur.tier AS rocket_tier,
               COALESCE(rv.name_ko, rd.name_ko) AS rocket_name_ko,
               COALESCE(rv.name_en, rd.name_en) AS rocket_name_en,
               d.discoverer_id, dp.name AS discoverer_name,
-              c.owner_id, c.status AS claim_status, op.name AS owner_name,
+              c.owner_id, c.status AS claim_status, c.nickname, op.name AS owner_name,
               (SELECT count(*)::int FROM missions r
                WHERE r.body_id = m.body_id AND r.status = 'enroute' AND r.eta_at < m.eta_at) AS ahead,
               (SELECT count(*)::int FROM missions r
@@ -1883,13 +2351,14 @@ function missionItemOut(r, userId) {
     ...missionOut(r),
     host_name: r.host_name, ra: num(r.ra), dec: num(r.dec),
     visual_seed: int(r.visual_seed), rarity_tier: r.rarity_tier,
+    origin: r.origin || 'observed', is_theoretical: r.origin === 'theoretical',
     rocket_tier: int(r.rocket_tier),
     rocket_name_ko: r.rocket_name_ko, rocket_name_en: r.rocket_name_en,
     rank: r.status === 'enroute' ? int(r.ahead) + 1 : null,
     rivals_enroute: int(r.rivals),
     is_discoverer: !!r.discoverer_id && r.discoverer_id === userId,
     discoverer_name: r.discoverer_name,
-    claim_status: r.claim_status || null,
+    claim_status: r.claim_status || null, nickname: r.nickname || null,
     owner_id: r.owner_id, owner_name: r.owner_name,
   };
 }
@@ -1917,6 +2386,36 @@ async function handleMissions(request, env, url, { paginated = false } = {}) {
     next_cursor,
     server_time: new Date().toISOString(),
   });
+}
+
+async function handleNickname(request, env, bodyId) {
+  const user = await requireUser(request, env);
+  rateLimit('nickname:' + user.id, 30, 3600_000);
+  const body = await readJson(request);
+  const v = validateNickname(body.nickname);
+  if (!v.ok) throw new HttpError(400, 'bad_nickname', v.error);
+  const rows = await sql(env,
+    `SELECT d.discoverer_id, c.nickname AS prev_nickname
+     FROM discoveries d LEFT JOIN claims c ON c.body_id = d.body_id
+     WHERE d.body_id = $1`, [bodyId]);
+  if (!rows.length) throw new HttpError(404, 'undiscovered', '아직 발견되지 않은 행성입니다.');
+  if (rows[0].discoverer_id !== user.id) {
+    throw new HttpError(403, 'not_discoverer', '별칭은 최초 발견자만 지을 수 있습니다.');
+  }
+  if ((rows[0].prev_nickname || null) !== v.nickname) {
+    await sqlBatch(env, [
+      { query: `INSERT INTO claims (body_id, status, nickname)
+                VALUES ($1,'discovered_unclaimed',$2)
+                ON CONFLICT (body_id) DO UPDATE SET nickname = EXCLUDED.nickname, updated_at = now()`,
+        params: [bodyId, v.nickname] },
+      { query: `INSERT INTO mission_events (body_id, user_id, event_type, payload)
+                VALUES ($1,$2,'nickname',$3::jsonb)`,
+        params: [bodyId, user.id,
+          JSON.stringify({ nickname: v.nickname, previous: rows[0].prev_nickname || null })] },
+    ]);
+  }
+  const detail = await planetDetail(env, bodyId, user.id);
+  return json({ ok: true, nickname: v.nickname, nickname_by: v.nickname ? user.name : null, ...detail });
 }
 
 async function handlePlanet(request, env, bodyId) {
@@ -2007,6 +2506,125 @@ async function handleAttendance(request, env) {
     });
   }
   return json({ claimed: inserted.length > 0, streak, total });
+}
+
+
+async function teleportCount(env, userId) {
+  const rows = await sql(env,
+    `SELECT quantity FROM inventory WHERE user_id = $1 AND item_id = $2`,
+    [userId, TELEPORT_ITEM_ID]);
+  return rows.length ? int(rows[0].quantity) : 0;
+}
+
+async function handleTeleportBuy(request, env) {
+  const user = await requireUser(request, env);
+  const body = await readJson(request);
+  const key = String(body.idempotency_key || '').slice(0, 128);
+  if (!key) throw new HttpError(400, 'bad_request', 'idempotency_key가 필요합니다.');
+  const grantKey = `teleport-buy:${user.id}:${key}`;
+  const existing = await sql(env,
+    `SELECT id FROM reward_grants WHERE idempotency_key = $1`, [grantKey]);
+  if (existing.length) {
+    return json({ ok: true, duplicate: true, teleport_cores: await teleportCount(env, user.id),
+                  price: TELEPORT_PRICE });
+  }
+  const wallet = await sql(env,
+    `SELECT credits, data_shards FROM wallets WHERE user_id = $1`, [user.id]);
+  const credits = wallet.length ? int(wallet[0].credits) : 0;
+  const shards = wallet.length ? int(wallet[0].data_shards) : 0;
+  if (credits < TELEPORT_PRICE.credits || shards < TELEPORT_PRICE.data_shards) {
+    throw new HttpError(409, 'insufficient_balance',
+      `텔레포트 코어는 크레딧 ${TELEPORT_PRICE.credits.toLocaleString()} + 데이터 조각 ${TELEPORT_PRICE.data_shards.toLocaleString()}가 필요합니다. (보유 크레딧 ${credits.toLocaleString()} · 조각 ${shards.toLocaleString()})`);
+  }
+  // 원자적 단일 문장: 멱등 가드 + 잔액 조건부 차감 + 지급 + 원장이 함께 성립하거나 전부 무효
+  const rows = await sql(env,
+    `WITH g AS (
+       INSERT INTO reward_grants (user_id, source, payload, idempotency_key)
+       VALUES ($1,'teleport_buy',$2::jsonb,$3) ON CONFLICT (idempotency_key) DO NOTHING
+       RETURNING id
+     ), ded AS (
+       UPDATE wallets SET credits = credits - $4, data_shards = data_shards - $5, updated_at = now()
+       WHERE user_id = $1 AND credits >= $4 AND data_shards >= $5 AND EXISTS (SELECT 1 FROM g)
+       RETURNING credits, data_shards
+     ), inv AS (
+       INSERT INTO inventory (user_id, item_id, quantity)
+       SELECT $1, $6, 1 WHERE EXISTS (SELECT 1 FROM ded)
+       ON CONFLICT (user_id, item_id)
+       DO UPDATE SET quantity = inventory.quantity + 1
+       RETURNING quantity
+     ), led AS (
+       INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+       SELECT $1, 'credits', -$4, 'teleport_buy', $3 WHERE EXISTS (SELECT 1 FROM ded)
+       UNION ALL
+       SELECT $1, 'data_shards', -$5, 'teleport_buy', $3 WHERE EXISTS (SELECT 1 FROM ded)
+       RETURNING id
+     )
+     SELECT (SELECT quantity FROM inv) AS quantity,
+            (SELECT credits FROM ded) AS credits,
+            (SELECT data_shards FROM ded) AS data_shards`,
+    [user.id, JSON.stringify({ price: TELEPORT_PRICE }), grantKey,
+     TELEPORT_PRICE.credits, TELEPORT_PRICE.data_shards, TELEPORT_ITEM_ID]);
+  const r = rows[0] || {};
+  if (r.quantity == null) {
+    await sql(env, `DELETE FROM reward_grants WHERE idempotency_key = $1 AND applied_at IS NULL`,
+      [grantKey]).catch(() => {});
+    throw new HttpError(409, 'insufficient_balance', '잔액이 부족합니다.');
+  }
+  await sql(env, `UPDATE reward_grants SET applied_at = now() WHERE idempotency_key = $1`,
+    [grantKey]).catch(() => {});
+  return json({ ok: true, teleport_cores: await teleportCount(env, user.id), price: TELEPORT_PRICE }, 201);
+}
+
+async function handleTeleportUse(request, env, missionId) {
+  const user = await requireUser(request, env);
+  // 원자적: 항행 중 미션 + 코어 보유일 때만 소모하고 eta를 지금으로 당긴다.
+  const rows = await sql(env,
+    `WITH dec AS (
+       UPDATE inventory SET quantity = quantity - 1
+       WHERE user_id = $1 AND item_id = $2 AND quantity > 0
+         AND EXISTS (SELECT 1 FROM missions WHERE id = $3 AND user_id = $1 AND status = 'enroute')
+       RETURNING quantity
+     ), upd AS (
+       UPDATE missions SET eta_at = now()
+       WHERE id = $3 AND user_id = $1 AND status = 'enroute'
+         AND EXISTS (SELECT 1 FROM dec)
+       RETURNING id, body_id, eta_at
+     )
+     SELECT (SELECT quantity FROM dec) AS remaining,
+            (SELECT body_id FROM upd) AS body_id,
+            (SELECT eta_at FROM upd) AS eta_at`,
+    [user.id, TELEPORT_ITEM_ID, missionId]);
+  const r = rows[0] || {};
+  if (r.body_id == null) {
+    const m = await sql(env,
+      `SELECT status FROM missions WHERE id = $1 AND user_id = $2`, [missionId, user.id]);
+    if (!m.length) throw new HttpError(404, 'not_found', '항행을 찾을 수 없습니다.');
+    if (m[0].status !== 'enroute') {
+      throw new HttpError(409, 'not_enroute', '이미 도착했거나 종료된 항행에는 텔레포트를 쓸 수 없습니다.');
+    }
+    throw new HttpError(409, 'no_teleport_core',
+      `텔레포트 코어가 없습니다. 크레딧 ${TELEPORT_PRICE.credits.toLocaleString()} + 데이터 조각 ${TELEPORT_PRICE.data_shards.toLocaleString()}로 구매할 수 있습니다.`);
+  }
+  await sql(env,
+    `INSERT INTO mission_events (mission_id, body_id, user_id, event_type, payload)
+     VALUES ($1,$2,$3,'teleport',$4::jsonb)`,
+    [missionId, r.body_id, user.id, JSON.stringify({ item_id: TELEPORT_ITEM_ID })]).catch(() => {});
+  // 사용 시점 기준 도착 판정: eta=now인 이 미션이 기존 경쟁 미션보다 먼저면 선착
+  await settleBody(env, r.body_id);
+  const after = await sql(env,
+    `SELECT m.status, b.name AS planet_name,
+            (SELECT count(*)::int FROM missions x
+             WHERE x.body_id = m.body_id AND x.status IN ('arrived_won','arrived_lost')
+               AND x.eta_at < m.eta_at) + 1 AS arrival_rank
+     FROM missions m JOIN celestial_bodies b ON b.id = m.body_id WHERE m.id = $1`, [missionId]);
+  const a = after[0] || {};
+  return json({
+    ok: true, teleported: true, mission_id: missionId, body_id: r.body_id,
+    planet_name: a.planet_name, status: a.status,
+    arrival_rank: a.arrival_rank == null ? null : int(a.arrival_rank),
+    won: a.status === 'arrived_won',
+    teleport_cores: int(r.remaining) ?? 0,
+  });
 }
 
 async function handleInventory(request, env) {
@@ -2166,10 +2784,18 @@ async function handleApi(request, env, url) {
   if (method === 'GET' && path === '/api/my/discoveries') return handleMyDiscoveries(request, env, url);
   if (method === 'GET' && path === '/api/my/claims') return handleMyClaims(request, env, url);
   if (method === 'GET' && path === '/api/my/missions') return handleMissions(request, env, url, { paginated: true });
+  const nicknameMatch = path.match(/^\/api\/planets\/([0-9a-f-]{36})\/nickname$/i);
+  if (method === 'POST' && nicknameMatch) return handleNickname(request, env, nicknameMatch[1]);
   if (method === 'GET' && planetMatch) return handlePlanet(request, env, planetMatch[1]);
   if (method === 'GET' && path === '/api/leaderboard') return handleLeaderboard(request, env, url);
   if (method === 'POST' && path === '/api/attendance') return handleAttendance(request, env);
   if (method === 'GET' && path === '/api/inventory') return handleInventory(request, env);
+  if (method === 'GET' && path === '/api/telescopes') return handleTelescopes(request, env);
+  if (method === 'POST' && path === '/api/telescopes/craft') return handleTelescopeCraft(request, env);
+  if (method === 'POST' && path === '/api/telescopes/equip') return handleTelescopeEquip(request, env);
+  if (method === 'POST' && path === '/api/items/teleport/buy') return handleTeleportBuy(request, env);
+  const tpUse = path.match(/^\/api\/missions\/([^/]+)\/teleport$/);
+  if (method === 'POST' && tpUse) return handleTeleportUse(request, env, decodeURIComponent(tpUse[1]));
   if (method === 'GET' && path === '/api/catalog/rockets') return handleCatalogRockets(request, env, url);
   if (method === 'GET' && path === '/api/catalog/items') return handleCatalogItems(request, env, url);
   if (method === 'GET' && path === '/api/events') return handleEvents(request, env);
