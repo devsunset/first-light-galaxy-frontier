@@ -1,0 +1,17 @@
+# 비밀값 — 절대 커밋 금지
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.dev.vars
+.wrangler/
+
+# 빌드/의존성
+node_modules/
+dist/
+__pycache__/
+*.pyc
+
+# 로컬
+.DS_Store
