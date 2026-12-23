@@ -4082,6 +4082,9 @@ input[type="range"]{accent-color:var(--accent);background:transparent;border:non
  footer.data output{font-size:16px;white-space:normal;overflow-wrap:anywhere}
  .planet-more-body{max-height:60dvh}
 }
+/* 발견 모달 최상위: 전체화면 조준경(60)·토스트(95)·도움말(64)·상세(85)·튜토리얼(105)보다 위 */
+#attemptBox{z-index:130!important;background:rgba(2,3,6,.88)!important;backdrop-filter:blur(8px)}
+#attemptBox .attempt-card{animation:none!important;opacity:1!important;transform:none!important}
 </style>
 </head>
 <body data-view="hunt">
@@ -5602,7 +5605,8 @@ function showAttemptConfirm(index){
  const sig=S.signals[index];if(!sig)return;
  const rate=Math.round(signalRate(sig)*100);
  let box=$('attemptBox');
- if(!box){box=document.createElement('div');box.id='attemptBox';document.body.appendChild(box)}
+ if(!box){box=document.createElement('div');box.id='attemptBox'}
+ document.body.appendChild(box); /* 항상 body 맨 끝 = 최상위 쌓임 */
  box.innerHTML=`<div class="attempt-card" role="dialog" aria-modal="true" aria-label="${esc(t().attemptTitle)}">
   <div class="attempt-step">${esc(t().captureDone)}</div>
   <h2>${esc(t().attemptTitle)}</h2>
@@ -5677,14 +5681,10 @@ async function attemptDiscoveryInner(index){
 }
 async function captureSignal(index){
  if(scope.capturing)return;scope.capturing=true;scope.captureStartedAt=performance.now();updateCaptureBtn();sfx('capture');haptic(35);
- /* 포착 단계: 셔터 암전 → 플레어. 이 단계에서는 발견자가 되지 않는다. */
+ /* 발견 모달은 지연 없이 즉시 표시한다. 셔터 암전 대기는 모달이 뒤에 뜬 것처럼 느껴져 제거. */
  if(!REDUCED){
-  const sh=$('shutter'),fl=$('flare'),wrap=$('planetWrap');
-  await sh.animate([{opacity:0},{opacity:1,offset:.35},{opacity:1,offset:.6},{opacity:0}],
-   {duration:520,easing:'ease-in-out'}).finished.catch(()=>{});
-  fl.animate([{opacity:0},{opacity:.9,offset:.3},{opacity:0}],{duration:700,easing:'ease-out'});
-  wrap.animate([{transform:'translateY(-52%) scale(1)'},{transform:'translateY(-52%) scale(1.14)'}],
-   {duration:900,easing:'cubic-bezier(.22,.8,.24,1)',fill:'backwards'});
+  const fl=$('flare');
+  fl.animate([{opacity:0},{opacity:.5,offset:.3},{opacity:0}],{duration:500,easing:'ease-out'});
  }
  if(!S.signals[index]){scope.capturing=false;updateCaptureBtn();return}
  showAttemptConfirm(index);
