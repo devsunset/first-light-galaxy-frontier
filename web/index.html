@@ -4085,6 +4085,11 @@ input[type="range"]{accent-color:var(--accent);background:transparent;border:non
 /* 발견 모달 최상위: 전체화면 조준경(60)·토스트(95)·도움말(64)·상세(85)·튜토리얼(105)보다 위 */
 #attemptBox{z-index:130!important;background:rgba(2,3,6,.88)!important;backdrop-filter:blur(8px)}
 #attemptBox .attempt-card{animation:none!important;opacity:1!important;transform:none!important}
+/* 28차: 포착 바는 줌 버튼 공간 확보용 좌측 오프셋 없이 조준경 중심에 정렬.
+   데스크톱·모바일·전체화면 모두 같은 중심축을 쓴다. */
+.scope-wrap .capture-row,.scope-full .scope-wrap .capture-row{
+ left:50%!important;right:auto!important;margin-left:0!important;margin-right:0!important;
+ translate:none!important;transform:translateX(-50%)!important}
 </style>
 </head>
 <body data-view="hunt">
