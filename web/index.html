@@ -30,7 +30,40 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#040508">
-<style>html,body{background:#040508;margin:0}#bootSkeleton{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#040508;color:#ffe9bb;font-family:Georgia,serif}</style>
+<style>html,body{background:#040508;margin:0}#bootSkeleton{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#040508;color:#ffe9bb;font-family:Georgia,serif}
+/* 커스텀 드롭다운: 네이티브 옵션 팝업(흰색) 대체, 전 화면 다크 통일 */
+html{color-scheme:dark}
+.csel{position:relative;display:inline-flex;min-width:168px;max-width:100%;vertical-align:middle}
+.csel>select{position:absolute!important;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+.csel-btn{box-sizing:border-box;width:100%;height:48px;min-height:48px;display:flex;align-items:center;gap:8px;
+ background-color:rgba(8,12,20,.92);background-image:linear-gradient(180deg,rgba(34,47,68,.5),rgba(4,6,10,.25));
+ border:1px solid rgba(var(--accent-rgb),.38);border-radius:13px;color:var(--ink);
+ font-family:var(--sans);font-size:16px;font-weight:600;padding:0 14px 0 15px;cursor:pointer;text-align:left;
+ box-shadow:inset 0 2px 8px rgba(0,0,0,.6),inset 0 -1px 0 rgba(255,255,255,.07),0 8px 20px rgba(0,0,0,.3)}
+.csel-btn:focus-visible,.csel.open .csel-btn{outline:none;border-color:rgba(var(--accent-rgb),.92);
+ box-shadow:inset 0 2px 8px rgba(0,0,0,.6),0 0 0 3px rgba(var(--accent-rgb),.24),0 0 24px rgba(var(--accent-rgb),.18)}
+.csel-btn .csel-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.csel-btn .csel-chev{flex:none;color:var(--accent-bright);font-size:12px;transition:transform .18s ease}
+.csel.open .csel-chev{transform:rotate(180deg)}
+.csel-btn:disabled{opacity:.48;cursor:not-allowed}
+.csel-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:220;max-height:min(320px,56vh);overflow:auto;
+ background:linear-gradient(180deg,#131c2c,#070b12);border:1px solid rgba(var(--accent-rgb),.5);border-radius:14px;
+ box-shadow:0 24px 60px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.04);padding:6px;overscroll-behavior:contain}
+.csel-list[hidden]{display:none}
+.csel-opt{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;
+ background:transparent;border:none;border-radius:9px;color:#e8eef7;font-family:var(--sans);font-size:15px;font-weight:600;
+ text-align:left;cursor:pointer}
+.csel-opt:hover,.csel-opt.active{background:rgba(var(--accent-rgb),.16)}
+.csel-opt[aria-selected="true"]{background:rgba(var(--accent-rgb),.26);color:var(--accent-text)}
+.csel-opt:disabled{opacity:.4;cursor:not-allowed}
+.filter-field .csel,.market-form .csel{width:100%}
+.filter-more .csel{min-width:0}
+.filter-more .csel-btn{height:42px;min-height:42px;font-size:13.5px}
+.market-form .csel{min-width:min(340px,86vw)}
+#stationSort{width:100%}
+.filter-row>.csel{flex:none}
+@media(max-width:640px){.csel{min-width:148px}.csel-btn{font-size:15px}}
+</style>
 <script>try{var _s=JSON.parse(localStorage.getItem('fl-settings')||'{}');if(_s.theme)document.documentElement.dataset.theme=_s.theme;if(_s.font)document.documentElement.dataset.font=_s.font;document.documentElement.lang=localStorage.getItem('fl-lang')||'ko'}catch(e){}</script>
 <title>FIRST LIGHT: GALAXY FRONTIER</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -12863,6 +12896,72 @@ setInterval(()=>{const names={hunt:'탐사',planet:'행성',mine:'내 탐사',ra
  catalog:'도감',board:'게시판',shop:'상점',guild:'탐사단',station:'우주정거장',notes:'유리병 편지'};
  document.title=(names[S.route]||'FIRST LIGHT')+' · FIRST LIGHT: GALAXY FRONTIER';},2000);
 
+
+/* ════════════════ 커스텀 드롭다운 (네이티브 흰색 팝업 대체) ════════════════ */
+(function(){
+ function closeAll(except){document.querySelectorAll('.csel.open').forEach(w=>{
+  if(w!==except){w.classList.remove('open');w.querySelector('.csel-list')?.setAttribute('hidden','');
+   w.querySelector('.csel-btn')?.setAttribute('aria-expanded','false')}})}
+ function enhance(sel){
+  if(!sel||sel.dataset.csel)return;sel.dataset.csel='1';
+  const wrap=document.createElement('span');wrap.className='csel';
+  sel.parentNode.insertBefore(wrap,sel);wrap.appendChild(sel);
+  sel.tabIndex=-1;sel.setAttribute('aria-hidden','true');
+  const btn=document.createElement('button');btn.type='button';btn.className='csel-btn';
+  btn.setAttribute('aria-haspopup','listbox');btn.setAttribute('aria-expanded','false');
+  const lab=document.createElement('span');lab.className='csel-label';
+  const chev=document.createElement('span');chev.className='csel-chev';chev.textContent='▾';chev.setAttribute('aria-hidden','true');
+  btn.append(lab,chev);
+  const list=document.createElement('div');list.className='csel-list';list.setAttribute('role','listbox');list.hidden=true;
+  wrap.append(btn,list);
+  const labelFor=()=>{const id=sel.id;const l=id?document.querySelector(`label[for="${CSS.escape(id)}"]`):null;
+   return l?l.textContent.trim():''};
+  function sync(){const o=sel.options[sel.selectedIndex];
+   lab.textContent=o?o.textContent.trim():'';
+   btn.disabled=!!sel.disabled;
+   btn.setAttribute('aria-label',(labelFor()?labelFor()+': ':'')+lab.textContent)}
+  function build(){list.innerHTML='';
+   [...sel.options].forEach((o,i)=>{const b=document.createElement('button');
+    b.type='button';b.className='csel-opt';b.setAttribute('role','option');
+    b.setAttribute('aria-selected',String(i===sel.selectedIndex));
+    b.disabled=!!o.disabled;b.textContent=o.textContent.trim();
+    b.onclick=()=>{if(sel.selectedIndex!==i){sel.selectedIndex=i;
+      sel.dispatchEvent(new Event('change',{bubbles:true}))}
+     sync();closeAll();btn.focus()};
+    list.appendChild(b)})}
+  function open(){closeAll(wrap);build();sync();
+   wrap.classList.add('open');list.hidden=false;btn.setAttribute('aria-expanded','true');
+   const cur=list.children[sel.selectedIndex];cur?.classList.add('active');
+   cur?.scrollIntoView({block:'nearest'})}
+  btn.onclick=e=>{e.stopPropagation();
+   if(wrap.classList.contains('open'))closeAll();else open()};
+  btn.onkeydown=e=>{
+   if(['ArrowDown','ArrowUp','Enter',' '].includes(e.key)&&!wrap.classList.contains('open')){
+    e.preventDefault();open();return}
+   if(!wrap.classList.contains('open'))return;
+   const opts=[...list.children];let idx=opts.findIndex(o=>o.classList.contains('active'));
+   if(e.key==='Escape'){e.preventDefault();closeAll();btn.focus()}
+   else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();
+    idx=Math.max(0,Math.min(opts.length-1,idx+(e.key==='ArrowDown'?1:-1)));
+    opts.forEach((o,i)=>o.classList.toggle('active',i===idx));
+    opts[idx]?.scrollIntoView({block:'nearest'})}
+   else if(e.key==='Enter'||e.key===' '){e.preventDefault();opts[idx]?.click()}};
+  sel.addEventListener('change',sync);
+  if(sel.id){const l=document.querySelector(`label[for="${CSS.escape(sel.id)}"]`);
+   if(l)l.addEventListener('click',e=>{e.preventDefault();btn.focus();open()})}
+  new MutationObserver(()=>{sync();if(wrap.classList.contains('open'))build()})
+   .observe(sel,{childList:true,attributes:true,attributeFilter:['disabled']});
+  sync();
+ }
+ function scan(root){(root.querySelectorAll?root.querySelectorAll('select'):[]).forEach(enhance);
+  if(root.tagName==='SELECT')enhance(root)}
+ scan(document);
+ new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)
+  if(n.nodeType===1)scan(n)}).observe(document.body,{childList:true,subtree:true});
+ document.addEventListener('click',e=>{if(!e.target.closest('.csel'))closeAll()});
+ addEventListener('resize',()=>closeAll());
+ document.addEventListener('scroll',e=>{if(!e.target.closest?.('.csel-list'))closeAll()},true);
+})();
 </script>
 <div id="installBanner" role="dialog" aria-label="앱 설치 안내" hidden>
   <img src="/icons/icon-192.png" alt="" aria-hidden="true">
