@@ -3662,6 +3662,21 @@ html[lang="ko"] .today-banner .tb-kicker,html[lang="ko"] .title-chip{letter-spac
  .hunt-grid{min-height:0;padding-bottom:12px}
  #view-hunt .b5-checklist{margin:8px 14px calc(var(--tabbar-h,72px) + 20px)}
 }
+
+/* 11차: 로딩 화면 떨림 제거 — 행성 부유(translateY) 애니메이션과 큰 그림자 리페인트가 원인.
+   행성은 정지, 로딩바만 transform scaleX로 천천히, 그림자 축소. */
+#bootSkeleton{contain:strict;transform:translateZ(0)}
+.boot-planet{animation:none;transform:none;
+ box-shadow:0 0 34px rgba(120,190,240,.28),inset -22px -14px 44px rgba(0,0,0,.65),inset 6px 6px 18px rgba(255,255,255,.25)}
+.boot-planet::after{box-shadow:none}
+.boot-bar i{width:100%;transform-origin:left center;box-shadow:none;
+ background:linear-gradient(90deg,#9fe3f2,var(--accent));
+ animation:bootGrow 2.4s cubic-bezier(.3,.6,.3,1) infinite alternate;will-change:transform}
+@keyframes bootGrow{0%{transform:scaleX(.12)}100%{transform:scaleX(.92)}}
+@media(prefers-reduced-motion:reduce){
+ .boot-planet,.boot-bar i{animation:none}
+ .boot-bar i{transform:scaleX(.6)}
+}
 </style>
 </head>
 <body data-view="hunt">

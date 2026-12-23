@@ -157,3 +157,10 @@
 63. 신호 카드-체크리스트 빈 공간 → 모바일 hunt-grid 하단 여백·최소높이 축소,
     체크리스트 상단 마진 축소.
 - 검증: 인라인 JS node --check 통과, node api/test.mjs 통과. 브라우저 실측은 부모 몫.
+
+## 11차 (로딩 화면 떨림)
+64. 부팅 스플래시 떨림 → 원인: 행성 bootFloat translateY ±10px 부유 애니메이션 +
+    큰 box-shadow(70px 글로우) 리페인트 + 로딩바 빠른 슬라이드.
+    수정: 행성 정지, 그림자 축소, 로딩바 transform scaleX 2.4s 완만하게,
+    contain:strict, prefers-reduced-motion 시 정지.
+- 검증: 인라인 JS node --check 통과, node api/test.mjs 통과. 브라우저 실측은 부모 몫.
