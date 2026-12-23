@@ -134,11 +134,20 @@ body[data-view="hunt"][data-hunt-mode="aim"] .scrim{opacity:.85}
 #stars{transition:opacity .8s ease}
 .scope-wrap{position:relative;width:min(92vmin,880px,100%,calc(100dvh - 238px));aspect-ratio:1;margin-inline:auto}
 /* 금속 림 링 */
-.scope-wrap::after{content:"";position:absolute;inset:-15px;border-radius:50%;border:15px solid #10141c;pointer-events:none;z-index:0;
- box-shadow:0 0 0 1px rgba(200,216,238,.3),inset 0 0 0 1px rgba(0,0,0,.9),inset 0 2px 3px rgba(220,232,248,.28),inset 0 -3px 5px rgba(0,0,0,.85),0 26px 80px rgba(0,0,0,.88)}
+.scope-wrap::after{content:"";position:absolute;inset:-34px;border-radius:50%;pointer-events:none;z-index:0;
+ background:
+  repeating-conic-gradient(from 0deg,rgba(255,255,255,.055) 0deg .7deg,rgba(0,0,0,.16) .7deg 1.4deg),
+  conic-gradient(from 210deg,#3a4356,#12161f 18%,#2b3345 34%,#0b0e14 52%,#39435a 68%,#10141d 84%,#454f66);
+ -webkit-mask:radial-gradient(circle,transparent 0 calc(50% - 35px),#000 calc(50% - 34px));
+ mask:radial-gradient(circle,transparent 0 calc(50% - 35px),#000 calc(50% - 34px));
+ box-shadow:0 0 0 1px rgba(210,224,244,.35),inset 0 0 0 2px rgba(0,0,0,.85),
+  inset 0 3px 6px rgba(230,240,255,.35),inset 0 -6px 12px rgba(0,0,0,.9),0 34px 90px rgba(0,0,0,.9)}
+.scope-hardware{position:absolute;inset:-34px;z-index:4;pointer-events:none}
+.scope-hardware svg{width:100%;height:100%;display:block;overflow:visible}
+.star-credit{font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:#8fa2bc;margin:-6px 0 14px}
 /* 렌즈 반사 + 가장자리 색수차 */
 .scope-wrap::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:2;
- background:radial-gradient(ellipse 62% 34% at 30% 12%,rgba(210,230,255,.13),transparent 62%),
+ background:radial-gradient(ellipse 62% 34% at 30% 12%,rgba(190,170,255,.14),transparent 62%),radial-gradient(ellipse 46% 26% at 74% 88%,rgba(110,230,220,.10),transparent 65%),
   radial-gradient(circle,transparent 74%,rgba(0,0,0,.55) 100%);
  box-shadow:inset 0 0 0 1px rgba(200,216,238,.35),inset 0 0 70px rgba(0,0,0,.75),
   inset 16px 0 26px rgba(255,96,96,.07),inset -16px 0 26px rgba(96,190,255,.09)}
@@ -1337,7 +1346,7 @@ input,select,textarea{font-family:var(--sans)}
 /* ════════════════ FIRST LIGHT — 조준 탐사 · 발사 상태 기계 · 내 행성 ════════════════ */
 const I18N={
 ko:{nav:{hunt:"탐사",mine:"내 행성",event:"이벤트",catalog:"도감",ranking:"랭킹"},sector:"섹터 01",huntTitle:"신호를<br>추적하라",
-pick:"신호 세 개가 잡혔다. 망원경을 움직여 하나를 중심에 맞춰라.",
+pick:"신호 다섯 개가 잡혔다. 망원경을 움직여 하나를 중심에 맞춰라.",
 aim:"조준",list:"목록",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
 clueHead:"신호 단서",clueWait:"신호에 가까워지면 단서가 드러난다. 드래그로 패닝, 휠·핀치로 확대.",
 clueNear:"신호가 강해지고 있다…",locked:"락온 — 포착할 수 있다",sigSearch:"탐색 중",sigNear:"접근 중",sigLocked:"락온",sigTapAim:"카드를 누르면 그 신호로 조준이 이동한다.",
@@ -1464,7 +1473,7 @@ rankHeld:"보유",rankFound:"발견",rankWon:"도착 승리",rankMe:"나",
 curCredits:"크레딧",curShards:"조각",curPropellant:"추진제",curTickets:"티켓",
 probLabel:"확률",rewardLabel:"보상"},
 en:{nav:{hunt:"HUNT",mine:"MY WORLDS",event:"EVENT",catalog:"CATALOG",ranking:"RANKING"},sector:"SECTOR 01",huntTitle:"Chase<br>the signal",
-pick:"Three signals caught. Move the telescope and center one.",
+pick:"Five signals caught. Move the telescope and center one.",
 aim:"AIM",list:"LIST",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
 clueHead:"SIGNAL CLUES",clueWait:"Clues surface as you close in. Drag to pan, wheel or pinch to zoom.",
 clueNear:"The signal is strengthening…",locked:"LOCKED ON — ready to capture",sigSearch:"SEARCHING",sigNear:"CLOSING IN",sigLocked:"LOCKED",sigTapAim:"Tap a card to swing the telescope to that signal.",
@@ -1782,6 +1791,17 @@ function drawThumb(canvas,p){
 let mouseX=.5,mouseY=.5,parX=0,parY=0;
 addEventListener('pointermove',e=>{mouseX=e.clientX/innerWidth;mouseY=e.clientY/innerHeight});
 const starCols=['#eef3fb','#dfe9f7','#fff3dd','#cfe0f4','#f6e8d2'];
+/* 실제 밝은 별 카탈로그 (HYG Database v4.1, CC BY-SA 4.0): [RA°, Dec°, 겉보기등급, B-V, 이름?] */
+let REAL_STARS=null;
+fetch('data/stars.json').then(r=>r.json()).then(d=>{REAL_STARS=d.stars;skyCache=null;scopeRealStars()}).catch(()=>{});
+function bvColor(bv){
+ if(bv<0)return'#b9ccff';if(bv<.3)return'#d7e4ff';if(bv<.6)return'#f4f6ff';
+ if(bv<.9)return'#fff2d8';if(bv<1.3)return'#ffd9a0';return'#ffb37a'}
+function starStyle(mag,bv){return{s:clamp(2.7-(mag+1)*.36,.45,2.9),a:clamp(1.05-(mag+1)*.13,.18,1),col:bvColor(bv)}}
+function projectStar(ra,dec,ra0,dec0){
+ let dra=((ra-ra0+540)%360)-180;
+ return{x:-dra*Math.cos(dec*Math.PI/180),y:dec-dec0};
+}
 function makeStars(n,seedBase,bandBias){
  return Array.from({length:n},(_,i)=>{
   const r=rng(i*7919+seedBase);let x=r(),y=r();
@@ -1812,7 +1832,16 @@ function buildSky(w,h){
   x.fillStyle=dg;x.beginPath();x.arc(px,py,rad,0,7);x.fill();
  }
  x.restore();
- for(const st of farStars){x.globalAlpha=st.a;x.fillStyle=st.col;
+ if(REAL_STARS){ /* 배경: 오리온자리 실제 별밭 */
+  const sc=Math.max(w/95,h/58);
+  for(const[ra,dec,mag,bv]of REAL_STARS){
+   const pt=projectStar(ra,dec,84,-2),px=w/2+pt.x*sc,py=h/2-pt.y*sc;
+   if(px<-4||py<-4||px>w+4||py>h+4)continue;
+   const st=starStyle(mag,bv);
+   x.globalAlpha=st.a*.92;x.fillStyle=st.col;
+   x.beginPath();x.arc(px,py,st.s,0,7);x.fill();
+  }
+ }else for(const st of farStars){x.globalAlpha=st.a;x.fillStyle=st.col;
   x.beginPath();x.arc(st.x*w,st.y*h,st.s,0,7);x.fill()}
  x.globalAlpha=1;
 }
@@ -1823,7 +1852,9 @@ function drawStars(now){
  parX+=((mouseX-.5)-parX)*.045;parY+=((mouseY-.5)-parY)*.045;
  x.fillStyle='#030408';x.fillRect(0,0,c.width,c.height);
  x.drawImage(skyCache,-parX*7-4,-parY*7-4,c.width+8,c.height+8);
+ const nearReal=REAL_STARS?REAL_STARS.filter(r=>r[2]<=2.6):null;
  for(const st of nearStars){
+  if(nearReal)break;
   const px=st.x*c.width-parX*22,py=st.y*c.height-parY*22;
   const tw=REDUCED?1:.78+.22*Math.sin(now/850+st.tw);
   if(st.bright){
@@ -1838,30 +1869,63 @@ function drawStars(now){
   x.globalAlpha=Math.min(1,st.a*tw+.18);x.fillStyle=st.col;
   x.beginPath();x.arc(px,py,st.s,0,7);x.fill();
  }
+ if(nearReal){const sc=Math.max(c.width/95,c.height/58);
+  for(const[ra,dec,mag,bv]of nearReal){
+   const pt=projectStar(ra,dec,84,-2);
+   const px=c.width/2+pt.x*sc-parX*22,py=c.height/2-pt.y*sc-parY*22;
+   if(px<-30||py<-30||px>c.width+30||py>c.height+30)continue;
+   const st=starStyle(mag,bv),tw=REDUCED?1:.85+.15*Math.sin(now/900+ra);
+   const halo=x.createRadialGradient(px,py,0,px,py,st.s*10);
+   halo.addColorStop(0,'rgba(220,234,252,.32)');halo.addColorStop(1,'rgba(220,234,252,0)');
+   x.globalAlpha=tw;x.fillStyle=halo;
+   x.beginPath();x.arc(px,py,st.s*10,0,7);x.fill();
+   x.strokeStyle='rgba(225,238,252,.45)';x.lineWidth=1;const L=st.s*7;
+   x.beginPath();x.moveTo(px-L,py);x.lineTo(px+L,py);x.moveTo(px,py-L);x.lineTo(px,py+L);x.stroke();
+   x.globalAlpha=st.a;x.fillStyle=st.col;
+   x.beginPath();x.arc(px,py,st.s,0,7);x.fill();
+  }
+ }
  x.globalAlpha=1;
 }
 /* ════════════════ 망원경 조준 엔진 ════════════════
    차트 좌표계: chart_x/chart_y 도(°) 단위 -30..30. 뷰 중심 (cx,cy) + 줌 1.0~3.5.
    줌 1에서 조준경 반지름 = 34° 시야. 신호 단계는 중심까지의 픽셀 거리로 판정. */
+const SKY_FIELDS=[
+ {ra:84,dec:-2,name:'Orion'},{ra:305,dec:42,name:'Cygnus'},{ra:247,dec:-30,name:'Scorpius'},
+ {ra:160,dec:-60,name:'Crux-Carina'},{ra:51,dec:49,name:'Perseus'},{ra:290,dec:12,name:'Aquila'},
+ {ra:130,dec:20,name:'Gemini'},{ra:200,dec:-55,name:'Centaurus'}];
 const scope={cx:0,cy:0,zoom:1,vx:0,vy:0,dragging:false,pointers:new Map(),pinchD:0,
  nearest:-1,nearestD:1e9,locked:-1,snr:2,stage:0,startedAt:0,hinted:false,
- captureHold:0,capturing:false,keys:new Set(),noise:[],stars:[],fly:null};
+ captureHold:0,capturing:false,keys:new Set(),noise:[],stars:[],fly:null,field:SKY_FIELDS[0]};
+function scopeRealStars(){
+ if(!REAL_STARS)return;
+ const f=scope.field;
+ scope.stars=[];
+ for(const[ra,dec,mag,bv,name]of REAL_STARS){
+  const pt=projectStar(ra,dec,f.ra,f.dec);
+  if(Math.abs(pt.x)>52||Math.abs(pt.y)>52)continue;
+  const st=starStyle(mag,bv);
+  scope.stars.push({x:pt.x,y:pt.y,s:st.s,a:st.a,col:st.col,ph:ra,mag,name:name||null});
+ }
+}
 function scopeInitWorld(seedStr){
  const r=rng(hashStr(seedStr||'sector1'));
  scope.noise=Array.from({length:46},()=>({x:(r()*2-1)*34,y:(r()*2-1)*34,ph:r()*7,s:.7+r()*1.3}));
- scope.stars=Array.from({length:900},()=>{const m=Math.pow(r(),3);
+ scope.field=SKY_FIELDS[Math.floor(r()*SKY_FIELDS.length)];
+ if(REAL_STARS)scopeRealStars();
+ else scope.stars=Array.from({length:900},()=>{const m=Math.pow(r(),3);
   return{x:(r()*2-1)*46,y:(r()*2-1)*46,s:.4+m*1.7,a:.25+m*.75,ph:r()*7,
    col:starCols[Math.floor(r()*starCols.length)]}});
  scope.cx=0;scope.cy=0;scope.zoom=1;scope.vx=scope.vy=0;scope.locked=-1;scope.nearest=-1;
  scope.startedAt=performance.now();scope.hinted=false;scope.captureHold=0;scope.fly=null;
 }
-function chartCoords(seedStr,count=3){
+function chartCoords(seedStr,count=5){
  /* 결정적 차트 좌표 생성 + 최소 이격 15° 보장 (서버 chart_x/y 없을 때 폴백) */
  const r=rng(hashStr(seedStr)),pts=[];let guard=0;
  while(pts.length<count&&guard++<400){
   const p={x:(r()*2-1)*25,y:(r()*2-1)*25};
   if(Math.hypot(p.x,p.y)<12)continue;
-  if(pts.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<15))continue;
+  if(pts.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<(count>5?11:13)))continue;
   pts.push(p);
  }
  while(pts.length<count)pts.push({x:-20+pts.length*18,y:14-pts.length*13});
@@ -1950,6 +2014,8 @@ function drawScope(now){
   const tw=REDUCED?1:.8+.2*Math.sin(now/900+st.ph);
   x.globalAlpha=st.a*tw;x.fillStyle=st.col;
   x.beginPath();x.arc(px,py,st.s*Math.sqrt(scope.zoom),0,7);x.fill();
+  if(st.name&&st.mag<=1.25){x.globalAlpha=.75;x.fillStyle='#cfe0f4';
+   x.font='11px "IBM Plex Mono",monospace';x.fillText(st.name,px+8,py-6)}
  }
  x.globalAlpha=1;
  /* 차트 그리드 10° */
@@ -2083,9 +2149,9 @@ function drawScope(now){
  }
 }
 function readoutText(){
- const raDeg=((84+scope.cx)%360+360)%360,raH=raDeg/15;
+ const raDeg=((scope.field.ra-scope.cx)%360+360)%360,raH=raDeg/15;
  const h=Math.floor(raH),m=Math.floor((raH-h)*60),s=Math.floor(((raH-h)*60-m)*60);
- const dec=scope.cy,sign=dec<0?'−':'+',ad=Math.abs(dec);
+ const dec=scope.field.dec+scope.cy,sign=dec<0?'−':'+',ad=Math.abs(dec);
  const d=Math.floor(ad),dm=Math.floor((ad-d)*60);
  const pad=n=>String(n).padStart(2,'0');
  return{ra:`${pad(h)}h ${pad(m)}m ${pad(s)}s`,dec:`${sign}${pad(d)}° ${pad(dm)}′`,
@@ -2099,15 +2165,15 @@ function updateReadout(){
  el.classList.toggle('locked',scope.locked>=0);
 }
 let lastClueKey='';
-const SIG_COLORS=[['#9fe3f2','159,227,242'],['#dcbd85','220,189,133'],['#b3a1d6','179,161,214']];
+const SIG_COLORS=[['#9fe3f2','159,227,242'],['#dcbd85','220,189,133'],['#b3a1d6','179,161,214'],['#8fd6a8','143,214,168'],['#e8a2b8','232,162,184'],['#a8c8ec','168,200,236'],['#e6c98f','230,201,143']];
 function signalCardHTML(sg,i,revealed,status){
- const[sc,rgb]=SIG_COLORS[i%3];
+ const[sc,rgb]=SIG_COLORS[i%SIG_COLORS.length];
  const stat=(label,val)=>`<span class="sig-stat"><label>${label}</label><b class="${revealed?'':'masked'}">${revealed?esc(val):'···'}</b></span>`;
  const cls='sig-card'+(scope.locked===i?' locked':scope.nearest===i&&S.huntMode==='aim'?' nearest':'');
  return`<button type="button" class="${cls}" data-sig="${i}" style="--sc:${sc};--sc-rgb:${rgb}"
-   aria-label="${t().signal} ${'ABC'[i]}">
-  <span class="sig-orb" aria-hidden="true">${'ABC'[i]}</span>
-  <span class="sig-top"><span class="sig-name">${t().signal} ${'ABC'[i]}</span>
+   aria-label="${t().signal} ${'ABCDEFG'[i]}">
+  <span class="sig-orb" aria-hidden="true">${'ABCDEFG'[i]}</span>
+  <span class="sig-top"><span class="sig-name">${t().signal} ${'ABCDEFG'[i]}</span>
    <span class="sig-status">${status}</span></span>
   <span class="sig-stats">
    ${stat(t().dist,sg.distBand+' '+t().ly)}
@@ -2149,7 +2215,7 @@ function hintText(){
 }
 function onLockChange(){
  updateClueBox(true);
- if(scope.locked>=0)announce(t().locked+' — '+t().signal+' '+'ABC'[scope.locked]);
+ if(scope.locked>=0)announce(t().locked+' — '+t().signal+' '+'ABCDEFG'[scope.locked]);
 }
 function updateCaptureBtn(){
  const btn=$('captureBtn');if(!btn)return;
@@ -2230,7 +2296,7 @@ function pickGuestSignals(){
  const pool=S.guestPool.filter(p=>p.sector_id===1);
  const r=rng(Date.now()%1000003);const picked=[];
  const famous=pool.find(p=>p.name==='TRAPPIST-1 e');if(famous)picked.push(famous);
- while(picked.length<3&&pool.length){const p=pool[Math.floor(r()*pool.length)];if(!picked.includes(p))picked.push(p)}
+ while(picked.length<5&&pool.length){const p=pool[Math.floor(r()*pool.length)];if(!picked.includes(p))picked.push(p)}
  S.signals=normalizeGuestSignals(picked);
  scopeInitWorld('guest:'+picked.map(p=>p.visual_seed).join(','));
 }
@@ -2267,6 +2333,7 @@ function huntShell(inner){
    <span class="sector-badge"><span class="dot" aria-hidden="true"></span><span class="unit">${t().sector}</span><span class="sep">·</span><span class="unit">${S.huntMode==='aim'?t().aim:t().list}</span></span>
    <h1>${t().huntTitle}</h1>
    <p class="desc">${t().pick}</p>
+   <p class="star-credit">${S.lang==='ko'?'배경 별: HYG 실측 카탈로그 · 등급 6.0 이하 실제 별 5,070개':'Stars: HYG measured catalog · 5,070 real stars (mag ≤ 6.0)'}</p>
    <div class="mode-toggle" role="group" aria-label="mode">
     <button id="modeAim" aria-pressed="${S.huntMode==='aim'}">${t().aim}</button>
     <button id="modeList" aria-pressed="${S.huntMode==='list'}">${t().list}</button>
@@ -2291,6 +2358,28 @@ function renderHuntError(e){
  bindModeToggle();
  $('retryScan').onclick=()=>enterHunt(true);
 }
+function scopeHardwareSVG(){
+ let ticks='',bolts='';
+ for(let i=0;i<72;i++){const a=i*5*Math.PI/180,big=i%6===0;
+  const r1=big?470:478,r2=492;
+  ticks+=`<line x1="${500+Math.cos(a)*r1}" y1="${500+Math.sin(a)*r1}" x2="${500+Math.cos(a)*r2}" y2="${500+Math.sin(a)*r2}" stroke="rgba(220,232,248,${big?.75:.4})" stroke-width="${big?2.4:1.3}"/>`}
+ for(let i=0;i<6;i++){const a=(i*60+30)*Math.PI/180,cx=500+Math.cos(a)*481,cy=500+Math.sin(a)*481;
+  bolts+=`<g><circle cx="${cx}" cy="${cy}" r="10" fill="url(#boltG)" stroke="rgba(0,0,0,.8)"/><line x1="${cx-6}" y1="${cy}" x2="${cx+6}" y2="${cy}" stroke="rgba(10,13,20,.9)" stroke-width="2.6" transform="rotate(${i*37} ${cx} ${cy})"/></g>`}
+ return`<svg viewBox="0 0 1000 1000">
+  <defs>
+   <radialGradient id="boltG" cx="35%" cy="30%"><stop offset="0%" stop-color="#aebbd2"/><stop offset="55%" stop-color="#4a5468"/><stop offset="100%" stop-color="#161b26"/></radialGradient>
+   <path id="engraveTop" d="M 500,500 m -481,0 a 481,481 0 1,1 962,0 a 481,481 0 1,1 -962,0"/>
+   <path id="engraveBot" d="M 500,500 m -481,0 a 481,481 0 1,0 962,0 a 481,481 0 1,0 -962,0"/>
+  </defs>
+  <circle cx="500" cy="500" r="466" fill="none" stroke="rgba(220,232,248,.28)" stroke-width="1.5"/>
+  <circle cx="500" cy="500" r="496" fill="none" stroke="rgba(0,0,0,.75)" stroke-width="2"/>
+  ${ticks}${bolts}
+  <text font-family="IBM Plex Mono,monospace" font-size="21" letter-spacing="7" fill="rgba(226,236,250,.82)">
+   <textPath href="#engraveTop" startOffset="12%">FIRST LIGHT OPTICS · f=1200mm · Ø150</textPath></text>
+  <text font-family="IBM Plex Mono,monospace" font-size="19" letter-spacing="6" fill="rgba(220,189,133,.85)">
+   <textPath href="#engraveBot" startOffset="38%">MULTI-COATED · ED APO</textPath></text>
+ </svg>`;
+}
 function renderHunt(){
  document.body.dataset.view='hunt';document.body.dataset.huntMode=S.huntMode;texture=getEarthTexture();
  lastClueKey='';
@@ -2306,6 +2395,7 @@ function renderHunt(){
  $('view-hunt').innerHTML=huntShell(`<div class="clue-box" id="clueBox"></div>`);
  $('scopeSide').innerHTML=`
   <div class="scope-wrap">
+   <div class="scope-hardware" aria-hidden="true">${scopeHardwareSVG()}</div>
    <canvas id="scope" tabindex="0" role="application" aria-label="${esc(t().scopeLabel)}"></canvas>
    <div class="readout" id="readout" aria-hidden="true"></div>
    <div class="capture-row">

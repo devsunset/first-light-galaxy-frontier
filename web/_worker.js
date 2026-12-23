@@ -1014,19 +1014,21 @@ async function handleScan(request, env) {
   const body = await readJson(request);
   const sector = [1, 2, 3].includes(Number(body.sector_id)) ? Number(body.sector_id) : 1;
 
+  // 신호 개수: 섹터가 깊을수록 더 많이 포착 (5/6/7)
+  const signalCount = 4 + sector;
   // 미발견 행성 우선, 부족하면 탐사권 미확보 행성으로 채운다 (경주 합류)
   let rows = await sql(env,
     `SELECT b.id, b.distance_ly, b.eq_temp_k, b.discovery_method
      FROM celestial_bodies b
      WHERE b.sector_id = $1 AND b.status = 'released'
        AND NOT EXISTS (SELECT 1 FROM discoveries d WHERE d.body_id = b.id)
-     ORDER BY random() LIMIT 3`, [sector]);
-  if (rows.length < 3) {
+     ORDER BY random() LIMIT $2`, [sector, signalCount]);
+  if (rows.length < signalCount) {
     const extra = await sql(env,
       `SELECT b.id, b.distance_ly, b.eq_temp_k, b.discovery_method
        FROM celestial_bodies b JOIN claims c ON c.body_id = b.id
        WHERE b.sector_id = $1 AND b.status = 'released' AND c.owner_id IS NULL
-       ORDER BY random() LIMIT $2`, [sector, 3 - rows.length]);
+       ORDER BY random() LIMIT $2`, [sector, signalCount - rows.length]);
     rows = rows.concat(extra);
   }
   if (!rows.length) throw new HttpError(404, 'no_signals', '이 섹터에 남은 신호가 없습니다.');
@@ -1118,7 +1120,7 @@ async function handleDiscover(request, env) {
   const body = await readJson(request);
   const scanId = String(body.scan_id || '');
   const index = Number(body.signal_index);
-  if (!scanId || !Number.isInteger(index) || index < 0 || index > 2) {
+  if (!scanId || !Number.isInteger(index) || index < 0 || index > 11) {
     throw new HttpError(400, 'bad_request', 'scan_id와 signal_index가 필요합니다.');
   }
   const sessions = await sql(env,
