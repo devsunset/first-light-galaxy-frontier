@@ -3757,6 +3757,9 @@ html[lang="ko"] .today-banner .tb-kicker,html[lang="ko"] .title-chip{letter-spac
 @media(prefers-reduced-motion:reduce){
  .station-orbit,.note-bottle,.bottle-fly,.reg-planet,.grain{animation:none!important}
 }
+/* 정거장 궤도: 회전 자체가 서브픽셀 떨림으로 보여 완전 정지 (정적 궤도+고정 위성) */
+.station-orbit{animation:none!important;transform:none!important;will-change:auto}
+.station-orbit::after{transform:translateX(-50%)!important}
 </style>
 </head>
 <body data-view="hunt">
