@@ -3881,6 +3881,38 @@ input[type="range"]{accent-color:var(--accent);background:transparent;border:non
  .hunt-panel .desc{font-size:13.5px}
  .hunt-panel .today-strip .today-chip{font-size:12.5px;padding:8px 6px}
 }
+
+/* 체크리스트 게임 UI + 망원경 카드 잘림 + 섹터 안내 한 줄 */
+.b5-checklist{padding:16px 18px}
+.b5-check-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.b5-check-head h3{margin:0;font-size:16px}
+.b5-check-count{font-family:var(--mono);font-size:13px;color:var(--accent-text);
+ border:1px solid rgba(var(--accent-rgb),.45);border-radius:999px;padding:3px 10px}
+.b5-check-bar{height:6px;border-radius:999px;background:rgba(255,255,255,.08);
+ overflow:hidden;margin:10px 0 6px}
+.b5-check-bar i{display:block;height:100%;width:100%;transform-origin:left center;
+ background:linear-gradient(90deg,var(--accent),var(--accent-bright));
+ transition:transform .35s ease}
+.b5-check-row{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 10px;
+ border-radius:12px;cursor:pointer;box-sizing:border-box}
+.b5-check-row:hover{background:rgba(var(--accent-rgb),.07)}
+.b5-check-row input{position:absolute;opacity:0;width:1px;height:1px}
+.b5-check-box{flex:none;width:24px;height:24px;border-radius:8px;position:relative;
+ border:1.5px solid rgba(200,216,238,.45);background:rgba(8,11,17,.7);box-sizing:border-box}
+.b5-check-row input:checked+.b5-check-box{background:linear-gradient(160deg,var(--accent-bright),var(--accent));
+ border-color:var(--accent-bright)}
+.b5-check-row input:checked+.b5-check-box::after{content:"";position:absolute;left:7px;top:3px;
+ width:6px;height:11px;border:solid #10131c;border-width:0 2.5px 2.5px 0;transform:rotate(42deg)}
+.b5-check-row input:focus-visible+.b5-check-box{outline:2px solid var(--accent-bright);outline-offset:2px}
+.b5-check-label{font-size:15px;line-height:1.4}
+.b5-check-row input:checked~.b5-check-label{color:var(--muted);text-decoration:line-through}
+.hunt-panel{padding-bottom:30px;scroll-padding-bottom:30px;scrollbar-width:thin;
+ scrollbar-color:rgba(var(--accent-rgb),.5) transparent}
+.hunt-panel::-webkit-scrollbar{display:block;width:6px}
+.hunt-panel::-webkit-scrollbar-thumb{background:rgba(var(--accent-rgb),.45);border-radius:999px}
+.hunt-panel .scope-chip{margin-bottom:4px;scroll-margin-bottom:24px}
+.sector-nav .sector-hint{flex:1 1 100%;white-space:nowrap;overflow:hidden;
+ text-overflow:ellipsis;line-height:1.45;margin-top:2px}
 </style>
 </head>
 <body data-view="hunt">
@@ -3972,7 +4004,7 @@ input[type="range"]{accent-color:var(--accent);background:transparent;border:non
 /* ════════════════ FIRST LIGHT — 조준 탐사 · 발사 상태 기계 · 내 행성 ════════════════ */
 const I18N={
 ko:{nav:{hunt:"탐사",mine:"내 행성",event:"이벤트",catalog:"도감",ranking:"랭킹",station:"정거장"},sector:"섹터 01",huntTitle:"신호를 추적하세요",
-pick:n=>`신호 ${n}개 발견 · 마음에 드는 신호를 중심에 맞춰 보세요.`,gradeLabel:g=>`신호 등급 ${g}/10 — 높을수록 발견 보상 증가`,sectorName:n=>`섹터 ${String(n).padStart(2,"0")}${n>=4?" · 심우주":""}`,sectorPrev:"이전 섹터",sectorNext:"다음 섹터",sectorLocked:(n,req,cur)=>`섹터 ${n} 해금까지 발견 ${req-cur}회 더 필요 (누적 ${req}회)`,sectorDeep:"심우주 — 이론상 천체만 포착됩니다",sectorMix:"실측 신호 + 이론 신호 혼합",badgeTheoretical:"이론상 천체",badgeObserved:"실측",descTheoretical:p=>`${p.host_name}를 도는 이론상 천체입니다. 실제 관측 목록 너머의 세계를, 외계행성 관측 분포를 따라 만들어 냈습니다.`,impressionTheoretical:"이론 모델 기반 상상도",
+pick:n=>`신호 ${n}개 발견 · 마음에 드는 신호를 중심에 맞춰 보세요.`,gradeLabel:g=>`신호 등급 ${g}/10 — 높을수록 발견 보상 증가`,sectorName:n=>`섹터 ${String(n).padStart(2,"0")}${n>=4?" · 심우주":""}`,sectorPrev:"이전 섹터",sectorNext:"다음 섹터",sectorLocked:(n,req,cur)=>`섹터 ${n}까지 발견 ${req-cur}회 더`,sectorDeep:"심우주 — 이론상 천체만 포착됩니다",sectorMix:"실측+이론 신호",badgeTheoretical:"이론상 천체",badgeObserved:"실측",descTheoretical:p=>`${p.host_name}를 도는 이론상 천체입니다. 실제 관측 목록 너머의 세계를, 외계행성 관측 분포를 따라 만들어 냈습니다.`,impressionTheoretical:"이론 모델 기반 상상도",
 aim:"조준",list:"목록",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
 clueHead:"신호 단서",clueWait:"거리·온도·발견 방식 단서는 처음부터 공개됩니다. 단서를 보고 신호를 골라 조준하세요. 화면을 드래그해 이동하고, 휠이나 두 손가락으로 확대할 수 있습니다.",
 clueNear:"신호가 강해지고 있습니다…",locked:"조준 고정 완료 — 지금 포착할 수 있습니다",sigSearch:"탐색 중",sigNear:"접근 중",sigLocked:"조준 고정",sigTapAim:"카드를 누르면 그 신호로 조준이 이동합니다.",
@@ -3999,7 +4031,7 @@ secTelescope:"망원경",teleEquipped:"장착 중",teleEquip:"장착하기",tele
 teleMaxSector:n=>n>=99?"전 섹터":`섹터 ${n}까지`,teleSignals:n=>`신호 +${n}`,teleZoom:z=>`확대 ×${z}`,
 teleClue:l=>`단서 정밀도 ${l}/3`,teleGradeBias:b=>`고등급 신호 ×${b}`,
 teleChip:(name,tier)=>`망원경 T${tier} · ${name}`,teleChange:"교체",
-teleSectorGate:(next,name)=>`섹터 ${next}는 더 큰 망원경이 필요합니다 (현재 ${name})`,
+teleSectorGate:(next,name)=>`섹터 ${next}는 더 큰 망원경 필요`,
 teleCrafted:name=>`${name} 제작 완료. 장착하면 바로 적용됩니다.`,
 teleEquippedMsg:name=>`${name} 장착 완료. 신호·확대·단서가 바뀌었습니다.`,
 teleGuest:"게스트 데모 망원경입니다. 로그인하면 망원경을 제작·교체할 수 있습니다.",
@@ -4158,7 +4190,7 @@ actualDiscovery:(y,m)=>`실제 발견 ${y} · ${m}`,
 rankScore:"점수",curEnergy:"에너지",
 discoveryReward:(c,sh)=>`발견 보상 — 크레딧 +${c} · 데이터 조각 +${sh}`},
 en:{nav:{hunt:"HUNT",mine:"MY WORLDS",event:"EVENT",catalog:"CATALOG",ranking:"RANKING",station:"STATION"},sector:"SECTOR 01",huntTitle:"Chase the signal",
-pick:n=>`${n} signals found · center one you like.`,gradeLabel:g=>`Signal grade ${g}/10 — higher grade, bigger discovery reward`,sectorName:n=>`SECTOR ${String(n).padStart(2,"0")}${n>=4?" · DEEP SPACE":""}`,sectorPrev:"Previous sector",sectorNext:"Next sector",sectorLocked:(n,req,cur)=>`${req-cur} more discoveries to unlock sector ${n} (${req} total)`,sectorDeep:"Deep space — theoretical bodies only",sectorMix:"Observed + theoretical signals",badgeTheoretical:"THEORETICAL",badgeObserved:"OBSERVED",descTheoretical:p=>`A theoretical world around ${p.host_name} — procedurally generated beyond the observed catalog, following real exoplanet distributions.`,impressionTheoretical:"Artist's impression from theory",
+pick:n=>`${n} signals found · center one you like.`,gradeLabel:g=>`Signal grade ${g}/10 — higher grade, bigger discovery reward`,sectorName:n=>`SECTOR ${String(n).padStart(2,"0")}${n>=4?" · DEEP SPACE":""}`,sectorPrev:"Previous sector",sectorNext:"Next sector",sectorLocked:(n,req,cur)=>`${req-cur} more discoveries to sector ${n}`,sectorDeep:"Deep space — theoretical bodies only",sectorMix:"Observed + theoretical",badgeTheoretical:"THEORETICAL",badgeObserved:"OBSERVED",descTheoretical:p=>`A theoretical world around ${p.host_name} — procedurally generated beyond the observed catalog, following real exoplanet distributions.`,impressionTheoretical:"Artist's impression from theory",
 aim:"AIM",list:"LIST",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
 clueHead:"SIGNAL CLUES",clueWait:"Science clues (distance band, temperature band, method) are open from the start. Compare and aim. Drag to pan, wheel or pinch to zoom.",
 clueNear:"The signal is strengthening…",locked:"LOCKED ON — ready to capture",sigSearch:"SEARCHING",sigNear:"CLOSING IN",sigLocked:"LOCKED",sigTapAim:"Tap a card to swing the telescope to that signal.",
@@ -4185,7 +4217,7 @@ secTelescope:"Telescopes",teleEquipped:"Equipped",teleEquip:"Equip",teleOwned:"O
 teleMaxSector:n=>n>=99?"All sectors":`Up to sector ${n}`,teleSignals:n=>`Signals +${n}`,teleZoom:z=>`Zoom ×${z}`,
 teleClue:l=>`Clue precision ${l}/3`,teleGradeBias:b=>`High-grade signals ×${b}`,
 teleChip:(name,tier)=>`Telescope T${tier} · ${name}`,teleChange:"Change",
-teleSectorGate:(next,name)=>`Sector ${next} needs a bigger telescope (now ${name})`,
+teleSectorGate:(next,name)=>`Sector ${next} needs a bigger telescope`,
 teleCrafted:name=>`${name} crafted. Equip it to apply its power.`,
 teleEquippedMsg:name=>`${name} equipped. Signals, zoom and clues updated.`,
 teleGuest:"Guest demo telescope. Log in to craft and swap telescopes.",
@@ -12790,12 +12822,18 @@ function b5DailyChecklist(){
  const items=[['scan',b5t('신호 스캔','Scan signals')],['discover',b5t('행성 발견 시도','Attempt discovery')],
   ['note',b5t('유리병 편지 확인','Check bottle notes')],['guild',b5t('탐사단 확인','Check guild')]];
  const box=document.createElement('section');box.className='b5-panel b5-checklist';
- box.innerHTML=`<h3>✅ ${b5t('오늘의 탐사 체크리스트','Daily Explorer Checklist')}</h3>`+
-  items.map(([k,label])=>`<label style="display:block;padding:6px 0">
-   <input type="checkbox" data-b5check="${k}" ${state.done[k]?'checked':''}> ${label}</label>`).join('');
+ const doneN=items.filter(([k])=>state.done[k]).length;
+ box.innerHTML=`<div class="b5-check-head"><h3>${b5t('오늘의 탐사 체크리스트','Daily Explorer Checklist')}</h3><span class="b5-check-count">${doneN}/${items.length}</span></div>
+  <div class="b5-check-bar" aria-hidden="true"><i style="transform:scaleX(${doneN/items.length})"></i></div>`+
+  items.map(([k,label])=>`<label class="b5-check-row">
+   <input type="checkbox" data-b5check="${k}" ${state.done[k]?'checked':''}>
+   <span class="b5-check-box" aria-hidden="true"></span><span class="b5-check-label">${label}</span></label>`).join('');
  view.appendChild(box);
  box.querySelectorAll('[data-b5check]').forEach(c=>c.onchange=()=>{
   state.done[c.dataset.b5check]=c.checked;localStorage.setItem('fl-b5-check',JSON.stringify(state));
+  const dn=items.filter(([k])=>state.done[k]).length;
+  box.querySelector('.b5-check-count').textContent=dn+'/'+items.length;
+  box.querySelector('.b5-check-bar i').style.transform='scaleX('+(dn/items.length)+')';
   if(items.every(([k])=>state.done[k]))notice(b5t('오늘 체크리스트 완료!','Daily checklist complete!'));});
 }
 new MutationObserver(()=>{clearTimeout(window.__b5chk);window.__b5chk=setTimeout(b5DailyChecklist,400)})
