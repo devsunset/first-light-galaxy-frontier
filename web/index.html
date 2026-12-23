@@ -166,13 +166,24 @@ body[data-view="hunt"][data-hunt-mode="aim"] .scrim{opacity:.85}
  box-shadow:0 10px 26px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.2);font-size:22px;line-height:1;touch-action:none;user-select:none;-webkit-user-select:none}
 .scope-zoom button:hover{filter:brightness(1.25)}
 .scope-zoom button:active{transform:scale(.94)}
-.scope-full{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
- background:radial-gradient(circle at 50% 46%,#0a101c,#010205 72%)}
-.scope-full .scope-wrap{width:min(calc(100vw - 76px),calc(100dvh - 96px),980px);margin:0}
-.scope-full .scope-expand{top:-6px;right:-6px}
+.scope-full{position:fixed;inset:0;z-index:60;background:#010205}
+/* 전체화면: 동그란 렌즈가 아니라 화면 가득 사각형 시야 */
+.scope-full .scope-wrap{width:100vw;height:100dvh;aspect-ratio:auto;margin:0}
+.scope-full .scope-wrap::after,.scope-full .scope-hardware{display:none}
+.scope-full .scope-wrap::before{border-radius:0;
+ background:radial-gradient(ellipse 62% 34% at 30% 12%,rgba(190,170,255,.10),transparent 62%),
+  radial-gradient(ellipse 46% 26% at 74% 88%,rgba(110,230,220,.07),transparent 65%);
+ box-shadow:inset 0 0 0 1px rgba(200,216,238,.22),inset 0 0 90px rgba(0,0,0,.55)}
+.scope-full #scope{border-radius:0}
+.scope-full .scope-expand{top:calc(12px + env(safe-area-inset-top));right:12px}
+.scope-full .readout{top:calc(14px + env(safe-area-inset-top))}
+.scope-full .capture-row{bottom:calc(18px + env(safe-area-inset-bottom))}
+.scope-full .capture-help{display:none}
+.scope-full .capture-btn{min-width:0}
+.scope-full .scope-zoom{right:14px;bottom:calc(96px + env(safe-area-inset-bottom))}
 body.scope-full-open{overflow:hidden}
-@media (max-width:760px){.scope-full .scope-wrap{width:min(calc(100vw - 68px),calc(100dvh - 120px));margin-top:0}
- .scope-full .scope-wrap::after,.scope-full .scope-hardware{inset:-22px}}
+@media (max-width:760px){.scope-full .readout{top:calc(64px + env(safe-area-inset-top));
+  font-size:9px;gap:6px;padding:5px 10px;max-width:96vw}}
 .readout{position:absolute;top:8%;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:clamp(10px,1.8vw,22px);
  font-family:var(--mono);font-size:clamp(11px,1.2vw,13.5px);letter-spacing:.08em;color:#dbe6f4;white-space:nowrap;pointer-events:none;
  background:rgba(3,5,9,.68);border:1px solid rgba(200,216,238,.3);border-radius:999px;padding:8px 16px;backdrop-filter:blur(6px)}
@@ -554,9 +565,11 @@ body.scope-full-open{overflow:hidden}
 .gc-art.rocket-art::before{display:none}
 .gc-art.rocket-art::after{content:"";position:absolute;inset:auto 0 0;height:58%;pointer-events:none;
  background:linear-gradient(180deg,transparent,rgba(7,9,14,.88) 88%)}
-.gc-art.rocket-art img{width:100%;height:100%;object-fit:contain;object-position:center;display:block;
+.gc-art.rocket-art img{width:100%;height:100%;object-fit:contain;object-position:center;transform:scale(1.28);display:block;
  transition:transform .55s ease,filter .4s ease}
-.gcard:hover .gc-art.rocket-art img{transform:scale(1.06)}
+.gcard:hover .gc-art.rocket-art img{transform:scale(1.36)}
+.gc-art.item-art img{object-fit:cover;transform:none}
+.gcard:hover .gc-art.item-art img{transform:scale(1.06)}
 .gcard.locked .gc-art.rocket-art{opacity:1}
 .gcard.locked .gc-art.rocket-art img{filter:saturate(.42) brightness(.6)}
 .gc-art.rocket-art .gc-top{position:absolute;top:14px;left:16px;right:16px;z-index:2}
@@ -823,7 +836,7 @@ body.scope-full-open{overflow:hidden}
  .top1 .podium-name{font-size:30px}
  .podium-score b{font-size:29px}.top1 .podium-score b{font-size:38px}
  .podium-stats{gap:5px;padding-top:16px}
- .podium-stats .stat-cell label{font-size:8.5px;letter-spacing:.05em}
+ .podium-stats .stat-cell label{font-size:8px;letter-spacing:0;white-space:normal;line-height:1.35}
  .podium-stats output{font-size:15px}
  .podium-open{font-size:12px}
  .rank-rest-head{margin-top:34px}
@@ -1390,7 +1403,7 @@ section.sec,.mine-section{margin-top:22px}
 
 .gc-art.item-art{height:196px}
 .tele-art{height:168px;margin:-14px -14px 12px;overflow:hidden;border-radius:15px 15px 0 0;position:relative;background:#05070b}
-.tele-art img{width:100%;height:100%;object-fit:contain;object-position:center;display:block;transition:transform .55s ease}
+.tele-art img{width:100%;height:100%;object-fit:cover;object-position:center 42%;display:block;transition:transform .55s ease}
 .tele-card:hover .tele-art img{transform:scale(1.06)}
 .tele-art::after{content:"";position:absolute;inset:auto 0 0;height:52%;pointer-events:none;
  background:linear-gradient(180deg,transparent,rgba(7,9,14,.9) 90%)}
@@ -1942,6 +1955,8 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visibl
  .tele-card{padding:11px;border-radius:14px}
  .tele-art{height:96px;margin:-11px -11px 9px;border-radius:13px 13px 0 0}
  .tele-card h3{font-size:14.5px}
+ .tele-art .gc-top{left:8px;right:8px;top:8px;gap:5px}
+ .tele-art .tier-chip,.tele-art .badge{font-size:9.5px;padding:3px 7px;white-space:nowrap}
  .tele-stats{grid-template-columns:1fr;gap:4px;font-size:11px;margin:8px 0}
  .tele-stats span{padding:4px 7px}
  .tele-card .btn{padding:10px 8px;font-size:12.5px;min-height:42px}
@@ -3256,11 +3271,13 @@ function chartCoords(seedStr,count=5){
 function scopeMetrics(){
  const c=$('scope');if(!c)return null;
  const rect=c.getBoundingClientRect();
- const size=Math.max(200,rect.width),R=size/2;
- return{c,size,R,ppd:R/34*scope.zoom}; /* px per degree */
+ const w=Math.max(200,rect.width),h=Math.max(200,rect.height);
+ const R=Math.min(w,h)/2;
+ return{c,w,h,cx:w/2,cy:h/2,size:Math.max(w,h),R,ppd:R/34*scope.zoom,
+  rect:document.body.classList.contains('scope-full-open')}; /* px per degree */
 }
 function sigScreen(sig,m){
- return[m.R+wrapDeg(sig.chart_x-scope.cx)*m.ppd, m.R-(sig.chart_y-scope.cy)*m.ppd];
+ return[m.cx+wrapDeg(sig.chart_x-scope.cx)*m.ppd, m.cy-(sig.chart_y-scope.cy)*m.ppd];
 }
 function scopeStep(dt){
  /* 부드러운 줌 보간 (휠/버튼/키 입력은 zoomTarget만 움직인다) */
@@ -3294,7 +3311,7 @@ function scopeStep(dt){
  const m=scopeMetrics();if(!m||!S.signals.length){scope.nearest=-1;scope.locked=-1;return}
  let best=-1,bestD=1e9;
  S.signals.forEach((sig,i)=>{const[px,py]=sigScreen(sig,m);
-  const d=Math.hypot(px-m.R,py-m.R);sig._d=d;sig._px=px;sig._py=py;
+  const d=Math.hypot(px-m.cx,py-m.cy);sig._d=d;sig._px=px;sig._py=py;
   if(d<bestD){bestD=d;best=i}});
  scope.nearest=best;scope.nearestD=bestD;
  const prevLocked=scope.locked;
@@ -3331,11 +3348,11 @@ function cellHash(ix,iy,layer){
 function smooth01(v){v=clamp(v,0,1);return v*v*(3-2*v)}
 const DEEP_LAYERS=[
  {cell:5,   reveal:.8, per:3, size:.55, alpha:.5},   /* 카탈로그 너머 희미한 별 */
- {cell:1.6, reveal:2.2,per:3, size:.6,  alpha:.62},
- {cell:.5,  reveal:5,  per:2, size:.7,  alpha:.72},
- {cell:.16, reveal:11, per:2, size:.85, alpha:.8},
- {cell:.055,reveal:24, per:2, size:1,   alpha:.88},
- {cell:.02, reveal:48, per:2, size:1.15,alpha:.95}];
+ {cell:1.6, reveal:2,  per:3, size:.6,  alpha:.62},
+ {cell:.5,  reveal:4.5,per:2, size:.7,  alpha:.72},
+ {cell:.16, reveal:9,  per:2, size:.85, alpha:.8},
+ {cell:.055,reveal:18, per:2, size:1,   alpha:.88},
+ {cell:.02, reveal:36, per:2, size:1.15,alpha:.95}];
 const DEEP_COLS=['#eef3fb','#dfe9f7','#fff3dd','#cfe0f4','#f6e8d2','#ffd9a0','#b9ccff'];
 const glowSprites={};
 function glowSprite(col){
@@ -3363,8 +3380,9 @@ function drawVectorStar(x,px,py,r,col,alpha,spikeLen){
  x.beginPath();x.arc(px,py,Math.max(.45,r),0,7);x.fill();
  x.globalAlpha=1;
 }
-function drawDeepLayers(x,R,size,ppd,cRa,cDec,viewDeg,now){
+function drawDeepLayers(x,CX,CY,W,H,ppd,cRa,cDec,viewDeg,now){
  const zoom=scope.zoom;
+ viewDeg=Math.max(viewDeg,(W/2)/ppd,(H/2)/ppd)+2;
  /* 심우주 천체: 성운/은하 — 확대할수록 드러나고 크기도 함께 커진다 */
  if(zoom>1.6){
   const fade=smooth01((zoom-1.6)/2.4),cell=3.2;
@@ -3377,23 +3395,23 @@ function drawDeepLayers(x,R,size,ppd,cRa,cDec,viewDeg,now){
    const dec=(iy+cellHash(ix,iy,93))*cell;
    if(Math.abs(dec)>86)continue;
    const dx=-wrapDeg(ra-cRa)*Math.cos(dec*Math.PI/180),dy=dec-cDec;
-   const px=R+dx*ppd,py=R-dy*ppd;
+   const px=CX+dx*ppd,py=CY-dy*ppd;
    const radDeg=.35+cellHash(ix,iy,94)*.95;
-   const rad=Math.min(R*1.1,radDeg*ppd);
-   if(px<-rad||py<-rad||px>size+rad||py>size+rad)continue;
+   const rad=Math.min(Math.min(W,H)*.5,radDeg*ppd);
+   if(px<-rad||py<-rad||px>W+rad||py>H+rad)continue;
    const hue=cellHash(ix,iy,95);
    const cols=hue<.34?['190,170,255','120,90,200']:hue<.67?['140,220,230','60,140,180']:['255,205,160','200,130,80'];
    const galaxy=cellHash(ix,iy,96)>.55;
    x.save();x.translate(px,py);x.rotate(cellHash(ix,iy,97)*Math.PI);
    x.scale(1,galaxy?.38:.72);
    const g=x.createRadialGradient(0,0,0,0,0,rad);
-   g.addColorStop(0,`rgba(${cols[0]},${.30*fade})`);
-   g.addColorStop(.45,`rgba(${cols[1]},${.13*fade})`);
+   g.addColorStop(0,`rgba(${cols[0]},${.15*fade})`);
+   g.addColorStop(.45,`rgba(${cols[1]},${.06*fade})`);
    g.addColorStop(1,`rgba(${cols[1]},0)`);
    x.fillStyle=g;x.beginPath();x.arc(0,0,rad,0,7);x.fill();
    if(galaxy){ /* 은하 중심 코어 */
     const cg=x.createRadialGradient(0,0,0,0,0,rad*.22);
-    cg.addColorStop(0,`rgba(255,244,220,${.5*fade})`);cg.addColorStop(1,'rgba(255,244,220,0)');
+    cg.addColorStop(0,`rgba(255,244,220,${.28*fade})`);cg.addColorStop(1,'rgba(255,244,220,0)');
     x.fillStyle=cg;x.beginPath();x.arc(0,0,rad*.22,0,7);x.fill();
    }
    x.restore();
@@ -3419,8 +3437,8 @@ function drawDeepLayers(x,R,size,ppd,cRa,cDec,viewDeg,now){
     if(h3>Math.cos(dec*Math.PI/180)*.92+.08)continue; /* 극지방 밀도 보정 */
     const dx=-wrapDeg(ra-cRa)*Math.cos(dec*Math.PI/180),dy=dec-cDec;
     if(Math.abs(dx)>viewDeg+pad||Math.abs(dy)>viewDeg+pad)continue;
-    const px=R+dx*ppd,py=R-dy*ppd;
-    if(px<-6||py<-6||px>size+6||py>size+6)continue;
+    const px=CX+dx*ppd,py=CY-dy*ppd;
+    if(px<-6||py<-6||px>W+6||py>H+6)continue;
     const bright=Math.pow(cr(),3.4);
     const tw=REDUCED?1:.82+.18*Math.sin(now/1000+h1*40);
     const r=lay.size*(.45+bright*1.5);
@@ -3433,26 +3451,29 @@ function drawDeepLayers(x,R,size,ppd,cRa,cDec,viewDeg,now){
 }
 function drawScope(now){
  const m=scopeMetrics();if(!m)return;
- const{c,size,R,ppd}=m;
+ const{c,w:W,h:H,cx:CX,cy:CY,R,ppd,rect}=m;
  const dpr=Math.min(2,devicePixelRatio||1);
- if(c.width!==Math.round(size*dpr)){c.width=c.height=Math.round(size*dpr)}
+ if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){
+  c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
  const x=c.getContext('2d');
  x.setTransform(dpr,0,0,dpr,0,0);
  /* 배경: 근흑 + 은하수 띠 (먼 레이어, 패럴랙스 0.45배로 느리게) */
- x.fillStyle='#04060a';x.fillRect(0,0,size,size);
- x.save();x.beginPath();x.arc(R,R,R,0,7);x.clip();
+ x.fillStyle='#04060a';x.fillRect(0,0,W,H);
+ x.save();x.beginPath();
+ if(rect)x.rect(0,0,W,H);else x.arc(CX,CY,R,0,7);
+ x.clip();
  const cRa=scopeCenterRa(),cDec=scopeCenterDec();
- const viewDeg=34/scope.zoom; /* 시야 반지름(도) */
- const bx=R+wrapDeg(0-scope.cx*.45)*ppd,by=R-(6-scope.cy*.45)*ppd;
+ const viewDeg=Math.max(34/scope.zoom,(W/2)/ppd,(H/2)/ppd); /* 시야 반지름(도) */
+ const bx=CX+wrapDeg(0-scope.cx*.45)*ppd,by=CY-(6-scope.cy*.45)*ppd;
  x.save();x.translate(bx,by);x.rotate(-.62);
- const bw=Math.min(size*3,160*ppd),bh=Math.min(size*1.4,30*ppd);
- const bandA=.10/(1+scope.zoom*.22); /* 확대할수록 은하수 띠는 옅어진다 */
+ const bw=Math.min(Math.hypot(W,H)*1.6,160*ppd),bh=Math.min(Math.min(W,H)*.55,30*ppd);
+ const bandA=.055/(1+scope.zoom*.22); /* 확대할수록 은하수 띠는 옅어진다 */
  const g=x.createLinearGradient(0,-bh,0,bh);
  g.addColorStop(0,'rgba(120,140,170,0)');g.addColorStop(.5,`rgba(150,170,200,${bandA})`);g.addColorStop(1,'rgba(120,140,170,0)');
  x.fillStyle=g;x.fillRect(-bw/2,-bh,bw,bh*2);
  x.restore();
  /* 심우주 천체 + 심층 별 레이어 (확대할수록 새로 드러남) */
- drawDeepLayers(x,R,size,ppd,cRa,cDec,viewDeg,now);
+ drawDeepLayers(x,CX,CY,W,H,ppd,cRa,cDec,viewDeg,now);
  /* 실제 별 전체 하늘: 시야 안만 컬링해 벡터로 렌더링 (RA wrap 투영) */
  const starGrow=.72+.34*Math.sqrt(scope.zoom); /* 확대해도 코어는 완만하게 성장 */
  for(const st of scope.stars){
@@ -3461,8 +3482,8 @@ function drawScope(now){
   const dRa=wrapDeg(st.ra-cRa);
   const dx=-dRa*Math.cos(st.dec*Math.PI/180);
   if(Math.abs(dx)>viewDeg+4)continue;
-  const px=R+dx*ppd,py=R-dDec*ppd;
-  if(px<-8||py<-8||px>size+8||py>size+8)continue;
+  const px=CX+dx*ppd,py=CY-dDec*ppd;
+  if(px<-8||py<-8||px>W+8||py>H+8)continue;
   const tw=REDUCED?1:.8+.2*Math.sin(now/900+st.ph);
   const r=Math.min(6.5,st.s*starGrow);
   const spike=st.mag<=2.6?r*(5+Math.log2(1+scope.zoom)*2.2):0;
@@ -3471,21 +3492,21 @@ function drawScope(now){
    x.font='11px "IBM Plex Mono",monospace';x.fillText(st.name,px+8,py-6);x.globalAlpha=1}
  }
  /* RA/DEC 그리드: 확대 단계에 맞춰 간격이 좁아지는 적응형 그리드 */
- const gridSteps=[15,5,2,1,.5,.2,.1,.05,.02];
- const gStep=gridSteps.find(s=>viewDeg*2/s<=9)||.02;
+ const gridSteps=[60,30,15,5,2,1,.5,.2,.1,.05,.02];
+ const gStep=gridSteps.find(s=>viewDeg*2/s<=9)||60;
  x.strokeStyle='rgba(190,205,228,.08)';x.lineWidth=1;
  x.fillStyle='rgba(205,220,240,.62)';x.font='11px "IBM Plex Mono",monospace';
  const fmtDeg=v=>gStep>=1?`${Math.round(v)}°`:`${v.toFixed(gStep<.1?2:1)}°`;
  for(let ra=Math.floor((cRa-viewDeg)/gStep)*gStep;ra<=cRa+viewDeg;ra+=gStep){
   const dx=-wrapDeg(ra-cRa)*Math.cos(cDec*Math.PI/180);
-  const px=R+dx*ppd;if(px<0||px>size)continue;
-  x.beginPath();x.moveTo(px,0);x.lineTo(px,size);x.stroke();
+  const px=CX+dx*ppd;if(px<0||px>W)continue;
+  x.beginPath();x.moveTo(px,0);x.lineTo(px,H);x.stroke();
   const raN=((ra%360)+360)%360;
-  x.fillText(gStep>=15?(raN/15)+'h':fmtDeg(raN),px+5,size-14);
+  x.fillText(gStep>=15?(raN/15)+'h':fmtDeg(raN),px+5,H-14);
  }
  for(let dec=Math.max(-90,Math.floor((cDec-viewDeg)/gStep)*gStep);dec<=Math.min(90,cDec+viewDeg);dec+=gStep){
-  const py=R-(dec-cDec)*ppd;if(py<0||py>size)continue;
-  x.beginPath();x.moveTo(0,py);x.lineTo(size,py);x.stroke();
+  const py=CY-(dec-cDec)*ppd;if(py<0||py>H)continue;
+  x.beginPath();x.moveTo(0,py);x.lineTo(W,py);x.stroke();
   x.fillText((dec>0?'+':'')+fmtDeg(dec),12,py-5);
  }
  /* 노이즈 점 (벌칙 없음, 신호와 혼합 · 120° 타일 순환, 고배율에서는 사라짐) */
@@ -3493,8 +3514,8 @@ function drawScope(now){
  for(const n of noiseFade>0?scope.noise:[]){
   const dx=((n.x-scope.cx+60)%120+120)%120-60;
   const dy=((n.y-scope.cy+60)%120+120)%120-60;
-  const px=R+dx*ppd,py=R-dy*ppd;
-  if(px<0||py<0||px>size||py>size)continue;
+  const px=CX+dx*ppd,py=CY-dy*ppd;
+  if(px<0||py<0||px>W||py>H)continue;
   const blink=REDUCED?.5:.35+.4*Math.abs(Math.sin(now/1400+n.ph));
   x.globalAlpha=blink*noiseFade;x.fillStyle='#cfe0f2';
   x.beginPath();x.arc(px,py,n.s,0,7);x.fill();
@@ -3506,11 +3527,13 @@ function drawScope(now){
   if(px==null)return;
   const isNear=i===scope.nearest,isLock=i===scope.locked;
   const hintBoost=scope.hinted&&isNear;
-  if(px<-30||py<-30||px>size+30||py>size+30){
+  if(px<-30||py<-30||px>W+30||py>H+30){
    /* 가장자리 방향 틱 */
    if(isNear){
-    const ang=Math.atan2(py-R,px-R);
-    const tx=R+Math.cos(ang)*(R-20),ty=R+Math.sin(ang)*(R-20);
+    const ang=Math.atan2(py-CY,px-CX);
+    const edge=Math.min((W/2-24)/Math.max(.2,Math.abs(Math.cos(ang))),
+     (H/2-24)/Math.max(.2,Math.abs(Math.sin(ang))));
+    const tx=CX+Math.cos(ang)*edge,ty=CY+Math.sin(ang)*edge;
     const pulse=REDUCED?1:.65+.35*Math.sin(now/420);
     x.save();x.translate(tx,ty);x.rotate(ang);
     x.globalAlpha=pulse;x.strokeStyle=hintBoost?'#dcbd85':'#9fe3f2';x.lineWidth=2;
@@ -3564,54 +3587,66 @@ function drawScope(now){
  });
  x.restore();
  /* ── 조준경 오버레이: 십자선 + 밀닷 + 눈금 링 ── */
- x.save();x.beginPath();x.arc(R,R,R,0,7);x.clip();
+ x.save();x.beginPath();
+ if(rect)x.rect(0,0,W,H);else x.arc(CX,CY,R,0,7);
+ x.clip();
  const locked=scope.locked>=0;
  const gap=26;
  const cross=(off,style,w)=>{
   x.strokeStyle=style;x.lineWidth=w;x.beginPath();
-  x.moveTo(off,R+off);x.lineTo(R-gap+off,R+off);x.moveTo(R+gap+off,R+off);x.lineTo(size+off,R+off);
-  x.moveTo(R+off,off);x.lineTo(R+off,R-gap+off);x.moveTo(R+off,R+gap+off);x.lineTo(R+off,size+off);
+  x.moveTo(off,CY+off);x.lineTo(CX-gap+off,CY+off);x.moveTo(CX+gap+off,CY+off);x.lineTo(W+off,CY+off);
+  x.moveTo(CX+off,off);x.lineTo(CX+off,CY-gap+off);x.moveTo(CX+off,CY+gap+off);x.lineTo(CX+off,H+off);
   x.stroke();};
  cross(1,'rgba(0,0,0,.65)',1.6); /* 새김 그림자 */
  cross(0,locked?'rgba(159,227,242,.95)':'rgba(222,235,250,.78)',1.2);
  /* 거리 링 (렌즈 고정) */
  x.strokeStyle='rgba(205,220,240,.16)';x.lineWidth=1;
- for(const rr of[R*.34,R*.58,R*.82]){x.beginPath();x.arc(R,R,rr,0,7);x.stroke();}
+ for(const rr of[R*.34,R*.58,R*.82]){x.beginPath();x.arc(CX,CY,rr,0,7);x.stroke();}
  /* 밀닷 */
  x.fillStyle=locked?'rgba(159,227,242,.95)':'rgba(222,235,250,.85)';
  const step=R/6;
  for(let k=1;k<=5;k++)for(const sgn of[-1,1]){
-  x.beginPath();x.arc(R+sgn*k*step,R,2,0,7);x.fill();
-  x.beginPath();x.arc(R,R+sgn*k*step,2,0,7);x.fill();
+  x.beginPath();x.arc(CX+sgn*k*step,CY,2,0,7);x.fill();
+  x.beginPath();x.arc(CX,CY+sgn*k*step,2,0,7);x.fill();
  }
  /* 중심 서클 */
  x.strokeStyle=locked?'#9fe3f2':'rgba(222,235,250,.9)';
  x.lineWidth=locked?2:1.5;
- x.beginPath();x.arc(R,R,locked?17:20,0,7);x.stroke();
+ x.beginPath();x.arc(CX,CY,locked?17:20,0,7);x.stroke();
  x.fillStyle=locked?'#9fe3f2':'rgba(230,240,252,.9)';
- x.beginPath();x.arc(R,R,1.8,0,7);x.fill();
- /* 눈금 링 */
- for(let deg=0;deg<360;deg+=5){
+ x.beginPath();x.arc(CX,CY,1.8,0,7);x.fill();
+ /* 눈금 링 (원형) / 모서리 브래킷 (사각 전체화면) */
+ if(rect){
+  x.strokeStyle='rgba(220,232,248,.75)';x.lineWidth=2;
+  const L=34,pad=14;
+  for(const[sx,sy]of[[1,1],[-1,1],[1,-1],[-1,-1]]){
+   const ex=sx>0?pad:W-pad,ey=sy>0?pad:H-pad;
+   x.beginPath();x.moveTo(ex+sx*L,ey);x.lineTo(ex,ey);x.lineTo(ex,ey+sy*L);x.stroke();
+  }
+ }else for(let deg=0;deg<360;deg+=5){
   const a=deg*Math.PI/180,major=deg%30===0;
   const r1=R-(major?22:12),r2=R-3;
   x.strokeStyle=major?'rgba(230,240,252,.9)':'rgba(205,220,240,.45)';
   x.lineWidth=major?1.6:1;
   x.beginPath();
-  x.moveTo(R+Math.cos(a)*r1,R+Math.sin(a)*r1);
-  x.lineTo(R+Math.cos(a)*r2,R+Math.sin(a)*r2);x.stroke();
+  x.moveTo(CX+Math.cos(a)*r1,CY+Math.sin(a)*r1);
+  x.lineTo(CX+Math.cos(a)*r2,CY+Math.sin(a)*r2);x.stroke();
  }
- x.fillStyle='rgba(220,232,248,.85)';x.font='600 11px "IBM Plex Mono",monospace';x.textAlign='center';
- x.fillText('0',R,34);x.fillText('90',size-30,R+3);x.fillText('180',R,size-24);x.fillText('270',30,R+3);
- x.textAlign='left';
+ if(!rect){
+  x.fillStyle='rgba(220,232,248,.85)';x.font='600 11px "IBM Plex Mono",monospace';x.textAlign='center';
+  x.fillText('0',CX,34);x.fillText('90',W-30,CY+3);x.fillText('180',CX,H-24);x.fillText('270',30,CY+3);
+  x.textAlign='left';
+ }
  /* 비네트 */
- const vg=x.createRadialGradient(R,R,R*.62,R,R,R);
+ const vr=Math.hypot(W,H)/2;
+ const vg=x.createRadialGradient(CX,CY,vr*.55,CX,CY,vr);
  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(.82,'rgba(0,0,0,.28)');vg.addColorStop(1,'rgba(0,0,0,.78)');
- x.fillStyle=vg;x.fillRect(0,0,size,size);
+ x.fillStyle=vg;x.fillRect(0,0,W,H);
  x.restore();
  /* 포착 진행 아크 (조준경 중심) */
  if(scope.captureHold>0){
   x.strokeStyle='#9fe3f2';x.lineWidth=3;x.lineCap='round';
-  x.beginPath();x.arc(R,R,34,-Math.PI/2,-Math.PI/2+Math.PI*2*clamp(scope.captureHold,0,1));x.stroke();
+  x.beginPath();x.arc(CX,CY,34,-Math.PI/2,-Math.PI/2+Math.PI*2*clamp(scope.captureHold,0,1));x.stroke();
  }
 }
 function readoutText(){
@@ -5448,10 +5483,8 @@ function inventorySectionHTML(){
  else if(f.sort==='grade')list=[...list].sort((a,b)=>
   (CAT_RARITY_ORDER[b.rarity]||0)-(CAT_RARITY_ORDER[a.rarity]||0));
  const cards=list.map(it=>{
-  const art=it.item_id==='teleport_core'?'teleport':(it.category||'box');
-  const hue={common:0,rare:28,epic:62,legendary:105}[it.rarity]||0;
   return`<article class="gcard rar-${esc(it.rarity||'common')}">
-   <div class="gc-art rocket-art item-art"><img src="assets/item-${esc(art)}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"${hue?` style="filter:hue-rotate(${hue}deg)"`:''}>
+   <div class="gc-art rocket-art item-art"><img src="${itemArtSrc(it)}" alt="" aria-hidden="true" loading="lazy" decoding="async">
     <div class="gc-top"><span class="tier-chip">${esc(catT().category[it.category]||it.category||'')} · ${esc(rarityText(it.rarity))}</span>
     <span class="badge owned">${esc(ownT().qty(it.quantity))}</span></div></div>
    <div class="gc-name">${esc(S.lang==='ko'?it.name_ko:it.name_en)}</div>
@@ -7153,7 +7186,7 @@ const CAT_T={
   allCategory:'전 카테고리',ownedOnly:'보유만',more:'더 보기',loading:'도감을 불러오는 중…',
   loadFail:'도감을 불러오지 못했습니다.',empty:'조건에 맞는 항목이 없습니다. 검색어나 필터를 바꿔 보세요.',
   sortDefault:'기본순',sortSpeed:'속도순',sortCost:'가격순',sortRarity:'희귀도순',sortName:'이름순',
-  maker:'제조사',propEff:'추진제 효율',wear:'마모/항행',cooldown:'정비 대기',hour:'시간',
+  maker:'제조사',propEff:'추진 효율',wear:'마모',cooldown:'정비',hour:'시간',
   eventOnly:'이벤트 보상 전용',craftEvent:'제작 · 이벤트 보상',craftOnly:'제작',
   obtain:{discovery:'발견 보상',event:'이벤트 보상',mission:'미션 보상',market:'거래',craft:'제작 재료'},
   category:{lens:'렌즈',sensor:'센서',filter:'필터',mount:'마운트',analyzer:'분석기',antenna:'안테나',
@@ -7220,6 +7253,59 @@ function catalogFiltered(){
  else if(c.sort==='name')list=[...list].sort(byName);
  return list;
 }
+
+/* 아이템 고유 아트: sort 1~100 → item-v001~v100 (전부 다른 그림) */
+function itemArtSrc(it){
+ if(it.id==='teleport_core'||it.item_id==='teleport_core')return'assets/item-teleport.webp';
+ const n=Number(it.sort);
+ if(n>=1&&n<=100)return`assets/item-v${String(n).padStart(3,'0')}.webp`;
+ return`assets/item-${it.category||'box'}.webp`;
+}
+/* 장비 특장점: 실제 스탯에서 장점/단점을 뽑는다 (좋을수록 비싼 가격과 연결) */
+function traitHTML(pro,con){
+ return`<div class="gc-trait">${pro?`<span class="pro">${esc(pro)}</span>`:''}${con?`<span class="con">${esc(con)}</span>`:''}</div>`;
+}
+function rocketTraits(r){
+ const ko=S.lang==='ko';
+ const pros=[],cons=[];
+ const tierBase=[1,1.10,1.19,1.29,1.40,1.52][r.tier-1];
+ if(r.race_speed_factor>=tierBase+.012)pros.push(ko?`등급 내 최고 속도 ×${Number(r.race_speed_factor).toFixed(2)}`:`Top speed in tier ×${Number(r.race_speed_factor).toFixed(2)}`);
+ else if(r.race_speed_factor<=tierBase-.012)cons.push(ko?'등급 내 속도는 느린 편':'Slow for its tier');
+ if(r.propellant_factor<=.95)pros.push(ko?`추진제 절약 ${Math.round((1-r.propellant_factor)*100)}%`:`Saves ${Math.round((1-r.propellant_factor)*100)}% propellant`);
+ if(r.propellant_factor>=1.05)cons.push(ko?`추진제 ${Math.round((r.propellant_factor-1)*100)}% 더 소모`:`Burns ${Math.round((r.propellant_factor-1)*100)}% more propellant`);
+ if(r.durability_wear<=4)pros.push(ko?'내구성이 강해 수리 부담이 적음':'Durable, low repair burden');
+ if(r.durability_wear>=9)cons.push(ko?'마모가 빨라 자주 수리해야 함':'Wears fast, frequent repairs');
+ if(r.cooldown_hours<=.6)pros.push(ko?'쿨다운이 짧아 연속 발사 가능':'Short cooldown, rapid relaunch');
+ if(r.cooldown_hours>=4)cons.push(ko?`쿨다운 ${Number(r.cooldown_hours).toFixed(1)}시간으로 김`:`Long ${Number(r.cooldown_hours).toFixed(1)}h cooldown`);
+ if(r.rarity==='legendary')pros.push(ko?'전설 등급 — 이벤트로만 획득':'Legendary — event only');
+ if(!pros.length)pros.push(ko?'균형 잡힌 성능':'Balanced performance');
+ if(!cons.length)cons.push(ko?'뚜렷한 약점 없음, 그만큼 비쌈':'No clear weakness — priced accordingly');
+ return traitHTML(pros[0],cons[0]);
+}
+function telescopeTraits(x){
+ const ko=S.lang==='ko',pros=[],cons=[];
+ const zoom=effectiveZoom(x);
+ if(zoom>=40)pros.push(ko?`최대 ×${zoom} 확대 — 심우주까지 선명`:`×${zoom} zoom, deep-space clarity`);
+ else if(zoom>=20)pros.push(ko?`×${zoom} 확대`:`×${zoom} zoom`);
+ if(x.signal_bonus>=2)pros.push(ko?`스캔 신호 +${x.signal_bonus}개`:`+${x.signal_bonus} signals per scan`);
+ if(x.grade_bias>=3.5)pros.push(ko?'고등급 신호가 잘 잡힘':'Attracts high-grade signals');
+ if(x.max_sector>=99)pros.push(ko?'전 섹터 관측 가능':'All sectors observable');
+ if(x.tier<=2)cons.push(ko?'먼 섹터는 관측 불가':'Cannot reach far sectors');
+ if(x.signal_bonus===0)cons.push(ko?'신호 개수 보너스 없음':'No signal-count bonus');
+ if(x.clue_level<=1)cons.push(ko?'단서가 거칠게만 표시됨':'Coarse clues only');
+ if(!pros.length)pros.push(ko?'입문용으로 무난함':'Solid starter scope');
+ if(!cons.length)cons.push(ko?'제작 비용이 매우 비쌈':'Very expensive to craft');
+ return traitHTML(pros[0],cons[0]);
+}
+function itemTraits(it){
+ const ko=S.lang==='ko';
+ const pro=ko?it.effect_ko:it.effect_en;
+ const con=it.rarity==='legendary'?(ko?'전설 등급 — 구하기 극히 어려움':'Legendary — extremely hard to obtain')
+  :it.rarity==='epic'?(ko?'에픽 등급 — 획득 경로가 제한적':'Epic — limited sources')
+  :it.obtain==='event'?(ko?'이벤트에서만 획득':'Event only')
+  :(ko?'등급이 낮아 효과는 소폭':'Low tier, modest effect');
+ return traitHTML(pro,con);
+}
 function catalogRocketCard(r){
  const c=S.catalog,w=S.wallet||{credits:0,data_shards:0};
  const ownedTiers=S.rockets.map(x=>x.tier);
@@ -7247,6 +7333,7 @@ function catalogRocketCard(r){
    ${statCell(catT().wear,'−'+r.durability_wear)}
    ${statCell(catT().cooldown,Number(r.cooldown_hours).toFixed(1)+'<small>'+catT().hour+'</small>')}
   </div>
+  ${rocketTraits(r)}
   ${costRow}
   <div class="gc-spacer"></div>
   ${needsTier?`<div class="gc-notes"><div class="gc-note warn">${esc(t().craftNeedsTier(needsTier))}</div></div>`:''}
@@ -7257,13 +7344,12 @@ function catalogItemCard(it){
  const badge=it.owned_count>0
   ?`<span class="badge owned">${esc(catT().owned(it.owned_count))}</span>`
   :`<span class="badge">${esc(catT().notOwned)}</span>`;
- const art=it.id==='teleport_core'?'teleport':(it.category||'box');
- const hue={common:0,rare:28,epic:62,legendary:105}[it.rarity]||0;
+ const art=itemArtSrc(it);
  return`<article class="gcard rar-${it.rarity}${it.owned_count>0?'':' locked'}">
-  <div class="gc-art rocket-art item-art"><img src="assets/item-${art}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"${hue?` style="filter:hue-rotate(${hue}deg)"`:''}>
+  <div class="gc-art rocket-art item-art"><img src="${art}" alt="" aria-hidden="true" loading="lazy" decoding="async">
    <div class="gc-top"><span class="tier-chip">${esc(catT().category[it.category]||it.category)} · ${esc(rarityText(it.rarity))}</span>${badge}</div></div>
   <div class="gc-name">${esc(S.lang==='ko'?it.name_ko:it.name_en)}</div>
-  <div class="gc-sub">${esc(S.lang==='ko'?it.effect_ko:it.effect_en)}</div>
+  ${itemTraits(it)}
   <div class="gc-spacer"></div>
   <div class="gc-notes"><div class="gc-note">${esc(catT().obtain[it.obtain]||it.obtain||'')}</div></div>
   ${it.id==='teleport_core'?`<div class="gc-cta"><button class="btn teleport" data-teleport-buy="1">${esc(t().teleportBuy)}</button></div>`:''}
@@ -7288,7 +7374,7 @@ function catalogTelescopeCard(x){
    <span>${esc(t().teleZoom(effectiveZoom(x)))}</span><span>${esc(t().teleClue(x.clue_level))}</span>
    <span>${esc(t().teleGradeBias(x.grade_bias))}</span>
    ${S.user&&!x.owned&&(shortC||shortS)?`<span style="color:#ffb27a">−${fmtNum(shortC)} · −${fmtNum(shortS)}</span>`:'<span></span>'}
-  </div>${action}</article>`;
+  </div>${telescopeTraits(x)}${action}</article>`;
 }
 function renderCatalog(){
  const el=$('view-catalog');if(!el)return;

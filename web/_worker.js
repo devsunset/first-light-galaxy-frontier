@@ -1937,7 +1937,7 @@ async function equippedTelescope(env, userId) {
   if (rows.length) return telescopeOut(rows[0], true, true);
   const base = await sql(env, `SELECT * FROM telescope_defs WHERE id = $1`, [BASE_TELESCOPE_ID]);
   return base.length ? telescopeOut(base[0], true, true)
-    : { id: BASE_TELESCOPE_ID, tier: 1, max_sector: 1, signal_bonus: 0, grade_bias: 1, zoom_max: 2, clue_level: 1 };
+    : { id: BASE_TELESCOPE_ID, tier: 1, max_sector: 1, signal_bonus: 0, grade_bias: 1, zoom_max: 8, clue_level: 1 };
 }
 async function handleTelescopes(request, env) {
   const user = await currentUser(request, env);
@@ -4232,7 +4232,7 @@ async function handleInventory(request, env) {
   const user = await requireUser(request, env);
   const rows = await sql(env,
     `SELECT i.item_id, i.quantity, d.kind, d.name_ko, d.name_en, d.tier,
-            d.category, d.effect_ko, d.effect_en, d.obtain
+            d.category, d.effect_ko, d.effect_en, d.obtain, d.sort
      FROM inventory i JOIN item_defs d ON d.id = i.item_id
      WHERE i.user_id = $1 AND i.quantity > 0 ORDER BY d.sort, i.item_id`, [user.id]);
   const equipment = await equipmentState(env, user.id);
@@ -4244,7 +4244,7 @@ async function handleInventory(request, env) {
       item_id: r.item_id, quantity: int(r.quantity), kind: r.kind,
       name_ko: r.name_ko, name_en: r.name_en, tier: r.tier, rarity: r.tier,
       category: r.category, effect_ko: r.effect_ko, effect_en: r.effect_en,
-      obtain: r.obtain,
+      obtain: r.obtain, sort: int(r.sort),
     })),
   });
 }
@@ -4327,7 +4327,7 @@ async function handleCatalogItems(request, env, url) {
   const f = catalogFilters(url);
   const rows = await sql(env,
     `SELECT d.id, d.kind, d.category, d.name_ko, d.name_en, d.tier AS rarity,
-            d.effect_ko, d.effect_en, d.obtain,
+            d.effect_ko, d.effect_en, d.obtain, d.sort,
             COALESCE((SELECT i.quantity FROM inventory i
                       WHERE i.item_id = d.id AND i.user_id = $1), 0) AS owned_count
      FROM item_defs d
@@ -4342,7 +4342,7 @@ async function handleCatalogItems(request, env, url) {
     items: rows.map(r => ({
       id: r.id, kind: r.kind, category: r.category, rarity: r.rarity,
       name_ko: r.name_ko, name_en: r.name_en,
-      effect_ko: r.effect_ko, effect_en: r.effect_en, obtain: r.obtain,
+      effect_ko: r.effect_ko, effect_en: r.effect_en, obtain: r.obtain, sort: int(r.sort),
       owned_count: int(r.owned_count) ?? 0,
     })),
     total: rows.length,
