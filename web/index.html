@@ -2880,6 +2880,26 @@ img{-webkit-user-drag:none;user-select:none}
 .detail-grid small{display:block;color:var(--muted);font-size:11px;letter-spacing:.1em;margin-bottom:3px}
 .detail-grid b{font-size:15px}
 .gcard,.tele-card{cursor:pointer}
+
+/* ═══ 고도화 배치: 체감 완성도 ═══ */
+.card-grid>*{animation:cardIn .5s cubic-bezier(.2,.9,.3,1) both}
+.card-grid>*:nth-child(2){animation-delay:.04s}.card-grid>*:nth-child(3){animation-delay:.08s}
+.card-grid>*:nth-child(4){animation-delay:.12s}.card-grid>*:nth-child(5){animation-delay:.16s}
+.card-grid>*:nth-child(6){animation-delay:.2s}.card-grid>*:nth-child(n+7){animation-delay:.24s}
+@keyframes cardIn{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+.gcard{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.gcard:hover{box-shadow:0 22px 48px rgba(0,0,0,.55),0 0 0 1px rgba(var(--accent-rgb),.35),0 0 34px rgba(var(--accent-rgb),.16)}
+.gcard:active{transform:scale(.985)}
+.btn{transition:transform .15s ease,filter .15s ease,box-shadow .2s ease}
+.btn:active:not(:disabled){transform:scale(.97)}
+button,a,.gcard,.tele-card{-webkit-tap-highlight-color:transparent}
+@media(pointer:coarse){.btn{min-height:48px}.chip,.today-chip{min-height:42px}}
+.sig-card.locked{box-shadow:0 0 0 1px rgba(var(--accent-rgb),.8),0 0 26px rgba(var(--accent-rgb),.35)}
+.capture-btn.gold{animation:capturePulse 1.6s ease-in-out infinite}
+@keyframes capturePulse{0%,100%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.0)}50%{box-shadow:0 0 26px 2px rgba(var(--accent-rgb),.45)}}
+::selection{background:rgba(var(--accent-rgb),.45)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.card-grid>*,.capture-btn.gold{animation:none}}
 </style>
 </head>
 <body data-view="hunt">
@@ -4190,8 +4210,10 @@ function readoutText(){
   fov:fov>=1?fov.toFixed(1)+'°':Math.round(fov*60)+'′',
   snr:(scope.snr+(REDUCED?0:Math.random()*.3)).toFixed(1)};
 }
+let lastReadoutAt=0;
 function updateReadout(){
  const el=$('readout');if(!el)return;
+ const nowR=performance.now();if(nowR-lastReadoutAt<120)return;lastReadoutAt=nowR;
  const r=readoutText();
  const heading=((scope.cx%360)+360)%360;
  const card=(S.lang==='ko'?['북','북동','동','남동','남','남서','서','북서']:['N','NE','E','SE','S','SW','W','NW'])[Math.round(heading/45)%8];
@@ -5745,7 +5767,7 @@ function benefitRows(kind,o){
  if(kind==='rocket'){
   const f=Number(o.race_speed_factor||1);
   rows.push([ko?'항행 단축':'Faster voyage',ko?`속도 ×${f.toFixed(2)} — 같은 행성까지 항행 시간이 ${Math.round((1-1/f)*100)}% 줄어듭니다. 경쟁 로켓보다 먼저 도착할 확률이 오릅니다.`:`Speed ×${f.toFixed(2)} cuts voyage time by ${Math.round((1-1/f)*100)}%.`]);
-  if(o.propellant_factor!=null)rows.push([ko?'추진제 효율':'Propellant',ko?`발사 추진제 소모가 기본 대비 ${Math.round((2-o.propellant_factor)*100)}% 수준입니다.`:`Propellant use ${Math.round((2-o.propellant_factor)*100)}% of base.`]);
+  if(o.propellant_factor!=null)rows.push([ko?'추진제 효율':'Propellant',ko?`발사 추진제를 기본보다 ${Math.round((1-o.propellant_factor)*100)}% 아낍니다.`:`Propellant use ${Math.round((1-o.propellant_factor)*100)}% of base.`]);
   if(o.durability_wear!=null)rows.push([ko?'내구도':'Durability',ko?`항행 1회마다 내구도 −${o.durability_wear}. 0이 되면 수리 전까지 발사할 수 없습니다.`:`Wear −${o.durability_wear} per flight.`]);
   if(o.cooldown_hours!=null)rows.push([ko?'정비 시간':'Cooldown',ko?`도착 후 ${Number(o.cooldown_hours).toFixed(1)}시간 정비하면 다시 발사할 수 있습니다.`:`Ready again after ${Number(o.cooldown_hours).toFixed(1)}h.`]);
   rows.push([ko?'사용법':'How to use',ko?'행성 화면에서 이 로켓을 골라 발사하세요. 강화하면 속도와 추진제 효율이 더 오릅니다.':'Pick this rocket on a planet screen and launch. Enhance it for more speed and efficiency.']);
@@ -6217,7 +6239,7 @@ function inventorySectionHTML(){
     <div class="gc-top"><span class="tier-chip">${esc(catT().category[it.category]||it.category||'')} · ${esc(rarityText(it.rarity))}</span>
     <span class="badge owned">${esc(ownT().qty(it.quantity))}</span></div></div>
    <div class="gc-name">${esc(S.lang==='ko'?it.name_ko:it.name_en)}</div>
-   <div class="gc-sub">${esc(S.lang==='ko'?it.effect_ko:it.effect_en)}</div>
+   <div class="gc-sub">${esc(S.lang==='ko'?it.effect_ko:it.effect_en)}${itemRealEffect(it)?' · '+esc(itemRealEffect(it)):''}</div>
    <div class="gc-spacer"></div>
    <div class="gc-notes"><div class="gc-note">${esc(catT().obtain[it.obtain]||it.obtain||'')}</div></div>
    <div class="gc-cta">${itemActionHTML(it)}</div>
@@ -8157,7 +8179,7 @@ function catalogRocketCard(r){
   <div class="gc-sub">${esc(catT().maker)} · ${esc(S.lang==='ko'?r.maker_ko:r.maker_en)} · ${esc(obtainText)}</div>
   ${statBar(t().statSpeed,'×'+Number(r.race_speed_factor).toFixed(2),speedPct(r.race_speed_factor))}
   <div class="stat-grid">
-   ${statCell(catT().propEff,Math.round((2-r.propellant_factor)*100)+'<small>%</small>')}
+   ${statCell(catT().propEff,Math.round((1-r.propellant_factor)*100)+'<small>%</small>')}
    ${statCell(catT().wear,'−'+r.durability_wear)}
    ${statCell(catT().cooldown,Number(r.cooldown_hours).toFixed(1)+'<small>'+catT().hour+'</small>')}
   </div>
