@@ -4,6 +4,7 @@ import {
   durationHours, softCapHours, windowHours, propellantCost, routeFactor,
   voyageBaseSec, voyageDurationSec, rollVoyageEvent, VOYAGE_MIN_SEC, VOYAGE_MAX_SEC,
   stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL,
+  validateNoteInput, NOTE_MAX_LENGTH, NOTE_DAILY_SEND, NOTE_DAILY_RECEIVE,
   decideArrivals, rewardFor, hashPassword, verifyPassword, signJwt, verifyJwt,
   chartCoords, CHART_RANGE_DEG, CHART_MIN_SEP_DEG,
   encodeCursor, decodeCursor, parsePageParams, parseMissionStatusParam,
@@ -1354,3 +1355,18 @@ check('station launch shortens voyage', () =>
   assert.ok(voyageDurationSec(124, 'rare', stationSpeedFactor(5), 0.5).sec
     < voyageDurationSec(124, 'rare', 1, 0.5).sec));
 console.log('station checks passed');
+
+
+// 우주 유리병 편지 검증
+check('note valid', () => assert.equal(validateNoteInput({ body: '안녕, 우주 어딘가의 탐사대장님' }).ok, true));
+check('note empty rejected', () => assert.equal(validateNoteInput({ body: '  ' }).ok, false));
+check('note too long rejected', () =>
+  assert.equal(validateNoteInput({ body: '가'.repeat(NOTE_MAX_LENGTH + 1) }).ok, false));
+check('note banned word rejected', () =>
+  assert.equal(validateNoteInput({ body: '씨발 이거 봐' }).ok, false));
+check('note url rejected', () =>
+  assert.equal(validateNoteInput({ body: 'https://example.com 놀러와' }).ok, false));
+check('note phone rejected', () =>
+  assert.equal(validateNoteInput({ body: '연락해 010-1234-5678' }).ok, false));
+check('note limits sane', () => assert.ok(NOTE_DAILY_SEND >= 1 && NOTE_DAILY_RECEIVE >= 1));
+console.log('note checks passed');

@@ -1563,3 +1563,35 @@ CREATE TABLE IF NOT EXISTS space_stations (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS space_stations_name_lower_key ON space_stations (lower(name));
 CREATE INDEX IF NOT EXISTS space_stations_level_idx ON space_stations (level DESC, created_at ASC);
+
+-- 우주 유리병 편지: 유저가 던진 메모를 다른 유저가 랜덤 수신, 답장·신고·차단
+CREATE TABLE IF NOT EXISTS space_notes (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  author_id    uuid NOT NULL REFERENCES profiles(id),
+  body         text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 140),
+  parent_id    uuid REFERENCES space_notes(id),
+  recipient_id uuid REFERENCES profiles(id),
+  status       text NOT NULL DEFAULT 'floating'
+               CHECK (status IN ('floating','delivered','read','reported','removed')),
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  delivered_at timestamptz,
+  read_at      timestamptz
+);
+CREATE INDEX IF NOT EXISTS space_notes_floating_idx
+  ON space_notes (created_at) WHERE status = 'floating';
+CREATE INDEX IF NOT EXISTS space_notes_recipient_idx
+  ON space_notes (recipient_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS space_notes_author_idx
+  ON space_notes (author_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS space_note_reports (
+  note_id     uuid NOT NULL REFERENCES space_notes(id),
+  reporter_id uuid NOT NULL REFERENCES profiles(id),
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (note_id, reporter_id)
+);
+CREATE TABLE IF NOT EXISTS space_note_blocks (
+  blocker_id uuid NOT NULL REFERENCES profiles(id),
+  blocked_id uuid NOT NULL REFERENCES profiles(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (blocker_id, blocked_id)
+);

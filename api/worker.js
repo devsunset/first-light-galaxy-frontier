@@ -98,6 +98,28 @@ export function validateStationInput(body = {}) {
   return { ok: true, name, motto };
 }
 
+/** 우주 유리병 편지: 140자 메모 검증 + 최소 부적절 단어 필터 */
+export const NOTE_MAX_LENGTH = 140;
+export const NOTE_DAILY_SEND = 5;
+export const NOTE_DAILY_RECEIVE = 5;
+const NOTE_BANNED = ['씨발','시발','병신','좆','개새끼','fuck','shit','bitch','http://','https://','www.','카톡','텔레그램','telegram','whatsapp'];
+export function validateNoteInput(body = {}) {
+  const text = String(body.body || '').trim().replace(/\s+/g, ' ');
+  if (!text) return { ok: false, error: '편지 내용을 적어 주세요.' };
+  if ([...text].length > NOTE_MAX_LENGTH) {
+    return { ok: false, error: `편지는 ${NOTE_MAX_LENGTH}자까지 쓸 수 있습니다.` };
+  }
+  if (/[<>&]/.test(text)) return { ok: false, error: '사용할 수 없는 문자가 있습니다.' };
+  const lower = text.toLowerCase();
+  if (NOTE_BANNED.some(w => lower.includes(w))) {
+    return { ok: false, error: '우주 편지에 담을 수 없는 표현이 있습니다. 다듬어 주세요.' };
+  }
+  if (/(\d[ -]?){9,}/.test(text)) {
+    return { ok: false, error: '연락처로 보이는 숫자는 담을 수 없습니다.' };
+  }
+  return { ok: true, body: text };
+}
+
 /** 발견자 전용 발사 윈도우 (시간) */
 export function windowHours(rarityTier) {
   return { common: 2, rare: 6, epic: 12, legendary: 24 }[rarityTier] ?? 2;
@@ -7190,6 +7212,209 @@ async function handleGuildPostDelete(request, env, postId) {
 }
 
 
+
+/* ════════════════ 우주 유리병 편지 ════════════════
+   던진 편지는 우주를 떠다니다 다른 탐사대장이 건져 올린다.
+   자기 편지는 자기가 받지 않고, 같은 편지는 한 번만 배달되며,
+   하루 발송/수신 제한과 신고·차단으로 스팸을 막는다. */
+function noteOut(r, myId) {
+  return {
+    id: r.id, body: r.body, parent_id: r.parent_id,
+    author_id: r.author_id, author_name: r.author_name ?? null,
+    recipient_id: r.recipient_id, status: r.status,
+    is_mine: !!myId && r.author_id === myId,
+    created_at: r.created_at, delivered_at: r.delivered_at, read_at: r.read_at,
+  };
+}
+const NOTE_SELECT = `SELECT n.*, p.name AS author_name
+  FROM space_notes n JOIN profiles p ON p.id = n.author_id`;
+function notesSchemaPending(e) {
+  return /space_notes|space_note_/.test(String(e.message || ''));
+}
+
+/** GET /api/notes — 받은 편지함 + 보낸 편지 + 오늘 남은 횟수 */
+async function handleNotes(request, env) {
+  const user = await optionalUser(request, env);
+  if (!user) return json({ guest: true, inbox: [], sent: [],
+    daily_send: NOTE_DAILY_SEND, daily_receive: NOTE_DAILY_RECEIVE,
+    max_length: NOTE_MAX_LENGTH });
+  try {
+    const [inbox, sent, counts] = await sqlBatch(env, [
+      { query: `${NOTE_SELECT} WHERE n.recipient_id = $1
+                  AND n.status IN ('delivered','read')
+                ORDER BY n.delivered_at DESC NULLS LAST LIMIT 50`,
+        params: [user.id] },
+      { query: `${NOTE_SELECT} WHERE n.author_id = $1
+                ORDER BY n.created_at DESC LIMIT 50`, params: [user.id] },
+      { query: `SELECT
+          (SELECT count(*)::int FROM space_notes
+            WHERE author_id = $1 AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') AS sent_today,
+          (SELECT count(*)::int FROM space_notes
+            WHERE recipient_id = $1 AND delivered_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') AS received_today,
+          (SELECT count(*)::int FROM space_notes
+            WHERE status = 'floating' AND author_id <> $1) AS floating`,
+        params: [user.id] },
+    ]);
+    const c = counts[0] || {};
+    return json({
+      inbox: inbox.map(r => noteOut(r, user.id)),
+      sent: sent.map(r => noteOut(r, user.id)),
+      sent_today: int(c.sent_today) ?? 0,
+      received_today: int(c.received_today) ?? 0,
+      floating: int(c.floating) ?? 0,
+      daily_send: NOTE_DAILY_SEND, daily_receive: NOTE_DAILY_RECEIVE,
+      max_length: NOTE_MAX_LENGTH,
+    });
+  } catch (e) {
+    if (!notesSchemaPending(e)) throw e;
+    return json({ inbox: [], sent: [], schema_pending: true,
+      daily_send: NOTE_DAILY_SEND, daily_receive: NOTE_DAILY_RECEIVE,
+      max_length: NOTE_MAX_LENGTH });
+  }
+}
+
+/** POST /api/notes {body} — 유리병 던지기 */
+async function handleNoteSend(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('note-send:' + user.id, 20, 3600_000);
+  const v = validateNoteInput(await readJson(request));
+  if (!v.ok) throw new HttpError(400, 'bad_note', v.error);
+  let rows;
+  try {
+    rows = await sql(env,
+      `INSERT INTO space_notes (author_id, body)
+       SELECT $1, $2
+       WHERE (SELECT count(*) FROM space_notes
+              WHERE author_id = $1
+                AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') < $3
+       RETURNING id, created_at`,
+      [user.id, v.body, NOTE_DAILY_SEND]);
+  } catch (e) {
+    if (notesSchemaPending(e)) throw new HttpError(503, 'schema_pending', '편지 시스템 준비 중입니다.');
+    throw e;
+  }
+  if (!rows.length) throw new HttpError(429, 'note_daily_limit',
+    `오늘은 편지를 ${NOTE_DAILY_SEND}통까지만 던질 수 있습니다. 내일 다시 던져 주세요.`);
+  return json({ ok: true, note_id: rows[0].id }, 201);
+}
+
+/** POST /api/notes/pull — 떠다니는 유리병 하나 건지기 (랜덤, 자기 것 제외) */
+async function handleNotePull(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('note-pull:' + user.id, 30, 3600_000);
+  let rows;
+  try {
+    rows = await sql(env,
+      `WITH picked AS (
+         SELECT n.id FROM space_notes n
+         WHERE n.status = 'floating' AND n.author_id <> $1
+           AND NOT EXISTS (SELECT 1 FROM space_note_blocks b
+                           WHERE b.blocker_id = $1 AND b.blocked_id = n.author_id)
+           AND (SELECT count(*) FROM space_notes
+                WHERE recipient_id = $1
+                  AND delivered_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') < $2
+         ORDER BY random() LIMIT 1
+         FOR UPDATE SKIP LOCKED
+       ), claimed AS (
+         UPDATE space_notes n SET recipient_id = $1, status = 'delivered',
+           delivered_at = now()
+         FROM picked WHERE n.id = picked.id AND n.status = 'floating'
+         RETURNING n.*
+       )
+       SELECT c.*, p.name AS author_name FROM claimed c
+       JOIN profiles p ON p.id = c.author_id`,
+      [user.id, NOTE_DAILY_RECEIVE]);
+  } catch (e) {
+    if (notesSchemaPending(e)) throw new HttpError(503, 'schema_pending', '편지 시스템 준비 중입니다.');
+    throw e;
+  }
+  if (!rows.length) return json({ ok: true, note: null,
+    message: '지금 우주에 떠다니는 유리병이 없거나 오늘 수신 한도에 닿았습니다.' });
+  return json({ ok: true, note: noteOut(rows[0], user.id) });
+}
+
+/** POST /api/notes/:id/reply {body} — 받은 편지에 답장 (원작성자에게 직접 배달) */
+async function handleNoteReply(request, env, noteId) {
+  const user = await requireUser(request, env);
+  rateLimit('note-reply:' + user.id, 20, 3600_000);
+  const v = validateNoteInput(await readJson(request));
+  if (!v.ok) throw new HttpError(400, 'bad_note', v.error);
+  let rows;
+  try {
+    rows = await sql(env,
+      `INSERT INTO space_notes (author_id, body, parent_id, recipient_id, status, delivered_at)
+       SELECT $1, $2, orig.id, orig.author_id, 'delivered', now()
+       FROM space_notes orig
+       WHERE orig.id = $3 AND orig.recipient_id = $1
+         AND orig.author_id <> $1
+         AND (SELECT count(*) FROM space_notes
+              WHERE author_id = $1
+                AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') < $4
+       RETURNING id`,
+      [user.id, v.body, noteId, NOTE_DAILY_SEND]);
+  } catch (e) {
+    if (notesSchemaPending(e)) throw new HttpError(503, 'schema_pending', '편지 시스템 준비 중입니다.');
+    throw e;
+  }
+  if (!rows.length) throw new HttpError(409, 'reply_not_allowed',
+    '답장할 수 없는 편지이거나 오늘 발송 한도에 닿았습니다.');
+  return json({ ok: true, note_id: rows[0].id }, 201);
+}
+
+/** POST /api/notes/:id/read — 읽음 표시 */
+async function handleNoteRead(request, env, noteId) {
+  const user = await requireUser(request, env);
+  try {
+    await sql(env,
+      `UPDATE space_notes SET status = 'read', read_at = now()
+       WHERE id = $1 AND recipient_id = $2 AND status = 'delivered'`,
+      [noteId, user.id]);
+  } catch (e) {
+    if (notesSchemaPending(e)) throw new HttpError(503, 'schema_pending', '편지 시스템 준비 중입니다.');
+    throw e;
+  }
+  return json({ ok: true });
+}
+
+/** POST /api/notes/:id/report — 신고 (3건 누적 시 자동 숨김) */
+async function handleNoteReport(request, env, noteId) {
+  const user = await requireUser(request, env);
+  rateLimit('note-report:' + user.id, 20, 3600_000);
+  try {
+    await sql(env,
+      `WITH rep AS (
+         INSERT INTO space_note_reports (note_id, reporter_id)
+         SELECT $1, $2 WHERE EXISTS (SELECT 1 FROM space_notes WHERE id = $1)
+         ON CONFLICT DO NOTHING RETURNING note_id
+       )
+       UPDATE space_notes SET status = 'reported'
+       WHERE id = $1 AND status IN ('floating','delivered','read')
+         AND (SELECT count(*) FROM space_note_reports WHERE note_id = $1) >= 3`,
+      [noteId, user.id]);
+  } catch (e) {
+    if (notesSchemaPending(e)) throw new HttpError(503, 'schema_pending', '편지 시스템 준비 중입니다.');
+    throw e;
+  }
+  return json({ ok: true });
+}
+
+/** POST /api/notes/:id/block — 편지 작성자 차단 (이후 그 사람 편지 안 받음) */
+async function handleNoteBlock(request, env, noteId) {
+  const user = await requireUser(request, env);
+  try {
+    await sql(env,
+      `INSERT INTO space_note_blocks (blocker_id, blocked_id)
+       SELECT $2, author_id FROM space_notes
+       WHERE id = $1 AND author_id <> $2
+       ON CONFLICT DO NOTHING`,
+      [noteId, user.id]);
+  } catch (e) {
+    if (notesSchemaPending(e)) throw new HttpError(503, 'schema_pending', '편지 시스템 준비 중입니다.');
+    throw e;
+  }
+  return json({ ok: true });
+}
+
 // ───────────────────────── 라우터 ─────────────────────────
 
 async function handleApi(request, env, url) {
@@ -7228,6 +7453,16 @@ async function handleApi(request, env, url) {
   if (method === 'POST' && path === '/api/comeback/claim') return handleComebackClaim(request, env);
   const enhanceMatch = path.match(/^\/api\/rockets\/([0-9a-f-]{36})\/enhance$/i);
   if (method === 'POST' && enhanceMatch) return handleRocketEnhance(request, env, enhanceMatch[1]);
+  if (method === 'GET' && path === '/api/notes') return handleNotes(request, env);
+  if (method === 'POST' && path === '/api/notes') return handleNoteSend(request, env);
+  if (method === 'POST' && path === '/api/notes/pull') return handleNotePull(request, env);
+  const noteMatch = path.match(/^\/api\/notes\/([0-9a-f-]{36})\/(reply|read|report|block)$/i);
+  if (method === 'POST' && noteMatch) {
+    if (noteMatch[2] === 'reply') return handleNoteReply(request, env, noteMatch[1]);
+    if (noteMatch[2] === 'read') return handleNoteRead(request, env, noteMatch[1]);
+    if (noteMatch[2] === 'report') return handleNoteReport(request, env, noteMatch[1]);
+    return handleNoteBlock(request, env, noteMatch[1]);
+  }
   if (method === 'GET' && path === '/api/stations') return handleStations(request, env, url);
   if (method === 'POST' && path === '/api/stations') return handleStationBuild(request, env);
   if (method === 'POST' && path === '/api/stations/upgrade') return handleStationUpgrade(request, env);
