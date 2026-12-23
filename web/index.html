@@ -3913,6 +3913,26 @@ input[type="range"]{accent-color:var(--accent);background:transparent;border:non
 .hunt-panel .scope-chip{margin-bottom:4px;scroll-margin-bottom:24px}
 .sector-nav .sector-hint{flex:1 1 100%;white-space:nowrap;overflow:hidden;
  text-overflow:ellipsis;line-height:1.45;margin-top:2px}
+
+/* 21차: 데스크톱 탐사 균형 배치 + 포착 바/체크리스트 정리 */
+@media(min-width:1025px){
+ #view-hunt{overflow:hidden}
+ .hunt-grid{width:min(1320px,100%);height:100%;margin-inline:auto;
+  grid-template-columns:minmax(400px,460px) minmax(0,1fr);
+  gap:clamp(28px,3vw,44px);padding:14px clamp(24px,3vw,40px) 22px;align-items:center}
+ .hunt-panel{width:100%;max-height:100%}
+ .scope-side{width:100%;height:100%;justify-content:center}
+ .scope-wrap{width:min(100%,720px,calc(100dvh - 264px));margin-block:34px}
+ .capture-row{bottom:18px;width:min(520px,88%);max-width:88%;
+  flex-direction:column;gap:7px;padding:10px 12px 12px;border-radius:24px}
+ .capture-help{display:block;order:-1;text-align:center;font-size:11px;
+  letter-spacing:.08em;line-height:1.35}
+ .capture-btn{width:100%;min-width:0}
+ .scope-zoom{right:16px;bottom:146px}
+ .hunt-panel .b5-checklist{margin:14px 0 4px;padding:14px 16px;
+  border:1px solid rgba(var(--accent-rgb),.28);border-radius:18px;
+  background:linear-gradient(160deg,rgba(var(--accent-rgb),.08),rgba(5,7,11,.55))}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -10528,6 +10548,30 @@ function normNotif(n){
   read:!!(n.is_read??n.read??n.read_at),
   created_at:n.created_at||null};
 }
+function foregroundFocused(){
+ return document.visibilityState==='visible'&&document.hasFocus();
+}
+function presenceClientKind(){
+ return innerWidth>=900&&matchMedia('(pointer:fine)').matches?'desktop':'mobile';
+}
+let presenceTimer=null,presenceState='';
+async function reportPresence(force=false,override=null){
+ if(!S.user)return;
+ const state=override||{visible:document.visibilityState==='visible',focused:document.hasFocus()};
+ const key=[presenceClientKind(),state.visible,state.focused].join(':');
+ const now=Date.now();
+ if(!force&&key===presenceState&&now-(reportPresence.at||0)<20000)return;
+ presenceState=key;reportPresence.at=now;
+ try{
+  await fetch('/api/presence',{method:'POST',keepalive:true,
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({client_kind:presenceClientKind(),visible:!!state.visible,focused:!!state.focused})});
+ }catch(e){/* 접속 상태 기록 실패가 게임을 막지 않는다 */}
+}
+addEventListener('focus',()=>reportPresence(true));
+addEventListener('blur',()=>reportPresence(true,{visible:document.visibilityState==='visible',focused:false}));
+document.addEventListener('visibilitychange',()=>reportPresence(true));
+addEventListener('pagehide',()=>reportPresence(true,{visible:false,focused:false}));
 async function loadNotifications(silent){
  if(!S.user){S.notifications=[];S.notifUnread=0;updateNotifBadge();return}
  try{
@@ -10540,6 +10584,12 @@ async function loadNotifications(silent){
  }
  updateNotifBadge();
  if(S.notifOpen)renderNotifPanel();
+ /* 데스크톱 웹을 보고 있는 동안에는 새 알림을 조용히 읽음 처리해
+    같은 계정 모바일에서 배지·소리가 울리지 않게 한다. 토스트/효과음 없음. */
+ if(presenceClientKind()==='desktop'&&foregroundFocused()){
+  const unreadIds=S.notifications.filter(n=>!n.read).map(n=>n.id);
+  if(unreadIds.length)markNotifsRead(unreadIds,true,true);
+ }
 }
 function updateNotifBadge(){
  const badge=$('notifBadge'),btn=$('notifBtn');
@@ -10615,7 +10665,7 @@ async function toggleNotifPanel(){
  panel.classList.add('on');renderNotifPanel();updateNotifBadge();
  if(S.user)await loadNotifications(false);
 }
-async function markNotifsRead(ids,all){
+async function markNotifsRead(ids,all,silent=false){
  if(!ids.length)return true;
  const prev=S.notifications.map(n=>({...n})),prevUnread=S.notifUnread;
  S.notifications.forEach(n=>{if(ids.includes(n.id))n.read=true});
@@ -10628,7 +10678,7 @@ async function markNotifsRead(ids,all){
  }catch(e){
   S.notifications=prev;S.notifUnread=prevUnread;
   updateNotifBadge();if(S.notifOpen)renderNotifPanel();
-  notice(roadT().notifLoadFail+' — '+e.message);
+  if(!silent)notice(roadT().notifLoadFail+' — '+e.message);
   return false;
  }
 }
@@ -10927,6 +10977,9 @@ function startPolling(){
  S.pollTimer=setInterval(()=>{if(S.user&&S.enroute.length)pollMissions()},25000);
  clearInterval(S.notifTimer);
  S.notifTimer=setInterval(()=>{if(S.user)loadNotifications(true)},60000);
+ clearInterval(presenceTimer);
+ reportPresence(true);
+ presenceTimer=setInterval(()=>reportPresence(),30000);
 }
 /* ════════════════ 인증 ════════════════ */
 function updateAuthUI(){
@@ -10986,6 +11039,7 @@ async function afterLogin(user,isSignup){
 }
 $('authBtn').onclick=async()=>{
  if(S.user){
+  await reportPresence(true,{visible:false,focused:false});
   try{await fetch('/api/auth/logout',{method:'POST'})}catch(e){}
   S.user=null;S.wallet=null;S.summary=null;S.enroute=[];S.mineCache=null;
   S.eventState=null;S.eventOdds=null;S.eventGradeOdds=null;S.eventPity=null;
@@ -12815,7 +12869,11 @@ new MutationObserver(()=>{clearTimeout(window.__b5tools);window.__b5tools=setTim
 /* 일일 체크리스트 (로컬) */
 function b5DailyChecklist(){
  if(S.route!=='hunt')return;const view=$('view-hunt');
- if(!view||view.querySelector('.b5-checklist'))return;
+ if(!view)return;
+ const panel=view.querySelector('.hunt-panel');
+ const target=innerWidth>=1025&&panel?panel:view;
+ const existing=view.querySelector('.b5-checklist');
+ if(existing){if(existing.parentElement!==target)target.appendChild(existing);return}
  const today=new Date().toISOString().slice(0,10);
  let state={};try{state=JSON.parse(localStorage.getItem('fl-b5-check')||'{}')}catch(e){}
  if(state.date!==today)state={date:today,done:{}};
@@ -12828,7 +12886,7 @@ function b5DailyChecklist(){
   items.map(([k,label])=>`<label class="b5-check-row">
    <input type="checkbox" data-b5check="${k}" ${state.done[k]?'checked':''}>
    <span class="b5-check-box" aria-hidden="true"></span><span class="b5-check-label">${label}</span></label>`).join('');
- view.appendChild(box);
+ target.appendChild(box);
  box.querySelectorAll('[data-b5check]').forEach(c=>c.onchange=()=>{
   state.done[c.dataset.b5check]=c.checked;localStorage.setItem('fl-b5-check',JSON.stringify(state));
   const dn=items.filter(([k])=>state.done[k]).length;
@@ -12838,6 +12896,8 @@ function b5DailyChecklist(){
 }
 new MutationObserver(()=>{clearTimeout(window.__b5chk);window.__b5chk=setTimeout(b5DailyChecklist,400)})
  .observe(document.body,{childList:true,subtree:true});
+addEventListener('resize',()=>{clearTimeout(window.__b5chkResize);
+ window.__b5chkResize=setTimeout(b5DailyChecklist,200)});
 
 /* BATCH5 session/visit/compare/export */
 (function(){

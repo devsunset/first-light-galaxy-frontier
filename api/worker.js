@@ -2044,15 +2044,79 @@ export const NOTIFICATION_KINDS = [
   'planet_offer_accepted', 'season_reward', 'guestbook', 'follow', 'report_status',
 ];
 
+export const PRESENCE_TTL_MS = 90_000;
+export function notificationSuppressedByPresence(presence, nowMs = Date.now()) {
+  const rows = Array.isArray(presence) ? presence : presence ? [presence] : [];
+  return rows.some(row => {
+    if (!row || row.client_kind !== 'desktop' || !row.visible || !row.focused) return false;
+    const updated = new Date(row.updated_at).getTime();
+    return Number.isFinite(updated) && nowMs - updated >= 0 && nowMs - updated <= PRESENCE_TTL_MS;
+  });
+}
+
+let presenceTableReady = null;
+async function ensurePresenceTable(env) {
+  if (!presenceTableReady) {
+    presenceTableReady = sql(env,
+      `CREATE TABLE IF NOT EXISTS user_presence (
+         user_id uuid NOT NULL REFERENCES profiles(id),
+         client_kind text NOT NULL CHECK (client_kind IN ('desktop','mobile')),
+         visible boolean NOT NULL DEFAULT false,
+         focused boolean NOT NULL DEFAULT false,
+         updated_at timestamptz NOT NULL DEFAULT now(),
+         PRIMARY KEY (user_id, client_kind)
+       )`).catch(e => { presenceTableReady = null; throw e; });
+  }
+  return presenceTableReady;
+}
+
+async function desktopForegroundActive(env, userId) {
+  try {
+    await ensurePresenceTable(env);
+    const rows = await sql(env,
+      `SELECT client_kind, visible, focused, updated_at
+         FROM user_presence
+        WHERE user_id = $1 AND client_kind = 'desktop'`,
+      [userId]);
+    return notificationSuppressedByPresence(rows);
+  } catch { return false; }
+}
+
+/** POST /api/presence — 보고 있는 기기 기록. 데스크톱 웹 사용 중이면 모바일 알림 억제. */
+async function handlePresence(request, env) {
+  const user = await requireUser(request, env);
+  const body = await readJson(request);
+  const clientKind = body.client_kind === 'desktop' ? 'desktop' : 'mobile';
+  const visible = body.visible === true;
+  const focused = body.focused === true;
+  await ensurePresenceTable(env);
+  await sql(env,
+    `INSERT INTO user_presence (user_id, client_kind, visible, focused, updated_at)
+     VALUES ($1,$2,$3,$4,now())
+     ON CONFLICT (user_id, client_kind) DO UPDATE
+       SET visible = EXCLUDED.visible, focused = EXCLUDED.focused, updated_at = now()`,
+    [user.id, clientKind, visible, focused]);
+  if (visible && focused) {
+    await sql(env, `UPDATE profiles SET last_active_at = now() WHERE id = $1`, [user.id])
+      .catch(() => {});
+  }
+  return json({ ok: true, client_kind: clientKind, visible, focused,
+                suppress_mobile_notifications: clientKind === 'desktop' && visible && focused });
+}
+
 async function notify(env, { userId, kind, title, body = '', refId = null, dedupeKey = null }) {
   if (!userId) return false;
   try {
+    /* 데스크톱 웹을 보고 있으면 알림은 기록하되 읽음 상태로 넣어
+       모바일 배지·푸시가 울리지 않게 한다. */
+    const suppressed = await desktopForegroundActive(env, userId);
     const rows = await sql(env,
-      `INSERT INTO notifications (user_id, kind, title, body, ref_id, dedupe_key)
-       VALUES ($1,$2,$3,$4,$5,$6)
+      `INSERT INTO notifications
+         (user_id, kind, title, body, ref_id, dedupe_key, is_read, read_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,CASE WHEN $7 THEN now() ELSE NULL END)
        ON CONFLICT (dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING
        RETURNING id`,
-      [userId, kind, title, body, refId ? String(refId) : null, dedupeKey]);
+      [userId, kind, title, body, refId ? String(refId) : null, dedupeKey, suppressed]);
     return rows.length > 0;
   } catch (e) {
     console.error('notification failed', kind, e.message);
@@ -7622,6 +7686,7 @@ async function handleApi(request, env, url) {
   if (method === 'GET' && userMatch) return handleUserProfile(request, env, userMatch[1], url);
   const guestbookMatch = path.match(/^\/api\/guestbook\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
   if (method === 'DELETE' && guestbookMatch) return handleGuestbookDelete(request, env, guestbookMatch[1]);
+  if (method === 'POST' && path === '/api/presence') return handlePresence(request, env);
   if (method === 'GET' && path === '/api/notifications') return handleNotifications(request, env, url);
   if (method === 'POST' && path === '/api/notifications/read') return handleNotificationsRead(request, env);
   // 건의·버그 신고 게시판 (전체 조회·관리는 관리자 계정만)
