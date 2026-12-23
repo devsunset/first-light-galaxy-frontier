@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" style="background:#040508">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -30,12 +30,13 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#040508">
+<style>html,body{background:#040508;margin:0}#bootSkeleton{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#040508;color:#ffe9bb;font-family:Georgia,serif}</style>
 <script>try{var _s=JSON.parse(localStorage.getItem('fl-settings')||'{}');if(_s.theme)document.documentElement.dataset.theme=_s.theme;if(_s.font)document.documentElement.dataset.font=_s.font;document.documentElement.lang=localStorage.getItem('fl-lang')||'ko'}catch(e){}</script>
 <title>FIRST LIGHT: GALAXY FRONTIER</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"></noscript>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Mono:wght@400;500;600;700&family=Noto+Serif+KR:wght@600&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Mono:wght@400;500;600;700&family=Noto+Serif+KR:wght@600&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Mono:wght@400;500;600;700&family=Noto+Serif+KR:wght@600&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{--accent:#dcbd85;--accent-hi:#ffe9b0;--accent-lo:#b9955a;--accent-text:#ffe9bb;--accent-bright:#ffd76a;--accent-rgb:220,189,133;--accent-bright-rgb:255,215,106;--bg:#040508;--ink:#f0f3f8;--muted:#ccd5e2;--faint:#a7b3c4;--line:rgba(230,233,238,.22);--gold:#dcbd85;--cyan:#9fe3f2;--epic:#b3a1d6;--serif:"Cormorant Garamond","Noto Serif KR",serif;--mono:"IBM Plex Mono",monospace}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -3677,6 +3678,36 @@ html[lang="ko"] .today-banner .tb-kicker,html[lang="ko"] .title-chip{letter-spac
  .boot-planet,.boot-bar i{animation:none}
  .boot-bar i{transform:scaleX(.6)}
 }
+
+/* LAYOUT-FIX 13차: 모바일 확인 잔여 + 궤적 번짐·부팅 떨림 (2026-12-24) */
+/* 2 신호 카드 상단: 이름+등급 / 성공률 2행 그리드 — 좁은 2열 카드에서 성공률이
+   우측 경계 밖으로 밀려 잘리던 근본 원인(한 줄 nowrap flex) 제거 */
+.signals{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sig-card{min-width:0;box-sizing:border-box}
+.sig-top{display:grid;grid-template-columns:minmax(0,1fr) auto;
+ grid-template-areas:"name grade" "rate rate";align-items:center;
+ column-gap:6px;row-gap:1px;min-width:0}
+.sig-name{grid-area:name;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sig-grade{grid-area:grade;flex:none;min-width:0;justify-self:end}
+.sig-rate{grid-area:rate;margin-left:0;padding-right:0;justify-self:start;white-space:nowrap}
+.sig-stats,.sig-stat{min-width:0}
+.sig-stat b{overflow-wrap:anywhere}
+/* 3 관측 에너지 번개 아이콘: 글자와 겹치지 않게 고정폭 flex 칸 분리 */
+.attempt-energy{display:flex;align-items:center;gap:8px;margin-top:10px;
+ font-size:13.5px;font-weight:700;color:var(--accent-text)}
+.attempt-energy-icon,.b5-energy-icon{flex:none;display:inline-flex;align-items:center;
+ justify-content:center;width:20px;height:20px;line-height:1;font-size:15px}
+.b5-energy{display:flex;width:fit-content;max-width:100%;box-sizing:border-box;margin-bottom:10px}
+.b5-energy-pips{flex:1 1 auto;min-width:0}
+.b5-energy-pips i{flex:1 1 0;min-width:4px;width:auto}
+/* 부팅 화면: 애니메이션 전부 정지 (행성·로딩바·전환·그림자) — 떨림 재지적 대응 */
+#bootSkeleton,#bootSkeleton *{animation:none!important;transition:none!important}
+#bootSkeleton{transform:none}
+.boot-planet{transform:none;box-shadow:inset -22px -14px 44px rgba(0,0,0,.65),inset 6px 6px 18px rgba(255,255,255,.25)}
+.boot-planet::after{box-shadow:none}
+.boot-title{font-family:Georgia,"Times New Roman",serif}
+.boot-sub{font-family:ui-monospace,Menlo,Consolas,monospace}
+.boot-bar i{width:46%;transform:none;box-shadow:none;will-change:auto}
 </style>
 </head>
 <body data-view="hunt">
@@ -5210,6 +5241,7 @@ function showAttemptConfirm(index){
    <span>${esc(methodText(sig.method))}</span>
   </div>
   <p>${esc(t().attemptDesc(rate,curEnergy()))}</p>
+  <div class="attempt-energy"><span class="attempt-energy-icon" aria-hidden="true">⚡</span><span>${esc(t().energyLabel(curEnergy(),12))}</span></div>
   <div class="attempt-rate-label"><span>${S.lang==='ko'?'발견 성공률':'Discovery rate'}</span><b>${rate}%</b></div>
   <div class="attempt-rate" role="progressbar" aria-valuenow="${rate}" aria-valuemin="0" aria-valuemax="100"><i class="${rate<40?'rate-low':rate<65?'rate-mid':'rate-high'}" style="width:${rate}%;background:${rate<40?'#ff8a76':rate<65?'#ffd76a':'#7ee8a8'}"></i></div>
   ${rate<40?`<p class="teleport-note">${S.lang==='ko'?'성공률이 낮습니다. 실패하면 다음 시도 성공률이 오릅니다.':'Low odds — a miss raises your next attempt rate.'}</p>`:''}
@@ -5669,7 +5701,7 @@ function huntShell(inner){
   <div class="hunt-panel">
    <span class="sector-badge"><span class="dot" aria-hidden="true"></span><span class="unit">${esc(t().sectorName(S.sector))}</span><span class="sep">·</span><span class="unit">${S.huntMode==='aim'?t().aim:t().list}</span></span>
    ${helpBtn('signal-grade',t().clueHead)}
-   <h1 aria-label="${esc(t().huntTitle.replace(/<br>\s*/g,' '))}">${t().huntTitle}</h1>
+   <h1 aria-label="${S.lang==='ko'?'신호를 추적하세요':'Chase the signal'}">${t().huntTitle}</h1>
    <p class="desc">${esc(t().pick(Math.min(10,sectorPlan(S.sector).count+curTelescope().signal_bonus)))}</p>
    ${todayBannerHTML()}
    ${todayStripHTML()}
@@ -8892,7 +8924,7 @@ const OWN_T={
   seasonPlace:p=>p===10?'4~10위':`${p}위`,rankAll:'전체 랭킹',rankWeek:'주간 리그',
   todayKicker:'TODAY · 오늘의 추천 신호',
   todayMain:(g,sector)=>`오늘은 ${sector} · ${g}등급 신호가 잘 잡히는 날입니다`,
-  todaySub:'추천은 날짜 기준으로 매일 바뀝니다. 고등급 신호일수록 발견 보상이 큽니다.',
+  todaySub:'추천은 날짜 기준으로 매일 바뀝니다. 고등급 신호일수록 발견 보상이 큽니다.',todaySubActual:'지금 스캔된 신호 중 가장 높은 등급입니다. 고등급 신호일수록 발견 보상이 큽니다.',
   kindAll:'전체 종류',kindClaims:'보유 행성',kindDiscoveries:'발견 기록',kindEnroute:'항행 중',
   kindPast:'지난 항행',kindRockets:'로켓 격납고',kindTelescopes:'망원경',kindItems:'보유 아이템',kindMarket:'로켓 거래소',
   mineSearch:'행성·별칭·로켓·아이템 검색',loadedOnly:'불러온 항목 안에서 검색합니다. 더 보기를 누르면 검색 범위가 넓어집니다.'},
@@ -8927,7 +8959,7 @@ const OWN_T={
   seasonPlace:p=>p===10?'4th–10th':`#${p}`,rankAll:'All-time',rankWeek:'Weekly league',
   todayKicker:'TODAY · Recommended signal',
   todayMain:(g,sector)=>`Grade ${g} signals are running hot in ${sector} today`,
-  todaySub:'The recommendation rotates daily. Higher-grade signals pay bigger discovery rewards.',
+  todaySub:'The recommendation rotates daily. Higher-grade signals pay bigger discovery rewards.',todaySubActual:'The highest grade among the signals scanned right now. Higher-grade signals pay bigger discovery rewards.',
   kindAll:'All kinds',kindClaims:'Held worlds',kindDiscoveries:'Discovery record',kindEnroute:'In transit',
   kindPast:'Past voyages',kindRockets:'Rocket hangar',kindTelescopes:'Telescopes',kindItems:'Owned items',kindMarket:'Rocket market',
   mineSearch:'Search worlds, nicknames, rockets, items',loadedOnly:'Searching loaded items. Load more to widen the search.'}};
@@ -9081,11 +9113,12 @@ function todayRecommendation(){
  return{grade:6+(h%4),sector:1+(h%3)};
 }
 function todayBannerHTML(){
- const r=todayRecommendation();
+ const sigs=(S.signals||[]).filter(sg=>sg&&sg.grade);
+ const r=sigs.length?{grade:Math.max(...sigs.map(sg=>sg.grade)),sector:S.sector}:todayRecommendation();
  return`<div class="today-banner">
   <div class="tb-kicker">${esc(ownT().todayKicker)}</div>
   <div class="tb-main">${esc(ownT().todayMain(r.grade,t().sectorName(r.sector)))}</div>
-  <div class="tb-sub">${esc(ownT().todaySub)}</div></div>`;
+  <div class="tb-sub">${esc(sigs.length?ownT().todaySubActual:ownT().todaySub)}</div></div>`;
 }
 
 
@@ -11185,7 +11218,6 @@ function todayStripHTML(){
    <button type="button" class="today-chip" data-today="guild">⚑ ${esc(advT().guild)}</button>
    <button type="button" class="today-chip" data-today="station">🛰 ${S.lang==='ko'?'우주정거장':'Station'}</button>
    <button type="button" class="today-chip" onclick="location.hash='#/board'">✎ ${S.lang==='ko'?'건의·버그 게시판':'Feedback board'}</button>
-   <button type="button" class="today-chip" onclick="location.hash='#/board'">✎ ${S.lang==='ko'?'건의·버그 게시판':'Feedback board'}</button>
   <button type="button" class="today-chip" onclick="location.hash='#/notes'">🍾 ${S.lang==='ko'?'유리병 편지':'Bottle post'}</button>
    ${(()=>{try{return localStorage.getItem('fl-sound-hint')?''
      :`<button type="button" class="today-chip" id="soundHint">🔊 ${S.lang==='ko'?'소리 켜고 탐사하기':'Turn sound on'}</button>`}catch(e){return''}})()}
@@ -12354,7 +12386,7 @@ function b5EnergyPips(){
  const now=typeof curEnergy==='function'?Math.floor(curEnergy()):null;if(now==null)return;
  const max=S.energy?.energy_max||12;
  const div=document.createElement('div');div.className='b5-energy b5-chip';
- div.innerHTML=`⚡ <span class="b5-energy-pips">${Array.from({length:max},(_,i)=>`<i class="${i<now?'on':''}"></i>`).join('')}</span> ${now}/${max}`;
+ div.innerHTML=`<span class="b5-energy-icon" aria-hidden="true">⚡</span><span class="b5-energy-pips">${Array.from({length:max},(_,i)=>`<i class="${i<now?'on':''}"></i>`).join('')}</span> ${now}/${max}`;
  div.title=b5t('관측 에너지','Observation energy');host.prepend(div);
 }
 /* 시즌 디비전 / 탐사단 목표 / 수집 세트 패널 */
@@ -12387,16 +12419,12 @@ function b5InjectPanels(){
 new MutationObserver(()=>{clearTimeout(window.__b5t);window.__b5t=setTimeout(b5InjectPanels,250)})
  .observe(document.body,{childList:true,subtree:true});
 setTimeout(b5InjectPanels,1200);
-/* 조준경 손맛: 속도 스트레칭 오버레이 + 자석 안내선 + 홀드 십자선 수축 */
+/* 조준경 손맛: 홀드 십자선 수축 (속도 스트레칭 오버레이는 궤적 번짐 버그로 제거) */
 (function(){
  const origDraw=drawScope;
  drawScope=function(now){origDraw(now);
   try{if(!drawScope._cv||!drawScope._cv.isConnected)drawScope._cv=document.querySelector('#scopeCanvas,canvas.scope-canvas,.scope-wrap canvas');const cv=drawScope._cv;if(!cv)return;
    const x=cv.getContext('2d');const W=cv.width,H=cv.height,CX=W/2,CY=H/2;
-   const sp=Math.hypot(scope.vx||0,scope.vy||0);
-   if(sp>2&&!REDUCED){x.save();x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=1;
-    for(let i=0;i<26;i++){const px=(i*197.3)%W,py=(i*131.7)%H;
-     x.beginPath();x.moveTo(px,py);x.lineTo(px-(scope.vx)*2.2,py+(scope.vy)*2.2);x.stroke()}x.restore()}
    const hold=scope.captureHold||0;
    if(hold>0){x.save();x.strokeStyle='rgba(var(--accent-bright-rgb),.9)';
     const gap=26-16*Math.min(1,hold);x.lineWidth=2;
