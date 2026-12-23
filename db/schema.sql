@@ -1515,3 +1515,35 @@ CREATE INDEX IF NOT EXISTS guild_posts_guild_idx ON guild_posts (guild_id, creat
 
 -- 3) 복귀 보상 판정용 마지막 활동 시각 (출석과 별개로 로그인/활동 시 갱신).
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS last_active_at timestamptz;
+
+-- REVIEW100 카탈로그 밸런스: 지배되는 로켓 27종 최소 버프 (docs/review100/catalog-audit.md)
+-- 같은 등급에서 더 싸면서 전 수치 우위인 대안이 있던 변형에 한 수치씩 개성을 부여한다.
+UPDATE rocket_variants SET cooldown_hours = 0.4 WHERE id = 'rk_t1_01';
+UPDATE rocket_variants SET race_speed_factor = 1.009, nominal_factor = 1.009 WHERE id = 'rk_t1_07';
+UPDATE rocket_variants SET race_speed_factor = 1.008, nominal_factor = 1.008 WHERE id = 'rk_t1_08';
+UPDATE rocket_variants SET propellant_factor = 0.972 WHERE id = 'rk_t1_10';
+UPDATE rocket_variants SET race_speed_factor = 1.001, nominal_factor = 1.001, cooldown_hours = 0.4 WHERE id = 'rk_t1_11';
+UPDATE rocket_variants SET cooldown_hours = 0.4 WHERE id = 'rk_t1_12';
+UPDATE rocket_variants SET race_speed_factor = 1.008, nominal_factor = 1.008 WHERE id = 'rk_t1_14';
+UPDATE rocket_variants SET race_speed_factor = 1.018, nominal_factor = 1.018 WHERE id = 'rk_t1_17';
+UPDATE rocket_variants SET race_speed_factor = 1.018, nominal_factor = 1.018 WHERE id = 'rk_t1_19';
+UPDATE rocket_variants SET race_speed_factor = 1.014, nominal_factor = 1.014 WHERE id = 'rk_t1_22';
+UPDATE rocket_variants SET race_speed_factor = 1.027, nominal_factor = 1.027 WHERE id = 'rk_t1_23';
+UPDATE rocket_variants SET cooldown_hours = 1.6 WHERE id = 'rk_t2_06';
+UPDATE rocket_variants SET race_speed_factor = 1.112, nominal_factor = 1.112 WHERE id = 'rk_t2_14';
+UPDATE rocket_variants SET race_speed_factor = 1.111, nominal_factor = 1.111 WHERE id = 'rk_t2_17';
+UPDATE rocket_variants SET race_speed_factor = 1.114, nominal_factor = 1.114 WHERE id = 'rk_t2_18';
+UPDATE rocket_variants SET race_speed_factor = 1.113, nominal_factor = 1.113 WHERE id = 'rk_t2_19';
+UPDATE rocket_variants SET cooldown_hours = 2.6 WHERE id = 'rk_t3_07';
+UPDATE rocket_variants SET race_speed_factor = 1.203, nominal_factor = 1.203 WHERE id = 'rk_t3_12';
+UPDATE rocket_variants SET race_speed_factor = 1.203, nominal_factor = 1.203 WHERE id = 'rk_t3_14';
+UPDATE rocket_variants SET durability_wear = 5 WHERE id = 'rk_t3_15';
+UPDATE rocket_variants SET race_speed_factor = 1.196, nominal_factor = 1.196 WHERE id = 'rk_t3_16';
+UPDATE rocket_variants SET race_speed_factor = 1.209, nominal_factor = 1.209 WHERE id = 'rk_t3_17';
+UPDATE rocket_variants SET race_speed_factor = 1.282, nominal_factor = 1.282 WHERE id = 'rk_t4_01';
+UPDATE rocket_variants SET propellant_factor = 0.973 WHERE id = 'rk_t4_03';
+UPDATE rocket_variants SET propellant_factor = 1.039 WHERE id = 'rk_t4_08';
+UPDATE rocket_variants SET race_speed_factor = 1.410, nominal_factor = 1.410 WHERE id = 'rk_t5_04';
+UPDATE rocket_variants SET race_speed_factor = 1.418, nominal_factor = 1.418 WHERE id = 'rk_t5_10';
+-- 망원경 유일 지배 해소: 같은 가격 2등급에 전 수치 열세였던 1등급 가격 인하
+UPDATE telescope_defs SET craft_credits = 480, craft_shards = 48 WHERE id = 'scope_eye_ultra';

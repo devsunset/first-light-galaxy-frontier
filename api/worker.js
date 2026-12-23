@@ -4229,15 +4229,24 @@ async function handleDailyClaim(request, env) {
     payload: { ...def.reward, items: {} },
     key: `daily:${user.id}:${state.date}:${def.id}`,
   });
-  const [after, wallets] = await Promise.all([
-    dailyState(env, user.id),
-    sql(env, `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`, [user.id]),
-  ]);
+  let after = await dailyState(env, user.id);
+  // 올클리어 보너스: 오늘 과제를 전부 수령하면 추가 보상 (멱등)
+  let allClearBonus = null;
+  if (after.quests.length && after.quests.every(q => q.claimed)) {
+    allClearBonus = { credits: 300, data_shards: 30, propellant: 200 };
+    await applyGrant(env, {
+      userId: user.id, source: 'daily_all_clear',
+      payload: { ...allClearBonus, items: {} },
+      key: `daily-all:${user.id}:${state.date}`,
+    }).catch(() => {});
+  }
+  const wallets = await sql(env,
+    `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`, [user.id]);
   const w = wallets[0] || { credits: 0, data_shards: 0, propellant: 0 };
   return json({
     claimed: true, duplicate: false,
     quest: after.quests.find(q => q.id === def.id),
-    reward: { ...def.reward },
+    reward: { ...def.reward }, all_clear_bonus: allClearBonus,
     ...after,
     wallet: { credits: int(w.credits), data_shards: int(w.data_shards), propellant: int(w.propellant) },
     server_time: new Date().toISOString(),
