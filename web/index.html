@@ -3325,6 +3325,44 @@ body:has(.modal-back.on,.help-back.on,.detail-back.on,.reg-back.on,.profile-back
  .capture-help{display:none}
  .capture-btn{min-width:0}
 }
+
+/* LAYOUT-FIX 4차: 잔여 결함 수정 (2026-12-24) */
+/* 1 오프라인 배너: 헤더 아래, 모달(z40+)보다 아래 */
+#offlineBanner{top:calc(env(safe-area-inset-top,0px) + 104px);z-index:35}
+#offlineClose{padding:8px 11px!important;line-height:1}
+body:has(#offlineBanner.on) #notice{top:calc(env(safe-area-inset-top,0px) + 172px)}
+/* 2 도움말 표: 고정 레이아웃+1% 첫 열이 겹침 원인 → 자동 레이아웃 */
+.help-table{table-layout:auto}
+.help-table th,.help-table td{overflow-wrap:anywhere;word-break:keep-all}
+.help-table th:first-child,.help-table td:first-child{width:auto;white-space:nowrap}
+.help-table th:nth-child(2),.help-table td:nth-child(2){white-space:nowrap}
+/* 4 티어 라벨: 이미지 위에 불투명 배경으로 또렷하게, 끝 잘림 방지 */
+.gc-art .gc-top,.tele-art .gc-top{z-index:3}
+.tier-chip{position:relative;z-index:3;flex:none;max-width:64%;overflow:hidden;text-overflow:ellipsis;
+ letter-spacing:.06em;background:rgba(4,6,10,.86);box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.gc-top .badge{flex:none}
+/* 5 줌 버튼을 포착 바 위로, 포착 바는 줌 열만큼 좁히고 살짝 왼쪽으로 */
+.scope-zoom{bottom:calc(4% + 88px)}
+.capture-row{left:calc(50% - 30px);max-width:min(640px,calc(100% - 150px))}
+.scope-full .capture-row{left:50%}
+#googleBtn{width:100%;max-width:100%;overflow:hidden;border-radius:999px}
+#googleBtn iframe{max-width:100%!important}
+/* 6 설치 배너가 떠 있으면 본문 하단 여백 확보 */
+body:has(#installBanner.on) .list-page{padding-bottom:calc(var(--tabbar-h) + 210px)}
+body:has(#installBanner.on) .hunt-grid{padding-bottom:calc(var(--tabbar-h) + 210px)}
+body:has(#installBanner.on) main{scroll-padding-bottom:230px}
+/* 7 짧은 라벨 자간 과다(양쪽 정렬처럼 벌어짐) 완화 */
+.kicker{letter-spacing:.14em;text-align:left}
+.ev-grade{letter-spacing:.1em}
+.podium-place{letter-spacing:.12em}
+.badge{letter-spacing:.04em}
+@media (max-width:760px){
+ #offlineBanner{top:calc(env(safe-area-inset-top,0px) + 74px);max-width:calc(100vw - 20px)}
+ body:has(#offlineBanner.on) #notice{top:calc(env(safe-area-inset-top,0px) + 150px)}
+ .scope-zoom{bottom:calc(10px + 98px)!important}
+ .capture-row{left:calc(50% - 26px);max-width:calc(100% - 112px)}
+ .help-table th,.help-table td{padding:7px 7px}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -3337,6 +3375,7 @@ body:has(.modal-back.on,.help-back.on,.detail-back.on,.reg-back.on,.profile-back
 <div id="offlineBanner" role="alert" hidden>
   <span id="offlineText">오프라인 상태입니다. 연결이 돌아오면 자동으로 이어집니다.</span>
   <button type="button" id="offlineRetry">다시 연결</button>
+  <button type="button" id="offlineClose" aria-label="닫기">×</button>
 </div>
 <canvas id="stars"></canvas>
 <div id="planetWrap"><canvas id="planet" width="900" height="900"></canvas></div>
@@ -7923,7 +7962,7 @@ function closeHelp(){
  helpReturnFocus=null;
 }
 document.addEventListener('click',e=>{
- if(e.target.closest?.('[data-goto-shop]')){e.preventDefault();location.hash='#/shop'}
+ if(e.target.closest?.('[data-goto-shop]')){e.preventDefault();closeHelp();location.hash='#/shop'}
  const b=e.target.closest?.('[data-help]');
  if(b){e.preventDefault();openHelp(b.dataset.help||'start')}
 });
@@ -10286,7 +10325,7 @@ async function initGoogleAuth(){
   google.accounts.id.initialize({client_id:clientId,callback:onGoogleCredential});
   $('googleAuthWrap').hidden=false;
   google.accounts.id.renderButton($('googleBtn'),
-   {theme:'filled_black',size:'large',shape:'pill',text:'continue_with',locale:S.lang==='ko'?'ko':'en',width:300});
+   {theme:'filled_black',size:'large',shape:'pill',text:'continue_with',locale:S.lang==='ko'?'ko':'en',width:Math.max(240,Math.min(300,innerWidth-96))});
  }catch(e){$('googleSetupNote').textContent=t().googleSetup;$('googleSetupNote').hidden=false}
 }
 async function onGoogleCredential(resp){
@@ -10662,15 +10701,16 @@ function recordClientError(kind,msg){
 addEventListener('error',e=>{recordClientError('error',e.message)});
 addEventListener('unhandledrejection',e=>{recordClientError('rejection',e.reason?.message||e.reason)});
 /* ── 오프라인 감지 ── */
+let offlineDismissed=false;
 function updateOfflineUI(){
  const bar=$('offlineBanner');if(!bar)return;
- const off=!navigator.onLine;
+ const off=!navigator.onLine&&!offlineDismissed;
  bar.hidden=!off;bar.classList.toggle('on',off);
  $('offlineText').textContent=commT().offline;
  $('offlineRetry').textContent=commT().offlineRetry;
 }
-addEventListener('offline',updateOfflineUI);
-addEventListener('online',()=>{updateOfflineUI();notice(commT().onlineBack)});
+addEventListener('offline',()=>{offlineDismissed=false;updateOfflineUI()});
+addEventListener('online',()=>{offlineDismissed=false;updateOfflineUI();notice(commT().onlineBack)});
 
 /* ── PWA 설치 ── */
 let deferredInstall=null;
@@ -11856,7 +11896,9 @@ document.addEventListener('click',e=>{
  $('langBtn').textContent=S.lang==='ko'?'EN':'한국어';
  applySettings();updateAuthUI();renderNav();
  captureRefCode();updateOfflineUI();registerServiceWorker();
- $('offlineRetry').onclick=()=>{updateOfflineUI();if(navigator.onLine)routeFromHash()};
+ $('offlineRetry').onclick=()=>{offlineDismissed=false;updateOfflineUI();
+  if(navigator.onLine){routeFromHash()}else{notice(commT().offline)}};
+ $('offlineClose').onclick=()=>{offlineDismissed=true;updateOfflineUI()};
  /* 배경음은 첫 사용자 제스처 이후에만 시작 (브라우저 정책) */
  addEventListener('pointerdown',()=>{if(S.settings?.music)setMusic(true)},{once:true});
  if(storedRefCode()&&!S.user)setTimeout(()=>notice(commT().refWelcome('FIRST LIGHT')),1200);
