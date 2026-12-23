@@ -6249,12 +6249,13 @@ function drawShip(x,px,py,angle,size,tier,glow,now,mine){
  const halo=x.createRadialGradient(px,py,0,px,py,size*1.15);
  halo.addColorStop(0,`rgba(190,225,255,${.34*glow})`);halo.addColorStop(1,'rgba(190,225,255,0)');
  x.fillStyle=halo;x.beginPath();x.arc(px,py,size*1.15,0,7);x.fill();
- /* 로켓 이미지: 원형 클립 + 진행 방향 회전 (이미지 기수가 위쪽) */
+ /* 로켓 이미지: 진행 방향 회전. 티어별 아트의 기수 방향이 서로 달라
+    (t1 가파른 우상향, t2 좌상향, t4 우하향, t6 좌하향 등) 단일 보정값
+    으로는 궤적 접선과 어긋난다. 원본 기수 각도를 실측해 티어별로
+    보정하면 기수가 궤적 접선과 정확히 일치하고 항적이 꼬리에서 이어진다. */
  const img=rocketImg(tier),r=size/2;
- /* 로켓 아트의 기수는 1~2시 방향(-0.6rad)을 향한다. 궤적 접선 방향과
-    일치시켜 행성을 향해 대각선으로 날아가게 한다. 원형 배지가 아니라
-    기체 그대로 크게 그린다. */
- x.save();x.translate(px,py);x.rotate(angle+0.6);
+ const NOSE={1:-1.13,2:-2.52,3:-0.44,4:0.53,5:-0.44,6:2.66};
+ x.save();x.translate(px,py);x.rotate(angle-(NOSE[clamp(tier||1,1,6)]??-0.6));
  x.shadowColor=mine?'rgba(255,190,110,.85)':'rgba(159,227,242,.5)';
  x.shadowBlur=mine?26:14;
  const iw=size*1.55,ih=size*1.55;
@@ -6328,11 +6329,11 @@ function drawTraj(now){
  /* 내 로켓: 크게, 흔들림 + 펄스 */
  const[px,py]=trajPoint(myProg,0);
  const ang=trajAngle(myProg,0);
- const bob=REDUCED?0:Math.sin(now/640)*3.2;
- const bx=px+Math.cos(ang+Math.PI/2)*bob,by=py+Math.sin(ang+Math.PI/2)*bob;
+ /* 흔들림·펄스를 넣으면 로켓이 궤적선에서 벗어나 항적이 꼬리와
+    어긋나 보이므로 궤적 접선 위에 고정한다. */
+ const bx=px,by=py;
  const size=mobile?72:96;
- const pulse=REDUCED?1:.92+.08*Math.sin(now/480);
- drawShip(x,bx,by,ang,size*pulse,tr.tier||1,1,now,true);
+ drawShip(x,bx,by,ang,size,tr.tier||1,1,now,true);
  drawLabel(x,bx,by-size*.62,t().myRocket(tr.rank??1),true);
 }
 /* ════════════════ 행성 화면 + 발사 상태 기계 ════════════════ */
