@@ -4520,6 +4520,97 @@ input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;c
  .readout{font-size:9.5px;gap:3px 9px;padding:6px 10px}
  #tabbar button{font-size:11.5px}
 }
+
+/* ═══════════ 31차: 재캡쳐 잔존 결함 수정 ═══════════ */
+/* 제목 등장 애니메이션·음수 자간 완전 제거 */
+h1,h2,h3,.list-page h1,.section-head h2,.hunt-panel h1,.rank-hero-copy h1,
+.detail-name,.modal h2,.help-head h2{animation:none!important;letter-spacing:0!important}
+.view,.fade,.b5-fadein,.card-grid>*,.list-page{animation:none!important}
+/* 배경 행성 약화 + 카드 완전 불투명 */
+body:not([data-view="planet"]) #planetWrap{opacity:.28!important}
+body[data-view="hunt"] #planetWrap{opacity:.18!important}
+.gcard,.cos-card,.ev-card,.note-card,.board-list>* ,.guild-card,.tele-card,
+.b5-panel,.settings-group,.detail-card,.attempt-card,.today-banner,.shop-hero{
+ background:linear-gradient(180deg,#131c2e,#0a0f19)!important;backdrop-filter:none!important}
+/* 설명문 너비 제한 해제·줄바꿈 정리 */
+.desc,.sub,.lp-sub,.gc-desc,.cos-desc,.ev-result-desc,.rank-hero-copy .desc{
+ max-width:none!important;word-break:keep-all;overflow-wrap:break-word;line-height:1.65}
+.list-page .desc,.list-page .sub{width:100%}
+/* 이벤트 카드 빈 하단·자간 */
+.ev-card{display:flex;flex-direction:column;height:100%}
+.ev-card .gc-desc{flex:1;letter-spacing:0}
+.ev-status label,.ev-status .sub{letter-spacing:0!important}
+.ev-actions{margin-top:auto;padding-top:14px}
+/* 도감 표시 간격·진행 바·탭 수치 고정 */
+.section-head .count{margin-left:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cat-tabs button{font-variant-numeric:tabular-nums;min-width:7.5em}
+.cat-tabs button b,.cat-tabs button span{display:inline-block;min-width:2.2em;text-align:right;font-variant-numeric:tabular-nums}
+.progress,.collection-progress,.b5-progress{height:8px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.1)}
+.progress>i,.collection-progress>i,.b5-progress>i{display:block;height:100%;border-radius:999px}
+/* 상점 버튼 잘림·소개 빈 공간 */
+.cos-foot .btn,.shop-hero .btn{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.35;min-height:48px}
+.cos-card{display:flex;flex-direction:column;height:100%}
+.cos-desc{flex:0 1 auto}
+.cos-foot{margin-top:auto;padding-top:12px}
+.shop-hero{min-height:0!important}
+/* 게시판/유리병/탐사단 하단 빈 절반 채우기 */
+#view-board .list-page,#view-notes .list-page,#view-guild .list-page{
+ min-height:calc(100dvh - 120px);display:flex;flex-direction:column}
+.board-list,.note-list,.guild-list{flex:1;align-content:start}
+#view-board .empty,#view-notes .empty,#view-guild .empty{flex:1;display:grid;place-content:center;min-height:220px}
+/* 상세 모달 하단 버튼·라벨 간격 */
+.detail-card{padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))!important;scroll-padding-bottom:36px}
+.detail-benefit{display:grid;grid-template-columns:112px minmax(0,1fr);gap:6px 14px;align-items:start}
+.detail-benefit>*:first-child{white-space:normal;line-height:1.45}
+.detail-actions,.detail-nav{position:sticky;bottom:0;background:#0a0f19;padding:12px 0 4px;z-index:2}
+/* 설정 카드 높이·기본 버튼 설명 */
+.settings-grid{align-items:stretch}
+.settings-group{height:100%}
+.settings-actions .btn{white-space:normal!important;line-height:1.35;min-height:52px}
+.settings-note{line-height:1.6;letter-spacing:0}
+/* 도움말 띄어쓰기 */
+.help-topic p,.help-topic li,.help-body p,.help-body li{
+ letter-spacing:0!important;word-spacing:.06em!important;word-break:keep-all;line-height:1.75}
+.help-topic b,.help-body b{letter-spacing:0!important}
+/* 탐사 패널 하단 잘림 힌트 */
+.hunt-panel{scrollbar-width:thin!important;scroll-padding-bottom:34px;
+ box-shadow:inset 0 -30px 26px -24px rgba(var(--accent-rgb),.75)}
+.hunt-panel::-webkit-scrollbar{width:6px}
+.hunt-panel::-webkit-scrollbar-thumb{border-radius:99px;background:rgba(var(--accent-rgb),.55)}
+/* 카운트다운 폭 고정 */
+[data-countdown]{display:inline-block;min-width:7.2em;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.today-chip [data-countdown]{min-width:6.4em}
+/* 망원경 등급 라벨 */
+.tier-chip{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.35}
+@media(max-width:760px){
+ /* 헤더/하단 내비 덮음 여백 */
+ main .view,.list-page{padding-top:18px!important;padding-bottom:calc(var(--tabbar-h) + 42px)!important;
+  scroll-padding-top:18px;scroll-padding-bottom:calc(var(--tabbar-h) + 42px)}
+ #notice,#toast,.toast{bottom:calc(var(--tabbar-h) + 16px)!important;z-index:140!important}
+ /* 조준경 텔레메트리 가림 방지 + CTA 한 줄 */
+ .readout{left:8px!important;right:auto!important;transform:none!important;margin-left:0!important;
+  max-width:calc(100% - 118px)!important;background:rgba(3,6,11,.94)!important}
+ .capture-btn,.capture-row .btn{white-space:nowrap!important;font-size:13px!important;padding-inline:12px!important}
+ .cap-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ /* 게시판/유리병/탐사단 2열 좁음 해소 */
+ .board-list,.note-list,.guild-list,.board-summary .b5-grid{grid-template-columns:minmax(0,1fr)!important}
+ .note-hero .actions{grid-template-columns:minmax(0,1fr)!important}
+ /* 설정/도움말 스크롤 표시·모달 헤더 */
+ .help-modal,.modal{max-height:calc(100dvh - 18px)!important;overflow-y:auto!important;
+  scrollbar-width:thin;scrollbar-color:rgba(var(--accent-rgb),.6) rgba(255,255,255,.06)}
+ .help-head,.modal-head{position:sticky;top:0;z-index:3;background:#0a0f19;padding-top:10px}
+ .help-body{scrollbar-width:thin!important}
+ .help-body::-webkit-scrollbar,.help-modal::-webkit-scrollbar,.modal::-webkit-scrollbar{width:6px}
+ /* 하단 내비 활성·높이 균일 */
+ #tabbar button{height:56px!important;min-height:56px!important;max-height:56px!important}
+ #tabbar button[aria-current="page"],#tabbar button.active{
+  background:linear-gradient(180deg,rgba(var(--accent-rgb),.34),rgba(var(--accent-rgb),.16))!important;
+  color:var(--accent-text)!important;box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.55)}
+ /* 도감 가운뎃점 주변 간격·탭 수치 */
+ .gc-sub{letter-spacing:0;word-spacing:.05em;line-height:1.55}
+ .cat-tabs button{min-width:0}
+ [data-countdown]{min-width:6.6em}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -4557,7 +4648,7 @@ input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;c
       <span class="captain" id="captain" hidden></span>
       <span class="bell-wrap"><button class="help-btn lg" type="button" id="notifBtn" aria-label="알림" title="알림" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M6 16v-5.5a6 6 0 1 1 12 0V16l1.6 3.2H4.4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 21a2.2 2.2 0 0 0 4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><span class="bell-badge" id="notifBadge" hidden>0</span></span>
       <button class="help-btn lg" type="button" id="reportBtn" aria-label="건의·버그 신고" title="건의·버그 신고"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><path d="M5 21V4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M5 4.5c3.2-1.7 6.3 1.6 9.5 0 1.6-.8 3.2-.7 4.5 0v8c-1.3-.7-2.9-.8-4.5 0-3.2 1.6-6.3-1.7-9.5 0" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>
-      <button class="help-btn lg" type="button" data-settings aria-label="사용자 설정" title="사용자 설정">⚙</button>
+      <button class="help-btn lg" type="button" data-settings aria-label="사용자 설정" title="사용자 설정"><svg viewBox="0 0 24 24" width="19" height="19" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <button class="help-btn lg" type="button" data-help="start" aria-label="도움말 · 용어 설명">?</button>
       <button class="lang" id="authBtn">로그인</button>
       <button class="lang" id="langBtn">EN</button>
@@ -4664,8 +4755,8 @@ cineKicker:"발사 완료 — 항행 시작",cineEta:d=>`도착 예정<br>${d}`,
 windowUntil:d=>`발견자 우선 발사 기간 — ${d}까지는 다른 탐사대가 발사할 수 없습니다.`,
 celebKicker:"RARE DISCOVERY",celebTitle:g=>`${g}등급 희귀 행성 발견!`,
 celebSub:name=>`${name} — 탐사대 최초 포착 기록으로 영원히 남습니다.`,
-celebStamp:g=>`등급 ${g} · 최초 포착`,soundOn:"🔊 축하 사운드 켜짐",soundOff:"🔇 축하 사운드 켜기",
-rareGuideTitle:g=>`🎉 ${g}등급 희귀 행성을 발견하셨습니다!`,
+celebStamp:g=>`등급 ${g} · 최초 포착`,soundOn:"♪ 축하 사운드 켜짐",soundOff:"♪ 축하 사운드 켜기",
+rareGuideTitle:g=>`${g}등급 희귀 행성을 발견하셨습니다!`,
 rareGuideDesc:"발견자 이름은 영원히 남지만, 탐사권은 먼저 도착한 탐사대가 가져갑니다. 우선 발사 기간이 끝나기 전에 빠른 로켓으로 먼저 도착하세요.",
 rareGuideWindow:"발견자 우선 발사 기간 남은 시간",
 rareGuideFastest:(name,eta,at)=>`보유 로켓 중 가장 빠른 ${name} — ${eta} 항행, ${at} 도착 예정`,
@@ -4850,8 +4941,8 @@ cineKicker:"LAUNCHED — VOYAGE BEGUN",cineEta:d=>`Arrival<br>${d}`,
 windowUntil:d=>`Discoverer-only launch window — no rival can launch until ${d}.`,
 celebKicker:"RARE DISCOVERY",celebTitle:g=>`GRADE ${g} RARE WORLD FOUND!`,
 celebSub:name=>`${name} — recorded forever as your expedition's first capture.`,
-celebStamp:g=>`GRADE ${g} · FIRST CAPTURE`,soundOn:"🔊 Celebration sound on",soundOff:"🔇 Turn on celebration sound",
-rareGuideTitle:g=>`🎉 You discovered a grade ${g} rare world!`,
+celebStamp:g=>`GRADE ${g} · FIRST CAPTURE`,soundOn:"♪ Celebration sound on",soundOff:"♪ Turn on celebration sound",
+rareGuideTitle:g=>`You discovered a grade ${g} rare world!`,
 rareGuideDesc:"Your name as discoverer lasts forever, but the claim goes to whoever arrives first. Launch a fast rocket before your window closes.",
 rareGuideWindow:"Discoverer-only window remaining",
 rareGuideFastest:(name,eta,at)=>`Fastest owned rocket: ${name} — ${eta} transit, arriving ${at}`,
@@ -5949,7 +6040,7 @@ function signalCardHTML(sg,i,revealed,status){
    ${stat(t().temp,sg.tempBand)}
    ${stat(t().method,methodText(sg.method))}
   </span>
-  <span class="sig-strength-wrap"><span class="sig-strength-label">${S.lang==='ko'?'신호 강도':'Signal strength'} <b class="sig-strength-pct">—</b></span><span class="sig-strength" role="progressbar" aria-label="${S.lang==='ko'?'신호 강도':'Signal strength'}" aria-valuemin="0" aria-valuemax="100"><i></i></span></span>
+  <span class="sig-strength-wrap"><span class="sig-strength-label">${S.lang==='ko'?'신호 강도':'Signal strength'} <b class="sig-strength-pct">${Math.round(clamp(100-((sg._d==null?2.1:sg._d)/4.2),3,96))}%</b></span><span class="sig-strength" role="progressbar" aria-valuenow="${Math.round(clamp(100-((sg._d==null?2.1:sg._d)/4.2),3,96))}" aria-label="${S.lang==='ko'?'신호 강도':'Signal strength'}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.round(clamp(100-((sg._d==null?2.1:sg._d)/4.2),3,96))}%"></i></span></span>
  </button>`;
 }
 function sigStatus(i){
@@ -7409,7 +7500,7 @@ function confirmHTML(launching){
   <div class="site-list" role="radiogroup" aria-label="${S.lang==='ko'?'발사 지점':'Launch site'}">
    <button type="button" class="route-opt" role="radio" aria-checked="${S.launchSite!=='station'}"
     data-site="ground" ${launching?'disabled':''}>
-    <span class="r-name">🌍 ${S.lang==='ko'?'지상 발사':'Ground launch'}</span>
+    <span class="r-name">${S.lang==='ko'?'지상 발사':'Ground launch'}</span>
     <span class="r-desc">${S.lang==='ko'?'기본 항행 시간':'Standard voyage time'}</span></button>
    <button type="button" class="route-opt" role="radio" aria-checked="${S.launchSite==='station'}"
     data-site="station" ${launching||!S.myStation?'disabled':''}>
@@ -9361,7 +9452,7 @@ function openSettings(){
    data-setting="${key}" data-value="${val}" aria-pressed="${String(st[key])===String(val)}">
    ${extra}<span>${esc(name)}${sub?`<small>${esc(sub)}</small>`:''}</span></button>`;
  back.innerHTML=`<div class="help-modal">
-  <div class="help-head"><span class="help-btn lg" aria-hidden="true">⚙</span>
+  <div class="help-head"><span class="help-btn lg" aria-hidden="true">설정</span>
    <div><h2 id="helpTitle">${esc(h.title)}</h2><p>${esc(h.sub)}</p></div>
    <button type="button" class="help-close" aria-label="${S.lang==='ko'?'닫기':'Close'}">×</button></div>
   <div class="help-body"><div class="settings-grid">
@@ -10043,7 +10134,7 @@ const CAT_T={
   allCategory:'전 카테고리',ownedOnly:'보유만',more:'더 보기',loading:'도감을 불러오는 중…',
   loadFail:'도감을 불러오지 못했습니다.',empty:'조건에 맞는 항목이 없습니다. 검색어나 필터를 바꿔 보세요.',
   sortDefault:'기본순',sortSpeed:'속도순',sortCost:'가격순',sortRarity:'희귀도순',sortName:'이름순',
-  maker:'제조사',propEff:'추진 효율',wear:'마모',cooldown:'정비',hour:'시간',
+  maker:'제조사',propEff:'추진 효율',wear:'마모(내구도/회)',cooldown:'정비',hour:'시간',
   eventOnly:'이벤트 보상 전용',craftEvent:'제작 · 이벤트 보상',craftOnly:'제작',
   obtain:{discovery:'발견 보상',event:'이벤트 보상',mission:'미션 보상',market:'거래',craft:'제작 재료'},
   category:{lens:'렌즈',sensor:'센서',filter:'필터',mount:'마운트',analyzer:'분석기',antenna:'안테나',
@@ -10219,7 +10310,7 @@ function catalogRocketCard(r){
   ${statBar(t().statSpeed,'×'+Number(r.race_speed_factor).toFixed(2),speedPct(r.race_speed_factor))}
   <div class="stat-grid">
    ${statCell(catT().propEff,Math.round((1-r.propellant_factor)*100)+'<small>%</small>')}
-   ${statCell(catT().wear,'−'+r.durability_wear)}
+   ${statCell(catT().wear,'−'+r.durability_wear+'<small>'+(S.lang==='ko'?' 내구도/회':' wear/flight')+'</small>')}
    ${statCell(catT().cooldown,Number(r.cooldown_hours).toFixed(1)+'<small>'+catT().hour+'</small>')}
   </div>
   ${rocketTraits(r)}
@@ -12137,7 +12228,7 @@ function todayStripHTML(){
    <button type="button" class="today-chip" onclick="location.hash='#/board'">✎ ${S.lang==='ko'?'건의·버그 게시판':'Feedback board'}</button>
   <button type="button" class="today-chip" onclick="location.hash='#/notes'">${curIcon('bottle')} ${S.lang==='ko'?'유리병 편지':'Bottle post'}</button>
    ${(()=>{try{return localStorage.getItem('fl-sound-hint')?''
-     :`<button type="button" class="today-chip" id="soundHint">🔊 ${S.lang==='ko'?'소리 켜고 탐사하기':'Turn sound on'}</button>`}catch(e){return''}})()}
+     :`<button type="button" class="today-chip" id="soundHint">♪ ${S.lang==='ko'?'소리 켜고 탐사하기':'Turn sound on'}</button>`}catch(e){return''}})()}
    ${resetChip}
   </div>`;
  }
@@ -12156,7 +12247,7 @@ function todayStripHTML(){
   <button type="button" class="today-chip" onclick="location.hash='#/notes'">${curIcon('bottle')} ${S.lang==='ko'?'유리병 편지':'Bottle post'}</button>
   ${(()=>{const soon=(S.enroute||[]).filter(m=>m.eta_at&&new Date(m.eta_at).getTime()-Date.now()<600e3
       &&new Date(m.eta_at).getTime()>Date.now())[0];
-    return soon?`<button type="button" class="today-chip gold" onclick="location.hash='#/mine'">🚀 ${S.lang==='ko'?'곧 도착':'Arriving soon'} · ${esc(soon.body_name||'')}</button>`:''})()}
+    return soon?`<button type="button" class="today-chip gold" onclick="location.hash='#/mine'">▲ ${S.lang==='ko'?'곧 도착':'Arriving soon'} · ${esc(soon.body_name||'')}</button>`:''})()}
   ${resetChip}
  </div>`;
 }
@@ -13739,7 +13830,7 @@ function b5PlanetCompare(){
  if(!view||!slot||view.querySelector('.b5-compare'))return;
  const p=S.current;const box=document.createElement('section');box.className='b5-panel b5-compare';
  const row=(label,val,earth)=>`<div class="b5-stat"><b>${val}</b>${label} · ${b5t('지구','Earth')} ${earth}</div>`;
- box.innerHTML=`<h3>🌍 ${b5t('지구와 비교','Compared with Earth')}</h3><div class="b5-grid">`
+ box.innerHTML=`<h3>${b5t('지구와 비교','Compared with Earth')}</h3><div class="b5-grid">`
   +row(b5t('반지름','Radius'),p.radius_earth?p.radius_earth.toFixed(2)+' R⊕':'—','1 R⊕')
   +row(b5t('질량','Mass'),p.mass_earth?p.mass_earth.toFixed(2)+' M⊕':'—','1 M⊕')
   +row(b5t('공전주기','Orbital period'),p.orbital_period_days?p.orbital_period_days.toFixed(1)+b5t('일','d'):'—','365'+b5t('일','d'))
