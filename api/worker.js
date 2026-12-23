@@ -188,42 +188,42 @@ export const EVENT_TABLE = [
     name_ko: '유성우', name_en: 'Meteor Shower',
     desc_ko: '유성우가 탐사선 궤도를 스쳤다. 추진제를 회수했다.',
     desc_en: 'A meteor shower grazed your orbit. Propellant recovered.',
-    reward: { credits: 0, data_shards: 0, propellant: 120, items: {} } },
+    reward: { credits: 0, data_shards: 0, propellant: 100, items: {} } },
   { id: 'signal_amplify', grade: 'common', probability: 25,
     name_ko: '신호 증폭', name_en: 'Signal Amplification',
     desc_ko: '심우주 신호가 증폭되어 관측 데이터가 쏟아졌다.',
     desc_en: 'A deep-space signal amplified, flooding in observation data.',
-    reward: { credits: 0, data_shards: 25, propellant: 0, items: {} } },
+    reward: { credits: 0, data_shards: 20, propellant: 0, items: {} } },
   { id: 'supply_capsule', grade: 'rare', probability: 18,
     name_ko: '보급 캡슐', name_en: 'Supply Capsule',
     desc_ko: '표류하던 보급 캡슐을 회수했다.',
     desc_en: 'You recovered a drifting supply capsule.',
-    reward: { credits: 250, data_shards: 0, propellant: 0, items: {} } },
+    reward: { credits: 200, data_shards: 0, propellant: 0, items: {} } },
   { id: 'comet_tail', grade: 'rare', probability: 12,
     name_ko: '혜성 꼬리', name_en: 'Comet Tail',
     desc_ko: '혜성 꼬리를 통과하며 휘발성 물질을 채집했다.',
     desc_en: 'Passing through a comet tail, you harvested volatiles.',
-    reward: { credits: 0, data_shards: 15, propellant: 300, items: {} } },
+    reward: { credits: 0, data_shards: 12, propellant: 220, items: {} } },
   { id: 'derelict_probe', grade: 'epic', probability: 8,
     name_ko: '표류 탐사선', name_en: 'Derelict Probe',
     desc_ko: '오래된 탐사선을 발견했다. 희귀 부품이 남아 있다.',
     desc_en: 'An old probe, still carrying rare parts.',
-    reward: { credits: 300, data_shards: 0, propellant: 0, items: { part_box_rare: 1 } } },
+    reward: { credits: 250, data_shards: 0, propellant: 0, items: { part_box_rare: 1 } } },
   { id: 'drive_blueprint', grade: 'epic', probability: 4,
     name_ko: '추진 설계도 발견', name_en: 'Drive Blueprint Found',
     desc_ko: '잊힌 추진 설계도가 데이터 아카이브에서 복원됐다.',
     desc_en: 'A forgotten drive blueprint was restored from the archive.',
-    reward: { credits: 0, data_shards: 80, propellant: 0, items: { blueprint_drive: 1 } } },
+    reward: { credits: 0, data_shards: 60, propellant: 0, items: { blueprint_drive: 1 } } },
   { id: 'nova_burst', grade: 'legendary', probability: 2,
     name_ko: '노바 폭발', name_en: 'Nova Burst',
     desc_ko: '노바 폭발의 빛이 망원경을 가득 채웠다. 관측 데이터가 폭증했다.',
     desc_en: 'A nova burst filled your telescope. Observation data surged.',
-    reward: { credits: 2000, data_shards: 200, propellant: 0, items: {} } },
+    reward: { credits: 1200, data_shards: 120, propellant: 0, items: {} } },
   { id: 'first_light_echo', grade: 'legendary', probability: 1,
     name_ko: '퍼스트 라이트의 메아리', name_en: 'Echo of First Light',
     desc_ko: '첫빛의 메아리가 닿았다. 노바 코어를 확보했다.',
     desc_en: 'The echo of first light reached you. A Nova Core secured.',
-    reward: { credits: 1000, data_shards: 0, propellant: 800, items: { nova_core: 1 } } },
+    reward: { credits: 800, data_shards: 0, propellant: 500, items: { nova_core: 1 } } },
 ];
 
 /** 등급별 확률 합 (공개용). {common:55, rare:30, epic:12, legendary:3} */
@@ -540,25 +540,30 @@ export function signalGrade(rarityScore) {
   for (const band of SIGNAL_GRADE_BANDS) { if (score >= band) grade++; else break; }
   return Math.min(10, grade);
 }
-/** 발견 보상 데이터 조각: 1등급 30개(기존값) → 10등급 120개 */
+/**
+ * 발견 보상 데이터 조각: 1등급 23개 → 10등급 95개.
+ * 경제 수술 2차(2026-12-23): 20+10g → 15+8g 로 약 22% 하향.
+ * 발견이 티켓·조각의 무한 공급원이 되지 않도록, 고등급 우대는 유지하되
+ * 저등급 반복 파밍의 시간당 수입을 낮춘다. (docs/ECONOMY.md)
+ */
 export function discoveryShardReward(grade) {
-  return 20 + Math.min(10, Math.max(1, Math.trunc(Number(grade)) || 1)) * 10;
+  return 15 + Math.min(10, Math.max(1, Math.trunc(Number(grade)) || 1)) * 8;
 }
 /**
  * 발견 보상 크레딧 (플레이테스트 20인 회의: 발견 크레딧 0 → 경제 병목).
- * 등급 제곱 비례라 고등급이 확실히 크다: G1 15 · G3 75 · G5 175 · G7 315 · G10 600.
- * 저등급 파밍보다 고등급 도전이 유리해지도록 볼록하게 설계했다.
+ * 등급 제곱 비례라 고등급이 확실히 크다: G1 12 · G3 60 · G5 140 · G7 252 · G10 480.
+ * 경제 수술 2차: 10g+5g² → 8g+4g² 로 약 20% 하향 (볼록한 곡선은 유지).
  */
 export function discoveryCreditReward(grade) {
   const g = Math.min(10, Math.max(1, Math.trunc(Number(grade)) || 1));
-  return 10 * g + 5 * g * g;
+  return 8 * g + 4 * g * g;
 }
 
 /**
  * 첫 항행 훈련 부스트: 계정 첫 발사(기존 미션 0건)는 항행 시간을 최대 30분으로
  * 압축해 첫 세션 안에 소유 경험을 준다. 이후 항행은 현실 시간 그대로 유지.
  */
-export const TRAINING_BOOST_MAX_SEC = 30 * 60;
+export const TRAINING_BOOST_MAX_SEC = 5 * 60; // 첫 세션 소유 완결 (기획 토론)
 export function trainingBoostDurationSec(durationSec, isFirstLaunch) {
   const sec = Math.max(0, Number(durationSec) || 0);
   return isFirstLaunch ? Math.min(sec, TRAINING_BOOST_MAX_SEC) : sec;
@@ -628,19 +633,19 @@ export function dailyQuestState(counts = {}, claimedIds = []) {
 // 하위도 없을 때만(카탈로그 소진 말기) 남은 후보 중 가장 낮은 등급을 쓴다.
 const SIGNAL_GRADE_WEIGHTS_BASE = [31, 25, 18, 12, 7.5, 4, 1.5, 0.6, 0.25, 0.15];
 const SIGNAL_GRADE_WEIGHTS_TOP = [16, 19, 19, 15, 11, 9.2, 6, 3, 1.2, 0.6];
-export function signalGradeWeights(gradeBias = 1, sector = 1) {
+export function signalGradeWeights(gradeBias = 1, sector = 1, highGradeBoost = 1) {
   const t = Math.min(1, Math.max(0, ((Number(gradeBias) || 1) - 1) / 4));
   const sectorBoost = Math.min(1.5, 1 + 0.08 * Math.max(0, (Math.trunc(Number(sector)) || 1) - 1));
   const weights = SIGNAL_GRADE_WEIGHTS_BASE.map((w, i) => {
     const mixed = w + (SIGNAL_GRADE_WEIGHTS_TOP[i] - w) * t;
-    return i >= 6 ? mixed * sectorBoost : mixed;
+    return i >= 6 ? mixed * sectorBoost * highGradeBoost : mixed;
   });
   const total = weights.reduce((a, b) => a + b, 0);
   return weights.map(w => w / total);
 }
 /** 가중치로 신호 등급(1~10) 하나를 굴린다. rand는 [0,1) 난수 함수. */
-export function rollSignalGrade(gradeBias = 1, sector = 1, rand = Math.random) {
-  const weights = signalGradeWeights(gradeBias, sector);
+export function rollSignalGrade(gradeBias = 1, sector = 1, rand = Math.random, highGradeBoost = 1) {
+  const weights = signalGradeWeights(gradeBias, sector, highGradeBoost);
   let x = rand();
   for (let g = 1; g <= 10; g++) { if ((x -= weights[g - 1]) < 0) return g; }
   return 10;
@@ -649,11 +654,11 @@ export function rollSignalGrade(gradeBias = 1, sector = 1, rand = Math.random) {
  * 후보(rarity_score 보유)들에서 목표 등급 가중치대로 count개를 뽑는다.
  * 등급을 굴린 뒤 그 등급 후보 중 무작위 1개, 없으면 가까운 하위 등급으로.
  */
-export function pickSignalsByGrade(candidates, count, gradeBias = 1, sector = 1, rand = Math.random) {
+export function pickSignalsByGrade(candidates, count, gradeBias = 1, sector = 1, rand = Math.random, highGradeBoost = 1) {
   const pool = [...candidates];
   const picked = [];
   while (picked.length < count && pool.length) {
-    const target = rollSignalGrade(gradeBias, sector, rand);
+    const target = rollSignalGrade(gradeBias, sector, rand, highGradeBoost);
     let idx = -1;
     for (let g = target; g >= 1 && idx < 0; g--) {
       const same = pool.map((c, i) => [c, i]).filter(([c]) => signalGrade(c.rarity_score) === g);
@@ -697,13 +702,14 @@ export function validateNickname(raw) {
 
 // ───────────────────────── 탐사권 거래소 (순수 로직) ─────────────────────────
 //
-// 고정가 등록 + 매수 제안. 수수료 5% = 발견자 로열티 2% + 소각 2% + 시즌 풀 1%.
+// 고정가 등록 + 매수 제안. 수수료 6% = 발견자 로열티 2% + 소각 3% + 시즌 풀 1%.
+// 경제 수술 2차: 소각 몫을 2%→3%로 올려 거래가 지속 싱크가 되게 했다.
 // 시즌 풀은 별도 지갑 없이 소각 처리하되 원장에 사유를 나눠 기록한다.
 // 실제 돈 이동은 db/schema.sql execute_planet_trade()가 원자 처리하며,
 // 아래 planetTradeFees()와 반드시 같은 계산이어야 한다.
 export const PLANET_PRICE_MIN = 10;
 export const PLANET_PRICE_MAX = 100_000_000;
-export const PLANET_TRADE_FEE_RATE = 0.05;
+export const PLANET_TRADE_FEE_RATE = 0.06;
 
 /** 거래 가격 검증: 범위 안 정수면 그 값, 아니면 null */
 export function validatePlanetPrice(raw) {
@@ -722,9 +728,9 @@ export function validatePlanetPrice(raw) {
  */
 export function planetTradeFees(price) {
   const p = Math.max(0, Math.trunc(Number(price)) || 0);
-  const fee = Math.floor(p * 0.05);
+  const fee = Math.floor(p * 0.06);
   const royalty = Math.floor(p * 0.02);
-  const burn = Math.floor(p * 0.02);
+  const burn = Math.floor(p * 0.03);
   const seasonPool = fee - royalty - burn;
   return {
     price_credits: p,
@@ -2169,7 +2175,8 @@ async function materializeTheoretical(env, sector, count, gradeBias = 1) {
       .map(b => b.toString(36).padStart(2, '0')).join('');
     candidates.push(generateTheoreticalBody(seedKey, sector));
   }
-  const chosen = pickSignalsByGrade(candidates, count, gradeBias, sector);
+  const chosen = pickSignalsByGrade(candidates, count, gradeBias, sector, Math.random,
+    weeklyEvent().id === 'signal_surge' ? 1.8 : 1);
   const out = [];
   for (const g of chosen) {
     const rows = await sql(env,
@@ -2374,7 +2381,8 @@ async function handleScan(request, env) {
        WHERE b.sector_id = $1 AND b.status = 'released' AND b.origin = 'observed'
          AND NOT EXISTS (SELECT 1 FROM discoveries d WHERE d.body_id = b.id)
        ORDER BY random() LIMIT $2`, [sector, poolLimit]);
-    rows = pickSignalsByGrade(pool, plan.observedCount, gradeBias, sector);
+    rows = pickSignalsByGrade(pool, plan.observedCount, gradeBias, sector, Math.random,
+      weeklyEvent().id === 'signal_surge' ? 1.8 : 1);
     if (rows.length < plan.observedCount) {
       const extraPool = await sql(env,
         `SELECT b.id, b.distance_ly, b.eq_temp_k, b.discovery_method, b.origin, b.rarity_score, b.ra, b.dec
@@ -2385,7 +2393,8 @@ async function handleScan(request, env) {
       const seen = new Set(rows.map(r => r.id));
       const extra = pickSignalsByGrade(
         extraPool.filter(r => !seen.has(r.id)),
-        plan.observedCount - rows.length, gradeBias, sector);
+        plan.observedCount - rows.length, gradeBias, sector, Math.random,
+        weeklyEvent().id === 'signal_surge' ? 1.8 : 1);
       rows = rows.concat(extra);
     }
   }
@@ -2435,7 +2444,8 @@ async function handleScan(request, env) {
       temp_band: tempBand(num(r.eq_temp_k), telescope.clue_level),
       discovery_method: r.discovery_method,
       signal_grade: signalGrade(r.rarity_score),
-      success_rate: captureSuccessRate(signalGrade(r.rarity_score), telescope.tier, 0, equip.success_bonus),
+      success_rate: captureSuccessRate(signalGrade(r.rarity_score), telescope.tier, 0, equip.success_bonus,
+        weeklyEvent().id === 'capture_boost' ? 0.05 : 0),
     })),
   });
 }
@@ -2522,12 +2532,12 @@ async function planetDetail(env, bodyId, viewerId) {
 
 export const ENERGY_MAX = 12;
 export const ENERGY_REGEN_MS = 30 * 60_000; // 30분마다 1
-export function captureSuccessRate(grade, telescopeTier = 1, failCount = 0, equipBonus = 0) {
+export function captureSuccessRate(grade, telescopeTier = 1, failCount = 0, equipBonus = 0, eventBonus = 0) {
   // 신호 등급 1=95% → 10=35%, 망원경 등급당 +4%, 실패 누적당 +12% (신호 분석 진전)
   // 장착 부품(렌즈/필터/마운트) 보너스는 최대 +8%p (equipmentBonuses)
   const base = 0.95 - (Math.min(10, Math.max(1, grade)) - 1) * (0.60 / 9);
   const rate = base + (Math.min(6, Math.max(1, telescopeTier)) - 1) * 0.04 + failCount * 0.12
-    + Math.min(0.08, Math.max(0, equipBonus || 0));
+    + Math.min(0.08, Math.max(0, equipBonus || 0)) + Math.max(0, eventBonus || 0);
   return Math.min(0.98, Math.max(0.10, rate));
 }
 export function regeneratedEnergy(energy, updatedAtMs, nowMs) {
@@ -2605,7 +2615,8 @@ async function handleDiscover(request, env) {
   const grade = signalGrade(planet.rarity_score);
   const failCounts = parseJsonObject(session.fail_counts);
   const failCount = int(failCounts[String(index)]) || 0;
-  const rate = captureSuccessRate(grade, telescope.tier, failCount, equip.success_bonus);
+  const rate = captureSuccessRate(grade, telescope.tier, failCount, equip.success_bonus,
+    weeklyEvent().id === 'capture_boost' ? 0.05 : 0);
   if (prevAttempt.length && !prevAttempt[0].success) {
     return json({ success: false, duplicate: true, success_rate: num(prevAttempt[0].rate),
       signal_grade: grade, energy: await currentEnergy(env, user.id),
@@ -2663,7 +2674,8 @@ async function handleDiscover(request, env) {
       const newFail = int(parseJsonObject(bumped[0]?.fail_counts)[String(index)])
         ?? (failCount + 1);
       return json({ success: false, success_rate: rate,
-        next_success_rate: captureSuccessRate(grade, telescope.tier, newFail, equip.success_bonus),
+        next_success_rate: captureSuccessRate(grade, telescope.tier, newFail, equip.success_bonus,
+          weeklyEvent().id === 'capture_boost' ? 0.05 : 0),
         signal_grade: grade, energy: await currentEnergy(env, user.id),
         message: '신호 분석에 실패했습니다. 에너지를 소모했지만 분석이 쌓여 다음 시도 성공률이 오릅니다.' });
     }
@@ -2682,9 +2694,10 @@ async function handleDiscover(request, env) {
     || existingDiscovery?.[0]?.discoverer_id === user.id;
   const effectiveWindowEnd = inserted.length
     ? windowEnd : (existingDiscovery?.[0]?.window_ends_at || windowEnd);
+  const festival = weeklyEvent().id === 'discovery_festival' ? 1.5 : 1;
   const discoveryReward = isDiscoverer ? {
-    credits: discoveryCreditReward(grade),
-    data_shards: Math.round(discoveryShardReward(grade) * (1 + equip.shard_bonus_pct / 100)),
+    credits: Math.round(discoveryCreditReward(grade) * festival),
+    data_shards: Math.round(discoveryShardReward(grade) * (1 + equip.shard_bonus_pct / 100) * festival),
   } : null;
   // 발견 기록 이후 중단됐어도 재시도에서 claims/보상/티켓을 멱등키로 복구한다.
   await sqlBatch(env, [
@@ -2737,6 +2750,7 @@ function rocketOut(r) {
   return {
     id: r.id, tier: int(r.tier), status: r.status,
     cooldown_until: r.cooldown_until, durability: int(r.durability),
+    enhance_level: int(r.enhance_level) ?? 0,
     // 변형이 있으면 변형 이름이 로켓 이름, 등급명은 tier_name_*로 병기
     name_ko: r.variant_name_ko ?? r.name_ko, name_en: r.variant_name_en ?? r.name_en,
     tier_name_ko: r.name_ko, tier_name_en: r.name_en,
@@ -2776,7 +2790,7 @@ async function handleRockets(request, env) {
   const [defs, mine, wallets] = await sqlBatch(env, [
     { query: `SELECT tier, name_ko, name_en, nominal_factor, race_speed_factor
               FROM rocket_defs ORDER BY tier` },
-    { query: `SELECT ur.id, ur.tier, ur.status, ur.cooldown_until, ur.durability,
+    { query: `SELECT ur.id, ur.tier, ur.status, ur.cooldown_until, ur.durability, ur.enhance_level,
                      rd.name_ko, rd.name_en,
                      cp.name AS crafted_by_name,
                      rl.id AS listing_id, rl.price_credits AS listing_price,
@@ -3156,7 +3170,7 @@ async function handleLaunch(request, env) {
   }
 
   const rockets = await sql(env,
-    `SELECT ur.id, ur.tier, ur.status, ur.cooldown_until, ur.variant_id, ur.durability,
+    `SELECT ur.id, ur.tier, ur.status, ur.cooldown_until, ur.variant_id, ur.durability, ur.enhance_level,
             COALESCE(rv.race_speed_factor, rd.race_speed_factor) AS race_speed_factor,
             COALESCE(rv.propellant_factor, 1) AS propellant_factor
      FROM user_rockets ur JOIN rocket_defs rd ON rd.tier = ur.tier
@@ -3169,10 +3183,12 @@ async function handleLaunch(request, env) {
       '내구도가 0인 로켓은 발사할 수 없습니다. 수리 아이템으로 정비해 주세요.');
   }
 
-  const cost = propellantCostFor(planet.rarity_tier, num(rocket.propellant_factor));
+  const cost = Math.max(10, Math.round(propellantCostFor(planet.rarity_tier, num(rocket.propellant_factor))
+    * (weeklyEvent().id === 'propellant_saving' ? 0.7 : 1)));
   const rFactor = routeFactor(route, `${user.id}:${idempotencyKey}`);
   const discovererBonus = inWindow && planet.discoverer_id === user.id ? 1.05 : 1;
-  const speedFactor = (num(rocket.race_speed_factor) || 1) * rFactor * discovererBonus;
+  const speedFactor = enhanceSpeedFactor(num(rocket.race_speed_factor) || 1, int(rocket.enhance_level))
+    * rFactor * discovererBonus;
   // 첫 항행 훈련 부스트: 계정 첫 발사(기존 미션 0건)는 최대 30분으로 압축.
   // 판정은 서버에서만 한다 (클라이언트 표시용 training_boost_available과 별개).
   const priorMissions = await sql(env,
@@ -3753,6 +3769,112 @@ export function seasonRewardForPlace(place) {
   return { credits: 500, data_shards: 50 };
 }
 export const SEASON_REWARD_PLACES = 10;
+
+/**
+ * 주간 시즌 이벤트 로테이션 (라이브옵스): 매주 월요일(UTC) 4종 순환.
+ * 효과는 전부 서버 판정에 실제 반영되고 UI에 수치 그대로 공개한다.
+ *  - signal_surge:      G7+ 신호 가중치 ×1.8
+ *  - discovery_festival: 발견 보상(크레딧·조각) ×1.5
+ *  - propellant_saving:  발사 추진제 비용 -30%
+ *  - capture_boost:      포착 성공률 +5%p (상한 98% 유지)
+ */
+export const WEEKLY_EVENTS = [
+  { id: 'signal_surge', name_ko: '신호 증폭 주간', name_en: 'Signal Surge Week',
+    desc_ko: '고등급(7등급 이상) 신호 출현 가중치가 1.8배가 됩니다.',
+    desc_en: 'High-grade (G7+) signal weight is multiplied by 1.8.' },
+  { id: 'discovery_festival', name_ko: '발견 축제 주간', name_en: 'Discovery Festival Week',
+    desc_ko: '행성 발견 보상이 1.5배가 됩니다.',
+    desc_en: 'Planet discovery rewards are multiplied by 1.5.' },
+  { id: 'propellant_saving', name_ko: '추진제 절약 주간', name_en: 'Propellant Saving Week',
+    desc_ko: '로켓 발사 추진제 비용이 30% 줄어듭니다.',
+    desc_en: 'Rocket launch propellant cost is reduced by 30%.' },
+  { id: 'capture_boost', name_ko: '정밀 관측 주간', name_en: 'Precision Observation Week',
+    desc_ko: '신호 포착 성공률이 5%p 오릅니다.',
+    desc_en: 'Signal capture success rate increases by 5%p.' },
+];
+export function weeklyEvent(nowMs = Date.now()) {
+  const monday = weekMonday(nowMs);
+  const weekIndex = Math.floor(monday.getTime() / (7 * 86400_000));
+  const ev = WEEKLY_EVENTS[((weekIndex % 4) + 4) % 4];
+  const next = WEEKLY_EVENTS[(((weekIndex + 1) % 4) + 4) % 4];
+  return { ...ev, ...seasonInfo(nowMs), next_event: { id: next.id, name_ko: next.name_ko, name_en: next.name_en } };
+}
+
+/**
+ * 로켓 강화 (+0~+10): 단계당 경주 속도 +0.8% (총합 상한 1.52 유지),
+ * 실패해도 단계 하락·파괴 없음. 성공률·비용은 UI에 전부 공개한다.
+ * 비용은 재화 싱크 역할: 고단계일수록 가파르게 비싸진다.
+ */
+export const ENHANCE_MAX = 10;
+export const ENHANCE_RATES = [1, 0.95, 0.9, 0.85, 0.75, 0.65, 0.55, 0.45, 0.35, 0.25]; // +n→+n+1
+export function enhanceCost(level, tier = 1) {
+  const lv = Math.trunc(Number(level));
+  if (!Number.isInteger(lv) || lv < 0 || lv >= ENHANCE_MAX) return null;
+  const t = Math.min(6, Math.max(1, Math.trunc(Number(tier)) || 1));
+  return {
+    // 경제 수술 2차: 150×1.9^lv 는 +10 기대비용이 T1 32만으로 도달 불가능한
+    // 벽이라 싱크로 작동하지 않았다. 180×1.55^lv 로 낮춰 중·고단계 시도가
+    // 실제로 일어나게 한다 (T1 기대 약 7.3만, T6 약 25.6만 크레딧).
+    credits: Math.round(180 * Math.pow(1.55, lv) * (1 + (t - 1) * 0.5)),
+    data_shards: Math.round(25 * Math.pow(1.55, lv) * (1 + (t - 1) * 0.5)),
+    rate: ENHANCE_RATES[lv],
+  };
+}
+export function enhanceSpeedFactor(baseFactor, level) {
+  const lv = Math.min(ENHANCE_MAX, Math.max(0, Math.trunc(Number(level)) || 0));
+  return Math.min(1.52, (Number(baseFactor) || 1) * (1 + lv * 0.008));
+}
+
+/**
+ * 신규 탐사대장 7일 정착 패키지: 출석 일수(누적) 기준으로 하루씩 해금.
+ * 7일차에는 이벤트 티켓까지 줘서 두 번째 주 루프(뽑기·시즌)로 연결한다.
+ */
+export const ONBOARDING_DAYS = [
+  { day: 1, credits: 300, data_shards: 30, propellant: 300, tickets: 1 },
+  { day: 2, credits: 300, data_shards: 40, propellant: 300, tickets: 0 },
+  { day: 3, credits: 500, data_shards: 60, propellant: 400, tickets: 1 },
+  { day: 4, credits: 500, data_shards: 80, propellant: 400, tickets: 0 },
+  { day: 5, credits: 800, data_shards: 100, propellant: 600, tickets: 1 },
+  { day: 6, credits: 800, data_shards: 120, propellant: 600, tickets: 0 },
+  { day: 7, credits: 1500, data_shards: 200, propellant: 1000, tickets: 3 },
+];
+export function onboardingState(attendanceDays, claimedDays = []) {
+  const claimed = new Set(claimedDays);
+  const days = Math.max(0, Math.trunc(Number(attendanceDays)) || 0);
+  return ONBOARDING_DAYS.map(d => ({
+    ...d, unlocked: days >= d.day, claimed: claimed.has(d.day),
+    claimable: days >= d.day && !claimed.has(d.day),
+  }));
+}
+/** 복귀 보상: 마지막 활동 후 7일 이상 지났으면 1회 (복귀일 기준 멱등). */
+export const COMEBACK_REWARD = { credits: 1000, data_shards: 100, propellant: 800, tickets: 2 };
+export function comebackEligible(lastActiveMs, nowMs = Date.now()) {
+  if (!Number.isFinite(lastActiveMs)) return false;
+  return nowMs - lastActiveMs >= 7 * 86400_000;
+}
+
+/** 탐사단 이름/엠블럼/소개 검증 */
+export const GUILD_EMBLEMS = ['star', 'comet', 'nebula', 'orbit', 'nova', 'eclipse'];
+export const GUILD_CREATE_COST = 1000; // 크레딧 (스팸 방지 + 싱크)
+export const GUILD_MAX_MEMBERS = 30;
+export function validateGuildInput(body = {}) {
+  const name = String(body.name || '').trim().replace(/\s+/g, ' ');
+  if ([...name].length < 2 || [...name].length > 16) {
+    return { ok: false, error: '탐사단 이름은 2~16자여야 합니다.' };
+  }
+  if (/[<>&"'`\\/]/.test(name) || /https?:|www\./i.test(name)) {
+    return { ok: false, error: '탐사단 이름에 사용할 수 없는 문자가 있습니다.' };
+  }
+  const lower = name.toLowerCase();
+  if (NICKNAME_BANNED.some(w => lower.includes(w))) {
+    return { ok: false, error: '사용할 수 없는 탐사단 이름입니다.' };
+  }
+  const emblem = GUILD_EMBLEMS.includes(body.emblem) ? body.emblem : 'star';
+  const motto = String(body.motto || '').trim().slice(0, 60);
+  if (/[<>&]/.test(motto)) return { ok: false, error: '소개에 사용할 수 없는 문자가 있습니다.' };
+  return { ok: true, name, emblem, motto };
+}
+
 
 /**
  * 지난 주 리그 순위 쿼리: 그 주 선착 승리(arrived_won) 행성의 등급 가중
@@ -4568,10 +4690,10 @@ async function handleOutpostTheme(request, env, bodyId) {
 
 // ───────────────────────── 출석 달력 ─────────────────────────
 export function attendanceReward(streak) {
-  // 기본 보상 + 연속 출석 마일스톤 보너스 (7/14/30일)
-  const bonus = streak >= 30 ? { credits: 700, data_shards: 70 }
-    : streak >= 14 ? { credits: 350, data_shards: 35 }
-    : streak >= 7 ? { credits: 150, data_shards: 15 } : { credits: 0, data_shards: 0 };
+  // 기본 보상 + 연속 출석 마일스톤 보너스 (7/14/30일 "그날만" — 영구 연금 방지, 기획 토론)
+  const bonus = streak === 30 ? { credits: 700, data_shards: 70 }
+    : streak === 14 ? { credits: 350, data_shards: 35 }
+    : streak === 7 ? { credits: 150, data_shards: 15 } : { credits: 0, data_shards: 0 };
   return { credits: 100 + bonus.credits, data_shards: 10 + bonus.data_shards, propellant: 150 };
 }
 async function handleAttendanceCalendar(request, env) {
@@ -5906,15 +6028,15 @@ export function cosmeticDef(id) { return COSMETICS.find(c => c.id === id) || nul
 
 /** 시즌패스 단계: 무료 트랙은 이번 주 활동 점수로 실제 수령 가능, 프리미엄은 준비 중 */
 export const PASS_TIERS = [
-  { tier: 1, points: 10, free: { credits: 150, data_shards: 0 },
+  { tier: 1, points: 30, free: { credits: 150, data_shards: 0 },
     premium: { label_ko: '크레딧 600', label_en: '600 credits' } },
-  { tier: 2, points: 30, free: { credits: 250, data_shards: 20 },
+  { tier: 2, points: 90, free: { credits: 250, data_shards: 20 },
     premium: { label_ko: '이벤트 티켓 2장', label_en: '2 event tickets' } },
-  { tier: 3, points: 60, free: { credits: 400, data_shards: 40 },
+  { tier: 3, points: 180, free: { credits: 400, data_shards: 40 },
     premium: { label_ko: '시즌 한정 행성 테마', label_en: 'Season-exclusive planet theme' } },
-  { tier: 4, points: 100, free: { credits: 700, data_shards: 80 },
+  { tier: 4, points: 300, free: { credits: 700, data_shards: 80 },
     premium: { label_ko: '크레딧 2,000', label_en: '2,000 credits' } },
-  { tier: 5, points: 160, free: { credits: 1200, data_shards: 150 },
+  { tier: 5, points: 480, free: { credits: 1200, data_shards: 150 },
     premium: { label_ko: '시즌 한정 칭호 프레임', label_en: 'Season-exclusive title frame' } },
 ];
 export function passTierForPoints(points) {
@@ -6113,6 +6235,422 @@ async function handlePassClaim(request, env) {
                 already_claimed: before.length > 0, points: act.points });
 }
 
+
+// ───────────────── 상용 고도화: 주간 이벤트·정착·복귀·강화·탐사단 ─────────────────
+
+/** GET /api/weekly-event — 게스트 포함 누구나 (이번 주 효과 + 다음 주 예고) */
+async function handleWeeklyEvent() {
+  return json({ event: weeklyEvent(), server_time: new Date().toISOString() });
+}
+
+/** GET /api/onboarding — 7일 정착 패키지 + 복귀 보상 상태 */
+async function handleOnboarding(request, env) {
+  const user = await requireUser(request, env);
+  const [att, claimed, prof] = await sqlBatch(env, [
+    { query: `SELECT count(*)::int AS n FROM attendance WHERE user_id = $1`, params: [user.id] },
+    { query: `SELECT idempotency_key FROM reward_grants
+              WHERE user_id = $1 AND source = 'onboarding'`, params: [user.id] },
+    { query: `SELECT created_at, last_active_at, last_login_at FROM profiles WHERE id = $1`,
+      params: [user.id] },
+  ]);
+  const claimedDays = claimed.map(r => Number(String(r.idempotency_key).split(':').pop()));
+  const lastActive = prof[0]?.last_active_at || prof[0]?.last_login_at;
+  const lastMs = lastActive ? new Date(lastActive).getTime() : NaN;
+  // 복귀 판정은 "오늘 처음 접속" 기준: last_active_at 갱신 전에 평가한다.
+  const comeback = comebackEligible(lastMs);
+  await sql(env, `UPDATE profiles SET last_active_at = now() WHERE id = $1`, [user.id])
+    .catch(() => {});
+  return json({
+    attendance_days: int(att[0]?.n) ?? 0,
+    days: onboardingState(int(att[0]?.n) ?? 0, claimedDays),
+    comeback: { eligible: comeback, reward: COMEBACK_REWARD },
+    weekly_event: weeklyEvent(),
+  });
+}
+
+/** POST /api/onboarding/claim {day} — 출석 일수 해금분만, 멱등 */
+async function handleOnboardingClaim(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('onboarding:' + user.id, 30, 3600_000);
+  const body = await readJson(request);
+  const def = ONBOARDING_DAYS.find(d => d.day === body.day);
+  if (!def) throw new HttpError(404, 'day_not_found', '정착 패키지 단계를 찾을 수 없습니다.');
+  const att = await sql(env,
+    `SELECT count(*)::int AS n FROM attendance WHERE user_id = $1`, [user.id]);
+  if ((int(att[0]?.n) ?? 0) < def.day) {
+    throw new HttpError(409, 'day_locked',
+      `${def.day}일차 패키지는 출석 ${def.day}일째에 열립니다. (현재 ${int(att[0]?.n) ?? 0}일)`);
+  }
+  const key = `onboarding:${user.id}:${def.day}`;
+  const before = await sql(env,
+    `SELECT idempotency_key FROM reward_grants WHERE idempotency_key = $1`, [key]);
+  await applyGrant(env, {
+    userId: user.id, source: 'onboarding',
+    payload: { credits: def.credits, data_shards: def.data_shards,
+               propellant: def.propellant, items: {} },
+    key,
+  });
+  if (def.tickets > 0) {
+    await grantEventTickets(env, { userId: user.id, amount: def.tickets,
+      source: 'onboarding', key: `event-ticket:onboarding:${user.id}:${def.day}` });
+  }
+  return json({ ok: true, day: def.day, reward: def, already_claimed: before.length > 0 });
+}
+
+/** POST /api/comeback/claim — 7일 이상 미접속 복귀 시 1회 (복귀일 멱등) */
+async function handleComebackClaim(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('comeback:' + user.id, 10, 3600_000);
+  const prof = await sql(env,
+    `SELECT last_active_at, last_login_at FROM profiles WHERE id = $1`, [user.id]);
+  const last = prof[0]?.last_active_at || prof[0]?.last_login_at;
+  const lastMs = last ? new Date(last).getTime() : NaN;
+  // 오늘 이미 복귀 보상을 받았으면 멱등 성공으로 응답한다.
+  const today = new Date().toISOString().slice(0, 10);
+  const key = `comeback:${user.id}:${today}`;
+  const before = await sql(env,
+    `SELECT idempotency_key FROM reward_grants WHERE idempotency_key = $1`, [key]);
+  if (!before.length && !comebackEligible(lastMs)) {
+    throw new HttpError(409, 'not_eligible',
+      '복귀 보상은 7일 이상 쉬었다가 돌아오신 탐사대장님께 드립니다.');
+  }
+  await applyGrant(env, {
+    userId: user.id, source: 'comeback',
+    payload: { credits: COMEBACK_REWARD.credits, data_shards: COMEBACK_REWARD.data_shards,
+               propellant: COMEBACK_REWARD.propellant, items: {} },
+    key,
+  });
+  await grantEventTickets(env, { userId: user.id, amount: COMEBACK_REWARD.tickets,
+    source: 'comeback', key: `event-ticket:comeback:${user.id}:${today}` });
+  await sql(env, `UPDATE profiles SET last_active_at = now() WHERE id = $1`, [user.id])
+    .catch(() => {});
+  return json({ ok: true, reward: COMEBACK_REWARD, already_claimed: before.length > 0 });
+}
+
+/**
+ * POST /api/rockets/:id/enhance {idempotency_key}
+ * 비용 차감 + 단계 상승 + 시도 기록 + 원장을 단일 문장으로 원자 처리.
+ * 실패해도 단계는 유지된다. 같은 멱등키 재시도는 같은 결과를 반환한다.
+ */
+async function handleRocketEnhance(request, env, rocketId) {
+  const user = await requireUser(request, env);
+  rateLimit('enhance:' + user.id, 60, 3600_000);
+  if (!UUID_RE.test(rocketId)) throw new HttpError(400, 'bad_rocket', '로켓 ID가 올바르지 않습니다.');
+  const body = await readJson(request);
+  const key = body.idempotency_key;
+  if (!validIdempotencyKey(key)) {
+    throw new HttpError(400, 'bad_request', 'idempotency_key가 필요합니다.');
+  }
+  const prev = await sql(env,
+    `SELECT * FROM rocket_enhance_attempts WHERE idempotency_key = $1`, [key]);
+  if (prev.length) {
+    if (prev[0].user_id !== user.id) {
+      throw new HttpError(409, 'key_conflict', '이미 사용된 요청 키입니다.');
+    }
+    const r = prev[0];
+    return json({ ok: true, success: !!r.success, from_level: int(r.from_level),
+      to_level: int(r.to_level), deduplicated: true });
+  }
+  const rows = await sql(env,
+    `SELECT id, tier, status, enhance_level FROM user_rockets
+     WHERE id = $1 AND user_id = $2`, [rocketId, user.id]);
+  if (!rows.length) throw new HttpError(404, 'rocket_not_found', '로켓을 찾을 수 없습니다.');
+  const rocket = rows[0];
+  if (rocket.status === 'enroute') {
+    throw new HttpError(409, 'enroute', '항행 중인 로켓은 강화할 수 없습니다.');
+  }
+  const level = int(rocket.enhance_level) ?? 0;
+  const cost = enhanceCost(level, int(rocket.tier));
+  if (!cost) throw new HttpError(409, 'max_level', '이미 최대 강화 단계(+10)입니다.');
+  const success = Math.random() < cost.rate;
+  const toLevel = success ? level + 1 : level;
+  try {
+    await sql(env,
+      `WITH paid AS (
+         UPDATE wallets SET credits = credits - $3, data_shards = data_shards - $4,
+                updated_at = now()
+         WHERE user_id = $1 AND credits >= $3 AND data_shards >= $4
+         RETURNING user_id
+       ), upd AS (
+         UPDATE user_rockets SET enhance_level = $6
+         WHERE id = $2 AND user_id = $1 AND enhance_level = $5
+           AND status <> 'enroute'
+           AND EXISTS (SELECT 1 FROM paid)
+         RETURNING id
+       ), ins AS (
+         INSERT INTO rocket_enhance_attempts
+           (idempotency_key, user_id, user_rocket_id, from_level, to_level,
+            success, credits_cost, shards_cost)
+         SELECT $7, $1, $2, $5, $6, $8, $3, $4 FROM upd
+         ON CONFLICT (idempotency_key) DO NOTHING
+         RETURNING idempotency_key
+       ), led AS (
+         INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+         SELECT $1, 'credits', -$3, 'rocket_enhance', $7 FROM ins
+         UNION ALL
+         SELECT $1, 'data_shards', -$4, 'rocket_enhance', $7 FROM ins
+         RETURNING id
+       )
+       SELECT CASE WHEN (SELECT idempotency_key FROM ins) IS NULL
+                   THEN fl_fail('enhance_failed') ELSE 1 END AS ok`,
+      [user.id, rocketId, cost.credits, cost.data_shards, level, toLevel, key, success]);
+  } catch (e) {
+    if (e.pgCode !== '22P02') throw e;
+    const again = await sql(env,
+      `SELECT * FROM rocket_enhance_attempts WHERE idempotency_key = $1`, [key]);
+    if (again.length && again[0].user_id === user.id) {
+      const r = again[0];
+      return json({ ok: true, success: !!r.success, from_level: int(r.from_level),
+        to_level: int(r.to_level), deduplicated: true });
+    }
+    throw new HttpError(409, 'enhance_failed',
+      '강화에 필요한 크레딧이나 데이터 조각이 부족하거나, 로켓 상태가 바뀌었습니다.');
+  }
+  return json({ ok: true, success, from_level: level, to_level: toLevel,
+    rate: cost.rate, cost: { credits: cost.credits, data_shards: cost.data_shards },
+    next_cost: enhanceCost(toLevel, int(rocket.tier)) });
+}
+
+// ───────────────────────── 탐사단(길드) ─────────────────────────
+
+const GUILD_WEEKLY_SCORE_SQL = `
+  (SELECT COALESCE(sum(
+     (SELECT count(*) FROM discoveries d
+       WHERE d.discoverer_id = gm.user_id AND d.discovered_at >= ${WEEK_START_SQL}) * 10
+     + (SELECT count(*) FROM missions m
+         WHERE m.user_id = gm.user_id AND m.status = 'arrived_won'
+           AND m.arrived_at >= ${WEEK_START_SQL}) * 25
+   ), 0)::int FROM guild_members gm WHERE gm.guild_id = g.id)`;
+
+function guildOut(r, myGuildId) {
+  return {
+    id: r.id, name: r.name, emblem: r.emblem, motto: r.motto,
+    leader_id: r.leader_id, leader_name: r.leader_name ?? null,
+    member_count: int(r.member_count) ?? 0,
+    weekly_score: int(r.weekly_score) ?? 0,
+    is_mine: !!myGuildId && r.id === myGuildId,
+    created_at: r.created_at,
+  };
+}
+
+/** GET /api/guilds?q= — 탐사단 목록(주간 점수순) + 내 탐사단 상세 */
+async function handleGuilds(request, env, url) {
+  const user = await optionalUser(request, env);
+  const q = String(url.searchParams.get('q') || '').trim().slice(0, 40);
+  const like = q ? `%${q.replace(/[%_\\]/g, '\\$&')}%` : null;
+  const list = await sql(env,
+    `SELECT g.*, lp.name AS leader_name,
+            (SELECT count(*)::int FROM guild_members gm WHERE gm.guild_id = g.id) AS member_count,
+            ${GUILD_WEEKLY_SCORE_SQL} AS weekly_score
+     FROM guilds g LEFT JOIN profiles lp ON lp.id = g.leader_id
+     WHERE ($1::text IS NULL OR g.name ILIKE $1)
+     ORDER BY weekly_score DESC, member_count DESC, g.created_at ASC
+     LIMIT 50`, [like]);
+  let mine = null;
+  if (user) {
+    const mem = await sql(env,
+      `SELECT guild_id, role FROM guild_members WHERE user_id = $1`, [user.id]);
+    if (mem.length) {
+      const gid = mem[0].guild_id;
+      const [members, posts] = await sqlBatch(env, [
+        { query: `SELECT gm.user_id, gm.role, gm.joined_at, p.name, p.title_id,
+                    (SELECT count(*)::int FROM discoveries d
+                      WHERE d.discoverer_id = gm.user_id
+                        AND d.discovered_at >= ${WEEK_START_SQL}) * 10
+                    + (SELECT count(*)::int FROM missions m
+                        WHERE m.user_id = gm.user_id AND m.status = 'arrived_won'
+                          AND m.arrived_at >= ${WEEK_START_SQL}) * 25 AS weekly_points
+                  FROM guild_members gm JOIN profiles p ON p.id = gm.user_id
+                  WHERE gm.guild_id = $1
+                  ORDER BY weekly_points DESC, gm.joined_at ASC`, params: [gid] },
+        { query: `SELECT gp.id, gp.body, gp.created_at, gp.author_id, p.name AS author_name
+                  FROM guild_posts gp JOIN profiles p ON p.id = gp.author_id
+                  WHERE gp.guild_id = $1
+                  ORDER BY gp.created_at DESC LIMIT 30`, params: [gid] },
+      ]);
+      mine = {
+        guild_id: gid, role: mem[0].role,
+        members: members.map(m => ({
+          user_id: m.user_id, name: m.name, role: m.role,
+          title: titleOut(m.title_id), weekly_points: int(m.weekly_points) ?? 0,
+          joined_at: m.joined_at,
+        })),
+        posts: posts.map(p => ({
+          id: p.id, body: p.body, author_id: p.author_id,
+          author_name: p.author_name, created_at: p.created_at,
+        })),
+      };
+    }
+  }
+  return json({
+    guilds: list.map(r => guildOut(r, mine?.guild_id)),
+    mine, create_cost: GUILD_CREATE_COST, max_members: GUILD_MAX_MEMBERS,
+    weekly_event: weeklyEvent(),
+  });
+}
+
+/** POST /api/guilds {name, emblem, motto} — 창단 (1,000 크레딧, 원자 처리) */
+async function handleGuildCreate(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('guild-create:' + user.id, 5, 3600_000);
+  const body = await readJson(request);
+  const v = validateGuildInput(body);
+  if (!v.ok) throw new HttpError(400, 'bad_guild', v.error);
+  const already = await sql(env,
+    `SELECT guild_id FROM guild_members WHERE user_id = $1`, [user.id]);
+  if (already.length) {
+    throw new HttpError(409, 'already_in_guild', '이미 탐사단에 소속되어 있습니다. 먼저 탈퇴해 주세요.');
+  }
+  let rows;
+  try {
+    rows = await sql(env,
+      `WITH paid AS (
+         UPDATE wallets SET credits = credits - $4, updated_at = now()
+         WHERE user_id = $1 AND credits >= $4
+           AND NOT EXISTS (SELECT 1 FROM guild_members WHERE user_id = $1)
+         RETURNING user_id
+       ), g AS (
+         INSERT INTO guilds (name, emblem, motto, leader_id)
+         SELECT $2, $3, $5, $1 FROM paid
+         RETURNING id, name, emblem, motto, leader_id, created_at
+       ), m AS (
+         INSERT INTO guild_members (user_id, guild_id, role)
+         SELECT $1, id, 'leader' FROM g
+         RETURNING user_id
+       ), led AS (
+         INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+         SELECT $1, 'credits', -$4, 'guild_create', (SELECT id::text FROM g) FROM m
+         RETURNING id
+       )
+       SELECT (SELECT id FROM g) AS id,
+              CASE WHEN (SELECT id FROM g) IS NULL
+                   THEN fl_fail('guild_create_failed') ELSE 1 END AS ok`,
+      [user.id, v.name, v.emblem, GUILD_CREATE_COST, v.motto]);
+  } catch (e) {
+    if (e.pgCode === '23505') {
+      throw new HttpError(409, 'name_taken', '이미 사용 중인 탐사단 이름입니다.');
+    }
+    if (e.pgCode !== '22P02') throw e;
+    throw new HttpError(409, 'insufficient_credits',
+      `탐사단 창단에는 ${GUILD_CREATE_COST.toLocaleString()} 크레딧이 필요합니다.`);
+  }
+  return json({ ok: true, guild_id: rows[0].id, name: v.name });
+}
+
+/** POST /api/guilds/:id/join — 정원 30명, 1인 1탐사단 */
+async function handleGuildJoin(request, env, guildId) {
+  const user = await requireUser(request, env);
+  rateLimit('guild-join:' + user.id, 20, 3600_000);
+  if (!UUID_RE.test(guildId)) throw new HttpError(400, 'bad_guild', '탐사단 ID가 올바르지 않습니다.');
+  let rows;
+  try {
+    rows = await sql(env,
+      `WITH ins AS (
+         INSERT INTO guild_members (user_id, guild_id, role)
+         SELECT $1, $2, 'member'
+         WHERE EXISTS (SELECT 1 FROM guilds WHERE id = $2)
+           AND (SELECT count(*) FROM guild_members WHERE guild_id = $2) < ${GUILD_MAX_MEMBERS}
+         ON CONFLICT (user_id) DO NOTHING
+         RETURNING guild_id
+       )
+       SELECT (SELECT guild_id FROM ins) AS guild_id,
+              CASE WHEN (SELECT guild_id FROM ins) IS NULL
+                   THEN fl_fail('join_failed') ELSE 1 END AS ok`,
+      [user.id, guildId]);
+  } catch (e) {
+    if (e.pgCode !== '22P02') throw e;
+    const [mem, g] = await sqlBatch(env, [
+      { query: `SELECT guild_id FROM guild_members WHERE user_id = $1`, params: [user.id] },
+      { query: `SELECT (SELECT count(*)::int FROM guild_members WHERE guild_id = $1) AS n
+                FROM guilds WHERE id = $1`, params: [guildId] },
+    ]);
+    if (mem.length) throw new HttpError(409, 'already_in_guild', '이미 탐사단에 소속되어 있습니다.');
+    if (!g.length) throw new HttpError(404, 'guild_not_found', '탐사단을 찾을 수 없습니다.');
+    throw new HttpError(409, 'guild_full', `탐사단 정원은 ${GUILD_MAX_MEMBERS}명입니다.`);
+  }
+  void rows;
+  const leader = await sql(env,
+    `SELECT leader_id, name FROM guilds WHERE id = $1`, [guildId]).catch(() => []);
+  if (leader[0] && leader[0].leader_id !== user.id) {
+    await notify(env, {
+      userId: leader[0].leader_id, kind: 'guild_join',
+      title: '새 탐사대원이 합류했습니다',
+      body: `${user.name || '탐사대장'}님이 ${leader[0].name} 탐사단에 합류했습니다.`,
+      refId: guildId, dedupeKey: `guild-join:${guildId}:${user.id}`,
+    });
+  }
+  return json({ ok: true, guild_id: guildId });
+}
+
+/** POST /api/guilds/leave — 단장 탈퇴 시 최선임 승계, 마지막 단원이면 해체 */
+async function handleGuildLeave(request, env) {
+  const user = await requireUser(request, env);
+  const mem = await sql(env,
+    `SELECT guild_id, role FROM guild_members WHERE user_id = $1`, [user.id]);
+  if (!mem.length) throw new HttpError(409, 'not_in_guild', '소속된 탐사단이 없습니다.');
+  const gid = mem[0].guild_id;
+  await sql(env, `DELETE FROM guild_members WHERE user_id = $1`, [user.id]);
+  const rest = await sql(env,
+    `SELECT user_id FROM guild_members WHERE guild_id = $1
+     ORDER BY joined_at ASC LIMIT 1`, [gid]);
+  if (!rest.length) {
+    await sql(env, `DELETE FROM guilds WHERE id = $1`, [gid]);
+    return json({ ok: true, disbanded: true });
+  }
+  if (mem[0].role === 'leader') {
+    await sqlBatch(env, [
+      { query: `UPDATE guild_members SET role = 'leader' WHERE user_id = $1`,
+        params: [rest[0].user_id] },
+      { query: `UPDATE guilds SET leader_id = $2 WHERE id = $1`,
+        params: [gid, rest[0].user_id] },
+    ]);
+    await notify(env, {
+      userId: rest[0].user_id, kind: 'guild_leader',
+      title: '탐사단장이 되셨습니다',
+      body: '이전 단장님이 떠나셔서 단장직을 승계하셨습니다.',
+      refId: gid, dedupeKey: `guild-leader:${gid}:${rest[0].user_id}:${Date.now()}`,
+    });
+  }
+  return json({ ok: true, disbanded: false });
+}
+
+/** POST /api/guilds/posts {body} — 내 탐사단 게시판 글쓰기 */
+async function handleGuildPostCreate(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('guild-post:' + user.id, 60, 3600_000);
+  const body = await readJson(request);
+  const text = String(body.body || '').trim();
+  if (!text || [...text].length > 500 || /[<>&]/.test(text)) {
+    throw new HttpError(400, 'bad_post', '게시글은 1~500자로 작성해 주세요.');
+  }
+  const mem = await sql(env,
+    `SELECT guild_id FROM guild_members WHERE user_id = $1`, [user.id]);
+  if (!mem.length) throw new HttpError(403, 'not_in_guild', '탐사단에 가입해야 글을 쓸 수 있습니다.');
+  const rows = await sql(env,
+    `INSERT INTO guild_posts (guild_id, author_id, body)
+     VALUES ($1,$2,$3) RETURNING id, created_at`,
+    [mem[0].guild_id, user.id, text]);
+  return json({ ok: true, post_id: rows[0].id, created_at: rows[0].created_at });
+}
+
+/** DELETE /api/guilds/posts/:id — 작성자 또는 단장만 삭제 */
+async function handleGuildPostDelete(request, env, postId) {
+  const user = await requireUser(request, env);
+  if (!UUID_RE.test(postId)) throw new HttpError(400, 'bad_post', '게시글 ID가 올바르지 않습니다.');
+  const rows = await sql(env,
+    `DELETE FROM guild_posts gp
+     WHERE gp.id = $1
+       AND (gp.author_id = $2
+            OR EXISTS (SELECT 1 FROM guilds g
+                       WHERE g.id = gp.guild_id AND g.leader_id = $2))
+     RETURNING gp.id`, [postId, user.id]);
+  if (!rows.length) {
+    throw new HttpError(404, 'post_not_found', '게시글을 찾을 수 없거나 삭제 권한이 없습니다.');
+  }
+  return json({ ok: true });
+}
+
+
 // ───────────────────────── 라우터 ─────────────────────────
 
 async function handleApi(request, env, url) {
@@ -6145,6 +6683,21 @@ async function handleApi(request, env, url) {
   if (method === 'POST' && path === '/api/shop/buy') return handleShopBuy(request, env);
   if (method === 'POST' && path === '/api/shop/equip') return handleShopEquip(request, env);
   if (method === 'POST' && path === '/api/pass/claim') return handlePassClaim(request, env);
+  if (method === 'GET' && path === '/api/weekly-event') return handleWeeklyEvent();
+  if (method === 'GET' && path === '/api/onboarding') return handleOnboarding(request, env);
+  if (method === 'POST' && path === '/api/onboarding/claim') return handleOnboardingClaim(request, env);
+  if (method === 'POST' && path === '/api/comeback/claim') return handleComebackClaim(request, env);
+  const enhanceMatch = path.match(/^\/api\/rockets\/([0-9a-f-]{36})\/enhance$/i);
+  if (method === 'POST' && enhanceMatch) return handleRocketEnhance(request, env, enhanceMatch[1]);
+  if (method === 'GET' && path === '/api/guilds') return handleGuilds(request, env, url);
+  if (method === 'POST' && path === '/api/guilds') return handleGuildCreate(request, env);
+  if (method === 'POST' && path === '/api/guilds/leave') return handleGuildLeave(request, env);
+  if (method === 'POST' && path === '/api/guilds/posts') return handleGuildPostCreate(request, env);
+  const guildJoinMatch = path.match(/^\/api\/guilds\/([0-9a-f-]{36})\/join$/i);
+  if (method === 'POST' && guildJoinMatch) return handleGuildJoin(request, env, guildJoinMatch[1]);
+  const guildPostMatch = path.match(/^\/api\/guilds\/posts\/([0-9a-f-]{36})$/i);
+  if (method === 'DELETE' && guildPostMatch) return handleGuildPostDelete(request, env, guildPostMatch[1]);
+
   if (method === 'POST' && path === '/api/scan') return handleScan(request, env);
   if (method === 'POST' && path === '/api/discover') return handleDiscover(request, env);
   if (method === 'GET' && path === '/api/rockets') return handleRockets(request, env);

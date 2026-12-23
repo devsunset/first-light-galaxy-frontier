@@ -29,6 +29,9 @@ import {
   normalizeJsonBody, parseJsonObject, validIdempotencyKey,
   validateCredentials, pbkdf2Iterations, sanitizeCaptainName,
   COSMETIC_THEME_MAP,
+  WEEKLY_EVENTS, weeklyEvent, ENHANCE_MAX, ENHANCE_RATES, enhanceCost,
+  enhanceSpeedFactor, ONBOARDING_DAYS, onboardingState, COMEBACK_REWARD,
+  comebackEligible, validateGuildInput, GUILD_CREATE_COST, GUILD_MAX_MEMBERS,
 } from './worker.js';
 import { readFileSync } from 'node:fs';
 
@@ -577,10 +580,10 @@ check('발견 크레딧 보상: 등급 제곱 비례, 고등급이 확실히 큼
   assert.equal(discoveryCreditReward(99), 600); // 상한 clamp
 });
 
-check('첫 항행 훈련 부스트: 첫 발사만 최대 30분으로 압축', () => {
-  assert.equal(TRAINING_BOOST_MAX_SEC, 1800);
-  assert.equal(trainingBoostDurationSec(14.8 * 3600, true), 1800); // TRAPPIST-1 e
-  assert.equal(trainingBoostDurationSec(600, true), 600);          // 이미 짧으면 그대로
+check('첫 항행 훈련 부스트: 첫 발사만 최대 5분으로 압축 (첫 세션 소유)', () => {
+  assert.equal(TRAINING_BOOST_MAX_SEC, 300);
+  assert.equal(trainingBoostDurationSec(14.8 * 3600, true), 300); // TRAPPIST-1 e
+  assert.equal(trainingBoostDurationSec(240, true), 240);          // 이미 짧으면 그대로
   assert.equal(trainingBoostDurationSec(14.8 * 3600, false), 14.8 * 3600); // 두 번째부터 현행
   assert.equal(trainingBoostDurationSec(0, true), 0);
 });
@@ -664,6 +667,8 @@ check('출석 보상: 연속 마일스톤 보너스', () => {
   assert.equal(attendanceReward(14).credits, 450);
   assert.equal(attendanceReward(30).credits, 800);
   assert.ok(attendanceReward(30).data_shards > attendanceReward(7).data_shards);
+  assert.equal(attendanceReward(31).credits, 100); // 마일스톤은 그날만 (영구 연금 방지)
+  assert.equal(attendanceReward(8).credits, 100);
 });
 check('시즌 정보: 주 시작은 월요일, 종료는 7일 뒤', () => {
   const info = seasonInfo(Date.UTC(2026, 11, 23, 12)); // 2026-12-23 수요일
@@ -1176,6 +1181,60 @@ check('워커: 원자 처리 가드(캐스트 예외 롤백)가 핵심 경로에
   assert.ok((worker.match(/fl_fail\('[a-z_]+'\)/g) || []).length >= 8);
   const schema = readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8');
   assert.match(schema, /CREATE OR REPLACE FUNCTION fl_fail/);
+});
+
+check('주간 이벤트 로테이션: 4종 순환 + 다음 주 예고', () => {
+  assert.equal(WEEKLY_EVENTS.length, 4);
+  const base = Date.UTC(2026, 0, 5); // 월요일
+  const ids = [0, 1, 2, 3, 4].map(w => weeklyEvent(base + w * 7 * 86400e3).id);
+  assert.equal(new Set(ids.slice(0, 4)).size, 4);
+  assert.equal(ids[4], ids[0]); // 4주 주기
+  assert.ok(weeklyEvent(base).next_event.id);
+  assert.notEqual(weeklyEvent(base).next_event.id, weeklyEvent(base).id);
+});
+check('로켓 강화: 비용 증가·성공률 감소·속도 상한 1.52', () => {
+  assert.equal(ENHANCE_MAX, 10);
+  assert.equal(ENHANCE_RATES.length, 10);
+  for (let lv = 1; lv < 10; lv++) {
+    assert.ok(enhanceCost(lv, 3).credits > enhanceCost(lv - 1, 3).credits);
+    assert.ok(ENHANCE_RATES[lv] < ENHANCE_RATES[lv - 1]);
+  }
+  assert.equal(enhanceCost(10, 6), null);
+  assert.ok(enhanceCost(0, 6).credits > enhanceCost(0, 1).credits);
+  assert.ok(enhanceSpeedFactor(1.52, 10) <= 1.52);
+  assert.ok(enhanceSpeedFactor(1.0, 10) > 1.07);
+});
+check('7일 정착 패키지: 출석 해금·수령 상태', () => {
+  assert.equal(ONBOARDING_DAYS.length, 7);
+  const st = onboardingState(3, [1]);
+  assert.equal(st[0].claimed, true);
+  assert.equal(st[1].claimable, true);
+  assert.equal(st[3].unlocked, false);
+  assert.ok(ONBOARDING_DAYS[6].tickets >= 3);
+});
+check('복귀 보상: 7일 이상 미접속만', () => {
+  const now = Date.UTC(2026, 0, 20);
+  assert.equal(comebackEligible(now - 7 * 86400e3, now), true);
+  assert.equal(comebackEligible(now - 6 * 86400e3, now), false);
+  assert.equal(comebackEligible(NaN, now), false);
+  assert.ok(COMEBACK_REWARD.credits > 0);
+});
+check('탐사단 입력 검증', () => {
+  assert.equal(validateGuildInput({ name: '별빛 탐사단', emblem: 'nova' }).ok, true);
+  assert.equal(validateGuildInput({ name: 'a' }).ok, false);
+  assert.equal(validateGuildInput({ name: '<script>' }).ok, false);
+  assert.equal(validateGuildInput({ name: '운영자모임' }).ok, false);
+  assert.equal(validateGuildInput({ name: '정상 이름', emblem: 'hack' }).emblem, 'star');
+  assert.ok(GUILD_CREATE_COST > 0 && GUILD_MAX_MEMBERS === 30);
+});
+check('스키마: 강화·탐사단·복귀 컬럼 멱등', () => {
+  const schema = readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8');
+  assert.match(schema, /ADD COLUMN IF NOT EXISTS enhance_level/);
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS guilds/);
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS guild_members/);
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS guild_posts/);
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS rocket_enhance_attempts/);
+  assert.match(schema, /ADD COLUMN IF NOT EXISTS last_active_at/);
 });
 
 console.log(`\n${passed} checks passed`);

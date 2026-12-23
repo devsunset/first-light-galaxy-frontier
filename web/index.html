@@ -2948,7 +2948,7 @@ evOdds:"확률 공개",evOddsSub:"등급별·이벤트별 확률과 보상을 �
 evGradeOdds:"등급별 확률",evEventOdds:"이벤트별 확률",
 evEpicGuarantee:n=>`${n}회 안에 에픽 이상 확정 보장`,evLegendaryGuarantee:n=>`${n}회 안에 전설 확정 보장`,
 evEarn:"기회 얻는 법",
-evEarnRows:[["행성 발견","신호를 포착해 행성을 발견하면 이벤트 티켓을 얻습니다."],["출석","매일 출석하면 이벤트 티켓을 얻습니다."],["로켓 도착","항행을 마치고 도착하면 이벤트 티켓을 얻습니다."],["무료 기회","하루 1회, 티켓 없이 관측할 수 있습니다."]],
+evEarnRows:[["행성 발견","신호를 포착해 행성을 발견하면 이벤트 티켓을 얻습니다. (하루 최대 3장)"],["출석","매일 출석하면 이벤트 티켓을 얻습니다."],["로켓 도착","항행을 마치고 도착하면 이벤트 티켓을 얻습니다. (하루 최대 2장)"],["무료 기회","하루 1회, 티켓 없이 관측할 수 있습니다."]],
 evHistory:"최근 당첨 이력",evHistoryEmpty:"아직 관측 기록이 없습니다. 첫 신호를 열어 보세요.",
 evSourceFree:"무료 기회",evSourceTicket:"티켓",evPityTag:"확정 보장",evPityGuaranteed:"확정 보장으로 얻은 결과입니다.",
 evReward:"보상",evConfirm:"확인",evDuplicate:"이미 처리된 관측 결과입니다.",
@@ -6226,28 +6226,28 @@ const ITEM_NAMES={part_box:['부품 상자','Part Box'],part_box_rare:['희귀 �
 const EVENT_TABLE=[
  {id:'meteor_shower',grade:'common',probability:30,name_ko:'유성우',name_en:'Meteor Shower',
   desc_ko:'유성우가 망원경 시야를 가로지릅니다. 추진제를 회수했습니다.',
-  desc_en:'A meteor shower crosses the scope. Propellant recovered.',reward:{propellant:120}},
+  desc_en:'A meteor shower crosses the scope. Propellant recovered.',reward:{propellant:100}},
  {id:'signal_amplify',grade:'common',probability:25,name_ko:'신호 증폭',name_en:'Signal Amplification',
   desc_ko:'약한 신호를 증폭해 데이터 조각을 건졌습니다.',
-  desc_en:'A faint signal, amplified, yields data shards.',reward:{data_shards:25}},
+  desc_en:'A faint signal, amplified, yields data shards.',reward:{data_shards:20}},
  {id:'supply_capsule',grade:'rare',probability:18,name_ko:'보급 캡슐',name_en:'Supply Capsule',
   desc_ko:'표류하던 보급 캡슐을 인양했습니다.',
-  desc_en:'A drifting supply capsule, salvaged.',reward:{credits:250}},
+  desc_en:'A drifting supply capsule, salvaged.',reward:{credits:200}},
  {id:'comet_tail',grade:'rare',probability:12,name_ko:'혜성 꼬리',name_en:'Comet Tail',
   desc_ko:'혜성 꼬리의 얼음과 먼지에서 자원을 거뒀습니다.',
-  desc_en:'Resources gathered from a comet\u2019s tail of ice and dust.',reward:{propellant:300,data_shards:15}},
+  desc_en:'Resources gathered from a comet\u2019s tail of ice and dust.',reward:{propellant:220,data_shards:12}},
  {id:'derelict_probe',grade:'epic',probability:8,name_ko:'표류 탐사선',name_en:'Derelict Probe',
   desc_ko:'오래된 탐사선의 잔해를 회수했습니다.',
-  desc_en:'The remains of an old probe, recovered.',reward:{credits:300,items:{part_box_rare:1}}},
+  desc_en:'The remains of an old probe, recovered.',reward:{credits:250,items:{part_box_rare:1}}},
  {id:'drive_blueprint',grade:'epic',probability:4,name_ko:'추진 설계도 발견',name_en:'Drive Blueprint Found',
   desc_ko:'잊힌 추진 설계도가 신호 속에 남아 있었습니다.',
-  desc_en:'A forgotten drive blueprint lingered in the signal.',reward:{data_shards:80,items:{blueprint_drive:1}}},
+  desc_en:'A forgotten drive blueprint lingered in the signal.',reward:{data_shards:60,items:{blueprint_drive:1}}},
  {id:'nova_burst',grade:'legendary',probability:2,name_ko:'노바 폭발',name_en:'Nova Burst',
   desc_ko:'먼 별의 폭발이 관측망 전체를 밝혔습니다.',
-  desc_en:'A distant star\u2019s outburst lights the whole array.',reward:{credits:2000,data_shards:200}},
+  desc_en:'A distant star\u2019s outburst lights the whole array.',reward:{credits:1200,data_shards:120}},
  {id:'first_light_echo',grade:'legendary',probability:1,name_ko:'퍼스트 라이트의 메아리',name_en:'Echo of First Light',
   desc_ko:'최초의 빛이 남긴 메아리가 닿았습니다.',
-  desc_en:'The echo left by the first light reaches you.',reward:{credits:1000,propellant:800,items:{nova_core:1}}}];
+  desc_en:'The echo left by the first light reaches you.',reward:{credits:800,propellant:500,items:{nova_core:1}}}];
 function eventOdds(){return S.user&&S.eventOdds?.length?S.eventOdds:EVENT_TABLE}
 function eventGradeOdds(){return S.user&&S.eventGradeOdds?S.eventGradeOdds:EVENT_GRADE_ODDS}
 function eventPityCfg(){return S.user&&S.eventPity?S.eventPity:EVENT_PITY}
@@ -6638,7 +6638,8 @@ ko:{title:'탐사 안내 · 용어 사전',sub:'등급과 조건이 무슨 뜻�
   <li><b>크레딧</b> — 제작과 거래의 기본 화폐. 발견·일일 과제·출석·거래로 법니다.</li>
   <li><b>데이터 조각</b> — 로켓·망원경 제작 재료. 발견 보상이 주 수입원입니다.</li>
   <li><b>추진제</b> — 발사 비용. 출석과 이벤트로 보충합니다.</li>
-  <li><b>이벤트 티켓</b> — 심우주 이벤트 관측 기회. 발견·출석·도착으로 얻습니다.</li>
+  <li><b>이벤트 티켓</b> — 심우주 이벤트 관측 기회. 발견(하루 최대 3장)·도착(하루 최대 2장)·출석으로 얻습니다.</li>
+  <li><b>전초기지 유지비</b> — 개발한 행성은 단계·보유 곳수·행성 등급에 비례한 유지비가 수령 시 생산량에서 차감됩니다. 지갑에서 직접 빠지지는 않습니다.</li>
   <li><b>관측 에너지</b> — 발견 시도 비용. 시간으로 재생됩니다.</li></ul>
   <p>성능 장비와 재화는 현금으로 팔지 않습니다.</p>`},
  {id:'event',title:'심우주 이벤트와 확정 보장',body:`<p>탐사로 얻은 티켓이나 하루 1회 무료 기회로 관측합니다. 현금 뽑기가 아닙니다.</p>
@@ -7323,6 +7324,7 @@ const OWN_T={
   outpost:'전초기지',opUpgrade:(name,c,s)=>`${name}(으)로 업그레이드 · 크레딧 ${c} · 조각 ${s}`,
   opCollect:(c,s)=>`자원 수령 · 크레딧 +${c} · 조각 +${s}`,opCollectWait:'생산 중 — 시간이 지나면 자원이 쌓입니다',
   opPerHour:(c,s)=>`시간당 크레딧 ${c} · 조각 ${s} 생산 (최대 12시간 누적)`,
+  opUpkeep:(c,s)=>`유지비 하루 크레딧 ${c} · 조각 ${s} (수령 시 생산량에서 차감)`,
   opAccrued:(c,s)=>`쌓인 자원 크레딧 ${c} · 조각 ${s}`,opMax:'최고 단계 달성',
   opTheme:'조명 테마',opDone:n=>`전초기지 ${n} 달성!`,opCollected:(c,s)=>`전초기지 자원 수령 — 크레딧 +${c} · 조각 +${s}`,
   rivalAlert:(n,eta)=>`⚠ 경쟁 로켓 <b>${n}대</b>가 이 행성으로 항행 중입니다. 가장 빠른 경쟁 도착 ${eta}. 지금 발사하지 않으면 탐사권을 빼앗길 수 있습니다.`,
@@ -7357,6 +7359,7 @@ const OWN_T={
   outpost:'Outpost',opUpgrade:(name,c,s)=>`Upgrade to ${name} · ${c} credits · ${s} shards`,
   opCollect:(c,s)=>`Collect resources · +${c} credits · +${s} shards`,opCollectWait:'Producing — resources accumulate over time',
   opPerHour:(c,s)=>`Produces ${c} credits · ${s} shards per hour (up to 12h stored)`,
+  opUpkeep:(c,s)=>`Upkeep ${c} credits · ${s} shards/day (deducted from output on collect)`,
   opAccrued:(c,s)=>`Stored: ${c} credits · ${s} shards`,opMax:'Maximum level reached',
   opTheme:'Lighting theme',opDone:n=>`Outpost reached ${n}!`,opCollected:(c,s)=>`Outpost resources collected — +${c} credits · +${s} shards`,
   rivalAlert:(n,eta)=>`⚠ <b>${n} rival rocket(s)</b> are flying to this world. Fastest rival arrives ${eta}. Launch now or lose the claim.`,
@@ -7481,7 +7484,7 @@ function outpostHTML(n){
   <div class="op-head"><span class="op-name">${esc(ownT().outpost)} · ${esc(name)}</span>
    <span class="op-level">LV ${op.level}</span><span class="op-pips" aria-hidden="true">${pips}</span></div>
   <div class="op-meta">${op.level>0
-    ?`${esc(ownT().opPerHour(op.per_hour?.credits||0,op.per_hour?.data_shards||0))}<br><b>${esc(ownT().opAccrued(fmtNum(accrued.credits),fmtNum(accrued.data_shards)))}</b>`
+    ?`${esc(ownT().opPerHour(op.per_hour?.credits||0,op.per_hour?.data_shards||0))}${op.upkeep_per_day&&(op.upkeep_per_day.credits>0||op.upkeep_per_day.data_shards>0)?`<br>${esc(ownT().opUpkeep(fmtNum(op.upkeep_per_day.credits),fmtNum(op.upkeep_per_day.data_shards)))}`:''}<br><b>${esc(ownT().opAccrued(fmtNum(accrued.credits),fmtNum(accrued.data_shards)))}</b>`
     :esc(ownT().opCollectWait)}</div>
   <div class="op-actions">
    ${op.level>0?`<button class="btn ${canCollect?'gold':''}" data-op-collect="${n.id}" ${canCollect&&S.opBusy!==n.id?'':'disabled'}>
@@ -7950,7 +7953,7 @@ async function loadMoreRanking(){
 /* ════════════════ 로드맵 UI: 탐사권 거래소 · 프로필/친구 · 알림센터 · 연대기 · 시즌 보상 ════════════════ */
 const ROAD_T={
  ko:{kindPlanetMarket:'탐사권 거래소',pmTitle:'탐사권 거래소',
-  pmSub:'확보한 행성의 탐사권을 다른 탐사대장에게 넘길 수 있습니다. 거래 수수료는 5%이며, 발견자 이름은 거래 뒤에도 기록에 그대로 남습니다.',
+  pmSub:'확보한 행성의 탐사권을 다른 탐사대장에게 넘길 수 있습니다. 거래 수수료는 6%이며, 발견자 이름은 거래 뒤에도 기록에 그대로 남습니다.',
   pmEmpty:'아직 등록된 탐사권이 없습니다. 보유 행성을 등록해 첫 매물을 올려 보세요.',
   pmGuest:'게스트는 매물을 둘러볼 수만 있습니다. 구매·제안·등록은 로그인 후 이용할 수 있습니다.',
   pmSeller:'판매자',pmDiscoverer:'발견자',pmBuy:'구매하기',pmBuying:'구매 중…',pmMine:'내 매물',
@@ -8014,7 +8017,7 @@ const ROAD_T={
   seasonPrevPaid:n=>`지난 시즌 보상은 최종 순위에 따라 ${n}명의 탐사대장에게 지급이 완료됐습니다. 내 지급 결과는 알림센터에서 확인할 수 있습니다.`,
   ownedByOtherHTML:(name)=>`이미 ${name} 탐사대장이 탐사권을 확보한 행성입니다.`},
  en:{kindPlanetMarket:'Claim market',pmTitle:'Claim market',
-  pmSub:'Trade exploration claims you hold with other captains. A 5% trade fee applies, and the discoverer record stays with the world after every trade.',
+  pmSub:'Trade exploration claims you hold with other captains. A 6% trade fee applies, and the discoverer record stays with the world after every trade.',
   pmEmpty:'No claims listed yet. List a world you hold to open the market.',
   pmGuest:'Guests can browse listings. Log in to buy, make offers, or list a claim.',
   pmSeller:'Seller',pmDiscoverer:'Discoverer',pmBuy:'Buy claim',pmBuying:'Buying…',pmMine:'Your listing',
@@ -9201,6 +9204,7 @@ const COMM_T={
   shopGuest:'게스트도 상품을 둘러볼 수 있습니다. 구매와 장착은 로그인 후 가능합니다.',
   kinds:{planet_theme:'행성 테마',rocket_skin:'로켓 스킨',title_frame:'칭호 프레임'},
   buy:'구매',owned:'보유 중',equip:'장착',equipped:'장착 중',unequip:'해제',loginToBuy:'로그인하고 구매',
+  seasonNow:'시즌 한정 · 이번 주 판매',seasonLater:'시즌 한정 · 다음 로테이션에 판매',seasonWait:'다음 로테이션 대기',
   credits:'크레딧',novaSoon:'프리미엄 재화 노바 · 결제 준비 중',
   bought:n=>`${n}을(를) 구매했습니다. 장착해 보세요.`,equipDone:'장착했습니다.',unequipDone:'해제했습니다.',
   pass:'시즌패스',passSub:s=>`${s} 시즌 · 이번 주 활동 점수로 무료 보상을 받으세요. 발견 10점 · 선착 25점 · 확보 점수 합산.`,
@@ -9238,6 +9242,7 @@ const COMM_T={
   shopGuest:'Guests can browse. Log in to buy and equip.',
   kinds:{planet_theme:'Planet Themes',rocket_skin:'Rocket Skins',title_frame:'Title Frames'},
   buy:'Buy',owned:'Owned',equip:'Equip',equipped:'Equipped',unequip:'Remove',loginToBuy:'Log in to buy',
+  seasonNow:'Seasonal · on sale this week',seasonLater:'Seasonal · returns in rotation',seasonWait:'Awaiting rotation',
   credits:'credits',novaSoon:'Premium currency Nova · payments coming soon',
   bought:n=>`Purchased ${n}. Try equipping it.`,equipDone:'Equipped.',unequipDone:'Removed.',
   pass:'Season Pass',passSub:s=>`${s} season · earn free rewards with this week's activity points. Discovery 10 · first arrival 25 · claim score.`,
@@ -9501,10 +9506,15 @@ const COS_PREVIEW={
  frame_void:'linear-gradient(150deg,rgba(179,161,255,.36),rgba(22,16,48,.92))',
  frame_aurora:'linear-gradient(150deg,rgba(110,240,205,.34),rgba(8,40,36,.92))',
  frame_prism:'linear-gradient(130deg,rgba(255,215,106,.4),rgba(255,154,213,.36),rgba(159,227,242,.4),rgba(20,18,36,.92))',
+ theme_pulsar:'radial-gradient(circle at 50% 0%,rgba(159,227,242,.55),rgba(10,24,48,.92) 70%)',
+ skin_comet:'linear-gradient(150deg,rgba(120,200,255,.5),rgba(8,30,54,.92))',
+ frame_eclipse:'linear-gradient(150deg,rgba(255,240,200,.4),rgba(16,14,20,.95))',
+ skin_nova_prime:'linear-gradient(150deg,rgba(255,190,90,.65),rgba(80,26,8,.92))',
 };
 const FRAME_BORDER={
  frame_gold:'1.5px solid rgba(255,215,106,.9)',frame_void:'1.5px solid rgba(179,161,255,.95)',
- frame_aurora:'1.5px solid rgba(110,240,205,.95)',frame_prism:'1.5px solid rgba(255,190,230,.95)'};
+ frame_aurora:'1.5px solid rgba(110,240,205,.95)',frame_prism:'1.5px solid rgba(255,190,230,.95)',
+ frame_eclipse:'1.5px solid rgba(255,240,200,.95)'};
 function applyCosmetics(equipped){
  const eq=equipped||S.cosmeticsEquipped||{};
  S.cosmeticsEquipped=eq;
@@ -9540,16 +9550,18 @@ function cosCardHTML(item){
  const preview=item.kind==='title_frame'
   ?`<span class="cos-frame-name" style="border:${FRAME_BORDER[item.id]||'1px solid #dcbd85'}">${esc(S.user?.name||'FIRST LIGHT')}</span>`
   :item.kind==='rocket_skin'
-   ?`<img src="assets/rocket-t3.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" style="height:82px;object-fit:contain;${{skin_crimson:'filter:hue-rotate(-52deg) saturate(1.35)',skin_void:'filter:hue-rotate(52deg) saturate(1.25)',skin_aurora:'filter:hue-rotate(96deg) saturate(1.2)',skin_solar:'filter:hue-rotate(-18deg) saturate(1.55) brightness(1.12)'}[item.id]||''}">`
+   ?`<img src="assets/rocket-t3.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" style="height:82px;object-fit:contain;${{skin_crimson:'filter:hue-rotate(-52deg) saturate(1.35)',skin_void:'filter:hue-rotate(52deg) saturate(1.25)',skin_aurora:'filter:hue-rotate(96deg) saturate(1.2)',skin_solar:'filter:hue-rotate(-18deg) saturate(1.55) brightness(1.12)',skin_comet:'filter:hue-rotate(28deg) saturate(1.4)',skin_nova_prime:'filter:hue-rotate(-32deg) saturate(1.8) brightness(1.2)'}[item.id]||''}">`
    :`<span class="cos-planet"></span>`;
  const btn=!S.user
   ?`<button class="btn gold" data-cos-login="1">${esc(c.loginToBuy)}</button>`
   :equipped?`<button class="btn" data-cos-equip="${item.id}" data-cos-kind="${item.kind}" data-cos-off="1">${esc(c.unequip)}</button>`
   :owned?`<button class="btn gold" data-cos-equip="${item.id}" data-cos-kind="${item.kind}">${esc(c.equip)}</button>`
-  :`<button class="btn gold" data-cos-buy="${item.id}" ${S.shopBusy?'disabled':''}>${esc(c.buy)}</button>`;
+  :item.season_slot!=null&&item.available===false
+   ?`<button class="btn" disabled>${esc(c.seasonWait)}</button>`
+   :`<button class="btn gold" data-cos-buy="${item.id}" ${S.shopBusy?'disabled':''}>${esc(c.buy)}</button>`;
  return`<article class="cos-card${equipped?' equipped':''}">
   <div class="cos-preview" style="background:${COS_PREVIEW[item.id]||'rgba(255,255,255,.05)'}">${preview}</div>
-  <span class="tier-chip">${esc(rarityText(item.rarity))}</span>
+  <span class="tier-chip">${esc(rarityText(item.rarity))}</span>${item.season_slot!=null?`<span class="badge${item.available?' owned':''}">${esc(item.available?c.seasonNow:c.seasonLater)}</span>`:''}
   ${equipped?`<span class="badge owned">${esc(c.equipped)}</span>`:owned?`<span class="badge">${esc(c.owned)}</span>`:''}
   <div class="cos-name" style="margin-top:8px">${esc(name)}</div>
   <p class="cos-desc">${esc(desc)}</p>
@@ -9906,8 +9918,8 @@ function bindOnboarding(root){
 const ENHANCE_RATES_UI=[100,95,90,85,75,65,55,45,35,25];
 function enhanceCostUI(level,tier){
  if(level>=10)return null;
- return{credits:Math.round(150*Math.pow(1.9,level)*(1+(tier-1)*0.6)),
-        data_shards:Math.round(15*Math.pow(1.9,level)*(1+(tier-1)*0.6)),
+ return{credits:Math.round(180*Math.pow(1.55,level)*(1+(tier-1)*0.5)),
+        data_shards:Math.round(25*Math.pow(1.55,level)*(1+(tier-1)*0.5)),
         rate:ENHANCE_RATES_UI[level]};
 }
 function enhanceRowHTML(mine){

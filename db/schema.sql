@@ -1460,3 +1460,58 @@ LANGUAGE plpgsql AS $$
 BEGIN
   RAISE EXCEPTION '%', msg USING ERRCODE = '22P02';
 END $$;
+
+-- ───────────────── 상용 고도화 (2026-12-23 기획 끝판 토론) ─────────────────
+-- 1) 로켓 강화: +0~+10, 실패해도 단계 하락/파괴 없음 (확률 전부 공개).
+ALTER TABLE user_rockets ADD COLUMN IF NOT EXISTS enhance_level integer NOT NULL DEFAULT 0;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'user_rockets_enhance_check')
+     AND NOT EXISTS (SELECT 1 FROM user_rockets WHERE enhance_level < 0 OR enhance_level > 10) THEN
+    ALTER TABLE user_rockets ADD CONSTRAINT user_rockets_enhance_check
+      CHECK (enhance_level BETWEEN 0 AND 10);
+  END IF;
+END $$;
+-- 강화 시도 기록: 멱등키 재시도 시 같은 결과를 반환한다 (재굴림 파밍 방지).
+CREATE TABLE IF NOT EXISTS rocket_enhance_attempts (
+  idempotency_key text PRIMARY KEY,
+  user_id       uuid NOT NULL REFERENCES profiles(id),
+  user_rocket_id uuid NOT NULL REFERENCES user_rockets(id),
+  from_level    integer NOT NULL,
+  to_level      integer NOT NULL,
+  success       boolean NOT NULL,
+  credits_cost  bigint NOT NULL,
+  shards_cost   bigint NOT NULL,
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS rocket_enhance_attempts_user_idx
+  ON rocket_enhance_attempts (user_id, created_at DESC);
+
+-- 2) 탐사단(길드): 1인 1탐사단, 주간 활동 점수 합산 랭킹 + 탐사단 게시판.
+CREATE TABLE IF NOT EXISTS guilds (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name        text NOT NULL,
+  emblem      text NOT NULL DEFAULT 'star',
+  motto       text NOT NULL DEFAULT '',
+  leader_id   uuid NOT NULL REFERENCES profiles(id),
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS guilds_name_lower_key ON guilds (lower(name));
+CREATE TABLE IF NOT EXISTS guild_members (
+  user_id   uuid PRIMARY KEY REFERENCES profiles(id),
+  guild_id  uuid NOT NULL REFERENCES guilds(id) ON DELETE CASCADE,
+  role      text NOT NULL DEFAULT 'member' CHECK (role IN ('leader','member')),
+  joined_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS guild_members_guild_idx ON guild_members (guild_id, joined_at);
+CREATE TABLE IF NOT EXISTS guild_posts (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  guild_id   uuid NOT NULL REFERENCES guilds(id) ON DELETE CASCADE,
+  author_id  uuid NOT NULL REFERENCES profiles(id),
+  body       text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 500),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS guild_posts_guild_idx ON guild_posts (guild_id, created_at DESC);
+
+-- 3) 복귀 보상 판정용 마지막 활동 시각 (출석과 별개로 로그인/활동 시 갱신).
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS last_active_at timestamptz;
