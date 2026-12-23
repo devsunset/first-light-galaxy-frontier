@@ -3395,6 +3395,39 @@ body:has(.help-back.on,.modal-back.on,.detail-back.on,.reg-back.on,.profile-back
  .help-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:10px 14px 9px}
  .help-nav button{min-height:42px;font-size:12px;padding:7px 8px}
 }
+
+/* LAYOUT-FIX 6차: 검색창 부풀음·한국어 자간·상세 모달 정렬 */
+.filter-field input[type="search"],.filter-field select{flex:none!important;height:48px;min-height:48px;max-height:48px}
+.filter-row{align-items:center}
+.filter-expand{height:48px;min-height:48px}
+.board-search input,#stationSearch{height:48px;min-height:48px;flex:none}
+html[lang="ko"] .btn,html[lang="ko"] .kicker,html[lang="ko"] .detail-kicker,
+html[lang="ko"] .detail-sec h4,html[lang="ko"] .sector-badge,html[lang="ko"] .chip,
+html[lang="ko"] .today-chip,html[lang="ko"] .filter-field label,html[lang="ko"] h1,
+html[lang="ko"] .list-page h1,html[lang="ko"] nav.main-nav button,html[lang="ko"] .lang,
+html[lang="ko"] .capture-btn,html[lang="ko"] .mode-toggle button,html[lang="ko"] .cat-tabs button,
+html[lang="ko"] .rank-tabs button,html[lang="ko"] #tabbar button,html[lang="ko"] .tier-chip,
+html[lang="ko"] .badge,html[lang="ko"] .stat-cell label,html[lang="ko"] .detail-grid small,
+html[lang="ko"] .modal label,html[lang="ko"] .help-nav button,html[lang="ko"] .filter-expand,
+html[lang="ko"] .filter-toggle,html[lang="ko"] .b5-chip{letter-spacing:.01em}
+.detail-card{max-height:calc(100dvh - 16px);overflow-y:auto;padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
+.detail-benefit{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:start;padding:13px 15px}
+.detail-benefit b{white-space:normal;line-height:1.5}
+.detail-benefit span{line-height:1.65;overflow-wrap:anywhere}
+.b5-cat-chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.b5-cat-chips .btn{min-height:42px;height:42px;padding:8px 16px;display:inline-flex;align-items:center}
+.today-strip{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+.today-strip::-webkit-scrollbar{display:none}
+.today-chip{flex:0 0 auto;min-height:42px;height:42px;padding:8px 14px;white-space:nowrap}
+.filter-meta{margin-bottom:2px}
+.list-page{padding-bottom:calc(var(--tabbar-h) + 44px)}
+.boot-bar i{animation:bootSlide 1.6s cubic-bezier(.45,0,.55,1) infinite;will-change:transform}
+@keyframes bootSlide{0%{transform:translateX(-115%)}55%{transform:translateX(90%)}100%{transform:translateX(295%)}}
+@media(max-width:760px){
+ .detail-benefit{grid-template-columns:88px minmax(0,1fr);gap:10px;padding:12px 13px;font-size:14px}
+ .filter-field input[type="search"]{height:46px;min-height:46px;max-height:46px}
+ .filter-expand{height:46px;min-height:46px}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -6446,7 +6479,7 @@ function benefitRows(kind,o){
  if(kind==='rocket'){
   const f=Number(o.race_speed_factor||1);
   rows.push([ko?'항행 단축':'Faster voyage',ko?`속도 ×${f.toFixed(2)} — 같은 행성까지 항행 시간이 ${Math.round((1-1/f)*100)}% 줄어듭니다. 경쟁 로켓보다 먼저 도착할 확률이 오릅니다.`:`Speed ×${f.toFixed(2)} cuts voyage time by ${Math.round((1-1/f)*100)}%.`]);
-  if(o.propellant_factor!=null)rows.push([ko?'추진제 효율':'Propellant',ko?`발사 추진제를 기본보다 ${Math.round((1-o.propellant_factor)*100)}% 아낍니다.`:`Propellant use ${Math.round((1-o.propellant_factor)*100)}% of base.`]);
+  if(o.propellant_factor!=null){const pf=Math.round(Math.abs(1-o.propellant_factor)*100);rows.push([ko?'추진제 효율':'Propellant',ko?(o.propellant_factor<=1?`발사 추진제를 기본보다 ${pf}% 아낍니다.`:`발사 추진제를 기본보다 ${pf}% 더 씁니다. 속도와 맞바꾼 설계입니다.`):`Propellant use ${Math.round(o.propellant_factor*100)}% of base.`])}
   if(o.durability_wear!=null)rows.push([ko?'내구도':'Durability',ko?`항행 1회마다 내구도 −${o.durability_wear}. 0이 되면 수리 전까지 발사할 수 없습니다.`:`Wear −${o.durability_wear} per flight.`]);
   if(o.cooldown_hours!=null)rows.push([ko?'정비 시간':'Cooldown',ko?`도착 후 ${Number(o.cooldown_hours).toFixed(1)}시간 정비하면 다시 발사할 수 있습니다.`:`Ready again after ${Number(o.cooldown_hours).toFixed(1)}h.`]);
   const exBase=voyageBaseSec(124,'rare');
