@@ -4611,6 +4611,20 @@ body[data-view="hunt"] #planetWrap{opacity:.18!important}
  .cat-tabs button{min-width:0}
  [data-countdown]{min-width:6.6em}
 }
+
+/* 모바일 전체화면 조준경 성능: 움직이는 캔버스 위 backdrop blur와
+   숨은 배경 레이어 합성이 드래그 멈춤의 주원인이라 전부 끈다. */
+body.scope-full-open #stars,body.scope-full-open #planetWrap,body.scope-full-open #traj,
+body.scope-full-open .scrim,body.scope-full-open .scrim-top,body.scope-full-open .scrim-bottom,
+body.scope-full-open .vignette,body.scope-full-open .grain,body.scope-full-open #app{visibility:hidden!important}
+@media(max-width:760px){
+ body.scope-full-open .readout,body.scope-full-open .capture-row,
+ body.scope-full-open .scope-expand,body.scope-full-open .scope-zoom button{
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
+ body.scope-full-open .readout{background:rgba(3,6,11,.94)!important}
+ body.scope-full-open .capture-row{background:rgba(3,6,11,.9)!important}
+ body.scope-full-open .scope-full .scope-wrap::before{box-shadow:none!important;background:none!important}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -5527,7 +5541,9 @@ const SKY_FIELDS=[
  {ra:130,dec:20,name:'Gemini'},{ra:200,dec:-55,name:'Centaurus'}];
 const scope={cx:0,cy:0,zoom:1,zoomTarget:1,vx:0,vy:0,dragging:false,pointers:new Map(),pinchD:0,
  nearest:-1,nearestD:1e9,locked:-1,snr:2,stage:0,startedAt:0,hinted:false,
- captureHold:0,capturing:false,keys:new Set(),noise:[],stars:[],fly:null,field:SKY_FIELDS[0]};
+ captureHold:0,capturing:false,keys:new Set(),noise:[],stars:[],fly:null,field:SKY_FIELDS[0],full:false};
+const scopeMobile=()=>innerWidth<760;
+const scopeMobileFull=()=>scope.full&&scopeMobile();
 function wrapDeg(d){return((d+540)%360)-180}
 function scopeCenterRa(){return((scope.field.ra-scope.cx)%360+360)%360}
 function scopeCenterDec(){return clamp(scope.field.dec+scope.cy,-85,85)}
@@ -5536,7 +5552,7 @@ function scopeRealStars(){
  /* 전체 하늘 5,070개 실측 별을 절대 좌표로 보관, 렌더링 때 시야 컬링 */
  scope.stars=REAL_STARS.map(([ra,dec,mag,bv,name])=>{
   const st=starStyle(mag,bv);
-  return{ra,dec,s:st.s,a:st.a,col:st.col,ph:ra,mag,name:name||null};
+  return{ra,dec,s:st.s,a:st.a,col:st.col,ph:ra,mag,name:name||null,cosDec:Math.cos(dec*Math.PI/180)};
  });
 }
 function scopeInitWorld(seedStr){
@@ -5545,7 +5561,8 @@ function scopeInitWorld(seedStr){
  scope.field=SKY_FIELDS[Math.floor(r()*SKY_FIELDS.length)];
  if(REAL_STARS)scopeRealStars();
  else scope.stars=Array.from({length:2600},()=>{const m=Math.pow(r(),3);
-  return{ra:r()*360,dec:Math.asin(r()*2-1)*180/Math.PI,s:.4+m*1.7,a:.25+m*.75,ph:r()*7,mag:6-m*5,
+  const dec=Math.asin(r()*2-1)*180/Math.PI;
+  return{ra:r()*360,dec,s:.4+m*1.7,a:.25+m*.75,ph:r()*7,mag:6-m*5,cosDec:Math.cos(dec*Math.PI/180),
    col:starCols[Math.floor(r()*starCols.length)]}});
  scope.cx=0;scope.cy=0;scope.zoom=1;scope.zoomTarget=1;scope.vx=scope.vy=0;scope.locked=-1;scope.nearest=-1;
  scope.startedAt=performance.now();scope.hinted=false;scope.captureHold=0;scope.fly=null;
@@ -5566,12 +5583,12 @@ let _scopeRectCache=null,_scopeRectAt=0,_scopeRectEl=null;
 function scopeMetrics(){
  const c=$('scope');if(!c)return null;
  const nowM=performance.now();
- if(_scopeRectEl!==c||nowM-_scopeRectAt>200){_scopeRectCache=c.getBoundingClientRect();_scopeRectAt=nowM;_scopeRectEl=c}
+ if(_scopeRectEl!==c||(!scope.dragging&&nowM-_scopeRectAt>200)){_scopeRectCache=c.getBoundingClientRect();_scopeRectAt=nowM;_scopeRectEl=c}
  const rect=_scopeRectCache;
  const w=Math.max(200,rect.width),h=Math.max(200,rect.height);
  const R=Math.min(w,h)/2;
  return{c,w,h,cx:w/2,cy:h/2,size:Math.max(w,h),R,ppd:R/34*scope.zoom,
-  rect:document.body.classList.contains('scope-full-open')}; /* px per degree */
+  rect:!!scope.full}; /* px per degree */
 }
 /* 망원경은 360° 회전한다: 신호는 전 하늘(적경 0~360°)에 흩어져 있고
    패닝은 끝없이 순환한다. chart_x(±30 압축 좌표)를 실제 각도로 펼친다. */
@@ -5683,6 +5700,7 @@ function glowSprite(col){
  }
  return glowSprites[col];
 }
+let scopeLite=false; /* 모바일 전체화면: 글로우/스파이크 축소 */
 function drawVectorStar(x,px,py,r,col,alpha,spikeLen){
  if(spikeLen>0){
   x.globalAlpha=alpha*.55;x.strokeStyle=col;x.lineWidth=1;
@@ -5690,7 +5708,7 @@ function drawVectorStar(x,px,py,r,col,alpha,spikeLen){
   x.moveTo(px-spikeLen,py);x.lineTo(px+spikeLen,py);
   x.moveTo(px,py-spikeLen);x.lineTo(px,py+spikeLen);x.stroke();
  }
- if(r>1.8){
+ if(r>(scopeLite?2.7:1.8)){
   const gr=r*4.2;
   x.globalAlpha=alpha*.32;
   x.drawImage(glowSprite(col),px-gr,py-gr,gr*2,gr*2);
@@ -5703,7 +5721,7 @@ function drawDeepLayers(x,CX,CY,W,H,ppd,cRa,cDec,viewDeg,now){
  const zoom=scope.zoom;
  viewDeg=Math.max(viewDeg,(W/2)/ppd,(H/2)/ppd)+2;
  /* 심우주 천체: 성운/은하 — 확대할수록 드러나고 크기도 함께 커진다 */
- if(zoom>1.6&&!(innerWidth<760&&scope.dragging)){
+ if(zoom>1.6&&!scopeMobileFull()&&!(innerWidth<760&&scope.dragging)){
   const fade=smooth01((zoom-1.6)/2.4),cell=3.2;
   const i0=Math.floor((cRa-viewDeg-2)/cell),i1=Math.floor((cRa+viewDeg+2)/cell);
   const j0=Math.floor((cDec-viewDeg-2)/cell),j1=Math.floor((cDec+viewDeg+2)/cell);
@@ -5737,7 +5755,7 @@ function drawDeepLayers(x,CX,CY,W,H,ppd,cRa,cDec,viewDeg,now){
   }
  }
  /* 심층 별 레이어: 보이는 셀만 순회 (컬링), 레이어별 페이드인 */
- let budget=innerWidth<760?650:1400;
+ let budget=scopeMobileFull()?(scope.dragging?170:320):innerWidth<760?650:1400;
  for(let L=0;L<DEEP_LAYERS.length&&budget>0;L++){
   const lay=DEEP_LAYERS[L];
   const fade=smooth01((zoom-lay.reveal*.8)/(lay.reveal*.8));
@@ -5771,7 +5789,8 @@ function drawDeepLayers(x,CX,CY,W,H,ppd,cRa,cDec,viewDeg,now){
 function drawScope(now){
  const m=scopeMetrics();if(!m)return;
  const{c,w:W,h:H,cx:CX,cy:CY,R,ppd,rect}=m;
- const dpr=Math.min(innerWidth<760?(rect?1.25:1.5):2,devicePixelRatio||1);
+ const lite=rect&&innerWidth<760;scopeLite=lite;
+ const dpr=lite?1:Math.min(innerWidth<760?1.5:2,devicePixelRatio||1);
  if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){
   c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
  const x=c.getContext('2d');
@@ -5787,34 +5806,38 @@ function drawScope(now){
  x.save();x.translate(bx,by);x.rotate(-.62);
  const bw=Math.min(Math.hypot(W,H)*1.6,160*ppd),bh=Math.min(Math.min(W,H)*.55,30*ppd);
  const bandA=.055/(1+scope.zoom*.22); /* 확대할수록 은하수 띠는 옅어진다 */
- const g=x.createLinearGradient(0,-bh,0,bh);
- g.addColorStop(0,'rgba(120,140,170,0)');g.addColorStop(.5,`rgba(150,170,200,${bandA})`);g.addColorStop(1,'rgba(120,140,170,0)');
- x.fillStyle=g;x.fillRect(-bw/2,-bh,bw,bh*2);
+ if(lite){x.fillStyle=`rgba(150,170,200,${bandA*.55})`}
+ else{const g=x.createLinearGradient(0,-bh,0,bh);
+  g.addColorStop(0,'rgba(120,140,170,0)');g.addColorStop(.5,`rgba(150,170,200,${bandA})`);g.addColorStop(1,'rgba(120,140,170,0)');
+  x.fillStyle=g}
+ x.fillRect(-bw/2,-bh,bw,bh*2);
  x.restore();
  /* 심우주 천체 + 심층 별 레이어 (확대할수록 새로 드러남) */
  drawDeepLayers(x,CX,CY,W,H,ppd,cRa,cDec,viewDeg,now);
  /* 실제 별 전체 하늘: 시야 안만 컬링해 벡터로 렌더링 (RA wrap 투영) */
  const starGrow=.72+.34*Math.sqrt(scope.zoom); /* 확대해도 코어는 완만하게 성장 */
  const drawnLabels=[];
+ let starBudget=lite?(scope.dragging?620:1050):Infinity;
  for(const st of scope.stars){
+  if(starBudget<=0)break;
   const dDec=st.dec-cDec;
   if(Math.abs(dDec)>viewDeg+4)continue;
   const dRa=wrapDeg(st.ra-cRa);
-  const dx=-dRa*Math.cos(st.dec*Math.PI/180);
+  const dx=-dRa*(st.cosDec??Math.cos(st.dec*Math.PI/180));
   if(Math.abs(dx)>viewDeg+4)continue;
   const px=CX+dx*ppd,py=CY-dDec*ppd;
   if(px<-8||py<-8||px>W+8||py>H+8)continue;
-  const tw=REDUCED?1:.8+.2*Math.sin(now/900+st.ph);
+  const tw=(REDUCED||lite)?1:.8+.2*Math.sin(now/900+st.ph);
   const r=Math.min(6.5,st.s*starGrow);
-  const spike=st.mag<=2.6?r*(5+Math.log2(1+scope.zoom)*2.2):0;
-  drawVectorStar(x,px,py,r,st.col,st.a*tw,spike);
-  if(st.name&&st.mag<=1.25&&scope.zoom>=.9&&py>66&&py<H-88&&px<W-58){
+  const spike=st.mag<=(lite&&scope.dragging?1.8:2.6)?r*(5+Math.log2(1+scope.zoom)*2.2):0;
+  drawVectorStar(x,px,py,r,st.col,st.a*tw,spike);starBudget--;
+  if(st.name&&st.mag<=1.25&&scope.zoom>=.9&&py>66&&py<H-88&&px<W-58&&drawnLabels.length<(lite?4:99)){
    x.font='11px "IBM Plex Mono",monospace';
    const lx=px>W-118?px-8-x.measureText(st.name).width:px+8,ly=py-6;
    if(!drawnLabels.some(([ax,ay])=>Math.abs(ax-lx)<86&&Math.abs(ay-ly)<16)){
     drawnLabels.push([lx,ly]);
     x.globalAlpha=.85;x.fillStyle='#cfe0f4';
-    x.shadowColor='rgba(2,4,8,.9)';x.shadowBlur=4;
+    if(!lite){x.shadowColor='rgba(2,4,8,.9)';x.shadowBlur=4}
     x.fillText(st.name,lx,ly);x.shadowBlur=0;x.globalAlpha=1;
    }
   }
@@ -5830,16 +5853,16 @@ function drawScope(now){
   const px=CX+dx*ppd;if(px<0||px>W)continue;
   x.beginPath();x.moveTo(px,0);x.lineTo(px,H);x.stroke();
   const raN=((ra%360)+360)%360;
-  x.fillText(gStep>=15?(raN/15)+'h':fmtDeg(raN),px+5,H-14);
+  if(!(lite&&scope.dragging))x.fillText(gStep>=15?(raN/15)+'h':fmtDeg(raN),px+5,H-14);
  }
  for(let dec=Math.max(-90,Math.floor((cDec-viewDeg)/gStep)*gStep);dec<=Math.min(90,cDec+viewDeg);dec+=gStep){
   const py=CY-(dec-cDec)*ppd;if(py<0||py>H)continue;
   x.beginPath();x.moveTo(0,py);x.lineTo(W,py);x.stroke();
-  x.fillText((dec>0?'+':'')+fmtDeg(dec),12,py-5);
+  if(!(lite&&scope.dragging))x.fillText((dec>0?'+':'')+fmtDeg(dec),12,py-5);
  }
  /* 노이즈 점 (벌칙 없음, 신호와 혼합 · 120° 타일 순환, 고배율에서는 사라짐) */
  const noiseFade=1-smooth01((scope.zoom-2.5)/2.5);
- for(const n of noiseFade>0?scope.noise:[]){
+ for(const n of noiseFade>0&&!(lite&&scope.dragging)?scope.noise:[]){
   const dx=wrapDeg(n.x*3-scope.cx);
   const dy=((n.y*1.4-scope.cy+85)%170+170)%170-85;
   const px=CX+dx*ppd,py=CY-dy*ppd;
@@ -5977,12 +6000,12 @@ function drawScope(now){
   x.textAlign='left';
  }
  /* 비네트 */
- const vr=Math.hypot(W,H)/2;
- if(!drawScope._vg||drawScope._vgKey!==W+'x'+H){drawScope._vgKey=W+'x'+H;
-  const vg=x.createRadialGradient(CX,CY,vr*.55,CX,CY,vr);
-  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(.82,'rgba(0,0,0,.28)');vg.addColorStop(1,'rgba(0,0,0,.78)');
-  drawScope._vg=vg}
- x.fillStyle=drawScope._vg;x.fillRect(0,0,W,H);
+ if(!lite){const vr=Math.hypot(W,H)/2;
+  if(!drawScope._vg||drawScope._vgKey!==W+'x'+H){drawScope._vgKey=W+'x'+H;
+   const vg=x.createRadialGradient(CX,CY,vr*.55,CX,CY,vr);
+   vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(.82,'rgba(0,0,0,.28)');vg.addColorStop(1,'rgba(0,0,0,.78)');
+   drawScope._vg=vg}
+  x.fillStyle=drawScope._vg;x.fillRect(0,0,W,H)}
  x.restore();
  /* 포착 진행 아크 (조준경 중심) */
  if(scope.captureHold>0){
@@ -6005,12 +6028,13 @@ function readoutText(){
  return{ra:`${pad(h)}h ${pad(m)}m ${pad(s)}s`,dec:`${sign}${pad(d)}° ${pad(dm)}′`,
   mag:'×'+(scope.zoom>=10?scope.zoom.toFixed(1):scope.zoom.toFixed(2)),
   fov:fov>=1?fov.toFixed(1)+'°':Math.round(fov*60)+'′',
-  snr:(scope.snr+(REDUCED?0:Math.random()*.3)).toFixed(1)};
+  snr:(scope.snr+((REDUCED||scopeMobileFull())?0:Math.random()*.3)).toFixed(1)};
 }
 let lastReadoutAt=0;
 function updateReadout(){
  const el=$('readout');if(!el)return;
- const nowR=performance.now();if(nowR-lastReadoutAt<250)return;lastReadoutAt=nowR;
+ const nowR=performance.now();
+ if(nowR-lastReadoutAt<(scopeMobileFull()?(scope.dragging?500:300):250))return;lastReadoutAt=nowR;
  const r=readoutText();
  const heading=((scope.cx%360)+360)%360;
  const card=(S.lang==='ko'?['북','북동','동','남동','남','남서','서','북서']:['N','NE','E','SE','S','SW','W','NW'])[Math.round(heading/45)%8];
@@ -6020,7 +6044,7 @@ function updateReadout(){
    `<span>MAG <b></b></span><span>FOV <b></b></span><span class="snr">SNR <b></b></span>`;
   el._vals=[...el.querySelectorAll('b')].map(b=>({b,v:''}))}
  vals.forEach((v,i)=>{if(el._vals[i].v!==v){el._vals[i].v=v;el._vals[i].b.textContent=v}});
- el.classList.toggle('locked',scope.locked>=0);
+ const lk=scope.locked>=0;if(el._locked!==lk){el._locked=lk;el.classList.toggle('locked',lk)}
 }
 let lastClueKey='';
 const SIG_COLORS=[['#9fe3f2','159,227,242'],['#dcbd85','220,189,133'],['#b3a1d6','179,161,214'],['#8fd6a8','143,214,168'],['#e8a2b8','232,162,184'],['#a8c8ec','168,200,236'],['#e6c98f','230,201,143']];
@@ -6094,6 +6118,9 @@ function updateCaptureBtn(){
  const arc=btn.querySelector('.arc circle');
  if(arc)arc.style.strokeDashoffset=String(176*(1-clamp(scope.captureHold,0,1)));
  updateClueBox();
+ if(scopeMobileFull())return; /* 카드 목록은 전체화면 뒤에 가려져 있다 */
+ const nowC=performance.now();
+ if(nowC-(updateCaptureBtn._cardsAt||0)<120)return;updateCaptureBtn._cardsAt=nowC;
  document.querySelectorAll('.sig-card').forEach((card,i)=>{
   const bar=card.querySelector('.sig-strength i');if(!bar)return;
   const d=S.signals[i]?S.signals[i]._d:1e9;
@@ -6674,6 +6701,9 @@ function scopeHardwareSVG(){
  </svg>`;
 }
 function renderHunt(){
+ /* 전체화면 중 재렌더되면 wrap이 교체돼 전체화면 상태만 남으므로 먼저 해제 */
+ if(scope.full){scope.full=false;document.body.classList.remove('scope-full-open');
+  document.querySelector('.scope-full')?.remove();_scopeRectAt=0}
  /* 화면 재렌더(로그인 후 일일 과제·주간 이벤트 로드 등) 뒤에도 포착이
     멈춘 capturing 상태에 갇히지 않게, 모달이 없을 때만 초기화한다. */
  if(!$('attemptBox')?.classList.contains('on')){scope.capturing=false;holdClear()}
@@ -6724,7 +6754,7 @@ function bindScopeExpand(){
  let home=null;
  const close=()=>{
   if(!wrap.classList.contains('in-full'))return;
-  wrap.classList.remove('in-full');
+  wrap.classList.remove('in-full');scope.full=false;_scopeRectAt=0;
   document.body.classList.remove('scope-full-open');
   const full=document.querySelector('.scope-full');
   if(home)home.before(wrap);else side.appendChild(wrap);
@@ -6736,7 +6766,7 @@ function bindScopeExpand(){
   home=document.createComment('scope-home');wrap.before(home);
   const full=document.createElement('div');full.className='scope-full';full.id='scopeFull';
   document.body.appendChild(full);full.appendChild(wrap);
-  wrap.classList.add('in-full');
+  wrap.classList.add('in-full');scope.full=true;_scopeRectAt=0;
   document.body.classList.add('scope-full-open');
   btn.textContent='✕';btn.setAttribute('aria-label',S.lang==='ko'?'조준경 닫기':'Close scope');
   $('scope')?.focus({preventScroll:true});
@@ -13319,19 +13349,33 @@ function loop(now){
  requestAnimationFrame(loop); /* 예외가 나도 다음 프레임은 예약돼 있어야 한다 */
  const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
  try{
- if(!document.body.classList.contains('scope-full-open'))drawStars(now);
- rot+=S.route==='hunt'?.00012:.00035;
- if(texture&&document.body.dataset.view!=='mine'&&document.body.dataset.view!=='ranking'&&document.body.dataset.view!=='event'&&document.body.dataset.view!=='catalog')drawPlanet();
+ const scopeFull=document.body.classList.contains('scope-full-open');
+ if(!scopeFull){
+  drawStars(now);
+  rot+=S.route==='hunt'?.00012:.00035;
+  if(texture&&document.body.dataset.view!=='mine'&&document.body.dataset.view!=='ranking'&&document.body.dataset.view!=='event'&&document.body.dataset.view!=='catalog')drawPlanet();
+ }
  if(S.route==='hunt'&&S.huntMode==='aim'&&$('scope')){
-  scopeStep(dt);
   const scopeActive=scope.dragging||scope.vx||scope.vy||scope.keys.size||scope.fly||
    scope.zoom!==scope.zoomTarget||scope.captureHold>0||scope.capturing;
-  if(scopeActive||now-(loop._scopeAt||0)>=66){loop._scopeAt=now;drawScope(now)}
+  /* 모바일 전체화면은 30fps로 스로틀: 매 프레임 풀스크린 캔버스+
+     DOM 갱신이 겹치면 드래그가 멈춘 것처럼 굳는다. dt는 누적해
+     관성/줌 속도는 그대로 유지한다. */
+  if(scopeMobileFull()){
+   const gap=scopeActive?33:100;
+   if(now-(loop._scopeAt||0)>=gap){
+    const sdt=Math.min(.1,(now-(loop._scopeAt||now))/1000||dt);
+    loop._scopeAt=now;scopeStep(sdt);drawScope(now);
+   }
+  }else{
+   scopeStep(dt);
+   if(scopeActive||now-(loop._scopeAt||0)>=66){loop._scopeAt=now;drawScope(now)}
+  }
  }
- drawTraj(now);
+ if(!scopeFull)drawTraj(now);
  }catch(e){/* 캔버스 한 프레임 실패로 전체 애니메이션을 죽이지 않는다 */}
 }
-setInterval(()=>{tickCountdowns();tickPlanetStatus()},1000);
+setInterval(()=>{if(document.body.classList.contains('scope-full-open'))return;tickCountdowns();tickPlanetStatus()},1000);
 window.__FL={S,scope,enterHunt,openPlanet,captureSignal,enterEvent,drawEvent,renderEvent,startTour,enterShop}; /* 검증용 훅 */
 document.addEventListener('click',e=>{
  const b=e.target.closest?.('button');
