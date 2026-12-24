@@ -8876,8 +8876,12 @@ function launchCinematic(mission){
 
 /* ════════ 발사 직후 비행 화면 ════════ */
 let flightRaf=0,flightTimer=0,flightStartedAt=0,flightLastSecond=-1,flightMission=null;
+let flightPanelTop=0,flightPanelWH='';
 function flightPoint(k,w,h){
- const x0=w*.08,y0=h*.72,x1=w*.79,y1=h*.29;
+ /* 출발점은 하단 카드 위에 둔다. 고정 비율(72%)은 모바일에서 카드가
+    화면 절반 가까이 차지해 로켓 시작점이 카드와 겹쳤다. */
+ const panelTop=flightPanelTop||h*.72;
+ const x0=w*.14,y0=clamp(panelTop-118,h*.40,h*.72),x1=w*.79,y1=h*.29;
  return[x0+(x1-x0)*k,y0+(y1-y0)*Math.pow(k,1.42)-Math.sin(k*Math.PI)*h*.06];
 }
 function flightAngle(k,w,h){
@@ -8938,6 +8942,7 @@ function updateFlightScreen(now=nowMs()){
  $('flightDetail').textContent=ko?'행성 상세 보기':'Planet details';
  $('flightContinue').textContent=ko?'계속 탐사':'Keep exploring';
  $('flightClose').setAttribute('aria-label',ko?'비행 화면 닫기':'Close flight screen');
+ flightPanelTop=screen.querySelector('.flight-panel')?.getBoundingClientRect().top||flightPanelTop;
 }
 function drawFlight(now){
  const screen=$('flightScreen'),canvas=$('flightCanvas');
@@ -8949,6 +8954,10 @@ function drawFlight(now){
  }
  const x=canvas.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
  x.clearRect(0,0,w,h);
+ /* 카드 높이는 문구 길이에 따라 달라지므로 실제 위치를 재서 궤적에 반영한다. */
+ const whKey=w+'x'+h;
+ if(whKey!==flightPanelWH){flightPanelWH=whKey;
+  flightPanelTop=screen.querySelector('.flight-panel')?.getBoundingClientRect().top||0}
  const reduced=fxReduced();
  const elapsed=reduced?4200:now-flightStartedAt;
  const actual=S.transit.eta>S.transit.launched
