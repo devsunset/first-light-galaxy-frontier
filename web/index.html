@@ -5628,6 +5628,18 @@ header #authBtn svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) 
  font-size:14px;white-space:nowrap}
 .sector-nav .sector-hint{grid-column:1/-1;text-align:center;white-space:normal;
  overflow:visible;text-overflow:clip;margin-top:0}
+/* 탐사 하단 붕뜬 여백 제거: 고정 토글용 여백이 hunt-grid·체크리스트
+   margin·view padding 세 겹으로 쌓여 체크리스트 아래 큰 빈 공간이 생겼다.
+   여백은 view 한 곳에서만 고정 토글(58px)+간격만큼 확보한다. */
+@media(max-width:760px){
+ /* main이 이미 탭바 높이를 예약하므로 여기서는 고정 토글(58px)+간격만 */
+ #view-hunt{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))!important}
+ #view-hunt .hunt-grid{padding-bottom:0}
+ #view-hunt .b5-checklist{margin:14px 14px 0}
+ body:has(#installBanner.on) #view-hunt{
+  padding-bottom:calc(252px + env(safe-area-inset-bottom,0px))!important}
+ body:has(#installBanner.on) #view-hunt .hunt-grid{padding-bottom:0}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -7993,15 +8005,28 @@ function scrollHuntTo(el){
     되돌리지 못한다. 탐사 스크롤을 맨 위로 올려 조준경이 보이게 한다. */
  requestAnimationFrame(()=>{
   const v=$('view-hunt');if(v)v.scrollTop=0;
+  const p=document.querySelector('#view-hunt .hunt-panel');if(p)p.scrollTop=0;
   if(el&&innerWidth>760)el.scrollIntoView({behavior:'auto',block:'start'});
  });
 }
-/* 조준/목록 전환: 활성 표시와 실제 보이는 화면이 일치하게, 전환 후
-   조준경(조준) 또는 토글+신호 목록(목록)이 화면 안에 들어오게 스크롤한다.
-   이미 선택된 모드를 다시 눌러도 해당 화면으로 이동한다. */
+/* 신호 목록 위치로 스크롤: 모바일은 view, 데스크톱은 패널이 스크롤러다. */
+function scrollHuntToSignals(){
+ requestAnimationFrame(()=>{
+  const el=document.querySelector('#view-hunt .signals');
+  if(!el){scrollHuntTo(null);return}
+  const panel=el.closest('.hunt-panel');
+  const scroller=(panel&&panel.scrollHeight>panel.clientHeight+4)?panel:$('view-hunt');
+  if(!scroller)return;
+  const delta=el.getBoundingClientRect().top-scroller.getBoundingClientRect().top-14;
+  scroller.scrollTop+=delta;
+ });
+}
+/* 조준/목록 전환: 조준은 조준 화면(맨 위)으로, 목록은 신호 목록
+   위치로 이동한다. 이미 선택된 모드를 다시 눌러도 해당 화면으로 간다. */
 function setHuntMode(mode){
  if(S.huntMode!==mode){S.huntMode=mode;renderHunt()}
- scrollHuntTo(document.querySelector('.mode-toggle'));
+ if(mode==='list')scrollHuntToSignals();
+ else scrollHuntTo(document.querySelector('.scope-wrap'));
 }
 function bindModeToggle(){
  bindSectorNav();
@@ -8020,7 +8045,9 @@ function bindModeToggle(){
    await loadSignals(true);
    if(S.route!=='hunt')return;
    renderHunt();
-   scrollHuntTo(document.querySelector('.mode-toggle'));
+   /* 새 신호가 있는 화면으로: 목록 모드면 신호 목록, 조준 모드면 조준경 */
+   if(S.huntMode==='list')scrollHuntToSignals();
+   else scrollHuntTo(document.querySelector('.scope-wrap'));
    notice(S.lang==='ko'?`새 신호 ${S.signals.length}개를 찾았습니다.`:`Found ${S.signals.length} fresh signals.`);
   }catch(e){
    rs.disabled=false;rs.removeAttribute('aria-busy');
