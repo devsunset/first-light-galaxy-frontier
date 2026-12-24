@@ -51,6 +51,7 @@ html{color-scheme:dark}
  background:linear-gradient(180deg,#131c2c,#070b12);border:1px solid rgba(var(--accent-rgb),.5);border-radius:14px;
  box-shadow:0 24px 60px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.04);padding:6px;overscroll-behavior:contain}
 .csel-list[hidden]{display:none}
+.csel.open-up .csel-list{top:auto;bottom:calc(100% + 6px)}
 .csel-opt{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;
  background:transparent;border:none;border-radius:9px;color:#e8eef7;font-family:var(--sans);font-size:15px;font-weight:600;
  text-align:left;cursor:pointer}
@@ -5169,6 +5170,47 @@ body[data-view="guild"] #planetWrap,body[data-view="station"] #planetWrap,
 body[data-view="notes"] #planetWrap{opacity:0!important;visibility:hidden}
 body:not([data-view="planet"]) #traj{display:none!important}
 .view{overflow-anchor:none}
+/* 버튼 높이 티어 통일 (전 화면 실측, docs/review100/qa-layout-buttons.md):
+   주 버튼 48(모바일)/52(데스크톱), 칩·탭·보조 44~48, 설정 옵션 62.
+   맥락별 패딩 차이로 47/48.3/51.5/52.5/54.5로 갈라지던 높이를 한 티어로 맞추고,
+   같은 행 버튼은 stretch로 윗선·높이를 맞춘다(2줄 문구 버튼 옆 버튼이 짧아지는 문제). */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;
+ line-height:1.35;min-height:48px;padding-top:11px;padding-bottom:11px}
+@media(min-width:761px){.btn{min-height:52px;padding-top:13px;padding-bottom:13px}}
+.actions,.ev-actions,.settings-actions,.note-actions,.detail-nav,.confirm-actions,
+.profile-actions,.offer-row .o-actions,.op-actions,.share-actions,.ach-equip,.reg-actions,
+.help-actions{align-items:stretch}
+.pass-cell .btn,.offer-row .o-actions .btn,.op-actions .btn,.help-actions .btn,
+.share-actions .btn{min-height:44px;padding-top:9px;padding-bottom:9px}
+@media(max-width:760px){.note-hero .actions .btn{min-height:48px}}
+.today-chip,.b5-cat-chips .btn{height:auto;min-height:44px}
+.today-strip{align-items:stretch}
+.hunt-panel .today-strip .today-chip{height:auto;min-height:44px;justify-content:center;text-align:center}
+.cat-tabs button,.rank-tabs button{min-height:48px;display:inline-flex;align-items:center;justify-content:center}
+.help-nav button{min-height:46px}
+.mode-toggle button{min-height:40px}
+.help-btn{width:40px;height:40px;min-width:40px;min-height:40px}
+.filter-meta .help-btn{width:36px;height:36px;min-width:36px;min-height:36px}
+.filter-expand,.filter-reset,.filter-toggle{height:48px;min-height:48px}
+.filter-field input[type="search"],.filter-field select,.board-search input,#stationSearch{
+ height:48px;min-height:48px;max-height:48px}
+.csel-btn,.filter-more .csel-btn{height:48px;min-height:48px}
+.gc-cta .btn,.ach-card .btn,.tele-card .btn,.cos-foot .btn,.pm-offer .btn,
+.b5-stat .btn,.b5-tools .btn,#launchZone .btn,.ev-actions .btn,.station-hero .actions .btn,
+.settings-grid .btn,.hangar-row .h-cta .btn,.row .r-cta .btn,.gb-form .btn,
+.confirm-actions .btn,.profile-actions .btn{min-height:48px;padding-top:11px;padding-bottom:11px}
+@media(min-width:761px){
+ .gc-cta .btn,.ach-card .btn,.tele-card .btn,.cos-foot .btn,.pm-offer .btn,
+ .b5-stat .btn,.b5-tools .btn,#launchZone .btn,.ev-actions .btn,.station-hero .actions .btn,
+ .settings-grid .btn,.hangar-row .h-cta .btn,.row .r-cta .btn,.gb-form .btn,
+ .confirm-actions .btn,.profile-actions .btn{min-height:52px;padding-top:13px;padding-bottom:13px}}
+.hunt-panel>.help-btn,.hunt-panel-head .help-btn{width:40px;height:40px;min-width:40px;min-height:40px}
+.settings-actions .btn{min-height:48px}
+@media(min-width:761px){.settings-actions .btn{min-height:52px}}
+.settings-name-row{align-items:stretch}
+.settings-opt,.settings-grid .settings-opt{min-height:62px}
+.report-head{min-height:54px}
+.legal-links button{min-height:44px;display:inline-flex;align-items:center}
 </style>
 </head>
 <body data-view="hunt">
@@ -9213,7 +9255,7 @@ function inventorySectionHTML(){
   </article>`;
  }).join('');
  const body=list.length?`<div class="card-grid">${cards}</div>`
-  :`<div class="empty"><p>${esc((mineQueryFor('items')||S.mineFilter.rarity)?filterT().noMatch:ownT().inventoryEmpty)}</p></div>`;
+  :`<div class="empty"><p>${esc((mineQueryFor('items')||S.mineFilter.rarity||catF!=='all')?filterT().noMatch:ownT().inventoryEmpty)}</p></div>`;
  return`<div class="section-head"><h2>${esc(ownT().inventory)}</h2>
   <span class="count">${S.lang==='ko'?'표시':'Showing'} ${list.length} / ${S.lang==='ko'?'전체':'of'} ${all.length}${S.lang==='ko'?'종':''}</span>${helpBtn('rarity',ownT().inventory)}</div>
   <p class="note" style="margin:0 0 4px">${esc(ownT().inventorySub)}</p>
@@ -9410,10 +9452,11 @@ function marketHTML(){
   const f=S.mineFilter,q=mineQueryFor('market');
   listings=listings.filter(l=>(!f.tier||l.rocket.tier===Number(f.tier))
    &&matchQuery(q,l.rocket.name_ko,l.rocket.name_en,l.seller_name,rocketTierLabel(l.rocket.tier)));
-  if(f.sort==='priceLow')listings=[...listings].sort((a,b)=>a.price_credits-b.price_credits);
-  if(f.sort==='priceHigh')listings=[...listings].sort((a,b)=>b.price_credits-a.price_credits);
-  if(f.sort==='name')listings=[...listings].sort((a,b)=>rocketName(a.rocket).localeCompare(rocketName(b.rocket)));
  }
+ /* 정렬만 바꾼 경우(종류 전체·필터 없음)에도 적용한다 — 망원경·격납고와 동일 */
+ if(S.mineFilter.sort==='priceLow')listings=[...listings].sort((a,b)=>a.price_credits-b.price_credits);
+ else if(S.mineFilter.sort==='priceHigh')listings=[...listings].sort((a,b)=>b.price_credits-a.price_credits);
+ else if(S.mineFilter.sort==='name')listings=[...listings].sort((a,b)=>rocketName(a.rocket).localeCompare(rocketName(b.rocket)));
  const cards=listings.slice(0,shown).map(l=>{
   const r=l.rocket;
   const short=Math.max(0,l.price_credits-(w.credits||0));
@@ -9644,12 +9687,14 @@ function mineFilterCounts(){
  add('rockets',defs.filter(d=>(!f.tier||d.tier===Number(f.tier))
    &&matchQuery(mineQueryFor('rockets'),d.name_ko,d.name_en,rocketTierLabel(d.tier),
      ...S.rockets.filter(r=>r.tier===d.tier).map(r=>rocketName(r)))).length,defs.length);
+ const invCat=S.invCat||'all';
  add('items',(S.inventory||[]).filter(it=>matchQuery(mineQueryFor('items'),it.name_ko,it.name_en,it.category)
-   &&(!f.rarity||it.rarity===f.rarity)).length,(S.inventory||[]).length);
+   &&(!f.rarity||it.rarity===f.rarity)
+   &&(invCat==='all'||(invCat==='equipped'?it.equipped:it.category===invCat))).length,(S.inventory||[]).length);
  add('market',S.listings.filter(l=>(!f.tier||l.rocket.tier===Number(f.tier))
    &&matchQuery(mineQueryFor('market'),l.rocket.name_ko,l.rocket.name_en,l.seller_name,rocketTierLabel(l.rocket.tier))).length,
   S.listings.length);
- add('planetMarket',pmFiltered().length,S.planetListings.length);
+ add('planetMarket',Math.min(S.pmShown||12,pmFiltered().length),S.pmTotal??S.planetListings.length); /* 화면 표시 상한(더보기) 반영 */
  return{shown,total};
 }
 function renderMine(){
@@ -10828,7 +10873,9 @@ function renderBoard(){
  const sub=b.admin?rt.boardSub:(b.guest?rt.guestEmpty:rt.mySub);
  let tools='';
  if(b.admin){
-  const cnt=s=>b.counts?` (${b.counts[s]||0})`:'';
+  /* 상태 개수는 전체 기준이라 분류·검색이 걸리면 눌렀을 때 나올 건수와 어긋난다.
+     그 경우엔 개수를 숨겨 잘못된 예측을 주지 않는다 */
+  const cnt=s=>(b.counts&&!b.category&&!b.q)?` (${b.counts[s]||0})`:'';
   tools=`<div class="board-tools${S.filterOpen.board?' open':''}">
    <div class="board-search"><input type="search" id="boardSearch" value="${esc(b.q)}"
      placeholder="${esc(rt.searchPh)}" aria-label="${esc(rt.searchPh)}"></div>
@@ -10851,14 +10898,22 @@ function renderBoard(){
  const empty=b.guest?'':`<div class="empty"><p>${esc(b.admin?(boardFiltered?rt.boardEmpty:rt.boardEmptyNone):rt.myEmpty)}</p>${boardFiltered?`<div class="actions"><button type="button" class="btn" id="boardClearFilters">${esc(rt.clearFilters)}</button></div>`:''}</div>`;
  const koB=S.lang==='ko';
  const statN=(label,val)=>`<div class="b5-stat"><b>${val}</b>${label}</div>`;
+ /* 요약 수치의 기준을 하나로 맞춘다: 조건에 맞는 전부를 불러왔으면 현재 조건 기준,
+    아직 일부만 불러왔으면 전체 기준(b.counts)으로 통일한다.
+    예전엔 전체 수는 조건 기준, 상태 수는 전체 기준이라 합이 맞지 않았다 */
+ const boardComplete=b.rows.length>=(b.total??b.rows.length);
+ const boardStatTotal=boardComplete?(b.total??b.rows.length)
+  :(b.counts?Object.values(b.counts).reduce((a,n)=>a+(n||0),0):(b.total??b.rows.length));
+ const boardStatCount=x=>(boardComplete||!b.counts)
+  ?b.rows.filter(r=>r.status===x).length:(b.counts[x]||0);
  const boardGuide=b.rows.length?`<section class="b5-panel board-summary stat-summary">
-   <h3>${koB?'신고 현황':'Report summary'}</h3>
+   <h3>${koB?'신고 현황':'Report summary'}${boardFiltered?(boardComplete?(koB?' · 현재 조건':' · current filter'):(koB?' · 전체 기준':' · all reports')):''}</h3>
    <div class="b5-grid">
-    ${statN(koB?'전체 신고':'Total reports',(b.total??b.rows.length)+(koB?'건':''))}
+    ${statN(koB?'전체 신고':'Total reports',boardStatTotal+(koB?'건':''))}
     ${['received','reviewing','resolved'].map(x=>statN(esc(rt.statuses[x]),
-      (b.counts?b.counts[x]||0:b.rows.filter(r=>r.status===x).length)+(koB?'건':''))).join('')}
+      boardStatCount(x)+(koB?'건':''))).join('')}
    </div>
-   ${!b.counts&&b.rows.length<(b.total??b.rows.length)?`<p class="note" style="margin:8px 0 0">${esc(rt.loadedNote(b.rows.length,b.total))}</p>`:''}
+   ${!boardComplete&&!b.counts?`<p class="note" style="margin:8px 0 0">${esc(rt.loadedNote(b.rows.length,b.total))}</p>`:''}
    <p class="note" style="margin:12px 0 6px">${koB?'최근 신고':'Recent reports'}</p>
    <ul class="recent-list">${b.rows.slice(0,3).map(r=>
      `<li><span class="report-cat-badge ${esc(r.category)}">${esc(rt.cats[r.category]||r.category)}</span>
@@ -12032,6 +12087,7 @@ async function loadPlanetMarketData(){
    const qs=new URLSearchParams({limit:'60',q:f.q||'',rarity:f.rarity||'',origin:f.origin||'',sort:f.sort||'recent'});
    const d=await api('/api/market/planets?'+qs.toString());
    S.planetListings=(d.listings||d.items||d.planets||[]).map(normListing);
+   if(typeof d.total==='number')S.pmTotal=d.total; /* 필터와 무관한 전체 매물 수 */
    if(d.wallet)S.wallet=d.wallet;
    S.pmError=null;
   }catch(e){S.pmError=e;S.planetListings=S.planetListings||[]}
@@ -12056,7 +12112,7 @@ function pmFiltered(){
  const mf=(S.user&&S.mineFilter?.kind==='planetMarket'&&mineFilterActive())?S.mineFilter:null;
  const mq=mf?mf.q.trim().toLowerCase():'';
  let list=S.planetListings.filter(l=>
-  matchQuery(q,l.name,l.nickname,l.host_name,l.seller_name,l.discoverer_name)
+  matchQuery(q,l.name,l.nickname,l.seller_name,l.discoverer_name) /* 서버 q와 동일 범위(호스트명 제외): 즉시 결과와 서버 응답 후 결과가 달라지지 않게 */
   &&(!f.rarity||l.rarity===f.rarity)
   &&(!f.origin||(f.origin==='theoretical')===!!l.is_theoretical)
   &&matchQuery(mq,l.name,l.nickname,l.host_name,l.seller_name,l.discoverer_name)
@@ -12130,7 +12186,7 @@ function planetMarketHTML(){
   }).join('');
   body=`<div class="card-grid">${cards}</div>`+
    (list.length>shown?`<div class="actions"><button class="btn" data-pm-more>${esc(t().more)} (${shown} / ${list.length})</button></div>`:'');
- }else body=`<div class="empty"><p>${esc(S.planetListings.length?ft.noMatch:rt.pmEmpty)}</p></div>`;
+ }else body=`<div class="empty"><p>${esc((S.planetListings.length||S.pmTotal||f.q||f.rarity||f.origin)?ft.noMatch:rt.pmEmpty)}</p></div>`;
  let listForm='';
  if(S.user){
   const listedIds=new Set(S.planetListings.filter(l=>l.is_mine).map(l=>l.planet_id));
@@ -12147,7 +12203,7 @@ function planetMarketHTML(){
    :`<h3 class="road-subhead">${esc(rt.pmListTitle)}</h3><p class="note">${esc(rt.pmNoListable)}</p>`;
  }else listForm='';
  const offersHTML=S.user?offerSectionHTML('received')+offerSectionHTML('sent'):'';
- return`<div class="section-head"><h2>${esc(rt.pmTitle)}</h2><span class="count">${S.lang==='ko'?'표시 매물':'Listings shown'} ${list.length} / ${S.lang==='ko'?'전체':'of'} ${S.planetListings.length}</span>${helpBtn('currency',rt.pmTitle)}</div>
+ return`<div class="section-head"><h2>${esc(rt.pmTitle)}</h2><span class="count">${S.lang==='ko'?'표시 매물':'Listings shown'} ${list.length} / ${S.lang==='ko'?'전체':'of'} ${S.pmTotal??S.planetListings.length}</span>${helpBtn('currency',rt.pmTitle)}</div>
   <p class="note" style="margin:0 0 8px">${esc(rt.pmSub)}</p>
   ${S.user?`<div class="currency-bar">${curChip('credits',t().curCredits,fmtNum(w.credits||0))}</div>`:''}
   ${filterBar}${body}${listForm}${offersHTML}`;
@@ -14095,7 +14151,7 @@ S.weeklyEvent=null;S.onboarding=null;S.guildData=null;S.guildBusy=false;S.enhanc
 const ADV_T={
  ko:{weekly:'주간 이벤트',nextWeek:'다음 주',guild:'탐사단',guildSub:'함께 관측하고, 주간 활동 점수를 모아 탐사단 순위를 다투세요.',
   guildCreate:'탐사단 창단',guildJoin:'가입',guildLeave:'탈퇴',guildMine:'내 탐사단',guildList:'탐사단 순위',
-  guildName:'탐사단 이름 (2~16자)',guildMotto:'한 줄 소개 (선택)',guildSearch:'탐사단 검색',
+  guildName:'탐사단 이름 (2~16자)',guildMotto:'한 줄 소개 (선택)',guildSearch:'탐사단 이름 검색',
   guildMembers:'단원',guildScore:'주간 점수',guildLeader:'단장',guildPost:'게시글 쓰기',guildPostPh:'단원들에게 한마디 남겨 보세요',
   guildEmpty:'아직 탐사단이 없습니다. 첫 탐사단을 창단해 보세요.',guildNoResult:q=>`“${q}” 검색 결과가 없습니다. 다른 이름으로 검색하거나 검색을 초기화해 보세요.`,guildClearSearch:'검색 초기화',guildSearchResult:'검색 결과',guildLoadFail:'탐사단 목록을 불러오지 못했습니다.',guildRetry:'다시 불러오기',guildNoPosts:'아직 게시글이 없습니다. 첫 한마디를 남겨 보세요.',guildNeedCredits:(need,have)=>`창단에는 크레딧 ${need}이 필요합니다. 보유 크레딧 ${have}으로는 부족합니다.`,guildPostDelete:'게시글 삭제',guildEmblem:'탐사단 문장',guildGuest:'탐사단은 로그인 후 가입할 수 있습니다.',
   guildFull:'정원',guildConfirmLeave:'탐사단에서 탈퇴하시겠습니까?',guildCreated:'탐사단을 창단했습니다.',
@@ -14109,7 +14165,7 @@ const ADV_T={
   pts:'점',loginFirst:'로그인하기'},
  en:{weekly:'Weekly event',nextWeek:'Next week',guild:'Expedition Guild',guildSub:'Observe together and compete on weekly activity score.',
   guildCreate:'Found a guild',guildJoin:'Join',guildLeave:'Leave',guildMine:'My guild',guildList:'Guild ranking',
-  guildName:'Guild name (2–16 chars)',guildMotto:'One-line motto (optional)',guildSearch:'Search guilds',
+  guildName:'Guild name (2–16 chars)',guildMotto:'One-line motto (optional)',guildSearch:'Search guild name',
   guildMembers:'Members',guildScore:'Weekly score',guildLeader:'Leader',guildPost:'Post',guildPostPh:'Say something to your guild',
   guildEmpty:'No guilds yet. Found the first one.',guildNoResult:q=>`No guilds match “${q}”. Try another name or clear the search.`,guildClearSearch:'Clear search',guildSearchResult:'Search results',guildLoadFail:'Could not load guilds.',guildRetry:'Retry',guildNoPosts:'No posts yet. Say the first word to your guild.',guildNeedCredits:(need,have)=>`Founding needs ${need} credits. You have ${have}, which is not enough.`,guildPostDelete:'Delete post',guildEmblem:'Guild emblem',guildGuest:'Log in to join a guild.',
   guildFull:'Capacity',guildConfirmLeave:'Leave this guild?',guildCreated:'Guild founded.',
@@ -15338,7 +15394,7 @@ function b5CatalogChips(){
  const bar=document.createElement('div');bar.className='b5-cat-chips';bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:10px 0';
  const tab=view.querySelector('[data-cat-tab][aria-selected="true"]')?.dataset.catTab||'rockets';
  /* DOM 숨김이 아니라 실제 필터 상태를 바꾼다 — 표시 개수(48) 밖 항목도 걸린다 */
- const apply=patch=>{Object.assign(S.catalog,{shown:48,q:'',tier:'',category:'',rarity:'',ownedOnly:false},patch);renderCatalog()};
+ const apply=patch=>{Object.assign(S.catalog,{shown:48,q:'',tier:'',category:'',rarity:'',ownedOnly:false,sort:'default'},patch);renderCatalog()}; /* 전체 칩이 이전 정렬(고속 등)을 남기지 않게 */
  const base=[[b5t('전체','All'),()=>apply({rarity:'',ownedOnly:false})],
   [b5t('전설','Legendary'),()=>apply({rarity:'legendary',ownedOnly:false})],
   [b5t('보유 중','Owned'),()=>apply({ownedOnly:true})]];
@@ -15477,7 +15533,7 @@ setInterval(()=>{const names=S.lang==='ko'
 /* ════════════════ 커스텀 드롭다운 (네이티브 흰색 팝업 대체) ════════════════ */
 (function(){
  function closeAll(except){document.querySelectorAll('.csel.open').forEach(w=>{
-  if(w!==except){w.classList.remove('open');w.querySelector('.csel-list')?.setAttribute('hidden','');
+  if(w!==except){w.classList.remove('open','open-up');w.querySelector('.csel-list')?.setAttribute('hidden','');
    w.querySelector('.csel-btn')?.setAttribute('aria-expanded','false')}})}
  function enhance(sel){
   if(!sel||sel.dataset.csel)return;sel.dataset.csel='1';
@@ -15506,10 +15562,19 @@ setInterval(()=>{const names=S.lang==='ko'
       sel.dispatchEvent(new Event('change',{bubbles:true}))}
      sync();closeAll();btn.focus()};
     list.appendChild(b)})}
+  /* 목록 내부 스크롤만 조정한다. scrollIntoView는 조상 컨테이너까지 스크롤해
+     아래 scroll 리스너가 방금 연 목록을 즉시 닫아 버린다(첫 클릭 무반응) */
+  function reveal(opt){if(!opt)return;
+   const top=opt.offsetTop,bottom=top+opt.offsetHeight;
+   if(top<list.scrollTop)list.scrollTop=top;
+   else if(bottom>list.scrollTop+list.clientHeight)list.scrollTop=bottom-list.clientHeight}
   function open(){closeAll(wrap);build();sync();
    wrap.classList.add('open');list.hidden=false;btn.setAttribute('aria-expanded','true');
+   /* 아래 공간이 모자라면 위로 펼친다(스크롤하면 닫히므로 닿을 수 없는 옵션 방지) */
+   const r=btn.getBoundingClientRect(),need=list.offsetHeight+6;
+   wrap.classList.toggle('open-up',innerHeight-r.bottom<need&&r.top>innerHeight-r.bottom);
    const cur=list.children[sel.selectedIndex];cur?.classList.add('active');
-   cur?.scrollIntoView({block:'nearest'})}
+   reveal(cur)}
   btn.onclick=e=>{e.stopPropagation();
    if(wrap.classList.contains('open'))closeAll();else open()};
   btn.onkeydown=e=>{
@@ -15521,7 +15586,7 @@ setInterval(()=>{const names=S.lang==='ko'
    else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();
     idx=Math.max(0,Math.min(opts.length-1,idx+(e.key==='ArrowDown'?1:-1)));
     opts.forEach((o,i)=>o.classList.toggle('active',i===idx));
-    opts[idx]?.scrollIntoView({block:'nearest'})}
+    reveal(opts[idx])}
    else if(e.key==='Enter'||e.key===' '){e.preventDefault();opts[idx]?.click()}};
   sel.addEventListener('change',sync);
   if(sel.id){const l=document.querySelector(`label[for="${CSS.escape(sel.id)}"]`);
