@@ -5709,6 +5709,49 @@ header #authBtn svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) 
   padding-bottom:calc(252px + env(safe-area-inset-bottom,0px))!important}
  body:has(#installBanner.on) #view-hunt .hunt-grid{padding-bottom:0}
 }
+/* ══ 탐사 레이아웃 전면 재검토 (2026-12-25) ══
+   순서: 조준경(모바일 상단)/신호 → 탐사 설정(섹터·망원경)
+   → 탐사 루프 → 오늘 정보. 핵심 신호가 설정 아래로 밀리지 않게
+   패널 내부 순서를 바꾸고, 헤더·제목·섹터를 압축해
+   첫 화면에 조준경과 신호가 함께 들어오게 한다. */
+.hunt-panel>*{margin-top:0;flex:none}
+.hunt-panel{display:flex;flex-direction:column;gap:12px}
+.hunt-panel h1{margin:0;font-size:clamp(24px,2.2vw,32px);line-height:1.15}
+.hunt-panel .desc{margin:0}
+.hunt-panel .clue-box,.hunt-panel .signals{margin-top:0}
+.hunt-panel .sector-picker{margin-top:0}
+.hunt-panel .scope-chip{margin-top:0}
+.hunt-panel .loop-hud{margin:0}
+.hunt-setup-head{display:flex;align-items:baseline;justify-content:space-between;
+ gap:10px;padding-top:4px;border-top:1px solid rgba(200,216,238,.16)}
+.hunt-setup-head span{font-size:14px;font-weight:850;letter-spacing:.04em;color:#f2f6fc}
+.hunt-setup-head small{font-size:11.5px;color:var(--muted);text-align:right;line-height:1.35}
+/* 헤더 한 줄: 섹터 배지 + 에너지 + 도움말 (두 줄 94px → 한 줄) */
+.hunt-panel-head{grid-template-columns:auto minmax(0,1fr) auto;
+ grid-template-areas:"sector energy help";column-gap:8px;row-gap:0}
+.hunt-energy-slot{min-height:0}
+.hunt-energy-slot .b5-energy{padding:8px 10px;gap:6px;
+ grid-template-columns:auto minmax(0,1fr) auto auto}
+.hunt-energy-slot .b5-energy-label{display:none}
+.hunt-panel-head .help-btn{width:40px;height:40px;min-width:40px;min-height:40px}
+/* 섹터 그리드 압축: 버튼·정보 카드 높이 축소, 간격 통일 */
+.sector-btn{height:56px;min-height:56px}
+.sector-info>div{min-height:68px;padding:8px 6px}
+.sector-picker-note{margin-top:6px}
+@media(max-width:760px){
+ .hunt-grid{gap:10px}
+ .scope-side .scope-wrap{width:min(80vw,36dvh);margin-block:6px}
+ .hunt-panel{padding:14px;gap:10px}
+ .hunt-panel h1{font-size:24px}
+ .hunt-panel .desc{display:block;font-size:13px;line-height:1.45}
+ .sector-btn{height:54px;min-height:54px}
+ .sector-info>div{min-height:64px}
+ .hunt-setup-head small{display:none}
+}
+@media(min-width:761px){
+ .hunt-panel{padding:18px}
+ .scope-side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -8176,9 +8219,10 @@ function huntShell(inner){
    </div>
    <h1 aria-label="${S.lang==='ko'?'신호를 추적하세요':'Chase the signal'}">${t().huntTitle}</h1>
    <p class="desc">${esc(t().pick(Math.min(10,sectorPlan(S.sector).count+curTelescope().signal_bonus)))}</p>
+   ${inner}
+   <div class="hunt-setup-head"><span>${S.lang==='ko'?'탐사 설정':'Exploration setup'}</span><small>${S.lang==='ko'?'섹터와 망원경은 신호 구성을 바꿉니다':'Sector and telescope change the signals'}</small></div>
    ${sectorNavHTML()}
    ${telescopeChipHTML()}
-   ${inner}
    ${loopHUDHTML()}
    ${todayBannerHTML()}
    ${todayStripHTML()}
