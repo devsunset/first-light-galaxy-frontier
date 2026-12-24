@@ -30,7 +30,8 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#040508">
-<style>html,body{background:#040508;margin:0}#bootSkeleton{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#040508;color:#ffe9bb;font-family:Georgia,serif}
+<link rel="preload" as="image" href="/assets/boot-art.webp" type="image/webp" fetchpriority="high">
+<style>html,body{background:#040508;margin:0}#bootSkeleton{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:18px;padding:24px 24px calc(46px + env(safe-area-inset-bottom,0px));box-sizing:border-box;background:linear-gradient(180deg,rgba(3,4,8,.16) 0%,rgba(3,4,8,0) 36%,rgba(3,4,8,.52) 70%,rgba(3,4,8,.93) 100%),url(/assets/boot-art.webp) center/cover no-repeat #030408;color:#ffe9bb;font-family:Georgia,serif}
 /* 커스텀 드롭다운: 네이티브 옵션 팝업(흰색) 대체, 전 화면 다크 통일 */
 html{color-scheme:dark}
 .csel{position:relative;display:inline-flex;min-width:168px;max-width:100%;vertical-align:middle}
@@ -4864,176 +4865,95 @@ html,body{overscroll-behavior-x:none}
  #authModal{padding-inline:10px!important}
  #authModal .modal{width:calc(100vw - 20px)!important;padding:24px 16px calc(20px + env(safe-area-inset-bottom,0px))!important}
 }
-/* 43차: 로딩 장면 재디자인 — 행성 주인공, 여백, 작은 실루엣(정거장·로켓·망원경).
-   정적 렌더(애니메이션 없음)로 떨림 원천 차단, 로딩바만 scaleX 전환. */
-#bootSkeleton{background:
- radial-gradient(ellipse 90% 55% at 50% 34%,rgba(46,84,120,.5),transparent 62%),
- radial-gradient(ellipse 55% 38% at 78% 72%,rgba(150,104,44,.16),transparent 65%),
- radial-gradient(ellipse 120% 90% at 50% 115%,rgba(10,22,40,.9),transparent 60%),#030408;
- gap:26px;padding:24px;box-sizing:border-box}
-.boot-scene{width:min(380px,92vw);height:auto;display:block;
- filter:drop-shadow(0 18px 44px rgba(0,0,0,.65))}
-#bootSkeleton .boot-title{font-size:clamp(21px,6vw,27px);letter-spacing:.4em;padding-left:.4em;
- color:#ffe9bb;text-shadow:0 2px 18px rgba(255,205,120,.28)}
-#bootSkeleton .boot-sub{margin-top:9px;font-size:11px;letter-spacing:.46em;padding-left:.46em;color:#93a7c2;text-align:center}
-#bootSkeleton .boot-bar{width:min(300px,72vw);height:6px;background:rgba(255,255,255,.09);
- box-shadow:inset 0 1px 3px rgba(0,0,0,.8),0 0 0 1px rgba(255,233,187,.08)}
+/* 44차: 로딩 화면 생성 이미지 배경 — 행성·고리·정거장·로켓·천체망원경 상용 게임 아트.
+   전체 배경 cover 중앙, 하단 그라데이션 스크림 위에 타이틀·로딩바 오버레이.
+   정적 이미지(애니메이션 없음)로 떨림 차단, 로딩바만 scaleX 전환 유지. */
+#bootSkeleton{justify-content:flex-end;gap:18px;
+ padding:24px 24px calc(46px + env(safe-area-inset-bottom,0px));box-sizing:border-box;
+ background:linear-gradient(180deg,rgba(3,4,8,.16) 0%,rgba(3,4,8,0) 36%,rgba(3,4,8,.52) 70%,rgba(3,4,8,.93) 100%),
+ url(/assets/boot-art.webp) center/cover no-repeat #030408}
+#bootSkeleton .boot-title{font-size:clamp(24px,6.4vw,32px);letter-spacing:.4em;padding-left:.4em;
+ color:#ffe9bb;text-align:center;text-shadow:0 2px 22px rgba(0,0,0,.85),0 0 34px rgba(255,205,120,.3)}
+#bootSkeleton .boot-sub{margin-top:9px;font-size:11px;letter-spacing:.46em;padding-left:.46em;color:#b9c9de;text-align:center;
+ text-shadow:0 1px 12px rgba(0,0,0,.9)}
+#bootSkeleton .boot-bar{width:min(320px,76vw);height:6px;background:rgba(255,255,255,.14);
+ box-shadow:inset 0 1px 3px rgba(0,0,0,.8),0 0 0 1px rgba(255,233,187,.14)}
 #bootSkeleton .boot-bar i{background:linear-gradient(90deg,#8fd8ef,#e8c98a 62%,#f2a541);
  transition:transform .45s cubic-bezier(.3,.7,.3,1)!important}
+
+/* 45차: 발견 성공 후 바로 로켓 발사 — 행성 화면에서 로켓 선택·발사 버튼이
+   설명·실데이터·공유보다 먼저, 스크롤 없이 한 화면에 보이게 한다.
+   (DOM 순서: 이름 → 별칭 → 발사 영역 → 설명/기록) */
+@media(max-width:1024px){
+ #view-planet .planet-scroll{padding:8px 12px 0}
+ #view-planet .planet-stage{padding:14px 14px 16px;margin-bottom:12px}
+ #view-planet .planet-stage .kicker{max-width:100%;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;font-size:10.5px;margin-bottom:6px;flex-wrap:nowrap;gap:4px;min-width:0}
+ #view-planet .planet-stage .kicker .sep{margin:0 2px}
+ #view-planet .planet-stage h1{font-size:clamp(30px,8.4vw,40px);line-height:1.1}
+ #view-planet .nickname-edit{margin:8px 0 2px;flex-wrap:nowrap}
+ #view-planet .nickname-edit input{min-width:0;flex:1;min-height:46px}
+ #view-planet .nickname-edit .btn{min-height:46px;white-space:nowrap}
+ #view-planet .nickname-edit .hint{display:none}
+ #view-planet #launchZone{margin-top:10px}
+ #view-planet .launch-picker{margin-top:0;padding:11px 12px}
+ #view-planet .lp-head{margin-bottom:8px;align-items:center}
+ #view-planet .lp-title{font-size:15px}
+ #view-planet .lp-sub{display:none}
+ #view-planet .launch-picker .rocket-list{max-height:178px;overflow-y:auto;padding-right:2px}
+ #view-planet .rocket-list .rocket-opt{grid-template-columns:42px minmax(0,1fr) auto;
+  gap:2px 11px;padding:8px 10px;margin-bottom:7px;min-height:58px}
+ #view-planet .rocket-opt .rk-thumb{width:42px;height:42px;grid-row:1/3}
+ #view-planet .rocket-opt .rk-name{font-size:13.5px;letter-spacing:0;display:block;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;min-width:0}
+ #view-planet .rocket-opt .rk-name .tier{display:none}
+ #view-planet .rocket-opt .rk-badges{margin-left:6px;vertical-align:2px}
+ #view-planet .rocket-opt .rk-badge.fastest{display:none}
+ #view-planet .rocket-opt .rk-desc{font-size:11px;line-height:1.45;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+ #view-planet .rocket-opt .rk-eta{grid-column:3;grid-row:1/3;align-items:flex-end;
+  text-align:right;margin-top:0}
+ #view-planet .rocket-opt .rk-eta small,#view-planet .rocket-opt .rk-eta .faster{display:none}
+ #view-planet .rocket-opt .rk-eta strong{font-size:14.5px}
+ #view-planet .rocket-opt .rk-eta .arrival{font-size:11px}
+ #view-planet .launch-actions{margin-top:10px;flex-wrap:nowrap;flex-direction:column;gap:8px}
+ #view-planet .launch-actions #launchBtn{flex:none;width:100%;min-height:52px;font-size:15px}
+ #view-planet .launch-actions #againBtn{flex:none;width:100%;min-height:44px;white-space:nowrap}
+ #view-planet #launchZone .note{font-size:11.5px;line-height:1.5;margin-top:8px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ #view-planet .confirm{margin-top:0;padding:10px 13px}
+ #view-planet .confirm h2{font-size:18px;margin-bottom:0}
+ #view-planet .confirm .c-sub{display:none}
+ #view-planet .confirm .c-label{display:none}
+ #view-planet .confirm .rocket-list,#view-planet .confirm .site-list,
+ #view-planet .confirm .route-list{margin-top:9px}
+ #view-planet .confirm .rocket-list{max-height:96px;overflow-y:auto;padding-right:2px}
+ #view-planet .confirm .site-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ #view-planet .confirm .route-opt{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;
+  padding:7px 11px;margin-bottom:5px;min-height:0}
+ #view-planet .confirm .site-list .route-opt{margin-bottom:0}
+ #view-planet .confirm .r-name{font-size:14px}
+ #view-planet .confirm .r-eta{grid-column:2;grid-row:1/3;font-size:11.5px;line-height:1.5}
+ #view-planet .confirm .r-desc{font-size:11.5px;line-height:1.45;display:-webkit-box;
+  -webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+ #view-planet .confirm .route-list .r-desc,#view-planet .confirm .site-list .r-desc{display:none}
+ #view-planet .confirm .r-range{display:none!important}
+ #view-planet .confirm .confirm-meta{font-size:11px;line-height:1.4;margin-top:7px;padding:6px 11px}
+ #view-planet .confirm .actions{margin-top:9px;gap:8px;flex-wrap:nowrap}
+ #view-planet .confirm .actions .btn{min-height:50px;white-space:nowrap;padding-inline:10px}
+ #view-planet .confirm .actions #confirmLaunchBtn{flex:1}
+ #view-planet .confirm .actions #hangarBtn{display:none}
+ #view-planet .planet-stage .desc{margin-top:14px}
+}
+@media(min-width:1025px){
+ #view-planet .real-story p{-webkit-line-clamp:2}
+ #view-planet .share-actions .btn{min-height:40px}
+}
 </style>
 </head>
 <body data-view="hunt">
 <a class="skip-link" href="#main">본문으로 건너뛰기</a>
 <div id="bootSkeleton" role="status" aria-label="FIRST LIGHT 불러오는 중">
-  <svg class="boot-scene" viewBox="0 0 360 300" aria-hidden="true" focusable="false">
-    <defs>
-      <radialGradient id="bpOcean" cx="32%" cy="26%" r="88%">
-        <stop offset="0%" stop-color="#b9dcee"/><stop offset="24%" stop-color="#5d97bd"/>
-        <stop offset="50%" stop-color="#27567e"/><stop offset="76%" stop-color="#102e4e"/>
-        <stop offset="100%" stop-color="#050f1f"/>
-      </radialGradient>
-      <linearGradient id="bpTerm" x1="0" y1="0" x2="1" y2=".5">
-        <stop offset="38%" stop-color="#000" stop-opacity="0"/>
-        <stop offset="72%" stop-color="#02060f" stop-opacity=".52"/>
-        <stop offset="100%" stop-color="#01030a" stop-opacity=".94"/>
-      </linearGradient>
-      <linearGradient id="bpRing" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stop-color="#c9a45c" stop-opacity="0"/>
-        <stop offset="18%" stop-color="#c9a45c" stop-opacity=".55"/>
-        <stop offset="42%" stop-color="#ecd9ac" stop-opacity=".95"/>
-        <stop offset="62%" stop-color="#d9bc7e" stop-opacity=".8"/>
-        <stop offset="84%" stop-color="#a97f42" stop-opacity=".4"/>
-        <stop offset="100%" stop-color="#a97f42" stop-opacity="0"/>
-      </linearGradient>
-      <radialGradient id="bpGlow" cx="50%" cy="50%" r="50%">
-        <stop offset="58%" stop-color="#6fb6dd" stop-opacity=".22"/>
-        <stop offset="80%" stop-color="#6fb6dd" stop-opacity=".07"/>
-        <stop offset="100%" stop-color="#6fb6dd" stop-opacity="0"/>
-      </radialGradient>
-      <radialGradient id="bpMoon" cx="34%" cy="30%" r="85%">
-        <stop offset="0%" stop-color="#dfe6ee"/><stop offset="58%" stop-color="#8d9cae"/>
-        <stop offset="100%" stop-color="#39465a"/>
-      </radialGradient>
-      <linearGradient id="bpHull" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#c8d8e6"/><stop offset="55%" stop-color="#5d748c"/>
-        <stop offset="100%" stop-color="#1c2c40"/>
-      </linearGradient>
-      <linearGradient id="bpTrail" x1="0" y1="1" x2="1" y2="0">
-        <stop offset="0%" stop-color="#f2c879" stop-opacity="0"/>
-        <stop offset="100%" stop-color="#ffe9bb" stop-opacity=".85"/>
-      </linearGradient>
-      <clipPath id="bpClip"><circle cx="180" cy="132" r="84"/></clipPath>
-      <filter id="bpSoft" x="-40%" y="-40%" width="180%" height="180%">
-        <feGaussianBlur stdDeviation="4"/>
-      </filter>
-      <filter id="bpSoft2" x="-40%" y="-40%" width="180%" height="180%">
-        <feGaussianBlur stdDeviation="1.6"/>
-      </filter>
-      <filter id="bpGrain">
-        <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="n"/>
-        <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0"/>
-      </filter>
-    </defs>
-
-    <!-- sparse starfield -->
-    <g fill="#e6eff8">
-      <circle cx="30" cy="36" r="1.1" opacity=".7"/><circle cx="96" cy="18" r=".8" opacity=".45"/>
-      <circle cx="250" cy="14" r=".9" opacity=".5"/><circle cx="332" cy="44" r="1.1" opacity=".65"/>
-      <circle cx="18" cy="118" r=".8" opacity=".4"/><circle cx="342" cy="150" r=".8" opacity=".4"/>
-      <circle cx="58" cy="196" r=".9" opacity=".45"/><circle cx="318" cy="222" r=".8" opacity=".4"/>
-      <circle cx="150" cy="26" r=".7" opacity=".35"/><circle cx="206" cy="252" r=".7" opacity=".3"/>
-    </g>
-    <path d="M318 84v8M314 88h8" stroke="#d9ecf8" stroke-width=".9" stroke-linecap="round" opacity=".7"/>
-
-    <!-- distant moon -->
-    <circle cx="306" cy="58" r="10" fill="url(#bpMoon)"/>
-    <circle cx="306" cy="58" r="10" fill="none" stroke="#e6eff8" stroke-width=".6" opacity=".35"/>
-
-    <!-- space station: small silhouette, upper left -->
-    <g transform="translate(56 52) rotate(-10) scale(.82)" opacity=".85">
-      <path d="M-34 0H34" stroke="#7e97ad" stroke-width="1.4" stroke-linecap="round"/>
-      <g fill="#12283f" stroke="#5d87a8" stroke-width=".7">
-        <rect x="-40" y="-7" width="22" height="14" rx="1"/>
-        <rect x="18" y="-7" width="22" height="14" rx="1"/>
-      </g>
-      <path d="M-33-7v14M-26-7v14M25-7v14M32-7v14M-40 0h22M18 0h22" stroke="#3d6484" stroke-width=".6"/>
-      <rect x="-13" y="-5.5" width="26" height="11" rx="5.5" fill="url(#bpHull)"/>
-      <path d="M-4-5.5v11M5-5.5v11" stroke="#24384e" stroke-width=".9" opacity=".7"/>
-      <circle cx="0" cy="0" r="1.9" fill="#aee7ff"/>
-      <circle cx="-13" cy="0" r="1.1" fill="#ffd28a"/>
-      <path d="M8-5l6-8" stroke="#93aec4" stroke-width="1" stroke-linecap="round"/>
-      <circle cx="15" cy="-14" r="1.2" fill="#ffe9bb"/>
-    </g>
-
-    <!-- orbit arc -->
-    <ellipse cx="180" cy="132" rx="164" ry="58" fill="none" stroke="#8fb8d2"
-      stroke-width=".8" stroke-dasharray="1.5 6" opacity=".28" transform="rotate(-13 180 132)"/>
-
-    <!-- atmosphere glow + ring (back) -->
-    <circle cx="180" cy="132" r="112" fill="url(#bpGlow)"/>
-    <g transform="rotate(-13 180 132)" fill="none">
-      <ellipse cx="180" cy="132" rx="156" ry="42" stroke="url(#bpRing)" stroke-width="7" opacity=".45"/>
-      <ellipse cx="180" cy="132" rx="156" ry="42" stroke="url(#bpRing)" stroke-width="1.8" opacity=".9"/>
-      <ellipse cx="180" cy="132" rx="140" ry="37" stroke="#e8d2a0" stroke-width=".9" opacity=".4"/>
-    </g>
-
-    <!-- planet -->
-    <circle cx="180" cy="132" r="84" fill="url(#bpOcean)"/>
-    <g clip-path="url(#bpClip)">
-      <g filter="url(#bpSoft2)">
-        <path fill="#2f6a5c" opacity=".5" d="M102 98l8-14 14-8 10 4 16-6 12 6-4 10 10 6-8 10-16-2-6 10-14 2-8-8-12 2-6-6Z"/>
-        <path fill="#39755f" opacity=".48" d="M100 152l12-10 14 2 8 10 10 4-6 12 4 10-14 6-14-4-6-12-10-6Z"/>
-        <path fill="#7d6538" opacity=".45" d="M198 160l16-8 18 4 10 12-8 14-20 6-18-6-4-12Z"/>
-        <path fill="#2c6252" opacity=".48" d="M216 76l16-6 14 6 2 12-12 10-16-2-8-10Z"/>
-        <path fill="#4b8a72" opacity=".5" d="M150 126l14-6 12 6-4 10-16 2-10-6Z"/>
-      </g>
-      <path fill="#eef6fb" opacity=".85" filter="url(#bpSoft2)" d="M132 54q48-16 96 0-18 12-48 12t-48-12Z"/>
-      <g fill="#fff" filter="url(#bpSoft)">
-        <ellipse cx="148" cy="106" rx="46" ry="8" opacity=".38" transform="rotate(-11 148 106)"/>
-        <ellipse cx="198" cy="138" rx="52" ry="9" opacity=".3" transform="rotate(-7 198 138)"/>
-        <ellipse cx="156" cy="176" rx="38" ry="7" opacity=".32" transform="rotate(-13 156 176)"/>
-        <ellipse cx="226" cy="96" rx="26" ry="6" opacity=".28" transform="rotate(-9 226 96)"/>
-      </g>
-      <rect x="96" y="48" width="168" height="168" filter="url(#bpGrain)"/>
-      <circle cx="180" cy="132" r="84" fill="url(#bpTerm)"/>
-      <ellipse cx="142" cy="88" rx="36" ry="20" fill="#fff" opacity=".26" filter="url(#bpSoft)" transform="rotate(-24 142 88)"/>
-    </g>
-    <circle cx="180" cy="132" r="84" fill="none" stroke="#9fd0ee" stroke-width="1.2" opacity=".5"/>
-    <path d="M104 100a84 84 0 0 1 58-50" fill="none" stroke="#eaf7ff" stroke-width="2"
-      stroke-linecap="round" opacity=".75"/>
-
-    <!-- ring (front) -->
-    <g transform="rotate(-13 180 132)" fill="none">
-      <path d="M24 132a156 42 0 0 0 312 0" stroke="url(#bpRing)" stroke-width="7" opacity=".5"/>
-      <path d="M24 132a156 42 0 0 0 312 0" stroke="url(#bpRing)" stroke-width="1.8"/>
-      <path d="M40 132a140 37 0 0 0 280 0" stroke="#f0dcb0" stroke-width=".9" opacity=".5"/>
-    </g>
-
-    <!-- rocket: small, on orbit, lower right -->
-    <path d="M238 262q44-16 72-52" fill="none" stroke="url(#bpTrail)" stroke-width="1.6" stroke-linecap="round"/>
-    <g transform="translate(316 202) rotate(42)">
-      <path d="M0 16q-4 10-2 18 2-4 2-7 0 3 2 7 2-8-2-18Z" fill="#ffc45e" opacity=".9"/>
-      <path d="M-5 8q-8 4-10 12 6-1 11-5Z" fill="#7a4a2c"/>
-      <path d="M5 8q8 4 10 12-6-1-11-5Z" fill="#7a4a2c"/>
-      <path d="M0-22q8 9 7.5 22 0 10-3.5 16h-8Q-7.5 10-7.5 0-8-13 0-22Z" fill="url(#bpHull)"/>
-      <circle cx="0" cy="-4" r="3.4" fill="#102a44" stroke="#e8c98a" stroke-width="1"/>
-      <circle cx="-1" cy="-5.5" r="1.1" fill="#bdeaff"/>
-    </g>
-
-    <!-- observatory silhouette: telescope on horizon, lower left -->
-    <path d="M8 284q44-10 88-4" fill="none" stroke="#2c4a66" stroke-width="1" opacity=".6"/>
-    <g stroke="#0d1c2c" stroke-linecap="round">
-      <path d="M52 258L38 282M52 258l15 24M52 260v22" stroke-width="3"/>
-    </g>
-    <g transform="translate(52 254) rotate(-36)">
-      <rect x="-4" y="-5" width="40" height="10" rx="5" fill="#0d1c2c"/>
-      <rect x="30" y="-6.5" width="8" height="13" rx="2.5" fill="#0d1c2c"/>
-      <ellipse cx="38" cy="0" rx="1.6" ry="4.6" fill="#aee7ff" opacity=".9"/>
-      <path d="M-4 0h-8l-3 4" fill="none" stroke="#0d1c2c" stroke-width="2.4"/>
-    </g>
-    <circle cx="52" cy="254" r="3.6" fill="#0d1c2c"/>
-    <path d="M84 232l26-16" stroke="#aee7ff" stroke-width="1" stroke-linecap="round" opacity=".4"/>
-  </svg>
   <div><div class="boot-title">FIRST LIGHT</div><div class="boot-sub">GALAXY FRONTIER</div></div>
   <div class="boot-bar" aria-hidden="true"><i></i></div>
 </div>
@@ -7726,6 +7646,9 @@ function renderPlanet(){
    <div class="kicker">${planetKicker(p)}</div>
    <h1 class="${nameCls}">${esc(p.name)}${originBadgeHTML(p)}</h1>
    ${nicknameHTML()}
+   <div id="rareGuide"></div>
+   <div id="launchZone"></div>
+   <div class="status" id="planetStatus" role="status"></div>
    <p class="desc">${esc(isTheoretical(p)?t().descTheoretical(p):t().desc(p,year))}</p>
    ${realDataStoryHTML(p)}
    <p class="note">${esc(planetCompareText(p))}</p>
@@ -7738,9 +7661,6 @@ function renderPlanet(){
     <button class="btn" id="shareCopyBtn">${esc(t().shareCopy)}</button>
     <button class="btn" id="shareImageBtn">${esc(t().shareImage)}</button>
    </div>
-   <div id="rareGuide"></div>
-   <div id="launchZone"></div>
-   <div class="status" id="planetStatus" role="status"></div>
    <p class="note planet-warp">${t().warp}</p>
    <details class="planet-more">
     <summary>${S.lang==='ko'?'기록 · 시세 · 지구와 비교':'History · prices · Earth comparison'}</summary>
