@@ -5574,6 +5574,16 @@ header #authBtn svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) 
 #googleBtn>div{flex:none;max-width:none!important;overflow:visible!important;margin-inline:auto}
 #googleBtn iframe{max-width:none!important;display:block;margin-inline:auto}
 @media(max-width:380px){#authModal .modal{padding-inline:12px!important}}
+/* 조명 테마: 라벨 + 아이콘 4개를 행 전체에 균등 배치(왼쪽 쏠림 방지).
+   전역 button{min-height:44px} 때문에 28px 원이 타원으로 늘어나던 것도
+   44×44 정원으로 고정해 함께 고친다. */
+.op-themes{display:grid;grid-template-columns:minmax(58px,auto) repeat(4,1fr);
+ align-items:center;gap:8px;width:100%}
+.op-themes>span{white-space:nowrap}
+.op-theme{justify-self:center;width:44px;height:44px;min-width:44px;min-height:44px;
+ aspect-ratio:1/1;flex:none;padding:0}
+/* 설정 테마 색상 점도 같은 이유로 정원 고정 */
+.theme-dot{aspect-ratio:1/1;align-self:center}
 </style>
 </head>
 <body data-view="hunt">
