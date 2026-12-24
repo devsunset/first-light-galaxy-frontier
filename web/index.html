@@ -2338,7 +2338,7 @@ html[data-effects="minimal"] *{animation:none!important;transition:none!importan
 .settings-name-row input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.25)}
 .settings-name .hint{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
 .settings-name .msg{font-size:12.5px;margin-top:7px;min-height:1em}
-.settings-vol{display:flex;align-items:center;gap:12px;padding:6px 2px}.settings-vol input{flex:1;accent-color:var(--accent);height:28px}.settings-vol b{min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.settings-vol{display:flex;align-items:center;gap:12px;padding:6px 2px}.settings-vol input{flex:1;accent-color:var(--accent);height:28px}.settings-vol b,.settings-vol output{min-width:44px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 .settings-note{margin-top:13px;font-size:12.5px;line-height:1.65;color:var(--muted)}
 /* 스와이프 전환 */
 main.swipe-left{animation:swipeLeft .34s cubic-bezier(.22,.8,.24,1) both}
@@ -5153,6 +5153,22 @@ body.b5-colorblind .sig-grade,body.b5-colorblind .rar-badge,body.b5-colorblind .
  outline:2px dashed currentColor!important;outline-offset:2px;font-weight:900!important}
 body.b5-colorblind .sig-orb{border:3px double rgba(255,255,255,.85)!important}
 button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid rgba(var(--accent-rgb),.9)!important;box-shadow:0 0 0 4px rgba(var(--accent-rgb),.18)!important}
+/* 실계정 검수 수정: 발견 모달은 도움말(64)보다 항상 위, 토스트는 그 위.
+   단, 발견 모달 안에서 연 도움말은 읽을 수 있게 그 위로 올린다(above-discovery). */
+#attemptBox{z-index:165!important}
+#discoverReveal{z-index:170!important}
+.dr-fly{z-index:175!important}
+.help-back.above-discovery{z-index:180!important}
+#notice,#toast,.toast{z-index:190!important}
+/* 메뉴 이동: 목록 화면에서는 배경 행성·궤적 캔버스가 카드를 덮지 않게 숨긴다.
+   행성 화면에서만 행성 캔버스, 항행 궤적은 행성 화면에서만 보인다. */
+body[data-view="mine"] #planetWrap,body[data-view="ranking"] #planetWrap,
+body[data-view="event"] #planetWrap,body[data-view="catalog"] #planetWrap,
+body[data-view="board"] #planetWrap,body[data-view="shop"] #planetWrap,
+body[data-view="guild"] #planetWrap,body[data-view="station"] #planetWrap,
+body[data-view="notes"] #planetWrap{opacity:0!important;visibility:hidden}
+body:not([data-view="planet"]) #traj{display:none!important}
+.view{overflow-anchor:none}
 </style>
 </head>
 <body data-view="hunt">
@@ -5274,7 +5290,7 @@ teleSectorGate:(next,name)=>`섹터 ${next}는 더 큰 망원경 필요`,
 teleCrafted:name=>`${name} 제작 완료. 장착하면 바로 적용됩니다.`,
 teleEquippedMsg:name=>`${name} 장착 완료. 신호·확대·단서가 바뀌었습니다.`,
 teleGuest:"게스트 데모 망원경입니다. 로그인하면 망원경을 제작·교체할 수 있습니다.",
-desc:(p,y)=>`${p.host_name}를 도는 실제 행성입니다. 이 세계에서 출발한 빛이 ${y}년을 날아 지금 망원경에 닿았습니다.`,
+desc:(p,y)=>y?`${p.host_name}를 도는 실제 행성입니다. ${y}에 이 세계를 출발한 빛이 지금 망원경에 닿았습니다.`:`${p.host_name}를 도는 실제 행성입니다.`,
 discoveredByName:(n,d)=>`탐사대 최초 포착 — ${n} 탐사대장${d?" — "+d:""}`,
 discoveredByGuest:"탐사대 최초 포착 — 당신 (게스트 탐사)",
 ownerName:n=>`탐사권 보유 — ${n}`,arrived:"ARRIVED — 탐사권 확보",
@@ -5353,7 +5369,7 @@ authPending:"서버 연결을 준비 중입니다. 지금은 게스트 탐사로
 authWorking:"연결 중…",captainSuffix:" 탐사대장",guest:"게스트",
 walletLine:(c,p,s,tk)=>`크레딧 <b>${c}</b> · 추진제 <b>${p}</b> · 조각 <b>${s}</b>${tk!=null?` · 티켓 <b>${tk}</b>`:''}`,
 enrouteCount:n=>`항행 <span class="enroute-n">${n}건</span>`,
-attendance:(streak)=>`출석 보상 수령 — 추진제 +500 · 조각 +50 · 크레딧 +500 (연속 ${streak}일, 7·14·30일 보너스 별도)`,
+attendance:(streak)=>{const b=streak===30?[2000,200,500]:streak===14?[1000,100,500]:streak===7?[500,50,500]:[0,0,0];return `출석 보상 수령 — 크레딧 +${(500+b[0]).toLocaleString()} · 데이터 조각 +${50+b[1]} · 추진제 +${(500+b[2]).toLocaleString()} · 이벤트 티켓 +1장 (연속 ${streak}일${b[0]?' · 마일스톤 보너스 포함':''})`},
 signupBonus:"가입 완료 — 크레딧 10,000 · 데이터 조각 800 · 추진제 8,000 · 이벤트 티켓 10장 지급, 1등급 로켓 준비 완료.",
 bannerLabel:"항행 중",bannerCount:n=>`항행 중 ${n}건`,bannerRank:r=>`현재 ${r}위`,bannerExpand:"펼치기",bannerCollapse:"접기",bannerMeta:(eta,at)=>`도착까지 ${eta} · ${at} 도착`,voyageChip:n=>`항행 중 ${n}대`,voyageFastest:"가장 빠른 도착",voyageList:"목록 보기",voyageTitle:n=>`항행 중인 로켓 ${n}대`,voyageClose:"닫기",voyageRank:r=>`현재 ${r}위`,voyageNoRank:"순위 집계 중",voyageProgress:p=>`진행률 ${p}%`,voyageHint:"로켓을 선택하면 행성 상세로 이동합니다",
 mineTitle:"내 행성",mineSub:"발견하고, 항행하고, 확보한 세계의 기록입니다.",
@@ -5392,7 +5408,7 @@ evOdds:"확률 공개",evOddsSub:"등급별·이벤트별 확률과 보상을 �
 evGradeOdds:"등급별 확률",evEventOdds:"이벤트별 확률",
 evEpicGuarantee:n=>`${n}회 안에 에픽 이상 확정 보장`,evLegendaryGuarantee:n=>`${n}회 안에 전설 확정 보장`,
 evEarn:"기회 얻는 법",
-evEarnRows:[["행성 발견","신호를 포착해 행성을 발견하면 이벤트 티켓을 얻습니다. (하루 최대 3장)"],["출석","매일 출석하면 이벤트 티켓을 얻습니다."],["로켓 도착","항행을 마치고 도착하면 이벤트 티켓을 얻습니다. (하루 최대 2장)"],["무료 기회","하루 1회, 티켓 없이 관측할 수 있습니다."]],
+evEarnRows:[["행성 발견","신호를 포착해 행성을 발견하면 이벤트 티켓 1장을 얻습니다. (하루 최대 3장)"],["출석","매일 출석하면 이벤트 티켓 1장을 얻습니다."],["로켓 도착","항행을 마치고 도착하면 이벤트 티켓 1장을 얻습니다. (하루 최대 2장)"],["무료 기회","하루 1회, 티켓 없이 관측할 수 있습니다."]],
 evHistory:"최근 당첨 이력",evHistoryEmpty:"아직 관측 기록이 없습니다. 첫 신호를 열어 보세요.",
 evSourceFree:"무료 기회",evSourceTicket:"티켓",evPityTag:"확정 보장",evPityGuaranteed:"확정 보장으로 얻은 결과입니다.",
 evReward:"보상",evConfirm:"확인",evDuplicate:"이미 처리된 관측 결과입니다.",
@@ -5421,7 +5437,7 @@ shareCopy:"공유 카드 복사",shareImage:"공유 카드 이미지",
 shareCopied:"공유 카드가 클립보드에 복사됐습니다.",shareCopyFail:"복사에 실패했습니다. 브라우저 권한을 확인해 주세요.",
 shareDownloaded:"공유 카드 이미지를 저장했습니다.",
 shareTitle:"FIRST LIGHT: GALAXY FRONTIER — 탐사 기록",shareNickname:n=>`별칭 “${n}”`,
-shareCoords:(ra,dec)=>`RA ${ra} · DEC ${dec}`,shareDistance:(d,y)=>`거리 ${d}광년 · 빛 출발 ${y}년`,
+shareCoords:(ra,dec)=>`RA ${ra} · DEC ${dec}`,shareDistance:(d,y)=>`거리 ${d}광년 · 빛 출발 ${y}`,
 shareMethod:m=>`발견 방식: ${m}`,shareActual:(y,m)=>`실제 발견 ${y} · ${m}`,
 shareTheoretical:"이론상 천체 (실측 카탈로그 너머)",
 shareCaptain:n=>`탐사대 최초 포착: ${n} 탐사대장`,shareGuestCaptain:"탐사대 최초 포착: 게스트 탐사",
@@ -5460,7 +5476,7 @@ teleSectorGate:(next,name)=>`Sector ${next} needs a bigger telescope`,
 teleCrafted:name=>`${name} crafted. Equip it to apply its power.`,
 teleEquippedMsg:name=>`${name} equipped. Signals, zoom and clues updated.`,
 teleGuest:"Guest demo telescope. Log in to craft and swap telescopes.",
-desc:(p,y)=>`A real planet orbiting ${p.host_name}. Its light left in ${y} and has only now reached your telescope.`,
+desc:(p,y)=>y?`A real planet orbiting ${p.host_name}. Its light left in ${y} and has only now reached your telescope.`:`A real planet orbiting ${p.host_name}.`,
 discoveredByName:(n,d)=>`First captured by Captain ${n}'s expedition${d?" — "+d:""}`,
 discoveredByGuest:"First captured by you (guest expedition)",
 ownerName:n=>`Claim held by ${n}`,arrived:"ARRIVED — CLAIM SECURED",
@@ -5539,7 +5555,7 @@ authPending:"Backend connection is being prepared. You can keep exploring as a g
 authWorking:"Connecting…",captainSuffix:" · Captain",guest:"GUEST",
 walletLine:(c,p,s,tk)=>`CREDITS <b>${c}</b> · PROPELLANT <b>${p}</b> · SHARDS <b>${s}</b>${tk!=null?` · TICKETS <b>${tk}</b>`:''}`,
 enrouteCount:n=>`<span class="enroute-n">${n} IN TRANSIT</span>`,
-attendance:(streak)=>`Attendance reward — propellant +500 · shards +50 · credits +500 (${streak}-day streak, milestone bonuses extra)`,
+attendance:(streak)=>{const b=streak===30?[2000,200,500]:streak===14?[1000,100,500]:streak===7?[500,50,500]:[0,0,0];return `Attendance reward — +${(500+b[0]).toLocaleString()} credits · +${50+b[1]} data shards · +${(500+b[2]).toLocaleString()} propellant · +1 event ticket (${streak}-day streak${b[0]?' · milestone bonus included':''})`},
 signupBonus:"Welcome aboard — 10,000 credits · 800 data shards · 8,000 propellant · 10 event tickets granted, tier-1 rocket ready.",
 bannerLabel:"IN TRANSIT",bannerCount:n=>`${n} IN TRANSIT`,bannerRank:r=>`RANK ${r}`,bannerExpand:"EXPAND",bannerCollapse:"COLLAPSE",bannerMeta:(eta,at)=>`ETA ${eta} · arrives ${at}`,voyageChip:n=>`${n} IN TRANSIT`,voyageFastest:"Fastest arrival",voyageList:"View list",voyageTitle:n=>`${n} rockets in transit`,voyageClose:"Close",voyageRank:r=>`Rank ${r}`,voyageNoRank:"Rank pending",voyageProgress:p=>`${p}% complete`,voyageHint:"Select a rocket to open its planet",
 mineTitle:"My worlds",mineSub:"Every world you found, chased, and claimed.",
@@ -5578,7 +5594,7 @@ evOdds:"Published odds",evOddsSub:"Every grade and event probability and reward 
 evGradeOdds:"BY GRADE",evEventOdds:"BY EVENT",
 evEpicGuarantee:n=>`Epic or better guaranteed within ${n}`,evLegendaryGuarantee:n=>`Legendary guaranteed within ${n}`,
 evEarn:"Earning chances",
-evEarnRows:[["Planet discovery","Capture a signal and discover a planet to earn an event ticket."],["Attendance","Check in each day to earn an event ticket."],["Rocket arrival","Complete a voyage and arrive to earn an event ticket."],["Free chance","Once a day, observe without a ticket."]],
+evEarnRows:[["Planet discovery","Capture a signal and discover a planet to earn 1 event ticket. (max 3/day)"],["Attendance","Check in each day to earn 1 event ticket."],["Rocket arrival","Complete a voyage and arrive to earn 1 event ticket. (max 2/day)"],["Free chance","Once a day, observe without a ticket."]],
 evHistory:"Recent results",evHistoryEmpty:"No observations yet. Open your first signal.",
 evSourceFree:"FREE CHANCE",evSourceTicket:"TICKET",evPityTag:"GUARANTEED",evPityGuaranteed:"Guaranteed by the pity rule.",
 evReward:"REWARD",evConfirm:"CONFIRM",evDuplicate:"This observation was already processed.",
@@ -5632,7 +5648,7 @@ const S={lang:(()=>{try{const v=localStorage.getItem('fl-lang');
  eventGuest:{tickets:3,free_available:true,pity_count:0,legendary_pity:0,total_draws:0,history:[]}};
 /* 연출 강도 설정이 CSS뿐 아니라 캔버스·시네마틱·폭죽에도 실제로 먹게 하는 판정 */
 const fxLevel=()=>S.settings?.effects||'full';
-const fxReduced=()=>REDUCED||fxLevel()!=='full'||!!window.__b5ReduceFx;
+const fxReduced=()=>REDUCED||fxLevel()!=='full'; /* 연출 강도 설정 하나만 본다 (별도 체크박스와 모순 방지) */
 const fxMinimal=()=>fxLevel()==='minimal';
 /* 게스트 데모 로켓: 전 등급 가상 보유 (서버 rocket_defs 미러) */
 const GUEST_ROCKETS=[
@@ -6742,6 +6758,7 @@ function energyChipHTML(){
 }
 function showAttemptConfirm(index,errorMsg){
  const sig=S.signals[index];if(!sig)return;
+ if($('helpBack')?.classList.contains('on'))closeHelp(); /* 발견 창이 도움말 뒤에 열리지 않게 */
  const rate=Math.round(signalRate(sig)*100);
  let box=$('attemptBox');
  if(!box){box=document.createElement('div');box.id='attemptBox'}
@@ -6759,7 +6776,7 @@ function showAttemptConfirm(index,errorMsg){
   <p>${esc(t().attemptDesc(rate,curEnergy()))}</p>
   <div class="attempt-energy"><span class="attempt-energy-icon" aria-hidden="true">⚡</span><span>${esc(t().energyLabel(curEnergy(),12))}</span></div>
   <div class="attempt-rate-label"><span>${S.lang==='ko'?'발견 성공률':'Discovery rate'}</span><b>${rate}%</b></div>
-  <div class="attempt-rate" role="progressbar" aria-valuenow="${rate}" aria-valuemin="0" aria-valuemax="100"><i class="${rate<40?'rate-low':rate<65?'rate-mid':'rate-high'}" style="width:${rate}%;background:${rate<40?'#ff8a76':rate<65?'#ffd76a':'#7ee8a8'}"></i></div>
+  <div class="attempt-rate" role="progressbar" aria-label="${S.lang==='ko'?'발견 성공률':'Discovery rate'}" aria-valuenow="${rate}" aria-valuemin="0" aria-valuemax="100" aria-valuetext="${rate}%"><i class="${rate<40?'rate-low':rate<65?'rate-mid':'rate-high'}" style="width:${rate}%;background:${rate<40?'#ff8a76':rate<65?'#ffd76a':'#7ee8a8'}"></i></div>
   ${rate<40?`<p class="teleport-note">${S.lang==='ko'?'성공률이 낮습니다. 실패하면 다음 시도 성공률이 오릅니다.':'Low odds — a miss raises your next attempt rate.'}</p>`:''}
   <div class="actions">
    <button class="btn gold" id="attemptGo" ${curEnergy()<1?'disabled':''}>${esc(t().attemptGo)} · ${rate}%</button>
@@ -6818,6 +6835,7 @@ function drawRevealPlanet(canvas,p){
 }
 function showDiscoveryReveal(planet,detail,grade,reward){
  if(!planet){return}
+ if($('helpBack')?.classList.contains('on'))closeHelp(); /* 발견 창이 도움말 뒤에 열리지 않게 */
  const ko=S.lang==='ko';
  let back=$('discoverReveal');
  if(!back){back=document.createElement('div');back.id='discoverReveal';
@@ -6899,6 +6917,14 @@ function showDiscoveryReveal(planet,detail,grade,reward){
    status=back.querySelector('#drNickStatus');
   if(!input||btn?.disabled)return false;
   const value=input.value.trim();
+  if(!value&&!(detail?.claim?.nickname||planet.nickname)){
+   input.setAttribute('aria-invalid','true');
+   if(status)status.textContent=ko
+    ?'별명을 입력해 주세요. 별명 없이 등록하려면 아래 상세·계속 탐사를 눌러 주세요.'
+    :'Please enter a name, or use Details / Keep exploring to register without one.';
+   input.focus();return false;
+  }
+  input.removeAttribute('aria-invalid');
   if(btn)btn.disabled=true;
   if(status)status.textContent=ko?'별명을 저장하고 있습니다…':'Saving name…';
   try{
@@ -7324,7 +7350,7 @@ function bindTeleport(root){
 function telescopeSectionHTML(guest=false){
  let list=guest?GUEST_TELESCOPES:(S.telescopes.length?S.telescopes:GUEST_TELESCOPES);
  if(mineFilterActive()){
-  const f=S.mineFilter,q=f.q.trim().toLowerCase();
+  const f=S.mineFilter,q=mineQueryFor('telescopes');
   list=list.filter(x=>(!f.tier||x.tier===Number(f.tier))
    &&matchQuery(q,x.name_ko,x.name_en,x.maker_ko,x.maker_en,teleTierLabel(x.tier)));
  }
@@ -7351,7 +7377,7 @@ function telescopeSectionHTML(guest=false){
     ${!guest&&!x.owned&&(shortC||shortS)?`<span style="color:#ffb27a">−${fmtNum(shortC)} · −${fmtNum(shortS)}</span>`:'<span></span>'}
    </div>${action}</article>`;
  }).join('');
- return`<div class="section-head"><h2>${esc(t().secTelescope)}</h2><span class="count">${S.lang==='ko'?'보유':'Owned'} ${list.filter(x=>x.owned).length} / ${S.lang==='ko'?'전체':'of'} ${list.length}</span>${helpBtn('telescope-tier',t().secTelescope)}</div>
+ return`<div class="section-head" data-mine-section="telescopes"><h2>${esc(t().secTelescope)}</h2><span class="count">${S.lang==='ko'?'보유':'Owned'} ${list.filter(x=>x.owned).length} / ${S.lang==='ko'?'전체':'of'} ${list.length}</span>${helpBtn('telescope-tier',t().secTelescope)}</div>
  ${guest?`<p class="note" style="margin:0 0 10px">${esc(t().teleGuest)}</p>`:''}
  ${cards?`<div class="tele-grid">${cards}</div>`:`<div class="empty"><p>${esc(filterT().noMatch)}</p></div>`}`;
 }
@@ -7426,7 +7452,7 @@ function huntShell(inner){
 }
 function bindModeToggle(){
  bindSectorNav();
- const tc=$('teleChangeBtn');if(tc)tc.onclick=()=>{location.hash='#/mine'};
+ const tc=$('teleChangeBtn');if(tc)tc.onclick=()=>gotoMineSection('telescopes');
  const a=$('modeAim'),l=$('modeList');
  if(a)a.onclick=()=>{if(S.huntMode!=='aim'){S.huntMode='aim';renderHunt()}};
  if(l)l.onclick=()=>{if(S.huntMode!=='list'){S.huntMode='list';renderHunt();requestAnimationFrame(()=>{const p=document.querySelector('.hunt-panel');const sg=document.querySelector('.signals');if(p&&sg)p.scrollTop=Math.max(0,sg.offsetTop-70)})}};
@@ -8001,13 +8027,23 @@ function bindNicknameEdit(){
  const btn=$('nicknameSave'),input=$('nicknameInput');
  if(!btn||!input)return;
  const save=async()=>{
+  const value=input.value.trim();
+  const existing=S.detail?.claim?.nickname||S.current?.nickname||'';
+  if(!value&&!existing){
+   input.setAttribute('aria-invalid','true');
+   notice(S.lang==='ko'?'별칭을 입력해 주세요.':'Please enter a nickname.',{replace:true});
+   input.focus();return;
+  }
+  input.removeAttribute('aria-invalid');
   btn.disabled=true;
   try{
    const d=await api('/api/planets/'+S.current.id+'/nickname',
-    {method:'POST',body:JSON.stringify({nickname:input.value})});
+    {method:'POST',body:JSON.stringify({nickname:value})});
    if(d.planet)S.current=d.planet;
    if(d.claim)S.detail={...S.detail,claim:d.claim,discovery:d.discovery||S.detail?.discovery};
-   notice(t().nicknameSaved);renderPlanet();
+   notice(value?t().nicknameSaved
+    :(S.lang==='ko'?'별칭이 삭제됐습니다.':'Nickname removed.'));
+   renderPlanet();
   }catch(e){notice(e.message);btn.disabled=false}
  };
  btn.onclick=save;
@@ -8046,7 +8082,7 @@ function renderPlanet(){
  document.body.dataset.view='planet';
  window.scrollTo(0,0);
  const p=S.current;if(!p)return;
- const year=Math.floor(2026.97-(p.distance_ly??0));
+ const year=p.distance_ly!=null?lightDepartureText(p):null;
  const blocker=launchBlocker();
  const nameCls=p.name.length>22?'xlong':p.name.length>15?'long':'';
  $('view-planet').innerHTML=`
@@ -8793,9 +8829,17 @@ function fmtDec(deg){
  return `${sign}${String(d).padStart(2,'0')}° ${String(m).padStart(2,'0')}′`;
 }
 function lightDepartureYear(p){
- if(p?.distance_ly==null)return null;
- const nowFrac=1970+Date.now()/(365.25*86400000);
+ if(p?.distance_ly==null||!Number.isFinite(+p.distance_ly))return null;
+ /* 거리(광년)만큼 과거: 현재 연도(소수)에서 거리를 뺀 해에 빛이 출발했다 */
+ const nowFrac=1970+Date.now()/(365.2425*86400000);
  return Math.floor(nowFrac-(+p.distance_ly));
+}
+function lightDepartureText(p){
+ const y=lightDepartureYear(p);
+ if(y==null)return null;
+ /* 천문 연도 0년 = 기원전 1년, -N년 = 기원전 N+1년 */
+ if(y<=0)return S.lang==='ko'?`기원전 ${1-y}년`:`${1-y} BC`;
+ return S.lang==='ko'?`${y}년`:`${y}`;
 }
 function shareCardLines(){
  const p=S.current;if(!p)return[];
@@ -8805,7 +8849,7 @@ function shareCardLines(){
  if(nick)lines.push(t().shareNickname(nick));
  lines.push(t().shareCoords(fmtRA(p.ra),fmtDec(p.dec)));
  if(p.distance_ly!=null)
-  lines.push(t().shareDistance((+p.distance_ly).toFixed(1),lightDepartureYear(p)));
+  lines.push(t().shareDistance((+p.distance_ly).toFixed(1),lightDepartureText(p)));
  if(isTheoretical(p))lines.push(t().shareTheoretical);
  else if(p.discovery_year)lines.push(t().shareActual(p.discovery_year,methodText(p.discovery_method)));
  else if(p.discovery_method)lines.push(t().shareMethod(methodText(p.discovery_method)));
@@ -8890,8 +8934,12 @@ function dailySectionHTML(){
    <div class="daily-meta"><span class="daily-progress">${esc(t().dailyProgress(q.progress??0,q.target??1))}</span>
    ${rewardChips(q.reward)}</div>${btn}</article>`;
  }).join('');
- return`<div class="section-head"><h2>${esc(t().dailyTitle)}</h2>${helpBtn('currency',t().dailyTitle)}</div>
+ const allClear=quests.length&&quests.every(q=>q.claimed);
+ return`<div class="section-head" data-mine-section="daily"><h2>${esc(t().dailyTitle)}</h2>${helpBtn('currency',t().dailyTitle)}</div>
   <p class="note" style="margin:0 0 4px">${esc(S.user?t().dailySub:t().dailyGuest)}</p>
+  <p class="note" style="margin:0 0 4px">${esc(S.lang==='ko'
+   ?`3개 과제를 모두 수령하면 올클리어 보너스 크레딧 1,000 · 데이터 조각 100 · 추진제 500을 추가로 받습니다.${allClear?' (오늘 수령 완료)':''}`
+   :`Claim all 3 quests for an all-clear bonus: 1,000 credits · 100 data shards · 500 propellant.${allClear?' (claimed today)':''}`)}</p>
   <div class="daily-grid">${cards}</div>`;
 }
 function bindDaily(root){
@@ -8927,7 +8975,7 @@ function collectionSectionHTML(){
     <b>${esc(t().collectionLine(fmtNum(c.discovered),fmtNum(c.catalog_total),c.discovered_pct))}</b>
     <span>${esc(t().collectionHeld(fmtNum(c.held),c.held_pct))}</span>
    </div>
-   <div class="collection-bar" role="progressbar" aria-valuenow="${c.discovered_pct}" aria-valuemin="0" aria-valuemax="100">
+   <div class="collection-bar" role="progressbar" aria-label="${S.lang==='ko'?'수집 완성도':'Collection progress'}" aria-valuenow="${Math.round(clamp(c.discovered_pct||0,0,100))}" aria-valuemin="0" aria-valuemax="100" aria-valuetext="${Math.round(clamp(c.discovered_pct||0,0,100))}%">
     <i style="width:${Math.min(100,Math.max(0,c.discovered_pct))}%"></i></div>
    <div class="collection-grades">${grades}</div>
   </div>`;
@@ -9021,7 +9069,7 @@ function paintThumbs(root,items){
  });
 }
 function sectionHTML(title,items,kind,emptyText,cursor,total,helpTopic='claim'){
- const filtered=mineFilterActive();
+ const filtered=!!mineQueryFor(kind)||!!S.mineFilter.rarity||!!S.mineFilter.origin;
  const body=items.length
   ?`<div class="card-grid">${items.map(n=>mineRow(n,kind)).join('')}</div>`+
    (cursor?`<div class="actions"><button class="btn" data-more="${kind}">${t().more}</button></div>`:'')
@@ -9039,8 +9087,20 @@ function mineFilterActive(){
 function mineKindVisible(kind){
  return S.mineFilter.kind==='all'||S.mineFilter.kind===kind;
 }
-function filterPlanets(items){
+/* 검색어는 해당 섹션에만 적용한다: 종류를 고르면 그 종류만,
+   전체에서는 행성 기록(항행·보유·발견·지난 항행)만 검색하고
+   망원경·격납고·아이템·거래소 같은 무관 섹션은 건드리지 않는다.
+   게스트 검색은 안내 문구대로 망원경·격납고만 좁힌다. */
+function mineQueryFor(kind){
  const f=S.mineFilter,q=f.q.trim().toLowerCase();
+ if(!q)return'';
+ if(!S.user)return(kind==='telescopes'||kind==='rockets')?q:'';
+ if(f.kind===kind)return q;
+ if(f.kind==='all'&&['enroute','claims','discoveries','past'].includes(kind))return q;
+ return'';
+}
+function filterPlanets(items,kind){
+ const f=S.mineFilter,q=mineQueryFor(kind);
  let list=items.filter(n=>
   matchQuery(q,n.name,n.nickname,n.host_name,n.owner_name,n.discoverer_name,n.rocket_name)
   &&(!f.rarity||n.rarity===f.rarity)
@@ -9079,10 +9139,23 @@ function mineFilterBarHTML(counts){
  const rarityOff=!['all','claims','discoveries','enroute','past','items','planetMarket'].includes(f.kind);
  const originOff=!['all','claims','discoveries','enroute','past','planetMarket'].includes(f.kind);
  const activeN=(f.kind!=='all')+(!!f.tier)+(!!f.rarity)+(!!f.origin)+(f.sort!=='recent');
+ /* 검색 범위를 placeholder로 알린다: 전체=행성 기록만, 종류 선택=그 종류만 */
+ const ko=S.lang==='ko';
+ const searchPh={
+  all:ko?'행성·별칭 검색':'Search worlds · nicknames',
+  claims:ko?'보유 행성 검색':'Search claimed worlds',
+  discoveries:ko?'발견 행성 검색':'Search discovered worlds',
+  enroute:ko?'항행 중 행성 검색':'Search worlds en route',
+  past:ko?'지난 항행 검색':'Search past voyages',
+  rockets:ko?'로켓 이름 검색':'Search rockets',
+  telescopes:ko?'망원경 이름 검색':'Search telescopes',
+  items:ko?'아이템 이름 검색':'Search items',
+  market:ko?'로켓 매물 검색':'Search rocket listings',
+  planetMarket:ko?'탐사권 매물 검색':'Search claim listings'}[f.kind]||ownT().mineSearch;
  return`<div class="filter-bar${S.filterOpen.mine?' open':''}" role="search">
   <div class="filter-row">
    ${filterField('mineSearch',ft.search,
-     `<input id="mineSearch" type="search" placeholder="${esc(ownT().mineSearch)}" value="${esc(f.q)}">`,'grow')}
+     `<input id="mineSearch" type="search" placeholder="${esc(searchPh)}" value="${esc(f.q)}">`,'grow')}
    ${filterExpandBtn('mine',activeN)}
    <div class="filter-more">
    ${filterField('mineKind',ft.kind,selectHTML('mineKind',kindOpts,f.kind),'half')}
@@ -9116,7 +9189,7 @@ function bindMineFilter(root){
  if(reset)reset.onclick=()=>{S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',sort:'recent'};renderMine()};
 }
 function inventorySectionHTML(){
- const f=S.mineFilter,q=f.q.trim().toLowerCase();
+ const f=S.mineFilter,q=mineQueryFor('items');
  const all=S.inventory||[];
  const catF=S.invCat||'all';
  let list=all.filter(it=>matchQuery(q,it.name_ko,it.name_en,it.category)
@@ -9140,7 +9213,7 @@ function inventorySectionHTML(){
   </article>`;
  }).join('');
  const body=list.length?`<div class="card-grid">${cards}</div>`
-  :`<div class="empty"><p>${esc(mineFilterActive()?filterT().noMatch:ownT().inventoryEmpty)}</p></div>`;
+  :`<div class="empty"><p>${esc((mineQueryFor('items')||S.mineFilter.rarity)?filterT().noMatch:ownT().inventoryEmpty)}</p></div>`;
  return`<div class="section-head"><h2>${esc(ownT().inventory)}</h2>
   <span class="count">${S.lang==='ko'?'표시':'Showing'} ${list.length} / ${S.lang==='ko'?'전체':'of'} ${all.length}${S.lang==='ko'?'종':''}</span>${helpBtn('rarity',ownT().inventory)}</div>
   <p class="note" style="margin:0 0 4px">${esc(ownT().inventorySub)}</p>
@@ -9233,7 +9306,7 @@ function hangarHTML(guest=false){
  /* 격납고: 전 등급 카드 — 일러스트, 속도 바, 통계, 제작 비용 */
  let defs=guest?GUEST_ROCKETS:(S.rocketDefs.length?S.rocketDefs:GUEST_ROCKETS);
  if(mineFilterActive()){
-  const f=S.mineFilter,q=f.q.trim().toLowerCase();
+  const f=S.mineFilter,q=mineQueryFor('rockets');
   defs=defs.filter(d=>(!f.tier||d.tier===Number(f.tier))
    &&matchQuery(q,d.name_ko,d.name_en,rocketTierLabel(d.tier),
      ...S.rockets.filter(r=>r.tier===d.tier).map(r=>rocketName(r))));
@@ -9334,7 +9407,7 @@ function marketHTML(){
  const shown=S.marketShown||12;
  let listings=S.listings;
  if(mineFilterActive()){
-  const f=S.mineFilter,q=f.q.trim().toLowerCase();
+  const f=S.mineFilter,q=mineQueryFor('market');
   listings=listings.filter(l=>(!f.tier||l.rocket.tier===Number(f.tier))
    &&matchQuery(q,l.rocket.name_ko,l.rocket.name_en,l.seller_name,rocketTierLabel(l.rocket.tier)));
   if(f.sort==='priceLow')listings=[...listings].sort((a,b)=>a.price_credits-b.price_credits);
@@ -9377,7 +9450,7 @@ function marketHTML(){
   </article>`;
  }).join('');
  const listable=S.rockets.filter(rocketAvailable);
- const form=listable.length?`<form class="market-form" id="listForm">
+ const form=listable.length?`<form class="market-form" id="listForm" novalidate>
    <div><label for="listRocketSel">${t().listRocket}</label>
     <select id="listRocketSel">${listable.map(r=>
      `<option value="${r.id}">${esc(rocketTierLabel(r.tier))} ${esc(rocketName(r))} · ${esc(rocketStatsText(r))}</option>`).join('')}
@@ -9391,7 +9464,7 @@ function marketHTML(){
   <div class="currency-bar">${curChip('credits',t().curCredits,fmtNum(w.credits||0))}</div>
   ${listings.length?`<div class="card-grid">${cards}</div>`+
     (listings.length>shown?`<div class="actions"><button class="btn" data-market-more>${t().more} (${shown} / ${listings.length})</button></div>`:'')
-    :`<div class="empty"><p>${mineFilterActive()?esc(filterT().noMatch):t().marketEmpty}</p></div>`}
+    :`<div class="empty"><p>${(mineQueryFor('market')||S.mineFilter.tier)?esc(filterT().noMatch):t().marketEmpty}</p></div>`}
   ${form}`;
 }
 async function refreshMarketData(){
@@ -9405,6 +9478,19 @@ async function refreshMarketData(){
 }
 async function marketAction(kind,id){
  if(S.marketBusy)return;
+ /* 재렌더하면 가격 입력이 기본값으로 돌아가므로 제출값을 먼저 읽고 검증한다 */
+ let listRocketId=null,listPrice=null;
+ if(kind==='list'){
+  listRocketId=$('listRocketSel')?.value;
+  const priceEl=$('listPrice');
+  listPrice=Number(priceEl?.value);
+  if(!listRocketId||!Number.isFinite(listPrice)||listPrice<10){
+   if(priceEl){priceEl.setAttribute('aria-invalid','true');priceEl.focus()}
+   notice(S.lang==='ko'?'판매 가격을 10크레딧 이상 입력해 주세요.'
+    :'Please enter a price of at least 10 credits.',{replace:true});
+   return;
+  }
+ }
  S.marketBusy=id||'list';renderMine();
  try{
   if(kind==='buy'){
@@ -9423,10 +9509,8 @@ async function marketAction(kind,id){
    await refreshMarketData();
    notice(t().cancelDone);
   }else if(kind==='list'){
-   const rocketId=$('listRocketSel')?.value;
-   const price=Number($('listPrice')?.value);
    await api('/api/market/rockets',{method:'POST',
-    body:JSON.stringify({rocket_id:rocketId,price_credits:price})});
+    body:JSON.stringify({rocket_id:listRocketId,price_credits:Math.round(listPrice)})});
    await refreshMarketData();
    notice(t().listDone);
   }
@@ -9519,26 +9603,51 @@ async function enterMine(){
   }
  }
 }
+/* 오늘 과제 칩·망원경 교체 버튼: 내 행성 맨 위가 아니라 해당 섹션으로 스크롤한다 */
+function gotoMineSection(name){
+ S.mineScrollTarget=name;S.mineScrollUntil=Date.now()+2500;
+ /* 섹션이 검색·필터에 가려지지 않게 초기화한다 (정렬은 유지) */
+ if(S.mineFilter)S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',
+  sort:S.mineFilter.sort||'recent'};
+ const el=$('view-mine');
+ if(el){const cancel=()=>{S.mineScrollTarget=null};
+  el.addEventListener('wheel',cancel,{once:true,passive:true});
+  el.addEventListener('touchmove',cancel,{once:true,passive:true});}
+ if(S.route==='mine'){
+  if(S.user){if(S.mineCache)renderMine();else enterMine()}
+  else renderGuestMine();
+ }else if(location.hash==='#/mine')enterMine();
+ else location.hash='#/mine';
+}
+function scrollMineSection(el){
+ if(!S.mineScrollTarget||S.route!=='mine')return;
+ if(Date.now()>(S.mineScrollUntil||0)){S.mineScrollTarget=null;return}
+ const target=el.querySelector(`[data-mine-section="${S.mineScrollTarget}"]`);
+ if(!target)return;
+ const top=Math.max(0,el.scrollTop+target.getBoundingClientRect().top
+  -el.getBoundingClientRect().top-12);
+ el.scrollTo({top,behavior:fxReduced()?'auto':'smooth'});
+}
 function mineFilterCounts(){
  const c=S.mineCache||{enroute:[],claims:[],discoveries:[],past:[]};
- const f=S.mineFilter,q=f.q.trim().toLowerCase();
+ const f=S.mineFilter;
  let shown=0,total=0;
  const add=(kind,filtered,all)=>{if(mineKindVisible(kind)){shown+=filtered;total+=all}};
- add('enroute',filterPlanets(c.enroute).length,c.enroute.length);
- add('claims',filterPlanets(c.claims).length,c.claims.length);
- add('discoveries',filterPlanets(c.discoveries).length,c.discoveries.length);
- add('past',filterPlanets(c.past||[]).length,(c.past||[]).length);
+ add('enroute',filterPlanets(c.enroute,'enroute').length,c.enroute.length);
+ add('claims',filterPlanets(c.claims,'claims').length,c.claims.length);
+ add('discoveries',filterPlanets(c.discoveries,'discoveries').length,c.discoveries.length);
+ add('past',filterPlanets(c.past||[],'past').length,(c.past||[]).length);
  const teles=S.telescopes.length?S.telescopes:GUEST_TELESCOPES;
  add('telescopes',teles.filter(x=>(!f.tier||x.tier===Number(f.tier))
-   &&matchQuery(q,x.name_ko,x.name_en,x.maker_ko,x.maker_en,teleTierLabel(x.tier))).length,teles.length);
+   &&matchQuery(mineQueryFor('telescopes'),x.name_ko,x.name_en,x.maker_ko,x.maker_en,teleTierLabel(x.tier))).length,teles.length);
  const defs=S.rocketDefs.length?S.rocketDefs:GUEST_ROCKETS;
  add('rockets',defs.filter(d=>(!f.tier||d.tier===Number(f.tier))
-   &&matchQuery(q,d.name_ko,d.name_en,rocketTierLabel(d.tier),
+   &&matchQuery(mineQueryFor('rockets'),d.name_ko,d.name_en,rocketTierLabel(d.tier),
      ...S.rockets.filter(r=>r.tier===d.tier).map(r=>rocketName(r)))).length,defs.length);
- add('items',(S.inventory||[]).filter(it=>matchQuery(q,it.name_ko,it.name_en,it.category)
+ add('items',(S.inventory||[]).filter(it=>matchQuery(mineQueryFor('items'),it.name_ko,it.name_en,it.category)
    &&(!f.rarity||it.rarity===f.rarity)).length,(S.inventory||[]).length);
  add('market',S.listings.filter(l=>(!f.tier||l.rocket.tier===Number(f.tier))
-   &&matchQuery(q,l.rocket.name_ko,l.rocket.name_en,l.seller_name,rocketTierLabel(l.rocket.tier))).length,
+   &&matchQuery(mineQueryFor('market'),l.rocket.name_ko,l.rocket.name_en,l.seller_name,rocketTierLabel(l.rocket.tier))).length,
   S.listings.length);
  add('planetMarket',pmFiltered().length,S.planetListings.length);
  return{shown,total};
@@ -9556,9 +9665,24 @@ function renderMine(){
  S.mineResetScroll=false;
  /* 한 섹션이 깨져도 화면 전체가 비워지지 않게 섹션별로 격리한다 */
  const safe=fn=>{try{return fn()}catch(e){return''}};
- const headSections=(S.mineFilter.kind==='all'&&!mineFilterActive())
+ const mf=S.mineFilter;
+ const headSections=(mf.kind==='all'&&!mf.tier&&!mf.rarity&&!mf.origin)
   ?safe(onboardingSectionHTML)+safe(dailySectionHTML)+safe(attendanceSectionHTML)
    +safe(achievementSectionHTML)+safe(collectionSectionHTML)+safe(eventSectionHTML):'';
+ const planetSections=
+  (mineKindVisible('enroute')?safe(()=>sectionHTML(t().secEnroute,filterPlanets(c.enroute,'enroute'),'enroute',t().emptyEnroute)):'')
+  +(mineKindVisible('claims')?safe(()=>sectionHTML(t().secClaims,filterPlanets(c.claims,'claims'),'claims',t().emptyClaims,c.cursors.claims,sum?.claims)):'')
+  +(mineKindVisible('discoveries')?safe(()=>sectionHTML(t().secDiscoveries,filterPlanets(c.discoveries,'discoveries'),'discoveries',t().emptyDiscoveries,c.cursors.discoveries,sum?.discoveries)):'')
+  +(mineKindVisible('past')&&c.past?.length?safe(()=>sectionHTML(t().secPast,filterPlanets(c.past,'past'),'past','',c.cursors.past)):'');
+ const otherSections=
+  (mineKindVisible('telescopes')?safe(()=>telescopeSectionHTML(false)):'')
+  +(mineKindVisible('rockets')?safe(()=>hangarHTML(false)):'')
+  +(mineKindVisible('items')?safe(inventorySectionHTML):'')
+  +(mineKindVisible('market')?safe(marketHTML):'')
+  +(mineKindVisible('planetMarket')?safe(planetMarketHTML):'');
+ /* 전체에서 행성을 검색하면 결과(행성 섹션)를 먼저 보여주고,
+    무관 섹션은 필터 없이 아래에 그대로 둔다 */
+ const searchingPlanets=mf.kind==='all'&&!!mf.q.trim();
  el.innerHTML=`<div class="list-page fade">
   <div class="kicker">FIRST LIGHT</div>
   <h1>${t().mineTitle}</h1>
@@ -9569,16 +9693,8 @@ function renderMine(){
    ${curChip('rocket',t().secEnroute,fmtNum(sum.enroute),sum.enroute>0)}
   </div>`:''}
   ${safe(()=>mineFilterBarHTML(mineFilterCounts()))}
-  ${headSections}
-  ${mineKindVisible('telescopes')?safe(()=>telescopeSectionHTML(false)):''}
-  ${mineKindVisible('rockets')?safe(()=>hangarHTML(false)):''}
-  ${mineKindVisible('items')?safe(inventorySectionHTML):''}
-  ${mineKindVisible('market')?safe(marketHTML):''}
-  ${mineKindVisible('planetMarket')?safe(planetMarketHTML):''}
-  ${mineKindVisible('enroute')?safe(()=>sectionHTML(t().secEnroute,filterPlanets(c.enroute),'enroute',t().emptyEnroute)):''}
-  ${mineKindVisible('claims')?safe(()=>sectionHTML(t().secClaims,filterPlanets(c.claims),'claims',t().emptyClaims,c.cursors.claims,sum?.claims)):''}
-  ${mineKindVisible('discoveries')?safe(()=>sectionHTML(t().secDiscoveries,filterPlanets(c.discoveries),'discoveries',t().emptyDiscoveries,c.cursors.discoveries,sum?.discoveries)):''}
-  ${mineKindVisible('past')&&c.past?.length?safe(()=>sectionHTML(t().secPast,filterPlanets(c.past),'past','',c.cursors.past)):''}
+  ${searchingPlanets?planetSections+headSections+otherSections
+    :headSections+otherSections+planetSections}
  </div>`;
  try{paintThumbs(el,[...c.enroute,...c.claims,...c.discoveries,...(c.past||[])])}catch(e){}
  el.querySelectorAll('[data-open]').forEach(b=>{
@@ -9606,6 +9722,7 @@ function renderMine(){
   bindMineFilter(el);bindAchievements(el);bindOutpost(el);bindItems(el);bindPlanetMarket(el);bindOnboarding(el);bindEnhance(el);bindRefine(el);tickCountdowns();
  }catch(e){}
  el.scrollTop=prevScroll;
+ scrollMineSection(el);
 }
 async function loadMoreMine(kind,btn){
  const cursor=S.mineCache.cursors[kind];if(!cursor)return;
@@ -9807,7 +9924,7 @@ function renderEvent(){
   <div class="card-grid">${oddsRows}</div>
   <div class="section-head"><h2>${t().evEarn}</h2></div>
   <div class="card-grid small">${earnRows}</div>
-  <div class="section-head"><h2>${t().evHistory}</h2><span class="count">${S.lang==='ko'?'기록':'Records'} ${hist.length}${S.lang==='ko'?'건':''}</span></div>
+  <div class="section-head"><h2>${t().evHistory}</h2><span class="count">${S.lang==='ko'?`최근 기록 ${hist.length}건 표시 (최대 20건)`:`Showing ${hist.length} recent records (max 20)`}</span></div>
   ${hist.length?`<div class="card-grid small">${histRows}</div>`:histRows}
  </div>`;
  $('evFree').onclick=()=>drawEvent('free');
@@ -10069,7 +10186,7 @@ ko:{title:'탐사 안내 · 용어 사전',sub:'등급과 조건이 무슨 뜻�
  {id:'teleport',title:'텔레포트 코어 — 즉시 도착하는 고가 소모품',body:`<p>항행 중에 사용하면 그 자리에서 즉시 도착합니다. 사용 시점 기준으로 선착이 판정됩니다.</p>
   <p>가격은 <b>크레딧 30,000 + 데이터 조각 1,500</b>으로, 장기 목표급입니다. 현금으로는 살 수 없으며, 가격이 곧 남용 제한입니다.</p>`},
  {id:'filter',title:'검색·필터 조건 읽는 법',body:`<ul>
-  <li><b>검색</b> — 이름·제조사·별칭에 들어간 글자로 찾습니다.</li>
+  <li><b>검색</b> — 선택한 종류 섹션 안에서만 이름·제조사·별칭으로 찾습니다. 내 행성 전체에서는 행성 기록만 검색합니다.</li>
   <li><b>등급(T1~T6)</b> — 로켓은 추진 방식, 망원경은 관측 성능 단계입니다. 숫자가 클수록 강력합니다.</li>
   <li><b>희귀도</b> — 일반 → 희귀 → 에픽 → 전설 순으로 드뭅니다.</li>
   <li><b>카테고리</b> — 아이템 종류(렌즈·센서·필터 등)입니다.</li>
@@ -10150,7 +10267,7 @@ en:{title:'Expedition Guide · Glossary',sub:'What every grade and condition mea
  {id:'teleport',title:'Teleport Core — instant arrival, high price',body:`<p>Use it mid-voyage to arrive instantly. First arrival is judged at the moment of use.</p>
   <p>It costs <b>30,000 credits + 1,500 data shards</b> — a long-term goal. It cannot be bought with cash; the price is the abuse limit.</p>`},
  {id:'filter',title:'Reading search and filter conditions',body:`<ul>
-  <li><b>Search</b> — matches text in names, makers, and nicknames.</li>
+  <li><b>Search</b> — matches names, makers, and nicknames within the selected kind only. In My Worlds “All”, it searches planet records only.</li>
   <li><b>Tier (T1–T6)</b> — propulsion type for rockets, observing power for telescopes. Higher is stronger.</li>
   <li><b>Rarity</b> — common → rare → epic → legendary, increasingly scarce.</li>
   <li><b>Category</b> — item type (lens, sensor, filter, …).</li>
@@ -10173,6 +10290,12 @@ function ensureHelpModal(){
  back.addEventListener('click',e=>{if(e.target===back)closeHelp()});
  return back;
 }
+function syncHelpLayer(back){
+ /* 도움말/설정/신고가 발견 모달보다 먼저 열렸으면 발견 모달이 위(165/170),
+    발견 모달 안에서 열었으면 도움말이 위(180)가 되게 맞춘다 */
+ back.classList.toggle('above-discovery',
+  !!document.querySelector('#attemptBox.on,#discoverReveal.on'));
+}
 function openHelp(topic='start'){
  const h=helpT(),back=ensureHelpModal();
  helpReturnFocus=document.activeElement;
@@ -10192,7 +10315,7 @@ function openHelp(topic='start'){
    ${h.topics.map(x=>
    `<section class="help-topic${x.id===topic?' active':''}" id="help-${x.id}"><h3>${esc(x.title)}</h3>${x.body}</section>`).join('')}
   </div></div>`;
- back.classList.add('on');
+ back.classList.add('on');syncHelpLayer(back);
  const goto=(id,instant=false)=>{
   back.querySelectorAll('[data-help-nav]').forEach(b=>{
    const cur=b.dataset.helpNav===id;
@@ -10212,7 +10335,7 @@ function openHelp(topic='start'){
 }
 function closeHelp(){
  const back=$('helpBack');if(!back)return;
- back.classList.remove('on');back.innerHTML='';
+ back.classList.remove('on','above-discovery');back.innerHTML='';
  if(helpReturnFocus?.focus)helpReturnFocus.focus({preventScroll:true});
  helpReturnFocus=null;
 }
@@ -10266,6 +10389,17 @@ function bindFilterSearch(id,onInput){
  const el=$(id);if(!el)return;
  el.oninput=()=>{const pos=el.selectionStart;onInput(el.value);
   const el2=$(id);if(el2){el2.focus();try{el2.setSelectionRange(pos,pos)}catch(e){}}};
+ el.addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;
+  e.preventDefault();
+  if(!el.value.trim()){
+   el.setAttribute('aria-invalid','true');
+   notice(S.lang==='ko'?'검색어를 입력해 주세요.':'Please enter a search term.',{replace:true});
+   el.focus();return;
+  }
+  el.removeAttribute('aria-invalid');el.blur(); /* 실시간 검색 결과 확정 */
+ });
+ el.addEventListener('input',()=>el.removeAttribute('aria-invalid'));
 }
 
 /* 모바일 필터 접기/펼치기 상태 (화면별) */
@@ -10297,6 +10431,14 @@ S.settings=loadSettings();
 function applySettings(){
  const st=S.settings,root=document.documentElement;
  root.dataset.theme=st.theme;root.dataset.font=st.font;root.dataset.effects=st.effects;
+ /* 연출 강도 표시(설정 버튼·접근성 체크박스·CSS 클래스)를 실제 적용값과 항상 일치시킨다 */
+ if(document.body)document.body.classList.toggle('b5-reduce-fx',st.effects!=='full'||REDUCED);
+ document.querySelectorAll('[data-setting="effects"]').forEach(b=>
+  b.setAttribute('aria-pressed',String(b.dataset.value===st.effects)));
+ const fxCb=document.querySelector('[data-b5pref="reduceFx"]');
+ if(fxCb)fxCb.checked=st.effects!=='full';
+ window.__b5ReduceFx=st.effects!=='full';
+ if(window.__b5StoreFx)window.__b5StoreFx(st.effects!=='full');
  const tc=document.querySelector('meta[name="theme-color"]');
  if(tc)tc.content={deep:'#040508',nebula:'#120826',solar:'#1c0e02',ocean:'#02181c'}[st.theme]||'#040508';
  const scale=(st.fontScale||1)*(window.__b5LargeText?1.12:1);
@@ -10372,7 +10514,7 @@ function openSettings(keepPlace=false){
    data-setting="${key}" data-value="${val}" aria-pressed="${String(st[key])===String(val)}">
    ${extra}<span>${esc(name)}${sub?`<small>${esc(sub)}</small>`:''}</span></button>`;
  back.innerHTML=`<div class="help-modal">
-  <div class="help-head"><span class="help-btn lg" aria-hidden="true">설정</span>
+  <div class="help-head"><span class="help-btn lg" aria-hidden="true">${S.lang==='ko'?'설정':'SET'}</span>
    <div><h2 id="helpTitle">${esc(h.title)}</h2><p>${esc(h.sub)}</p></div>
    <button type="button" class="help-close" aria-label="${S.lang==='ko'?'닫기':'Close'}">×</button></div>
   <div class="help-body"><div class="settings-grid">
@@ -10391,12 +10533,15 @@ function openSettings(keepPlace=false){
    ${group('fontScale',h.fontScale,h.scales,([v,n,sub])=>opt('fontScale',v,n,sub))}
    ${group('sound',commT().soundGroup,commT().sounds2,([v,n,sub])=>opt('sound',v,n,sub))}
    ${group('music',commT().music,commT().musics,([v,n,sub])=>opt('music',v,n,sub))}
-   <div class="settings-group"><h3>${esc(h.sfxVol)}</h3>
-    <div class="settings-vol"><input type="range" min="0" max="100" step="5" value="${st.sfxVol??70}" data-vol="sfxVol" aria-label="${esc(h.sfxVol)}"><b data-vol-label="sfxVol">${st.sfxVol??70}%</b></div></div>
-   <div class="settings-group"><h3>${esc(h.musicVol)}</h3>
-    <div class="settings-vol"><input type="range" min="0" max="100" step="5" value="${st.musicVol??60}" data-vol="musicVol" aria-label="${esc(h.musicVol)}"><b data-vol-label="musicVol">${st.musicVol??60}%</b></div></div>
+   <div class="settings-group"><h3><label for="volSfx">${esc(h.sfxVol)}</label></h3>
+    <div class="settings-vol"><input type="range" id="volSfx" min="0" max="100" step="5" value="${st.sfxVol??70}" data-vol="sfxVol" aria-label="${esc(h.sfxVol)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${st.sfxVol??70}" aria-valuetext="${st.sfxVol??70}%"><output for="volSfx" data-vol-label="sfxVol" aria-live="off">${st.sfxVol??70}%</output></div></div>
+   <div class="settings-group"><h3><label for="volMusic">${esc(h.musicVol)}</label></h3>
+    <div class="settings-vol"><input type="range" id="volMusic" min="0" max="100" step="5" value="${st.musicVol??60}" data-vol="musicVol" aria-label="${esc(h.musicVol)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${st.musicVol??60}" aria-valuetext="${st.musicVol??60}%"><output for="volMusic" data-vol-label="musicVol" aria-live="off">${st.musicVol??60}%</output></div></div>
    ${group('haptics',commT().haptics,commT().hapticsOpts,([v,n,sub])=>opt('haptics',v,n,sub))}
    ${group('effects',h.effects,h.effectsOpts,([v,n,sub])=>opt('effects',v,n,sub))}
+   ${REDUCED?`<p class="settings-note">${esc(S.lang==='ko'
+     ?'기기 접근성 설정(움직임 줄이기)이 켜져 있어, 선택과 관계없이 연출이 줄어든 상태로 적용됩니다.'
+     :'Your device reduce-motion setting is on, so effects stay reduced regardless of this choice.')}</p>`:''}
    ${group('lang',h.lang,[['ko','한국어','Korean'],['en','English','영어']],([v,n,sub])=>`<button type="button" class="settings-opt" data-setting="lang" data-value="${v}" aria-pressed="${S.lang===v}"><span>${esc(n)}<small>${esc(sub)}</small></span></button>`)}
   </div><p class="settings-note">${esc(h.note)}</p>
    <div class="actions settings-actions">
@@ -10410,7 +10555,7 @@ function openSettings(keepPlace=false){
     <button type="button" data-legal="terms">${esc(commT().legalTerms)}</button>
     <button type="button" data-legal="privacy">${esc(commT().legalPrivacy)}</button>
    </div></div></div>`;
- back.classList.add('on');
+ back.classList.add('on');syncHelpLayer(back);
  back.querySelector('.help-close').onclick=closeHelp;
  back.querySelectorAll('[data-setting]').forEach(b=>b.onclick=()=>{
   const key=b.dataset.setting;let val=b.dataset.value;
@@ -10430,6 +10575,7 @@ function openSettings(keepPlace=false){
  back.querySelectorAll('[data-vol]').forEach(r=>r.addEventListener('input',()=>{
   const key=r.dataset.vol;S.settings[key]=Number(r.value);
   const lab=back.querySelector(`[data-vol-label="${key}"]`);if(lab)lab.textContent=r.value+'%';
+  r.setAttribute('aria-valuenow',r.value);r.setAttribute('aria-valuetext',r.value+'%');
   saveSettings();
   if(key==='musicVol'&&musicNodes){try{musicNodes.master.gain.linearRampToValueAtTime(.16*(Number(r.value)/60),audioCtx.currentTime+.3)}catch(e){}}
  }));
@@ -10465,7 +10611,7 @@ document.addEventListener('click',e=>{
    일반 유저는 본인 신고 상태와 관리자 답변만 확인한다. */
 const REPORT_T={
  ko:{btn:'건의·버그 신고',title:'건의 · 버그 신고',
-  sub:'불편한 점이나 바라는 점을 남겨 주세요. 신고 내용은 운영자만 확인할 수 있습니다.',
+  sub:'불편한 점이나 바라는 점을 남겨 주세요. 공개 게시판이 아니며, 다른 탐사대장에게는 보이지 않습니다. 로그인하시면 본인 신고와 운영자 답변을 확인할 수 있습니다.',
   cats:{bug:'버그',suggestion:'건의',other:'기타'},
   catSubs:{bug:'동작 오류',suggestion:'개선 제안',other:'그 밖의 문의'},
   guestName:'닉네임',guestNamePh:'표시할 닉네임을 입력해 주세요',
@@ -10475,10 +10621,11 @@ const REPORT_T={
   autoNote:'현재 화면과 기기 정보가 함께 첨부됩니다.',
   submit:'신고 접수하기',submitting:'접수 중…',cancel:'취소',done:'신고가 접수됐습니다. 감사합니다.',
   needTitle:'제목을 입력해 주세요.',needBody:'내용을 입력해 주세요.',needName:'닉네임을 입력해 주세요.',
-  board:'건의·버그 게시판',boardSub:'접수된 건의와 버그를 확인하고 처리 상태를 관리합니다. 이 화면은 관리자 계정만 볼 수 있습니다.',
-  myTitle:'건의·버그 게시판',mySub:'내 신고의 처리 상태와 운영자 답변을 확인할 수 있습니다.',
+  board:'건의·버그 게시판',boardSub:'관리자 화면입니다. 접수된 전체 건의와 버그를 확인하고 처리 상태를 관리합니다. 일반 탐사대장은 본인 신고만 볼 수 있습니다.',
+  myTitle:'내 신고 내역',mySub:'본인이 접수한 신고의 처리 상태와 운영자 답변만 확인할 수 있습니다. 다른 탐사대장의 신고는 보이지 않습니다.',
   myEmpty:'아직 접수하신 신고가 없습니다. 불편한 점이 있으면 알려 주세요.',
-  boardEmpty:'조건에 맞는 신고가 없습니다.',
+  boardEmpty:'조건에 맞는 신고가 없습니다. 검색어나 상태·분류 조건을 바꿔 보세요.',boardEmptyNone:'아직 접수된 신고가 없습니다.',clearFilters:'조건 초기화',
+  doneMine:'신고가 접수됐습니다. 처리 상태는 내 신고 내역과 알림에서 확인하실 수 있습니다.',doneGuest:'신고가 접수됐습니다. 게스트 신고는 처리 상태를 확인할 수 없으니, 답변이 필요하시면 로그인 후 신고해 주세요.',submitFail:'신고 접수에 실패했습니다. 잠시 후 다시 시도해 주세요.',actionFail:'처리에 실패했습니다. 잠시 후 다시 시도해 주세요.',loadedNote:(a,b)=>`상태별 개수는 불러온 ${a} / 전체 ${b}건 기준입니다. 더 보기를 누르면 범위가 넓어집니다.`,
   guestEmpty:'로그인하시면 접수하신 신고의 처리 상태를 확인하실 수 있습니다. 게스트 신고도 아래에서 바로 남기실 수 있습니다.',
   writeBtn:'새 신고 작성',loginBtn:'로그인하기',
   statuses:{received:'접수',reviewing:'확인 중',resolved:'처리 완료',rejected:'반려'},
@@ -10491,7 +10638,7 @@ const REPORT_T={
   more:'더 보기',ctx:'자동 첨부 정보',adminOnly:'관리자 전용',
   count:(a,b)=>`${a} / ${b}건 표시 중`},
  en:{btn:'Feedback · Bug report',title:'Feedback · Bug report',
-  sub:'Tell us what is broken or what you wish for. Only the operator can read reports.',
+  sub:'Tell us what is broken or what you wish for. This is not a public board — other captains cannot see your report. Log in to track your own reports and operator replies.',
   cats:{bug:'Bug',suggestion:'Suggestion',other:'Other'},
   catSubs:{bug:'Something broke',suggestion:'Improvement idea',other:'Anything else'},
   guestName:'Nickname',guestNamePh:'Enter a display nickname',
@@ -10501,10 +10648,11 @@ const REPORT_T={
   autoNote:'Your current screen and device info are attached automatically.',
   submit:'Submit report',submitting:'Submitting…',cancel:'Cancel',done:'Report received. Thank you.',
   needTitle:'Please enter a title.',needBody:'Please enter details.',needName:'Please enter a nickname.',
-  board:'Feedback board',boardSub:'Review feedback and bug reports and manage their status. Admin accounts only.',
-  myTitle:'Feedback board',mySub:'Track the status of your reports and read operator replies.',
+  board:'Feedback board',boardSub:'Admin view. Review all feedback and bug reports and manage their status. Regular captains only see their own reports.',
+  myTitle:'My reports',mySub:'You can only see your own reports, their status, and operator replies. Other captains’ reports are not visible.',
   myEmpty:'No reports yet. Let us know if anything feels off.',
-  boardEmpty:'No reports match these filters.',
+  boardEmpty:'No reports match these filters. Try a different search or status/category filter.',boardEmptyNone:'No reports have been submitted yet.',clearFilters:'Clear filters',
+  doneMine:'Report received. Track its status under My reports and in notifications.',doneGuest:'Report received. Guest reports cannot be tracked — log in before reporting if you need a reply.',submitFail:'Could not submit the report. Please try again shortly.',actionFail:'That action failed. Please try again shortly.',loadedNote:(a,b)=>`Status counts cover the ${a} of ${b} reports loaded so far. Load more to widen the range.`,
   guestEmpty:'Log in to track your reports. You can still leave a guest report below.',
   writeBtn:'Write a report',loginBtn:'Log in',
   statuses:{received:'Received',reviewing:'Reviewing',resolved:'Resolved',rejected:'Declined'},
@@ -10558,7 +10706,7 @@ function openReportModal(){
     ${S.user?`<button type="button" class="btn" id="reportMine">${esc(rt.myTitle)}</button>`:''}
    </div>
   </form></div></div>`;
- back.classList.add('on');
+ back.classList.add('on');syncHelpLayer(back);
  back.querySelector('.help-close').onclick=closeHelp;
  back.querySelector('#reportCancel').onclick=closeHelp;
  const mine=back.querySelector('#reportMine');
@@ -10584,11 +10732,12 @@ function openReportModal(){
   try{
    const d=await api('/api/reports',{method:'POST',body:JSON.stringify({
     category,title,body,guest_name:guestName,context:reportContext()})});
-   msg.classList.add('ok');msg.textContent=d.message||'';
-   notice(d.message||rt.done);
+   const doneMsg=S.user?rt.doneMine:rt.doneGuest;
+   msg.classList.add('ok');msg.textContent=doneMsg;
+   notice(doneMsg);
    setTimeout(()=>{closeHelp();if(S.route==='board')enterBoard()},900);
   }catch(err){
-   msg.textContent=err.message||rt.loadFail;
+   msg.textContent=S.lang==='ko'?(err.message||rt.submitFail):rt.submitFail;
    submit.disabled=false;submit.textContent=rt.submit;
   }
  };
@@ -10655,7 +10804,8 @@ function reportCardHTML(r){
       `<button type="button" class="toggle" data-report-status="${s}"
         aria-pressed="${r.status===s}">${esc(rt.statuses[s])}</button>`).join('')}
     </div>
-    <textarea id="reply-${esc(r.id)}" maxlength="2000"
+    <label for="reply-${esc(r.id)}">${esc(rt.reply)}</label>
+    <textarea id="reply-${esc(r.id)}" maxlength="2000" aria-label="${esc(rt.reply)}"
      placeholder="${esc(rt.replyPh)}">${esc(r.admin_reply||'')}</textarea>
     <div class="report-admin-row">
      <button type="button" class="btn gold" data-report-save="${esc(r.id)}">${esc(rt.save)}</button>
@@ -10697,7 +10847,8 @@ function renderBoard(){
    </div>
   </div>`;
  }
- const empty=b.guest?'':`<div class="empty"><p>${esc(b.admin?rt.boardEmpty:rt.myEmpty)}</p></div>`;
+ const boardFiltered=b.admin&&!!(b.q||b.status||b.category);
+ const empty=b.guest?'':`<div class="empty"><p>${esc(b.admin?(boardFiltered?rt.boardEmpty:rt.boardEmptyNone):rt.myEmpty)}</p>${boardFiltered?`<div class="actions"><button type="button" class="btn" id="boardClearFilters">${esc(rt.clearFilters)}</button></div>`:''}</div>`;
  const koB=S.lang==='ko';
  const statN=(label,val)=>`<div class="b5-stat"><b>${val}</b>${label}</div>`;
  const boardGuide=b.rows.length?`<section class="b5-panel board-summary stat-summary">
@@ -10707,19 +10858,21 @@ function renderBoard(){
     ${['received','reviewing','resolved'].map(x=>statN(esc(rt.statuses[x]),
       (b.counts?b.counts[x]||0:b.rows.filter(r=>r.status===x).length)+(koB?'건':''))).join('')}
    </div>
+   ${!b.counts&&b.rows.length<(b.total??b.rows.length)?`<p class="note" style="margin:8px 0 0">${esc(rt.loadedNote(b.rows.length,b.total))}</p>`:''}
    <p class="note" style="margin:12px 0 6px">${koB?'최근 신고':'Recent reports'}</p>
    <ul class="recent-list">${b.rows.slice(0,3).map(r=>
      `<li><span class="report-cat-badge ${esc(r.category)}">${esc(rt.cats[r.category]||r.category)}</span>
       <span class="recent-title">${esc(r.title)}</span>
       <span class="report-status ${esc(r.status)}">${esc(rt.statuses[r.status]||r.status)}</span></li>`).join('')}</ul>
   </section>`
+  :b.error?''
   :`<section class="b5-panel board-summary">
    <h3>${koB?'이렇게 이용해 주세요':'How it works'}</h3>
    <div class="b5-grid">
     <div class="b5-stat"><b>${koB?'1 · 작성':'1 · Write'}</b>${koB?'버그·건의·기타 중 분류를 고르고, 어떤 화면에서 무엇을 하다가 어떻게 됐는지 적어 주세요. 현재 화면과 기기 정보가 자동으로 첨부됩니다.':'Pick bug, suggestion, or other, and describe the screen, what you did, and what happened. Screen and device info attach automatically.'}</div>
-    <div class="b5-stat"><b>${koB?'2 · 처리 상태':'2 · Status'}</b>${koB?'접수 → 확인 중 → 처리 완료(또는 반려) 순서로 상태가 바뀝니다. 로그인하시면 이 화면에서 내 신고의 상태를 확인할 수 있습니다.':'Reports move from received to reviewing to resolved (or declined). Log in to track your reports here.'}</div>
-    <div class="b5-stat"><b>${koB?'3 · 운영자 답변':'3 · Operator reply'}</b>${koB?'운영자가 답변을 남기면 신고를 눌러 펼쳐서 확인할 수 있습니다. 신고 내용은 운영자만 볼 수 있습니다.':'When the operator replies, open the report to read it. Only the operator can see report contents.'}</div>
-    <div class="b5-stat"><b>${koB?'분류 안내':'Categories'}</b>${koB?'버그: 동작 오류 · 건의: 개선 제안 · 기타: 그 밖의 문의. 게스트 신고도 바로 남길 수 있습니다.':'Bug: something broke · Suggestion: improvement idea · Other: anything else. Guest reports are welcome.'}</div>
+    <div class="b5-stat"><b>${koB?'2 · 처리 상태':'2 · Status'}</b>${b.admin?(koB?'접수 → 확인 중 → 처리 완료(또는 반려) 순서로 상태를 바꿀 수 있습니다. 위 검색·상태·분류 조건으로 전체 신고를 걸러 보세요.':'Move reports from received to reviewing to resolved (or declined), and filter all reports by search, status, or category above.'):(koB?'접수 → 확인 중 → 처리 완료(또는 반려) 순서로 상태가 바뀝니다. 로그인하시면 이 화면에서 본인 신고의 상태만 확인할 수 있습니다.':'Reports move from received to reviewing to resolved (or declined). Log in to track only your own reports here.')}</div>
+    <div class="b5-stat"><b>${koB?'3 · 운영자 답변':'3 · Operator reply'}</b>${b.admin?(koB?'신고를 펼쳐 답변을 남기면 신고자에게 알림이 갑니다. 게스트 신고는 작성자가 답변을 확인할 수 없습니다.':'Open a report to reply; the reporter is notified. Guest reporters cannot read replies.'):(koB?'운영자가 답변을 남기면 본인 신고를 눌러 펼쳐서 확인할 수 있습니다. 신고 내용은 본인과 운영자만 볼 수 있습니다.':'When the operator replies, open your report to read it. Only you and the operator can see it.')}</div>
+    <div class="b5-stat"><b>${koB?'분류 안내':'Categories'}</b>${koB?'버그: 동작 오류 · 건의: 개선 제안 · 기타: 그 밖의 문의. 게스트 신고도 바로 남길 수 있지만 처리 상태는 확인할 수 없습니다.':'Bug: something broke · Suggestion: improvement idea · Other: anything else. Guest reports are welcome but cannot be tracked.'}</div>
    </div>
   </section>`;
  el.innerHTML=`<div class="list-page fade">
@@ -10732,7 +10885,7 @@ function renderBoard(){
   </div>
   ${tools}
   ${boardGuide}
-  ${b.error?`<div class="empty"><p>${esc(rt.loadFail)} — ${esc(b.error.message||'')}</p>
+  ${b.error?`<div class="empty"><p>${esc(rt.loadFail)}${S.lang==='ko'&&b.error.message?' — '+esc(b.error.message):''}</p>
     <div class="actions"><button type="button" class="btn" id="boardRetry">${esc(rt.retry)}</button></div></div>`
    :b.rows.length?`<p class="report-meta" style="margin:4px 0 10px">${esc(rt.count(b.rows.length,b.total))}</p>
     <div class="board-list">${b.rows.map(reportCardHTML).join('')}</div>
@@ -10744,6 +10897,7 @@ function renderBoard(){
  $('boardWrite').onclick=openReportModal;
  const login=$('boardLogin');if(login)login.onclick=openAuth;
  const retry=$('boardRetry');if(retry)retry.onclick=()=>loadBoard(false);
+ const clearF=$('boardClearFilters');if(clearF)clearF.onclick=()=>{b.q='';b.status='';b.category='';b.openId=null;loadBoard(false)};
  const more=$('boardMore');if(more)more.onclick=()=>loadBoard(true);
  el.querySelectorAll('[data-board-status]').forEach(x=>x.onclick=()=>{
   b.status=x.dataset.boardStatus;b.openId=null;loadBoard(false)});
@@ -10778,7 +10932,7 @@ function renderBoard(){
    await api('/api/reports/'+encodeURIComponent(id),
     {method:'POST',body:JSON.stringify({status,reply})});
    notice(rt.saved);await loadBoard(false);
-  }catch(e){notice(e.message);x.disabled=false;x.textContent=rt.save}
+  }catch(e){notice(S.lang==='ko'?e.message:rt.actionFail);x.disabled=false;x.textContent=rt.save}
  });
  el.querySelectorAll('[data-report-delete]').forEach(x=>x.onclick=async()=>{
   const id=x.dataset.reportDelete;
@@ -10787,7 +10941,7 @@ function renderBoard(){
   try{
    await api('/api/reports/'+encodeURIComponent(id),{method:'DELETE'});
    notice(rt.deleted);b.openId=null;await loadBoard(false);
-  }catch(e){notice(e.message)}
+  }catch(e){notice(S.lang==='ko'?e.message:rt.actionFail)}
  });
 }
 
@@ -10867,7 +11021,7 @@ const OWN_T={
   todaySub:'매일 바뀌는 추천 · 고등급일수록 보상 큼',todaySubActual:'스캔된 신호 중 최고 등급 · 고등급일수록 보상 큼',
   kindAll:'전체 종류',kindClaims:'보유 행성',kindDiscoveries:'발견 기록',kindEnroute:'항행 중',
   kindPast:'지난 항행',kindRockets:'로켓 격납고',kindTelescopes:'망원경',kindItems:'보유 아이템',kindMarket:'로켓 거래소',
-  mineSearch:'행성·별칭·로켓·아이템 검색',loadedOnly:'불러온 항목 안에서 검색합니다. 더 보기를 누르면 검색 범위가 넓어집니다.'},
+  mineSearch:'행성·별칭 검색',loadedOnly:'검색은 선택한 종류에만 적용됩니다. 전체에서는 행성 기록만 검색하며, 불러온 항목 안에서 찾습니다.'},
  en:{achievements:'Achievements · Titles',achSub:'Exploration milestones unlock achievements. Claim rewards and equip titles.',
   achClaim:'Claim reward',achClaimed:'Claimed',achLocked:'In progress',achDone:'Complete!',
   equipTitle:'Equip title',equippedTitle:'Equipped',unequipTitle:'Remove title',
@@ -10902,7 +11056,7 @@ const OWN_T={
   todaySub:'Rotates daily · higher grade, bigger rewards',todaySubActual:'Highest grade scanned · higher grade, bigger rewards',
   kindAll:'All kinds',kindClaims:'Held worlds',kindDiscoveries:'Discovery record',kindEnroute:'In transit',
   kindPast:'Past voyages',kindRockets:'Rocket hangar',kindTelescopes:'Telescopes',kindItems:'Owned items',kindMarket:'Rocket market',
-  mineSearch:'Search worlds, nicknames, rockets, items',loadedOnly:'Searching loaded items. Load more to widen the search.'}};
+  mineSearch:'Search worlds · nicknames',loadedOnly:'Search applies only to the selected kind. In All, it searches planet records only, within loaded items.'}};
 const ownT=()=>OWN_T[S.lang]||OWN_T.ko;
 const titleText=title=>title?(S.lang==='ko'?title.title_ko:title.title_en):'';
 const titleChipHTML=title=>title?`<span class="title-chip">${esc(titleText(title))}</span>`:'';
@@ -10994,7 +11148,8 @@ function attendanceSectionHTML(){
   <div class="attend-panel">
    <div class="attend-head"><b>${esc(ownT().streak(cal.streak||0))}</b>
     <span>${esc(ownT().totalDays(cal.total||0))}</span>
-    <span>${esc(ownT().nextReward)} · <b>${esc(rewardLine(cal.next_reward))}</b></span></div>
+    <span>${esc(ownT().nextReward)} · <b>${esc(rewardLine(cal.next_reward))} · 🎟 ×1</b></span></div>
+   <p class="note" style="margin:0 0 8px">${esc(S.lang==='ko'?'마일스톤 금액은 그날 받는 총액(기본 보상+보너스)이며, 이벤트 티켓 1장이 매일 함께 지급됩니다.':'Milestone amounts are that day\u2019s total (base + bonus), plus 1 event ticket every day.')}</p>
    <div class="attend-grid">${cells.join('')}</div>
    <div class="attend-miles">${miles}</div>
   </div>`;
@@ -11079,7 +11234,7 @@ const CAT_T={
   obtain:{discovery:'발견 보상',event:'이벤트 보상',mission:'미션 보상',market:'거래',craft:'제작 재료'},
   category:{lens:'렌즈',sensor:'센서',filter:'필터',mount:'마운트',analyzer:'분석기',antenna:'안테나',
    material:'재료',consumable:'소모품',blueprint:'설계도',collectible:'수집품',box:'상자'},
-  owned:n=>`보유 ${n}`,notOwned:'미보유',count:(a,b)=>`표시 ${a} / 전체 ${b}종`,
+  owned:n=>`보유 ${n}`,notOwned:'미보유',count:(shown,matched,total)=>`화면 표시 ${shown}종 · 조건 일치 ${matched}종 / 전체 ${total}종`,
   bonusRocket:name=>`보너스 로켓 획득 — ${name}`},
  en:{title:'Catalog',sub:(r,t2,i)=>`${r} rockets · ${t2} telescopes · ${i} items. Tier art carries each maker\u2019s color variant. Legendary rockets come only from deep-space event rewards.`, 
   rockets:'Rockets',telescopes:'Telescopes',items:'Items',search:'Search name or maker',allTier:'All tiers',allRarity:'All rarities',
@@ -11091,7 +11246,7 @@ const CAT_T={
   obtain:{discovery:'Discovery reward',event:'Event reward',mission:'Mission reward',market:'Market',craft:'Crafting'},
   category:{lens:'Lens',sensor:'Sensor',filter:'Filter',mount:'Mount',analyzer:'Analyzer',antenna:'Antenna',
    material:'Material',consumable:'Consumable',blueprint:'Blueprint',collectible:'Collectible',box:'Box'},
-  owned:n=>`Owned ${n}`,notOwned:'Not owned',count:(a,b)=>`Showing ${a} of ${b} types`,
+  owned:n=>`Owned ${n}`,notOwned:'Not owned',count:(shown,matched,total)=>`Showing ${shown} on screen · ${matched} match / ${total} total`,
   bonusRocket:name=>`Bonus rocket acquired — ${name}`}};
 const catT=()=>CAT_T[S.lang]||CAT_T.ko;
 const CAT_RARITY_ORDER={common:0,rare:1,epic:2,legendary:3};
@@ -11322,8 +11477,8 @@ function renderCatalog(){
   .map(([v,label])=>`<option value="${v}" ${c.sort===v?'selected':''}>${esc(label)}</option>`).join('');
  el.innerHTML=`<div class="list-page">
   <div class="section-head" style="margin-top:8px"><h2>${esc(catT().title)}</h2>
-   <span class="count">${esc(catT().count(list.length,total))}</span></div>
-  <p class="note" style="margin:0 0 8px">${esc(catT().sub(c.rockets?.length??100,S.telescopes.length||GUEST_TELESCOPES.length,c.items?.length??101))}</p>
+   <span class="count">${esc(catT().count(shown.length,list.length,total))}</span></div>
+  <p class="note" style="margin:0 0 8px">${esc(catT().sub(c.rockets?.length??'—',S.telescopes.length||GUEST_TELESCOPES.length,c.items?.length??'—'))}</p>
   ${c.fallback?`<p class="note" style="color:#ffb27a">${S.lang==='ko'?'서버 연결이 불안정해 보유 정보 없이 표시 중입니다.':'Showing catalog without ownership info (connection issue).'}
    <button type="button" class="today-chip" id="catRetry">${S.lang==='ko'?'다시 시도':'Retry'}</button></p>`:''}
   <div class="today-strip" style="margin:0 0 12px">
@@ -11345,14 +11500,14 @@ function renderCatalog(){
      const own=all.filter(x=>(x.owned_count??(x.owned?1:0))>0).length;
      const pct=Math.round(own/all.length*100);
      return`<div style="margin:0 0 12px"><div class="note" style="margin:0 0 6px">
-       ${S.lang==='ko'?`수집 완성도 ${own}/${all.length} (${pct}%)`:`Collection ${own}/${all.length} (${pct}%)`}</div>
+       ${S.lang==='ko'?`${c.tab==='rockets'?'로켓':c.tab==='items'?'아이템':'망원경'} 수집 완성도 — 보유 ${own}종 / 전체 ${all.length}종 (${pct}%)`:`${c.tab} collection — owned ${own} of ${all.length} types (${pct}%)`}</div>
       <div role="progressbar" aria-label="${S.lang==='ko'?'수집 완성도':'Collection progress'}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" style="height:10px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden">
        <div style="height:100%;width:${pct}%;border-radius:999px;background:linear-gradient(90deg,var(--accent-lo),var(--accent-hi))"></div>
       </div></div>`})()}
   <div class="cat-tabs" role="tablist">
-   <button data-cat-tab="rockets" aria-selected="${c.tab==='rockets'}">${esc(catT().rockets)} ${c.rockets?.length??100}</button>
+   <button data-cat-tab="rockets" aria-selected="${c.tab==='rockets'}">${esc(catT().rockets)} ${c.rockets?.length??'—'}</button>
    <button data-cat-tab="telescopes" aria-selected="${c.tab==='telescopes'}">${esc(catT().telescopes)} ${S.telescopes.length||GUEST_TELESCOPES.length}</button>
-   <button data-cat-tab="items" aria-selected="${c.tab==='items'}">${esc(catT().items)} ${c.items?.length??101}</button>
+   <button data-cat-tab="items" aria-selected="${c.tab==='items'}">${esc(catT().items)} ${c.items?.length??'—'}</button>
   </div>
   <div class="filter-bar${S.filterOpen.catalog?' open':''}" role="search">
    <div class="filter-row">
@@ -11369,14 +11524,14 @@ function renderCatalog(){
     <button type="button" class="btn filter-reset" id="catReset">${esc(filterT().reset)}</button>
     </div>
    </div>
-   <div class="filter-meta"><span>${filterT().result(fmtNum(list.length),fmtNum(total))}</span>
+   <div class="filter-meta"><span>${esc(catT().count(fmtNum(shown.length),fmtNum(list.length),fmtNum(total)))}</span>
     ${helpBtn('filter',filterT().search)}</div>
   </div>
   ${c.loading?`<p class="desc" style="margin-top:28px">${esc(catT().loading)}</p>`
    :c.error?`<p class="desc" style="margin-top:28px">${esc(catT().loadFail)}</p>`
    :list.length?`<div class="card-grid">${shown.map(x=>c.tab==='rockets'?catalogRocketCard(x):c.tab==='telescopes'?catalogTelescopeCard(x):catalogItemCard(x)).join('')}</div>
      ${list.length>c.shown?`<div class="actions" style="justify-content:center;margin-top:26px">
-       <button class="btn" id="catMore">${esc(catT().more)} (${fmtNum(list.length-c.shown)})</button></div>`:''}`
+       <button class="btn" id="catMore">${esc(catT().more)} (${esc(S.lang==='ko'?`남은 ${fmtNum(list.length-shown.length)}종 중 ${fmtNum(Math.min(48,list.length-shown.length))}종 더`:`${fmtNum(Math.min(48,list.length-shown.length))} more of ${fmtNum(list.length-shown.length)} remaining`)})</button></div>`:''}`
    :`<div class="empty"><p>${esc(catT().empty)}</p></div>`}
  </div>`;
  el.querySelectorAll('[data-cat-tab]').forEach(b=>b.onclick=()=>{
@@ -11428,21 +11583,41 @@ async function craftVariant(variantId){
  }
 }
 /* ════════════════ 랭킹 ════════════════ */
+/* 시즌 주차 표기: 서버 season 문자열(S2026-W51)은 실제 ISO 주차(52주차)와
+   어긋나므로 week_start(UTC 월요일)에서 ISO 8601 주차를 다시 계산해 표시한다. */
+function seasonWeekLabel(season){
+ const ws=season?.week_start||season?.weekStartsAt;
+ const monday=ws?new Date(ws):null;
+ if(!monday||isNaN(monday))return season?.season||'';
+ const thu=new Date(Date.UTC(monday.getUTCFullYear(),monday.getUTCMonth(),monday.getUTCDate()+3));
+ const isoYear=thu.getUTCFullYear();
+ const week=Math.ceil((((thu-Date.UTC(isoYear,0,1))/86400e3)+1)/7);
+ return S.lang==='ko'?`${isoYear}년 ${week}주차`:`${isoYear} week ${week}`;
+}
+function seasonRangeLabel(season){
+ const ws=season?.week_start,we=season?.week_ends_at;
+ if(!ws||!we)return'';
+ const f=d=>{const x=new Date(d);return S.lang==='ko'?`${x.getUTCMonth()+1}월 ${x.getUTCDate()}일`:`${x.getUTCMonth()+1}/${x.getUTCDate()}`};
+ /* 경계는 UTC 월요일 00시 = 한국시간 월요일 오전 9시 */
+ return S.lang==='ko'?`${f(ws)} 오전 9시 ~ ${f(we)} 오전 9시 (한국시간)`
+  :`${f(ws)} 00:00 UTC – ${f(we)} 00:00 UTC`;
+}
 function rankInitial(name){
  return esc((String(name||'?').trim().charAt(0)||'?').toUpperCase());
 }
 function rankStatsHTML(r,skipScore){
- return (skipScore?'':statCell(t().rankScore,fmtNum(r?.score??0)))+
-  statCell(t().rankHeld,fmtNum(r?.claims_held??0))+
-  statCell(t().rankFound,fmtNum(r?.discoveries??0))+
-  statCell(t().rankWon,fmtNum(r?.arrivals_won??0));
+ const week=S.rankPeriod==='week',ko=S.lang==='ko';
+ return (skipScore?'':statCell(week?(ko?'주간 점수':'WEEK SCORE'):t().rankScore,fmtNum(r?.score??0)))+
+  statCell(week?(ko?'이번 주 확보':'WON THIS WEEK'):t().rankHeld,fmtNum(r?.claims_held??0))+
+  statCell(week?(ko?'이번 주 발견':'FOUND THIS WEEK'):t().rankFound,fmtNum(r?.discoveries??0))+
+  statCell(week?(ko?'이번 주 선착':'ARRIVALS THIS WEEK'):t().rankWon,fmtNum(r?.arrivals_won??0));
 }
 function rankHeroHTML(desc,rows=null){
  const total=S.rank?.total,partial=!!S.rank?.hasMore;
  const meta=rows?`<div class="rank-hero-meta" aria-label="${esc(t().rankTitle)}">
    <span>${esc(t().rankCaptains)} <b>${fmtNum(total??rows.length)}</b></span>
-   <span>${esc(t().rankTotalHeld)} <b>${fmtNum(rows.reduce((n,r)=>n+(Number(r.claims_held)||0),0))}${partial?'+':''}</b></span>
-   <span>${esc(t().rankTotalFound)} <b>${fmtNum(rows.reduce((n,r)=>n+(Number(r.discoveries)||0),0))}${partial?'+':''}</b></span>
+   <span>${esc(S.rankPeriod==='week'?(S.lang==='ko'?'이번 주 확보(표시분)':'WON THIS WEEK (shown)'):t().rankTotalHeld)} <b>${fmtNum(rows.reduce((n,r)=>n+(Number(r.claims_held)||0),0))}${partial?'+':''}</b></span>
+   <span>${esc(S.rankPeriod==='week'?(S.lang==='ko'?'이번 주 발견(표시분)':'FOUND THIS WEEK (shown)'):t().rankTotalFound)} <b>${fmtNum(rows.reduce((n,r)=>n+(Number(r.discoveries)||0),0))}${partial?'+':''}</b></span>
   </div>`:'';
  return`<section class="rank-hero">
   <img src="assets/ranking-hero.webp" alt="" aria-hidden="true" decoding="async">
@@ -11463,7 +11638,7 @@ function podiumCardHTML(r,place){
    <div class="podium-avatar" aria-hidden="true">?</div>
    <div class="podium-name">${esc(t().rankOpenSeat)}</div>
    <p class="podium-open">${esc(t().rankOpenSeatSub)}</p>
-   <div class="podium-score"><span>${esc(t().rankScore)}</span><b>0</b></div>
+   <div class="podium-score"><span>${esc(S.rankPeriod==='week'?(S.lang==='ko'?'주간 점수':'WEEK SCORE'):t().rankScore)}</span><b>0</b></div>
    <div class="podium-stats">${rankStatsHTML(null,true)}</div>
   </article>`;
  }
@@ -11474,7 +11649,7 @@ function podiumCardHTML(r,place){
   <div class="podium-role">${esc(t().captainSuffix.trim().replace(/^·\s*/,''))}</div>
   ${r.title?`<div class="podium-title">${titleChipHTML(r.title)}</div>`:''}
   ${me?`<span class="badge owned podium-me">${esc(t().rankMe)}</span>`:''}
-  <div class="podium-score"><span>${esc(t().rankScore)}</span><b>${fmtNum(r.score??0)}</b></div>
+  <div class="podium-score"><span>${esc(S.rankPeriod==='week'?(S.lang==='ko'?'주간 점수':'WEEK SCORE'):t().rankScore)}</span><b>${fmtNum(r.score??0)}</b></div>
   <div class="podium-stats">${rankStatsHTML(r,true)}</div>
  </article>`;
 }
@@ -11492,14 +11667,17 @@ S.rankPeriod=S.rankPeriod||'all';S.rankQ=S.rankQ||'';
 async function enterRanking(){
  showView('ranking');
  const el=$('view-ranking');
+ const period=S.rankPeriod,req=(S.rankReq=(S.rankReq||0)+1);
  el.innerHTML=`<div class="list-page ranking-page fade">${rankHeroHTML(t().loading)}</div>`;
  try{
-  const d=await api('/api/leaderboard?limit=20&offset=0&period='+S.rankPeriod);
+  const d=await api('/api/leaderboard?limit=20&offset=0&period='+period);
+  if(req!==S.rankReq||period!==S.rankPeriod)return; /* 늦게 도착한 이전 탭 응답 무시 */
   S.rank={rows:d.leaderboard||d.items||[],total:d.total??null,
    hasMore:!!d.has_more,me:d.me||null,busy:false,season:d.season||null,
    seasonRewards:d.season_rewards||[],prevSeason:d.previous_season||d.last_season||d.season_rewards_paid||d.season_payout||null};
   renderRanking();
  }catch(e){
+  if(req!==S.rankReq)return;
   el.innerHTML=`<div class="list-page ranking-page fade">${rankHeroHTML(e.message||t().loadFail)}
    <div class="actions"><button class="btn" id="rankRetry">${esc(t().retry)}</button></div></div>`;
   $('rankRetry').onclick=enterRanking;
@@ -11518,7 +11696,10 @@ function renderRanking(){
     <section class="rank-rest">${rankRowHTML(rk.me)}</section>`:'';
  const seasonBanner=rk.season?seasonRewardHTML(rk):'';
  el.innerHTML=`<div class="list-page ranking-page fade">
-   ${rankHeroHTML(t().rankSub,rows)}
+   ${rankHeroHTML(S.rankPeriod==='week'
+     ?(S.lang==='ko'?'이번 주 로켓 선착으로 확보한 행성의 등급 점수로 겨룹니다. 발견만으로는 점수가 오르지 않습니다.'
+       :'Ranked by grade points of planets won by first arrival this week. Discovery alone adds no points.')
+     :t().rankSub,rows)}
    <div class="rank-tabs" role="tablist">
     <button data-rank-period="all" aria-selected="${S.rankPeriod==='all'}">${esc(ownT().rankAll)}</button>
     <button data-rank-period="week" aria-selected="${S.rankPeriod==='week'}">${esc(ownT().rankWeek)}</button>
@@ -11532,9 +11713,13 @@ function renderRanking(){
        :`${filtered.length} of ${rows.length} loaded captains${rk.hasMore?' · load more to widen the search':''}`)
      :(S.lang==='ko'?'불러온 순위 안에서 이름으로 찾습니다.':'Find captains by name within the loaded ranks.')}</span></div></div>
    ${S.rankPeriod==='week'?seasonBanner:''}
-   <p class="note" style="margin:0 0 10px">${S.lang==='ko'
-     ?'점수 = 보유 행성 등급 점수 합산 (이론상 천체는 절반). 주간 리그는 이번 주 확보 점수만 셉니다.'
-     :'Score = sum of owned-planet grade points (theoretical bodies count half). Weekly league counts this week only.'}</p>
+   <p class="note" style="margin:0 0 10px">${S.rankPeriod==='week'
+     ?(S.lang==='ko'
+       ?'주간 점수 = 이번 주(한국시간 월요일 오전 9시부터) 로켓 선착으로 확보한 행성의 등급 점수 합산입니다 (등급의 제곱, 이론상 천체는 절반). 발견만으로는 점수가 오르지 않고, 탐사권을 사들인 행성도 주간 점수에 들어가지 않습니다.'
+       :'Weekly score = grade points (grade squared, theoretical bodies half) of planets won by first arrival this week (from Monday 00:00 UTC). Discovery alone adds no league points, and bought claims do not count.')
+     :(S.lang==='ko'
+       ?'전체 점수 = 현재 보유한 행성의 등급 점수 합산입니다 (등급의 제곱, 이론상 천체는 절반). 주간 리그는 이번 주 선착 확보 점수만 셉니다.'
+       :'All-time score = grade points of planets you currently hold (grade squared, theoretical bodies half). The weekly league counts only this week\u2019s first-arrival wins.')}</p>
    ${(()=>{if(!rk.me||!rows.length)return'';
      const above=rows.filter(r=>r.rank<rk.me.rank).sort((a,b)=>b.rank-a.rank)[0];
      if(!above)return'';
@@ -11560,9 +11745,11 @@ function renderRanking(){
 }
 async function loadMoreRanking(){
  const rk=S.rank;if(!rk||rk.busy||!rk.hasMore)return;
+ const period=S.rankPeriod;
  rk.busy=true;renderRanking();
  try{
-  const d=await api(`/api/leaderboard?limit=20&offset=${rk.rows.length}&period=${S.rankPeriod}`);
+  const d=await api(`/api/leaderboard?limit=20&offset=${rk.rows.length}&period=${period}`);
+  if(period!==S.rankPeriod||S.rank!==rk)return;
   const seen=new Set(rk.rows.map(r=>r.id));
   rk.rows.push(...(d.leaderboard||[]).filter(r=>!seen.has(r.id)));
   rk.total=d.total??rk.total;rk.hasMore=!!d.has_more;
@@ -11775,16 +11962,27 @@ function inputDialog(title,body,okLabel,defVal,min,max){
     value="${defVal}" aria-label="${esc(title)}"
     style="width:100%;box-sizing:border-box;margin:6px 0 4px;padding:13px 16px;border-radius:14px;
      border:1px solid rgba(var(--accent-rgb),.55);background:rgba(8,12,20,.92);color:var(--ink);font-size:16px">
+   <p class="confirm-msg" id="confirmMsg" role="status" style="min-height:1.2em;margin:6px 0 0;font-size:13px;color:#ffb27a"></p>
    <div class="confirm-actions">
     <button type="button" class="btn" data-confirm-no>${esc(roadT().confirmCancel)}</button>
     <button type="button" class="btn gold" data-confirm-yes>${esc(okLabel||roadT().confirmOk)}</button>
    </div></div>`;
   back.classList.add('on');
   back.querySelector('[data-confirm-no]').onclick=()=>closeConfirm(false);
-  const inp=back.querySelector('#confirmInput');
-  back.querySelector('[data-confirm-yes]').onclick=()=>{inputVal=inp.value;closeConfirm(true)};
+  const inp=back.querySelector('#confirmInput'),msg=back.querySelector('#confirmMsg');
+  const submit=()=>{
+   const v=Number(inp.value);
+   if(inp.value.trim()===''||!Number.isFinite(v)||v<min||v>max){
+    inp.setAttribute('aria-invalid','true');
+    if(msg)msg.textContent=S.lang==='ko'
+     ?`${min} 이상 ${max} 이하로 입력해 주세요.`:`Enter a value from ${min} to ${max}.`;
+    inp.focus();inp.select();return;
+   }
+   inp.removeAttribute('aria-invalid');inputVal=inp.value;closeConfirm(true);
+  };
+  back.querySelector('[data-confirm-yes]').onclick=submit;
   inp.focus();inp.select();
-  inp.onkeydown=e=>{if(e.key==='Enter'){inputVal=inp.value;closeConfirm(true)}
+  inp.onkeydown=e=>{if(e.key==='Enter')submit();
    if(e.key==='Escape')closeConfirm(false)};
  });
 }
@@ -11855,7 +12053,7 @@ async function loadPlanetMarketData(){
 }
 function pmFiltered(){
  const f=S.pmFilter,q=f.q.trim().toLowerCase();
- const mf=(S.user&&typeof mineFilterActive==='function'&&mineFilterActive())?S.mineFilter:null;
+ const mf=(S.user&&S.mineFilter?.kind==='planetMarket'&&mineFilterActive())?S.mineFilter:null;
  const mq=mf?mf.q.trim().toLowerCase():'';
  let list=S.planetListings.filter(l=>
   matchQuery(q,l.name,l.nickname,l.host_name,l.seller_name,l.discoverer_name)
@@ -11937,7 +12135,7 @@ function planetMarketHTML(){
  if(S.user){
   const listedIds=new Set(S.planetListings.filter(l=>l.is_mine).map(l=>l.planet_id));
   const claims=(S.mineCache?.claims||[]).filter(c=>!listedIds.has(c.id));
-  listForm=claims.length?`<form class="market-form" id="pmListForm">
+  listForm=claims.length?`<form class="market-form" id="pmListForm" novalidate>
     <div><label for="pmListPlanet">${esc(rt.pmListPlanet)}</label>
      <select id="pmListPlanet">${claims.map(c=>
       `<option value="${esc(c.id)}">${esc(c.name)}${c.nickname?` “${esc(c.nickname)}”`:''} · ${esc(rarityText(c.rarity)||'')}</option>`).join('')}
@@ -12011,7 +12209,13 @@ function bindPlanetMarket(root){
  root.querySelectorAll('[data-pm-cancel]').forEach(b=>b.onclick=()=>pmCancelListing(b.dataset.pmCancel));
  root.querySelectorAll('[data-pm-offer]').forEach(b=>b.onclick=()=>{
   const input=root.querySelector(`[data-pm-offer-input="${CSS.escape(b.dataset.pmOffer)}"]`);
-  pmSendOffer(b.dataset.pmOffer,Number(input?.value));
+  const price=Number(input?.value);
+  if(!Number.isFinite(price)||price<10){
+   if(input){input.setAttribute('aria-invalid','true');input.focus()}
+   notice(roadT().pmBadPrice,{replace:true});return;
+  }
+  input?.removeAttribute('aria-invalid');
+  pmSendOffer(b.dataset.pmOffer,price);
  });
  root.querySelectorAll('[data-offer-accept]').forEach(b=>b.onclick=()=>pmOfferAction('accept',b.dataset.offerAccept));
  root.querySelectorAll('[data-offer-reject]').forEach(b=>b.onclick=()=>pmOfferAction('reject',b.dataset.offerReject));
@@ -12053,8 +12257,10 @@ async function pmCancelListing(id){
 }
 async function pmList(){
  if(!S.user){requireLogin();return}
- const planetId=$('pmListPlanet')?.value,price=Number($('pmListPrice')?.value);
- if(!planetId||!Number.isFinite(price)||price<10){notice(roadT().pmBadPrice);return}
+ const planetId=$('pmListPlanet')?.value,priceEl=$('pmListPrice'),price=Number(priceEl?.value);
+ if(!planetId||!Number.isFinite(price)||price<10){
+  if(priceEl){priceEl.setAttribute('aria-invalid','true');priceEl.focus()}
+  notice(roadT().pmBadPrice,{replace:true});return}
  if(S.pmBusy)return;
  S.pmBusy='list';rerenderMineView();
  try{
@@ -12067,7 +12273,7 @@ async function pmList(){
 async function pmSendOffer(id,price){
  if(!S.user){requireLogin();return}
  const l=S.planetListings.find(x=>String(x.id)===String(id));if(!l||S.pmBusy)return;
- if(!Number.isFinite(price)||price<10){notice(roadT().pmBadPrice);return}
+ if(!Number.isFinite(price)||price<10){notice(roadT().pmBadPrice,{replace:true});return}
  S.pmBusy=id;rerenderMineView();
  try{
   await api('/api/market/planets/offers',{method:'POST',
@@ -12113,6 +12319,7 @@ function renderGuestMine(){
  bindFilterSearch('mineSearch',v=>{S.mineFilter.q=v;renderGuestMine()});
  const gr=$('mineReset');if(gr)gr.onclick=()=>{S.mineFilter.q='';renderGuestMine()};
  bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindPlanetMarket(el);
+ scrollMineSection(el);
  if(!S.pmLoaded&&!S.pmLoading)
   loadPlanetMarketData().then(()=>{if(S.route==='mine'&&!S.user)renderGuestMine()});
 }
@@ -12520,14 +12727,22 @@ function seasonRewardHTML(rk){
   prev=`<div class="season-prev"><b>${esc(rt.seasonPrevTitle)}</b><br>
    ${esc(rt.seasonPrevMine(pv.my_place??pv.place,rewardLine(pv.my_reward||pv.reward)||'—'))}</div>`;
  }else if(pv&&pv.season){
-  prev=`<div class="season-prev"><b>${esc(rt.seasonPrevTitle)} · ${esc(pv.season)}</b><br>
+  prev=`<div class="season-prev"><b>${esc(rt.seasonPrevTitle)} · ${esc(seasonWeekLabel(pv))}</b><br>
    ${esc(pv.paid_count!=null?rt.seasonPrevPaid(pv.paid_count):rt.seasonPrevGuide)}</div>`;
  }else{
   prev=`<div class="season-prev"><b>${esc(rt.seasonPrevTitle)}</b><br>${esc(rt.seasonPrevGuide)}</div>`;
  }
+ const me=rk.me;
+ const myLine=S.user?(me
+  ?`<p style="margin-top:10px"><b style="color:#ffe9bb">${esc(S.lang==='ko'
+     ?`내 주간 리그 — ${me.rank}위 · ${fmtNum(me.score??0)}점 · 이번 주 확보 ${fmtNum(me.claims_held??0)}개 · 발견 ${fmtNum(me.discoveries??0)}개`
+     :`My weekly league — #${me.rank} · ${fmtNum(me.score??0)} pts · ${fmtNum(me.claims_held??0)} won · ${fmtNum(me.discoveries??0)} found this week`)}</b>${(me.score??0)===0?esc(S.lang==='ko'
+     ?' 아직 이번 주 선착 확보가 없어 점수가 0점입니다. 발견한 행성에 로켓을 보내 먼저 도착하면 등급 점수가 바로 반영됩니다.'
+     :' No first-arrival win yet this week, so your score is 0. Arrive first on a discovered planet and its grade points count immediately.'):''}</p>`
+  :`<p style="margin-top:10px">${esc(S.lang==='ko'?'내 주간 순위를 불러오지 못했습니다. 새로고침해 주세요.':'Your weekly rank could not be loaded. Please refresh.')}</p>`):'';
  return`<div class="season-banner">
-  <h3>${esc(ownT().seasonTitle(rk.season.season))} ${helpBtn('claim',ownT().rankWeek)}</h3>
-  <p>${esc(ownT().seasonSub(dateTimeText(new Date(rk.season.week_ends_at).getTime())))}</p>
+  <h3>${esc(ownT().seasonTitle(seasonWeekLabel(rk.season)))} ${helpBtn('claim',ownT().rankWeek)}</h3>
+  <p>${esc(ownT().seasonSub(dateTimeText(new Date(rk.season.week_ends_at).getTime())))}${seasonRangeLabel(rk.season)?` · ${esc(seasonRangeLabel(rk.season))}`:''}</p>${myLine}
   <div class="season-count"><span class="sc-dot"></span>${esc(commT().todaySeason)}
    <span data-countdown="${new Date(rk.season.week_ends_at).getTime()}"></span></div>
   <div class="actions" style="margin-top:12px"><button type="button" class="btn gold" data-goto-shop="1">${esc(commT().pass)} · ${esc(commT().shop)}</button></div>
@@ -12938,13 +13153,33 @@ function showView(route){
  S.route=route;
  for(const r of['hunt','planet','mine','ranking','event','catalog','board','shop','guild','station','notes'])
   $('view-'+r).classList.toggle('on',r===route);
- /* 화면 전환 시 스크롤 초기화: display:none 상태에서는 scrollTop 설정이 무시되므로 켠 뒤에 초기화한다 */
- if(prevRoute!==route){const v=$('view-'+route);if(v)v.scrollTop=0;
-  const hp=document.querySelector('#view-hunt .hunt-panel');if(hp&&route==='hunt')hp.scrollTop=0}
+ /* 화면 전환 시 스크롤 초기화: display:none 상태에서는 scrollTop 설정이 무시되므로 켠 뒤에 초기화한다.
+    이전 화면 스크롤이 새 화면에 남지 않게 모든 뷰와 내부 스크롤러를 함께 되돌리고,
+    비동기 렌더 뒤에도 한 번 더 초기화한다(내 행성 섹션 이동 목표가 있으면 제외). */
+ if(prevRoute!==route){
+  for(const r of['hunt','planet','mine','ranking','event','catalog','board','shop','guild','station','notes']){
+   const v=$('view-'+r);if(v)v.scrollTop=0}
+  document.querySelectorAll('#view-hunt .hunt-panel,#view-planet .planet-stage')
+   .forEach(n=>{n.scrollTop=0});
+  window.scrollTo(0,0);
+  requestAnimationFrame(()=>{if(S.route!==route||S.mineScrollTarget)return;
+   const v=$('view-'+route);if(v)v.scrollTop=0;
+   document.querySelectorAll('#view-hunt .hunt-panel,#view-planet .planet-stage')
+    .forEach(n=>{n.scrollTop=0})});
+  /* 전체화면 조준경 캔버스가 다른 메뉴 위에 남지 않게 닫는다 */
+  if(route!=='hunt'){
+   const wrap=document.querySelector('.scope-wrap.in-full');
+   if(wrap?._scopeClose)wrap._scopeClose();
+   else{document.body.classList.remove('scope-full-open');
+    document.querySelector('.scope-full')?.remove();scope.full=false}
+  }
+ }
  if(route!=='event')hideEventFx();
  if(route!=='hunt'&&typeof syncStickyCapture==='function')syncStickyCapture(false,'');
  document.body.dataset.view=route;
- const titles={hunt:'탐사',planet:'행성',mine:'내 탐사',ranking:'랭킹',event:'이벤트',catalog:'도감',board:'게시판',shop:'상점',guild:'탐사단',station:'우주정거장',notes:'유리병 편지'};
+ const titles=S.lang==='ko'
+  ?{hunt:'탐사',planet:'행성',mine:'내 탐사',ranking:'랭킹',event:'이벤트',catalog:'도감',board:'게시판',shop:'상점',guild:'탐사단',station:'우주정거장',notes:'유리병 편지'}
+  :{hunt:'Explore',planet:'Planet',mine:'My Exploration',ranking:'Ranking',event:'Event',catalog:'Catalog',board:'Feedback Board',shop:'Shop',guild:'Guild',station:'Space Station',notes:'Bottle Notes'};
  document.title=(titles[route]?titles[route]+' · ':'')+'FIRST LIGHT: GALAXY FRONTIER';
  if(route==='hunt')texture=getEarthTexture();
  renderNav();renderBanner();
@@ -13011,8 +13246,18 @@ $('langBtn').onclick=()=>{
  const it=$('installTitle'),idc=$('installDesc');
  if(it)it.textContent=commT().installTitle;
  if(idc)idc.textContent=commT().installDesc;
+ const iy=$('installYes'),il=$('installLater'),ib=$('installBanner');
+ if(iy)iy.textContent=commT().installYes;
+ if(il)il.textContent=commT().installLater;
+ if(ib)ib.setAttribute('aria-label',commT().installTitle);
  const rb=$('reportBtn');
  if(rb){rb.setAttribute('aria-label',reportT().btn);rb.title=reportT().btn}
+ const koL=S.lang==='ko';
+ const nb=$('notifBtn');if(nb){nb.setAttribute('aria-label',koL?'알림':'Notifications');nb.title=koL?'알림':'Notifications'}
+ document.querySelectorAll('[data-settings]').forEach(x=>{x.setAttribute('aria-label',koL?'사용자 설정':'Settings');x.title=koL?'사용자 설정':'Settings'});
+ document.querySelectorAll('[data-help="start"]').forEach(x=>x.setAttribute('aria-label',koL?'도움말 · 용어 설명':'Help · Glossary'));
+ const bb=$('brandBtn');if(bb)bb.setAttribute('aria-label',koL?'FIRST LIGHT — 탐사 화면으로':'FIRST LIGHT — go to Explore');
+ showView(S.route);
 };
 /* ════════════════ 상용앱 마감: 사운드·햅틱·PWA·튜토리얼·상점·초대·약관 ════════════════
    원칙: 외형만 판다. 속도·성능·확률은 어떤 경우에도 판매하지 않는다.
@@ -13025,7 +13270,7 @@ const COMM_T={
   seasonNow:'시즌 한정 · 이번 주 판매',seasonLater:'시즌 한정 · 다음 로테이션에 판매',seasonWait:'다음 로테이션 대기',
   credits:'크레딧',novaSoon:'프리미엄 재화 노바 · 결제 준비 중',
   bought:n=>`${n}을(를) 구매했습니다. 장착해 보세요.`,equipDone:'장착했습니다.',unequipDone:'해제했습니다.',
-  pass:'시즌패스',passSub:s=>`${s} 시즌 · 이번 주 활동 점수로 무료 보상을 받으세요. 발견 10점 · 선착 25점 · 확보 점수 합산.`,
+  pass:'시즌패스',passSub:s=>`${s} · 이번 주 활동 점수로 무료 보상을 받으세요. 발견 1회 10점 · 선착 1회 25점 · 확보 행성 등급 점수 합산.`,
   passFree:'무료',passPremium:'프리미엄 · 준비 중',passClaim:'보상 받기',passClaimed:'수령 완료',
   passLocked:p=>`${p}점 도달 시 열립니다`,passPoints:(p,n)=>`활동 점수 ${p}점${n?` · 다음 단계까지 ${n}점`:''}`,
   passGuest:'로그인하면 이번 주 활동 점수와 보상 수령 상태가 표시됩니다.',
@@ -13033,7 +13278,7 @@ const COMM_T={
   invite:'친구 초대',inviteSub:'초대 링크로 친구가 가입하면 두 분 모두 크레딧과 이벤트 티켓을 받습니다.',
   inviteMine:(c,n)=>`내 초대 코드 ${c} · 지금까지 ${n}명 초대`,
   inviteCopy:'초대 링크 복사',inviteShare:'공유하기',inviteCopied:'초대 링크를 복사했습니다.',
-  inviteReward:(a,b)=>`친구 가입 시 나 +${a} 크레딧 · 친구 +${b} 크레딧`,
+  inviteReward:(a,b,at,bt)=>`친구 가입 시 나 +${a} 크레딧·이벤트 티켓 ${at}장 · 친구 +${b} 크레딧·이벤트 티켓 ${bt}장`,
   inviteGuest:'로그인하면 내 초대 링크가 생깁니다.',
   refWelcome:n=>`${n} 탐사대장의 초대로 오셨군요. 가입하시면 보너스 크레딧을 받습니다.`,
   todayDaily:'오늘 과제',todayEvent:'무료 이벤트',todaySeason:'시즌 종료까지',todayShop:'상점',
@@ -13063,7 +13308,7 @@ const COMM_T={
   seasonNow:'Seasonal · on sale this week',seasonLater:'Seasonal · returns in rotation',seasonWait:'Awaiting rotation',
   credits:'credits',novaSoon:'Premium currency Nova · payments coming soon',
   bought:n=>`Purchased ${n}. Try equipping it.`,equipDone:'Equipped.',unequipDone:'Removed.',
-  pass:'Season Pass',passSub:s=>`${s} season · earn free rewards with this week's activity points. Discovery 10 · first arrival 25 · claim score.`,
+  pass:'Season Pass',passSub:s=>`${s} · earn free rewards with this week's activity points. Discovery 10 pts · first arrival 25 pts · plus claim grade score.`,
   passFree:'Free',passPremium:'Premium · coming soon',passClaim:'Claim',passClaimed:'Claimed',
   passLocked:p=>`Unlocks at ${p} pts`,passPoints:(p,n)=>`${p} activity points${n?` · ${n} to next tier`:''}`,
   passGuest:'Log in to see your weekly points and claim status.',
@@ -13071,7 +13316,7 @@ const COMM_T={
   invite:'Invite Friends',inviteSub:'When a friend signs up with your link, you both receive credits and event tickets.',
   inviteMine:(c,n)=>`My code ${c} · ${n} invited so far`,
   inviteCopy:'Copy invite link',inviteShare:'Share',inviteCopied:'Invite link copied.',
-  inviteReward:(a,b)=>`On signup: you +${a} credits · friend +${b} credits`,
+  inviteReward:(a,b,at,bt)=>`On signup: you +${a} credits & ${at} event tickets · friend +${b} credits & ${bt} event tickets`,
   inviteGuest:'Log in to get your invite link.',
   refWelcome:n=>`You arrived via Captain ${n}'s invite. Sign up to receive bonus credits.`,
   todayDaily:'Daily quests',todayEvent:'Free event',todaySeason:'Season ends in',todayShop:'Shop',
@@ -13416,7 +13661,7 @@ document.addEventListener('click',e=>{
  const go=b.dataset.today;
  if(go==='signup')openAuth();
  else if(go==='event')location.hash='#/event';
- else if(go==='daily')location.hash='#/mine';
+ else if(go==='daily')gotoMineSection('daily');
  else if(go==='season')location.hash='#/ranking';
  else if(go==='shop')location.hash='#/shop';
  else if(go==='invite')location.hash='#/shop';
@@ -13460,6 +13705,7 @@ function applyCosmetics(equipped){
  else delete document.body.dataset.planetTheme;
 }
 async function enterShop(){
+ S.shopBusy=false; /* 이전 구매/수령이 중단돼 busy가 남으면 구매 버튼이 전부 비활성으로 굳는다 */
  showView('shop');
  const el=$('view-shop');
  el.innerHTML=`<div class="list-page fade"><div class="kicker">FIRST LIGHT · SHOP</div>
@@ -13488,19 +13734,32 @@ function cosCardHTML(item){
   :item.kind==='rocket_skin'
    ?`<img src="assets/rocket-t3.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" style="height:82px;object-fit:contain;${{skin_crimson:'filter:hue-rotate(-52deg) saturate(1.35)',skin_void:'filter:hue-rotate(52deg) saturate(1.25)',skin_aurora:'filter:hue-rotate(96deg) saturate(1.2)',skin_solar:'filter:hue-rotate(-18deg) saturate(1.55) brightness(1.12)',skin_comet:'filter:hue-rotate(28deg) saturate(1.4)',skin_nova_prime:'filter:hue-rotate(-32deg) saturate(1.8) brightness(1.2)'}[item.id]||''}">`
    :`<span class="cos-planet"></span>`;
+ const balance=shop.wallet?.credits??S.wallet?.credits??null;
+ const price=Number(item.price)||0;
+ const shortBy=(S.user&&!owned&&balance!=null)?Math.max(0,price-balance):0;
+ const seasonOff=item.season_slot!=null&&item.available===false;
+ const ko=S.lang==='ko';
  const btn=!S.user
   ?`<button class="btn gold" data-cos-login="1">${esc(c.loginToBuy)}</button>`
-  :equipped?`<button class="btn" data-cos-equip="${item.id}" data-cos-kind="${item.kind}" data-cos-off="1">${esc(c.unequip)}</button>`
-  :owned?`<button class="btn gold" data-cos-equip="${item.id}" data-cos-kind="${item.kind}">${esc(c.equip)}</button>`
-  :item.season_slot!=null&&item.available===false
-   ?`<button class="btn" disabled>${esc(c.seasonWait)}</button>`
-   :`<button class="btn gold" data-cos-buy="${item.id}" ${S.shopBusy?'disabled':''}>${esc(c.buy)}</button>`;
+  :equipped?`<button class="btn" data-cos-equip="${item.id}" data-cos-kind="${item.kind}" data-cos-off="1" ${S.shopBusy?'disabled':''} aria-busy="${S.shopBusy}">${esc(c.unequip)}</button>`
+  :owned?`<button class="btn gold" data-cos-equip="${item.id}" data-cos-kind="${item.kind}" ${S.shopBusy?'disabled':''} aria-busy="${S.shopBusy}">${esc(c.equip)}</button>`
+  :seasonOff
+   ?`<button class="btn" disabled title="${esc(ko?'시즌 한정 상품이라 이번 주에는 구매할 수 없습니다. 4주 로테이션으로 돌아옵니다.':'Seasonal item — not on sale this week. It returns in the 4-week rotation.')}">${esc(c.seasonWait)}</button>`
+   :shortBy>0
+    ?`<button class="btn" disabled title="${esc(ko?`크레딧이 ${fmtNum(shortBy)} 부족합니다 (보유 ${fmtNum(balance)} / 가격 ${fmtNum(price)})`:`Short ${fmtNum(shortBy)} credits (have ${fmtNum(balance)} / price ${fmtNum(price)})`)}">${esc(ko?`크레딧 부족 · ${fmtNum(shortBy)} 부족`:`Short ${fmtNum(shortBy)} credits`)}</button>`
+    :`<button class="btn gold" data-cos-buy="${item.id}" ${S.shopBusy?'disabled':''} aria-busy="${S.shopBusy}">${esc(S.shopBusy?(ko?'처리 중…':'Working…'):c.buy)}</button>`;
+ const buyNote=!S.user||owned?''
+  :seasonOff?`<div class="gc-note warn">${esc(ko?'시즌 한정 · 이번 주는 판매하지 않습니다 (4주 로테이션)':'Seasonal · not on sale this week (4-week rotation)')}</div>`
+  :shortBy>0?`<div class="gc-note warn">${esc(ko?`보유 ${fmtNum(balance)} 크레딧 · ${fmtNum(shortBy)} 크레딧 더 모으면 구매할 수 있습니다`:`You have ${fmtNum(balance)} credits · earn ${fmtNum(shortBy)} more to buy`)}</div>`
+  :balance!=null?`<div class="gc-note">${esc(ko?`보유 ${fmtNum(balance)} 크레딧 · 구매 후 ${fmtNum(balance-price)} 크레딧`:`You have ${fmtNum(balance)} credits · ${fmtNum(balance-price)} left after buying`)}</div>`:'';
+
  return`<article class="cos-card${equipped?' equipped':''}">
   <div class="cos-preview" style="background:${COS_PREVIEW[item.id]||'rgba(255,255,255,.05)'}">${preview}</div>
   <div class="cos-badges"><span class="tier-chip">${esc(rarityText(item.rarity))}</span>${item.season_slot!=null?`<span class="badge${item.available?' owned':''}">${esc(item.available?c.seasonNow:c.seasonLater)}</span>`:''}
   ${equipped?`<span class="badge owned">${esc(c.equipped)}</span>`:owned?`<span class="badge">${esc(c.owned)}</span>`:''}</div>
   <div class="cos-name" style="margin-top:8px">${esc(name)}</div>
   <p class="cos-desc">${esc(desc)}</p>
+  ${buyNote}
   <div class="cos-foot"><span class="cos-price">${curIcon('credits')} ${fmtNum(item.price)} <small>${esc(c.credits)}</small></span>${btn}</div>
  </article>`;
 }
@@ -13525,7 +13784,7 @@ function passHTML(){
   </div>`;
  }).join('');
  return`<div class="section-head"><h2>${esc(c.pass)}</h2></div>
-  <p class="note" style="margin:0 0 4px">${esc(S.user?c.passSub(pass.season||''):c.passGuest)}</p>
+  <p class="note" style="margin:0 0 4px">${esc(S.user?c.passSub(seasonWeekLabel(pass)):c.passGuest)}</p>
   <div class="season-count"><span class="sc-dot"></span>${esc(c.todaySeason)}
    <span data-countdown="${new Date(pass.week_ends_at||seasonEndsAtMs()).getTime()}"></span></div>
   ${S.user?`<p class="note" style="margin-top:10px">${esc(c.passPoints(pass.points||0,next?next.points-pass.points:0))}</p>
@@ -13541,7 +13800,7 @@ function inviteHTML(){
  }
  return`<div class="section-head"><h2>${esc(c.invite)}</h2></div>
   <p class="note" style="margin:0 0 4px">${esc(c.inviteSub)}
-   ${inv.reward?esc(c.inviteReward(fmtNum(inv.reward.inviter?.credits||0),fmtNum(inv.reward.invitee?.credits||0)))+'.':''}</p>
+   ${inv.reward?esc(c.inviteReward(fmtNum(inv.reward.inviter?.credits||0),fmtNum(inv.reward.invitee?.credits||0),inv.reward.inviter?.tickets||0,inv.reward.invitee?.tickets||0))+'.':''}</p>
   <p class="note" style="margin:0 0 4px"><b style="color:#ffe9bb">${esc(c.inviteMine(inv.code,inv.invited_count))}</b></p>
   <div class="actions">
    <button class="btn gold" id="inviteCopyBtn">${esc(c.inviteCopy)}</button>
@@ -13596,8 +13855,12 @@ async function refreshShop(){
 async function buyCosmetic(id){
  if(S.shopBusy)return;
  const item0=S.shop?.cosmetics?.find(x=>x.id===id);
+ const bal=S.shop?.wallet?.credits??S.wallet?.credits??null;
+ if(item0&&bal!=null&&bal<(Number(item0.price)||0)){
+  notice(S.lang==='ko'?`크레딧이 ${fmtNum((Number(item0.price)||0)-bal)} 부족합니다. (보유 ${fmtNum(bal)} / 가격 ${fmtNum(item0.price||0)})`
+   :`Short ${fmtNum((Number(item0.price)||0)-bal)} credits. (have ${fmtNum(bal)} / price ${fmtNum(item0.price||0)})`);return}
  if(item0&&!await confirmDialog(S.lang==='ko'?'코스메틱 구매':'Buy cosmetic',S.lang==='ko'
-   ?`${item0.name_ko} — ${fmtNum(item0.price||0)} 크레딧에 구매하시겠습니까? 외형만 바뀌고 환불은 되지 않습니다.`
+   ?`${item0.name_ko} — ${fmtNum(item0.price||0)} 크레딧에 구매하시겠습니까?${bal!=null?` 구매 후 ${fmtNum(bal-(Number(item0.price)||0))} 크레딧이 남습니다.`:''} 외형만 바뀌고 환불은 되지 않습니다.`
    :`Buy ${item0.name_en} for ${fmtNum(item0.price||0)} credits? Cosmetic only, no refunds.`,
    S.lang==='ko'?'구매':'Buy'))return;
  S.shopBusy=true;renderShop();
@@ -13609,10 +13872,10 @@ async function buyCosmetic(id){
   if(S.wallet&&d.credits!=null){S.wallet.credits=d.credits;updateHeader()}
   await refreshShop();
  }catch(e){sfx('error');notice(e.message)}
- S.shopBusy=false;if(S.route==='shop')renderShop();
+ finally{S.shopBusy=false;if(S.route==='shop')renderShop()}
 }
 async function equipCosmetic(id,kind){
- if(S.shopBusy)return;S.shopBusy=true;
+ if(S.shopBusy)return;S.shopBusy=true;if(S.route==='shop')renderShop();
  try{
   const d=await api('/api/shop/equip',{method:'POST',
    body:JSON.stringify({cosmetic_id:id,kind})});
@@ -13620,7 +13883,7 @@ async function equipCosmetic(id,kind){
   if(S.shop)S.shop.equipped=d.equipped;
   sfx('click');notice(id?commT().equipDone:commT().unequipDone);
  }catch(e){sfx('error');notice(e.message)}
- S.shopBusy=false;if(S.route==='shop')renderShop();
+ finally{S.shopBusy=false;if(S.route==='shop')renderShop()}
 }
 async function claimPass(tier){
  if(S.shopBusy)return;S.shopBusy=true;renderShop();
@@ -13630,7 +13893,7 @@ async function claimPass(tier){
   notice(commT().passDone(rewardText(d.reward)));
   await Promise.all([refreshShop(),refreshSummary().catch(()=>{})]);
  }catch(e){sfx('error');notice(e.message)}
- S.shopBusy=false;if(S.route==='shop')renderShop();
+ finally{S.shopBusy=false;if(S.route==='shop')renderShop()}
 }
 
 /* ── 약관 · 개인정보처리방침 ── */
@@ -13834,10 +14097,10 @@ const ADV_T={
   guildCreate:'탐사단 창단',guildJoin:'가입',guildLeave:'탈퇴',guildMine:'내 탐사단',guildList:'탐사단 순위',
   guildName:'탐사단 이름 (2~16자)',guildMotto:'한 줄 소개 (선택)',guildSearch:'탐사단 검색',
   guildMembers:'단원',guildScore:'주간 점수',guildLeader:'단장',guildPost:'게시글 쓰기',guildPostPh:'단원들에게 한마디 남겨 보세요',
-  guildEmpty:'아직 탐사단이 없습니다. 첫 탐사단을 창단해 보세요.',guildGuest:'탐사단은 로그인 후 가입할 수 있습니다.',
+  guildEmpty:'아직 탐사단이 없습니다. 첫 탐사단을 창단해 보세요.',guildNoResult:q=>`“${q}” 검색 결과가 없습니다. 다른 이름으로 검색하거나 검색을 초기화해 보세요.`,guildClearSearch:'검색 초기화',guildSearchResult:'검색 결과',guildLoadFail:'탐사단 목록을 불러오지 못했습니다.',guildRetry:'다시 불러오기',guildNoPosts:'아직 게시글이 없습니다. 첫 한마디를 남겨 보세요.',guildNeedCredits:(need,have)=>`창단에는 크레딧 ${need}이 필요합니다. 보유 크레딧 ${have}으로는 부족합니다.`,guildPostDelete:'게시글 삭제',guildEmblem:'탐사단 문장',guildGuest:'탐사단은 로그인 후 가입할 수 있습니다.',
   guildFull:'정원',guildConfirmLeave:'탐사단에서 탈퇴하시겠습니까?',guildCreated:'탐사단을 창단했습니다.',
   guildJoined:'탐사단에 합류했습니다.',guildLeft:'탐사단에서 탈퇴했습니다.',guildPosted:'게시글을 올렸습니다.',
-  onboard:'7일 정착 패키지',onboardSub:'출석할 때마다 하루씩 열립니다. 7일차에는 이벤트 티켓 3장이 들어 있습니다.',
+  onboard:'7일 정착 패키지',onboardSub:'출석할 때마다 하루씩 열립니다. 각 날짜의 크레딧·데이터 조각·추진제·이벤트 티켓이 그대로 지급되며, 7일차에는 이벤트 티켓 5장이 들어 있습니다.',
   day:n=>`${n}일차`,claim:'받기',claimed:'수령 완료',lockedDay:'출석하면 열립니다',
   comeback:'복귀 선물',comebackSub:'오랜만에 돌아오신 탐사대장님께 드리는 선물입니다.',comebackClaim:'복귀 선물 받기',
   enhance:'강화',enhanceMax:'최대 강화',enhanceRate:r=>`성공률 ${r}% · 실패해도 단계 유지`,
@@ -13848,10 +14111,10 @@ const ADV_T={
   guildCreate:'Found a guild',guildJoin:'Join',guildLeave:'Leave',guildMine:'My guild',guildList:'Guild ranking',
   guildName:'Guild name (2–16 chars)',guildMotto:'One-line motto (optional)',guildSearch:'Search guilds',
   guildMembers:'Members',guildScore:'Weekly score',guildLeader:'Leader',guildPost:'Post',guildPostPh:'Say something to your guild',
-  guildEmpty:'No guilds yet. Found the first one.',guildGuest:'Log in to join a guild.',
+  guildEmpty:'No guilds yet. Found the first one.',guildNoResult:q=>`No guilds match “${q}”. Try another name or clear the search.`,guildClearSearch:'Clear search',guildSearchResult:'Search results',guildLoadFail:'Could not load guilds.',guildRetry:'Retry',guildNoPosts:'No posts yet. Say the first word to your guild.',guildNeedCredits:(need,have)=>`Founding needs ${need} credits. You have ${have}, which is not enough.`,guildPostDelete:'Delete post',guildEmblem:'Guild emblem',guildGuest:'Log in to join a guild.',
   guildFull:'Capacity',guildConfirmLeave:'Leave this guild?',guildCreated:'Guild founded.',
   guildJoined:'You joined the guild.',guildLeft:'You left the guild.',guildPosted:'Posted.',
-  onboard:'7-day welcome package',onboardSub:'One day unlocks per attendance. Day 7 includes 3 event tickets.',
+  onboard:'7-day welcome package',onboardSub:'One day unlocks per attendance. Each day pays exactly the credits, shards, propellant, and tickets shown; day 7 includes 5 event tickets.',
   day:n=>`Day ${n}`,claim:'Claim',claimed:'Claimed',lockedDay:'Attend to unlock',
   comeback:'Welcome-back gift',comebackSub:'A gift for captains returning after a break.',comebackClaim:'Claim welcome-back gift',
   enhance:'Enhance',enhanceMax:'Max enhancement',enhanceRate:r=>`${r}% success · level kept on failure`,
@@ -13860,6 +14123,8 @@ const ADV_T={
   pts:'pts',loginFirst:'Log in'}};
 const advT=()=>ADV_T[S.lang]||ADV_T.ko;
 const GUILD_EMBLEM_ICON={star:'★',comet:'☄',nebula:'✦',orbit:'◎',nova:'✺',eclipse:'◐'};
+const GUILD_EMBLEM_NAME={ko:{star:'별',comet:'혜성',nebula:'성운',orbit:'궤도',nova:'신성',eclipse:'일식'},
+ en:{star:'Star',comet:'Comet',nebula:'Nebula',orbit:'Orbit',nova:'Nova',eclipse:'Eclipse'}};
 async function loadWeeklyEvent(){
  try{const d=await api('/api/weekly-event');S.weeklyEvent=d.event||null}catch(e){}
  return S.weeklyEvent;
@@ -13883,7 +14148,7 @@ function onboardingSectionHTML(){
  if(!claimable&&o.days.every(d=>d.claimed))return'';
  const cells=o.days.map(d=>`<div class="stat-cell" style="text-align:center;${d.claimable?'border-color:var(--gold)':''}">
    <div class="stat-label">${esc(c.day(d.day))}</div>
-   <div style="font-size:13px;line-height:1.7">${fmtNum(d.credits)} ${esc(t().curCredits)}<br>${fmtNum(d.data_shards)} ${esc(t().curShards)}${d.tickets?`<br>🎟 ×${d.tickets}`:''}</div>
+   <div style="font-size:13px;line-height:1.7">${fmtNum(d.credits)} ${esc(t().curCredits)}<br>${fmtNum(d.data_shards)} ${esc(t().curShards)}${d.propellant?`<br>${fmtNum(d.propellant)} ${esc(t().curPropellant)}`:''}${d.tickets?`<br>🎟 ${S.lang==='ko'?'이벤트 티켓':'event tickets'} ×${d.tickets}`:''}</div>
    ${d.claimed?`<span class="badge ready">${esc(c.claimed)}</span>`
      :d.claimable?`<button type="button" class="btn" data-onboard-claim="${d.day}">${esc(c.claim)}</button>`
      :`<span class="badge">${esc(c.lockedDay)}</span>`}
@@ -13899,14 +14164,18 @@ function onboardingSectionHTML(){
 function bindOnboarding(root){
  root.querySelectorAll('[data-onboard-claim]').forEach(b=>{
   b.onclick=async()=>{b.disabled=true;
-   try{await api('/api/onboarding/claim',{method:'POST',body:JSON.stringify({day:Number(b.dataset.onboardClaim)})});
-    notice(advT().claimed);await Promise.all([loadOnboarding(),refreshSummary()]);renderMine();
+   try{const d=await api('/api/onboarding/claim',{method:'POST',body:JSON.stringify({day:Number(b.dataset.onboardClaim)})});
+    notice((S.lang==='ko'?`${d.day}일차 정착 패키지 수령 — `:`Day ${d.day} package claimed — `)
+     +rewardText(d.reward)+(d.reward?.tickets?(S.lang==='ko'?` · 이벤트 티켓 ×${d.reward.tickets}`:` · event tickets ×${d.reward.tickets}`):''));
+    await Promise.all([loadOnboarding(),refreshSummary()]);renderMine();
    }catch(e){notice(e.message);b.disabled=false}};
  });
  const cb=root.querySelector('[data-comeback-claim]');
  if(cb)cb.onclick=async()=>{cb.disabled=true;
-  try{await api('/api/comeback/claim',{method:'POST',body:'{}'});
-   notice(advT().claimed);await Promise.all([loadOnboarding(),refreshSummary()]);renderMine();
+  try{const d=await api('/api/comeback/claim',{method:'POST',body:'{}'});
+   notice((S.lang==='ko'?'복귀 선물 수령 — ':'Welcome-back gift claimed — ')
+    +rewardText(d.reward)+(d.reward?.tickets?(S.lang==='ko'?` · 이벤트 티켓 ×${d.reward.tickets}`:` · event tickets ×${d.reward.tickets}`):''));
+   await Promise.all([loadOnboarding(),refreshSummary()]);renderMine();
   }catch(e){notice(e.message);cb.disabled=false}};
 }
 /* 로켓 강화: 격납고 카드에서 보유 로켓별 강화 버튼 */
@@ -14426,7 +14695,7 @@ function renderGuild(){
     <div><span class="tier-chip">${i+1}</span>
      <b style="font-size:18px">${GUILD_EMBLEM_ICON[g.emblem]||'★'} ${esc(g.name)}</b>
      ${g.is_mine?`<span class="badge ready">${esc(c.guildMine)}</span>`:''}
-     <div class="note">${esc(g.motto||'')} · ${esc(c.guildLeader)} ${esc(g.leader_name||'—')}</div></div>
+     <div class="note">${[g.motto,`${c.guildLeader} ${g.leader_name||'—'}`].filter(Boolean).map(esc).join(' · ')}</div></div>
     <div style="text-align:right">
      <div><b>${fmtNum(g.weekly_score)}</b> ${esc(c.pts)}</div>
      <div class="note">${esc(c.guildMembers)} ${g.member_count}/${d.max_members||30}</div>
@@ -14435,25 +14704,25 @@ function renderGuild(){
    </div></article>`).join('');
  const mineHTML=d.mine?`<div class="section-head"><h2>${esc(c.guildMine)}${mineGuildName?' · '+esc(mineGuildName):''}</h2>
    <button type="button" class="btn" data-guild-leave ${S.guildBusy?'disabled':''}>${esc(c.guildLeave)}</button></div>
-  <div class="card-grid">${d.mine.members.map(m=>`<article class="gcard" style="padding:14px">
+  <div class="card-grid">${(d.mine.members||[]).map(m=>`<article class="gcard" style="padding:14px">
     <b>${esc(m.name)}</b>${m.role==='leader'?` <span class="badge ready">${esc(c.guildLeader)}</span>`:''}
     <div class="note">${esc(c.guildScore)} ${fmtNum(m.weekly_points)} ${esc(c.pts)}</div></article>`).join('')}</div>
   <form id="guildPostForm" style="display:flex;gap:8px;margin:14px 0;flex-wrap:wrap">
    <input id="guildPostInput" maxlength="500" placeholder="${esc(c.guildPostPh)}" value="${esc(S.guildPostDraft||'')}"
-     class="adv-input" style="flex:1;min-width:200px">
+     aria-label="${esc(c.guildPostPh)}" class="adv-input" style="flex:1;min-width:200px">
    <button type="submit" class="btn" ${S.guildBusy?'disabled':''}>${esc(c.guildPost)}</button>
   </form>
-  <div style="display:grid;gap:8px">${d.mine.posts.map(p=>`<article class="gcard" style="padding:12px 16px">
+  ${(d.mine.posts||[]).length?`<div style="display:grid;gap:8px">${d.mine.posts.map(p=>`<article class="gcard" style="padding:12px 16px">
     <b>${esc(p.author_name)}</b> <span class="note">${esc(new Date(p.created_at).toLocaleString(S.lang==='ko'?'ko-KR':'en-US'))}</span>
-    ${S.user&&(p.author_id===S.user.id||d.mine.role==='leader')?`<button type="button" class="btn" data-guild-post-del="${p.id}" style="float:right">✕</button>`:''}
-    <div style="margin-top:6px;white-space:pre-wrap">${esc(p.body)}</div></article>`).join('')}</div>`
+    ${S.user&&(p.author_id===S.user.id||d.mine.role==='leader')?`<button type="button" class="btn" data-guild-post-del="${p.id}" style="float:right" aria-label="${esc(c.guildPostDelete)}" title="${esc(c.guildPostDelete)}">✕</button>`:''}
+    <div style="margin-top:6px;white-space:pre-wrap">${esc(p.body)}</div></article>`).join('')}</div>`:`<div class="empty"><p>${esc(c.guildNoPosts)}</p></div>`}`
   :S.user?`<div class="section-head"><h2>${esc(c.guildCreate)}</h2></div>
    <form id="guildCreateForm" class="gcard" style="padding:16px;display:grid;gap:10px">
-    <input id="guildNameInput" maxlength="16" required placeholder="${esc(c.guildName)}" class="adv-input" value="${esc(S.guildDraft?.name||'')}">
-    <input id="guildMottoInput" maxlength="60" placeholder="${esc(c.guildMotto)}" class="adv-input" value="${esc(S.guildDraft?.motto||'')}">
-    <div style="display:flex;gap:6px;flex-wrap:wrap">${Object.entries(GUILD_EMBLEM_ICON).map(([k,v],i)=>
-      `<label class="today-chip"><input type="radio" name="guildEmblem" value="${k}" ${(S.guildDraft?.emblem||Object.keys(GUILD_EMBLEM_ICON)[0])===k?'checked':''}> ${v}</label>`).join('')}</div>
-    ${S.wallet?`<p class="note" style="margin:0">${S.lang==='ko'?'보유':'Have'}: ${fmtNum(S.wallet.credits)} ${esc(t().curCredits)}</p>`:''}
+    <input id="guildNameInput" maxlength="16" required placeholder="${esc(c.guildName)}" aria-label="${esc(c.guildName)}" class="adv-input" value="${esc(S.guildDraft?.name||'')}">
+    <input id="guildMottoInput" maxlength="60" placeholder="${esc(c.guildMotto)}" aria-label="${esc(c.guildMotto)}" class="adv-input" value="${esc(S.guildDraft?.motto||'')}">
+    <div style="display:flex;gap:6px;flex-wrap:wrap" role="radiogroup" aria-label="${esc(c.guildEmblem)}">${Object.entries(GUILD_EMBLEM_ICON).map(([k,v],i)=>
+      `<label class="today-chip" title="${esc((GUILD_EMBLEM_NAME[S.lang]||GUILD_EMBLEM_NAME.ko)[k]||k)}"><input type="radio" name="guildEmblem" value="${k}" aria-label="${esc(c.guildEmblem)}: ${esc((GUILD_EMBLEM_NAME[S.lang]||GUILD_EMBLEM_NAME.ko)[k]||k)}" ${(S.guildDraft?.emblem||Object.keys(GUILD_EMBLEM_ICON)[0])===k?'checked':''}> <span aria-hidden="true">${v}</span> ${esc((GUILD_EMBLEM_NAME[S.lang]||GUILD_EMBLEM_NAME.ko)[k]||k)}</label>`).join('')}</div>
+    ${S.wallet?`<p class="note" style="margin:0">${S.lang==='ko'?'보유':'Have'}: ${fmtNum(S.wallet.credits)} ${esc(t().curCredits)}${S.wallet.credits<(d.create_cost||1000)?' · '+esc(c.guildNeedCredits(fmtNum(d.create_cost||1000),fmtNum(S.wallet.credits))):''}</p>`:''}
     <button type="submit" class="btn" ${S.guildBusy||(S.wallet&&S.wallet.credits<(d.create_cost||1000))?'disabled':''}>${esc(c.guildCreate)} · ${fmtNum(d.create_cost||1000)} ${esc(t().curCredits)}</button>
    </form>`
   :`<div class="empty"><p>${esc(c.guildGuest)}</p>
@@ -14462,17 +14731,24 @@ function renderGuild(){
   <div class="kicker">FIRST LIGHT · GUILD</div>
   <h1>${esc(c.guild)}</h1>
   <p class="desc">${esc(c.guildSub)}</p>
-  ${ev?`<p class="note">✦ ${esc(c.weekly)} · <b>${esc(S.lang==='ko'?ev.name_ko:ev.name_en)}</b> — ${esc(S.lang==='ko'?ev.desc_ko:ev.desc_en)}
-   <br>${esc(c.nextWeek)}: ${esc(S.lang==='ko'?ev.next_event?.name_ko:ev.next_event?.name_en)}</p>`:''}
+  ${ev?`<p class="note">✦ ${esc(c.weekly)} · <b>${esc((S.lang==='ko'?ev.name_ko:ev.name_en)||ev.name_en||ev.name_ko||'')}</b>${(S.lang==='ko'?ev.desc_ko:ev.desc_en)||ev.desc_en||ev.desc_ko?' — '+esc((S.lang==='ko'?ev.desc_ko:ev.desc_en)||ev.desc_en||ev.desc_ko):''}${ev.next_event&&(ev.next_event.name_ko||ev.next_event.name_en)?`<br>${esc(c.nextWeek)}: ${esc((S.lang==='ko'?ev.next_event.name_ko:ev.next_event.name_en)||ev.next_event.name_en||ev.next_event.name_ko)}`:''}</p>`:''}
   <form id="guildSearchForm" style="display:flex;gap:8px;margin:12px 0">
    <input id="guildSearchInput" maxlength="40" placeholder="${esc(c.guildSearch)}" aria-label="${esc(c.guildSearch)}"
      class="adv-input" style="flex:1" value="${esc(S.guildQuery||'')}">
    <button type="submit" class="btn guild-search-btn">${S.lang==='ko'?'검색':'Search'}</button>
   </form>
-  <div class="section-head"><h2>${esc(c.guildList)}</h2><span class="count">${S.lang==='ko'?'탐사단':'Guilds'} ${d.guilds.length}${S.lang==='ko'?'곳':''}</span></div>
-  ${rows?`<div style="display:grid;gap:10px">${rows}</div>`:`<div class="empty"><p>${esc(c.guildEmpty)}</p></div>`}
+  <div class="section-head"><h2>${esc(S.guildQuery?c.guildSearchResult:c.guildList)}</h2><span class="count">${S.lang==='ko'?'탐사단':'Guilds'} ${d.guilds.length}${S.lang==='ko'?'곳':''}</span></div>
+  ${d.error?`<div class="empty"><p>${esc(c.guildLoadFail)}${S.lang==='ko'&&d.error?' — '+esc(d.error):''}</p>
+    <div class="actions"><button type="button" class="btn" data-guild-retry>${esc(c.guildRetry)}</button></div></div>`
+   :rows?`<div style="display:grid;gap:10px">${rows}</div>`
+   :S.guildQuery?`<div class="empty"><p>${esc(c.guildNoResult(S.guildQuery))}</p>
+    <div class="actions"><button type="button" class="btn" data-guild-clear-search>${esc(c.guildClearSearch)}</button></div></div>`
+   :`<div class="empty"><p>${esc(c.guildEmpty)}</p></div>`}
   ${mineHTML}
  </div>`;
+ el.querySelector('[data-guild-clear-search]')?.addEventListener('click',async()=>{
+  S.guildQuery='';try{await loadGuilds()}catch(err){notice(S.lang==='ko'?err.message:c.guildLoadFail)}renderGuild()});
+ el.querySelector('[data-guild-retry]')?.addEventListener('click',()=>enterGuild());
  const sf=$('guildSearchForm');
  if(sf)sf.onsubmit=async e=>{e.preventDefault();
   const prev=S.guildQuery;S.guildQuery=$('guildSearchInput').value.trim();
@@ -14629,10 +14905,18 @@ const b5t=(ko,en)=>b5ko()?ko:en;
 function b5ApplyPrefs(){
  document.body.classList.toggle('b5-colorblind',!!B5.colorblind);
  document.body.classList.toggle('b5-large-text',!!B5.largeText);
- window.__b5LargeText=!!B5.largeText;if(typeof applySettings==='function')applySettings();
+ window.__b5LargeText=!!B5.largeText;
+ /* 예전 '연출 줄이기' 체크박스만 켜져 있던 상태는 연출 강도 설정으로 옮겨
+    표시(풀 연출)와 실제 적용(줄어듦)이 어긋나지 않게 한다 */
+ if(B5.reduceFx&&S.settings?.effects==='full'){S.settings.effects='reduced';saveSettings()}
+ B5.reduceFx=S.settings?.effects!=='full';
+ if(typeof applySettings==='function')applySettings();
  document.body.classList.toggle('b5-reduce-fx',!!B5.reduceFx||REDUCED);
  window.__b5ReduceFx=!!B5.reduceFx;window.__b5LaunchHold=!!B5.launchHold;
+ const fxCb=document.querySelector('[data-b5pref="reduceFx"]');
+ if(fxCb)fxCb.checked=!!B5.reduceFx;
 }
+window.__b5StoreFx=v=>{B5.reduceFx=!!v;b5save()};
 b5ApplyPrefs();
 /* 접근성·성능: 숨은 탭 렌더 절전 표시, 이미지 지연 디코딩 */
 document.addEventListener('visibilitychange',()=>{document.body.classList.toggle('b5-hidden',document.hidden)});
@@ -14726,19 +15010,21 @@ async function b5Panel(viewId,path,render){
  page.appendChild(box);
  try{const d=await api(path);box.innerHTML=render(d)}catch(e){box.innerHTML=`<h3>${b5t('준비 중입니다','Coming soon')}</h3><p>${b5t('이 패널은 아직 서버에서 불러오지 못했습니다. 잠시 후 다시 확인해 주세요.','This panel could not be loaded yet. Please check again soon.')}</p>`}
 }
+const b5Bar=(pct,label)=>{const n=Math.max(0,Math.min(100,Math.round(Number(pct)||0)));
+ return `<div class="b5-bar" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${n}" aria-valuetext="${n}%"><i style="width:${n}%"></i></div>`};
 function b5DivisionHTML(d){const v=d.division||{};
- return `<h3>🏆 ${b5t('시즌 디비전','Season Division')} · ${b5ko()?v.name_ko:v.name_en}</h3>
- <div class="b5-bar"><i style="width:${v.progress_pct||0}%"></i></div>
- <p>${b5t('이번 주 점수','Weekly score')} ${fmtNum(v.score||0)}${v.next?` · ${b5ko()?v.next.name_ko:v.next.name_en} ${b5t('까지','in')} ${fmtNum(v.next.remaining)}`:''}</p>
+ return `<h3>🏆 ${b5t('시즌 디비전','Season Division')} · ${esc((b5ko()?v.name_ko:v.name_en)||v.name_en||v.name_ko||'')}</h3>
+ ${b5Bar(v.progress_pct,b5t('시즌 디비전 진행률','Season division progress'))}
+ <p>${b5t('디비전 점수 (발견 1회 100점 · 선착 1회 250점, 주간 리그 점수와 별도)','Division score (100/discovery · 250/arrival, separate from league score)')} ${fmtNum(v.score||0)}${v.next?` · ${b5ko()?v.next.name_ko:v.next.name_en} ${b5t('까지','in')} ${fmtNum(v.next.remaining)}`:''}</p>
  <div class="b5-grid">${(d.divisions||[]).map(x=>`<div class="b5-stat"><b>${b5ko()?x.name_ko:x.name_en}</b>${fmtNum(x.min)}+</div>`).join('')}</div>`}
 function b5GuildGoalHTML(d){return `<h3>${b5t('탐사단 공동 목표','Guild Weekly Goal')}</h3>
  <div class="b5-grid">${(d.tiers||[]).map(g=>`<div class="b5-stat"><b>${g.tier}${b5t('단계','')} ${g.done?'✓':''}</b>
  ${b5t('발견','Discoveries')} ${g.discoveries_now}/${g.discoveries} · ${b5t('도착','Arrivals')} ${g.arrivals_now}/${g.arrivals}
- <div class="b5-bar"><i style="width:${g.progress_pct}%"></i></div></div>`).join('')}</div>
+ ${b5Bar(g.progress_pct,`${b5t('탐사단 공동 목표','Guild weekly goal')} ${g.tier}${b5t('단계','')} ${b5t('진행률','progress')}`)}</div>`).join('')}</div>
  ${d.guest?`<p>${b5t('로그인 후 탐사단에 가입하면 공동 목표가 시작됩니다.','Join a guild after login to start the goal.')}</p>`:''}`}
 function b5SetsHTML(d){return `<h3>🧩 ${b5t('수집 세트','Collection Sets')}</h3>
  <div class="b5-grid">${(d.sets||[]).map(s=>`<div class="b5-stat"><b>${b5ko()?s.name_ko:s.name_en} ${s.done?'✓':''}</b>
- ${s.now}/${s.need}<div class="b5-bar"><i style="width:${s.progress_pct}%"></i></div></div>`).join('')}</div>`}
+ ${s.now}/${s.need}${b5Bar(s.progress_pct,`${(b5ko()?s.name_ko:s.name_en)||s.name_en||s.name_ko||''} ${b5t('진행률','progress')}`)}</div>`).join('')}</div>`}
 function b5InjectPanels(){
  if(S.route==='ranking')b5Panel('view-ranking','/api/season/division',b5DivisionHTML);
  if(S.route==='guild')b5Panel('view-guild','/api/guilds/goal',b5GuildGoalHTML);
@@ -14845,7 +15131,17 @@ function b5SettingsInject(){
   +row('compassVoice','음성 나침반 안내','Voice compass')
   +`<p class="b5-search-hint"><span class="b5-kbd">/</span> ${b5t('검색','Search')} · <span class="b5-kbd">g</span> ${b5t('탐사단','Guild')} · <span class="b5-kbd">n</span> ${b5t('편지','Notes')} · <span class="b5-kbd">e</span> ${b5t('이벤트','Event')}</p>`;
  grid.appendChild(box);
+ const fxCb=box.querySelector('[data-b5pref="reduceFx"]');
+ if(fxCb)fxCb.checked=S.settings.effects!=='full';
  box.querySelectorAll('[data-b5pref]').forEach(inp=>inp.onchange=()=>{
+  if(inp.dataset.b5pref==='reduceFx'){
+   /* 체크박스는 연출 강도 설정의 다른 표현일 뿐, 같은 값을 바꾼다 */
+   S.settings.effects=inp.checked?'reduced':'full';saveSettings();
+   B5.reduceFx=inp.checked;b5save();b5ApplyPrefs();
+   notice(b5t(inp.checked?'연출 강도: 줄이기':'연출 강도: 풀 연출',
+     inp.checked?'Effects: Reduced':'Effects: Full'));
+   return;
+  }
   B5[inp.dataset.b5pref]=inp.checked;b5save();b5ApplyPrefs();
   notice(b5t('설정이 적용됐습니다','Setting applied'));});
 }
@@ -14868,8 +15164,10 @@ let b5Frames=0,b5FrameT=performance.now();
 (function b5Fps(now){requestAnimationFrame(b5Fps);if(document.hidden)return;b5Frames++;
  if(now-b5FrameT>4000){const fps=b5Frames*1000/(now-b5FrameT);b5Frames=0;b5FrameT=now;
   document.body.classList.toggle('b5-low-fps',fps<30);
-  if(fps<24&&!B5.reduceFx){B5.reduceFx=true;b5save();b5ApplyPrefs();
-   notice(b5t('부드러운 플레이를 위해 연출을 줄였습니다','Effects reduced for smoothness'))}}})(performance.now());
+  if(fps<24&&S.settings.effects==='full'){
+   S.settings.effects='reduced';saveSettings();
+   B5.reduceFx=true;b5save();b5ApplyPrefs();
+   notice(b5t('부드러운 플레이를 위해 연출 강도를 줄이기로 바꿨습니다','Effects set to Reduced for smoothness'))}}})(performance.now());
 
 /* BATCH5 tools */
 function b5ToolsHTML(){
@@ -14888,9 +15186,9 @@ function b5ToolsHTML(){
   <button class="btn" id="b5ConstBtn">${b5t('다른 별자리','Next')}</button></div>
  </div>`;
 }
-const B5_CONST=[['오리온','Orion','겨울 하늘의 사냥꾼, 베텔게우스와 리겔'],['백조','Cygnus','은하수를 가로지르는 십자가, 데네브'],
-['전갈','Scorpius','붉은 안타레스의 심장'],['카시오페이아','Cassiopeia','W자 모양의 여왕'],['큰곰','Ursa Major','북두칠성의 고향'],
-['사자','Leo','레굴루스가 이끄는 봄의 사자'],['처녀','Virgo','스피카의 푸른 빛'],['물병','Aquarius','가을 하늘의 물병']];
+const B5_CONST=[['오리온','Orion','겨울 하늘의 사냥꾼, 베텔게우스와 리겔','Winter hunter — Betelgeuse and Rigel'],['백조','Cygnus','은하수를 가로지르는 십자가, 데네브','Cross across the Milky Way — Deneb'],
+['전갈','Scorpius','붉은 안타레스의 심장','Red heart of Antares'],['카시오페이아','Cassiopeia','W자 모양의 여왕','W-shaped queen'],['큰곰','Ursa Major','북두칠성의 고향','Home of the Big Dipper'],
+['사자','Leo','레굴루스가 이끄는 봄의 사자','Spring lion led by Regulus'],['처녀','Virgo','스피카의 푸른 빛','Blue light of Spica'],['물병','Aquarius','가을 하늘의 물병','Autumn water jar']];
 let b5ConstIdx=new Date().getDate()%B5_CONST.length;
 function b5BindTools(box){
  const q=id=>box.querySelector('#'+id);
@@ -14903,7 +15201,7 @@ function b5BindTools(box){
  q('b5LogBtn').onclick=()=>{localStorage.setItem('fl-b5-log',q('b5Log').value);
   q('b5LogOut').textContent=b5t('저장됐습니다','Saved')+' · '+new Date().toLocaleTimeString();};
  const showC=()=>{const c=B5_CONST[b5ConstIdx%B5_CONST.length];
-  q('b5Const').textContent=`${b5ko()?c[0]:c[1]} — ${c[2]}`};
+  q('b5Const').textContent=`${b5ko()?c[0]:c[1]} — ${b5ko()?c[2]:c[3]}`};
  showC();q('b5ConstBtn').onclick=()=>{b5ConstIdx++;showC()};
 }
 function b5InjectTools(){
@@ -14938,6 +15236,9 @@ function b5CheckMark(key){
   if(count)count.textContent=b5t('완료','Done')+' '+dn+'/'+items.length;
   const bar=box.querySelector('.b5-check-bar i');
   if(bar)bar.style.transform='scaleX('+(dn/items.length)+')';
+  const barWrap=box.querySelector('.b5-check-bar');
+  if(barWrap){barWrap.setAttribute('aria-valuenow',String(dn));
+   barWrap.setAttribute('aria-valuetext',dn+' / '+items.length)}
  }
 }
 function b5DailyChecklist(){
@@ -14957,6 +15258,9 @@ function b5DailyChecklist(){
   if(count0)count0.textContent=b5t('완료','Done')+' '+dn0+'/'+items0.length;
   const bar0=existing.querySelector('.b5-check-bar i');
   if(bar0)bar0.style.transform='scaleX('+(dn0/items0.length)+')';
+  const barWrap0=existing.querySelector('.b5-check-bar');
+  if(barWrap0){barWrap0.setAttribute('aria-valuenow',String(dn0));
+   barWrap0.setAttribute('aria-valuetext',dn0+' / '+items0.length)}
   return;
  }
  const items=[['scan',b5t('신호 스캔','Scan signals')],['discover',b5t('행성 발견 시도','Attempt discovery')],
@@ -14964,7 +15268,7 @@ function b5DailyChecklist(){
  const box=document.createElement('section');box.className='b5-panel b5-checklist';
  const doneN=items.filter(([k])=>state.done[k]).length;
  box.innerHTML=`<div class="b5-check-head"><h3>${b5t('오늘의 탐사 체크리스트','Daily Explorer Checklist')}</h3><span class="b5-check-count">${b5t('완료','Done')} ${doneN}/${items.length}</span></div>
-  <div class="b5-check-bar" role="progressbar" aria-label="${b5t('체크리스트 진행률','Checklist progress')}" aria-valuenow="${doneN}" aria-valuemin="0" aria-valuemax="${items.length}"><i style="transform:scaleX(${doneN/items.length})"></i></div>`+
+  <div class="b5-check-bar" role="progressbar" aria-label="${b5t('체크리스트 진행률','Checklist progress')}" aria-valuenow="${doneN}" aria-valuemin="0" aria-valuemax="${items.length}" aria-valuetext="${doneN} / ${items.length}"><i style="transform:scaleX(${doneN/items.length})"></i></div>`+
   items.map(([k,label])=>`<label class="b5-check-row">
    <input type="checkbox" data-b5check="${k}" ${state.done[k]?'checked':''}>
    <span class="b5-check-box" aria-hidden="true"></span><span class="b5-check-label">${label}</span></label>`).join('');
@@ -14975,6 +15279,8 @@ function b5DailyChecklist(){
   const dn=items.filter(([k])=>state.done[k]).length;
   box.querySelector('.b5-check-count').textContent=b5t('완료','Done')+' '+dn+'/'+items.length;
   box.querySelector('.b5-check-bar i').style.transform='scaleX('+(dn/items.length)+')';
+  const bw=box.querySelector('.b5-check-bar');
+  if(bw){bw.setAttribute('aria-valuenow',String(dn));bw.setAttribute('aria-valuetext',dn+' / '+items.length)}
   if(items.every(([k])=>state.done[k]))notice(b5t('오늘 체크리스트 완료!','Daily checklist complete!'));});
 }
 /* 판독값 등 상시 DOM 변경이 디바운스를 계속 리셋해 체크리스트가 안 뜨던 문제 방지:
@@ -15095,11 +15401,16 @@ new MutationObserver(()=>{clearTimeout(window.__b5rec);window.__b5rec=setTimeout
  .observe(document.body,{childList:true,subtree:true});
 
 /* BATCH5 glossary/weather/compare/compact */
-const B5_GLOSSARY=[['광년','빛이 1년 동안 가는 거리, 약 9.46조 km'],['적색편이','멀어지는 천체의 빛이 붉게 늘어나는 현상'],
-['트랜짓','행성이 별 앞을 지나며 빛을 가리는 현상'],['시선속도','행성의 중력으로 별이 흔들리는 속도를 재는 방식'],
-['평형온도','행성이 받는 별빛과 내보내는 열이 균형을 이루는 온도'],['생명체 거주 가능 영역','액체 물이 존재할 수 있는 거리 범위'],
-['중력 어시스트','행성의 중력을 이용해 속도를 얻는 항법'],['태양풍','태양에서 흘러나오는 하전 입자의 흐름'],
-['워프 창','항행 시간을 크게 줄이는 가상의 시공간 통로'],['데이터 조각','관측 데이터에서 얻는 제작 재료']];
+const B5_GLOSSARY=[['광년','빛이 1년 동안 가는 거리, 약 9.46조 km','Light-year','Distance light travels in one year, about 9.46 trillion km'],
+['적색편이','멀어지는 천체의 빛이 붉게 늘어나는 현상','Redshift','Light from a receding object stretched toward red'],
+['트랜짓','행성이 별 앞을 지나며 빛을 가리는 현상','Transit','A planet passing in front of its star and dimming it'],
+['시선속도','행성의 중력으로 별이 흔들리는 속도를 재는 방식','Radial velocity','Measuring how a planet’s gravity makes its star wobble'],
+['평형온도','행성이 받는 별빛과 내보내는 열이 균형을 이루는 온도','Equilibrium temperature','Where incoming starlight balances outgoing heat'],
+['생명체 거주 가능 영역','액체 물이 존재할 수 있는 거리 범위','Habitable zone','Distance range where liquid water can exist'],
+['중력 어시스트','행성의 중력을 이용해 속도를 얻는 항법','Gravity assist','Using a planet’s gravity to gain speed'],
+['태양풍','태양에서 흘러나오는 하전 입자의 흐름','Solar wind','Stream of charged particles from the Sun'],
+['워프 창','항행 시간을 크게 줄이는 가상의 시공간 통로','Warp window','A fictional shortcut that cuts voyage time sharply'],
+['데이터 조각','관측 데이터에서 얻는 제작 재료','Data shard','Crafting material from observation data']];
 function b5GlossaryInject(){
  const tools=document.querySelector('.b5-tools .b5-grid');
  if(!tools||tools.querySelector('.b5-glossary'))return;
@@ -15108,16 +15419,17 @@ function b5GlossaryInject(){
  <input id="b5GlossQ" type="search" placeholder="${b5t('용어 검색','Search terms')}">
  <div id="b5GlossOut"></div>`;
  tools.appendChild(div);
- const render=q=>{div.querySelector('#b5GlossOut').innerHTML=B5_GLOSSARY
-  .filter(([k,v])=>!q||k.includes(q)||v.includes(q))
-  .map(([k,v])=>`<p><b>${k}</b> — ${v}</p>`).join('')||b5t('결과 없음','No results')};
+ const render=q=>{const ql=q.toLowerCase();div.querySelector('#b5GlossOut').innerHTML=B5_GLOSSARY
+  .map(([kk,vk,ke,ve])=>b5ko()?[kk,vk]:[ke,ve])
+  .filter(([k,v])=>!ql||k.toLowerCase().includes(ql)||v.toLowerCase().includes(ql))
+  .map(([k,v])=>`<p><b>${esc(k)}</b> — ${esc(v)}</p>`).join('')||b5t('결과 없음','No results')};
  render('');div.querySelector('#b5GlossQ').oninput=e=>render(e.target.value.trim());
  const w=document.createElement('div');w.className='b5-stat';
  w.innerHTML=`<b>🌌 ${b5t('우주 날씨 분포','Space Weather Odds')}</b>`+
   [[b5t('워프 창','Warp window'),5,'×0.05'],[b5t('태양풍 순풍','Tailwind'),20,'×0.5'],
    [b5t('잔잔한 항로','Calm'),50,'×1'],[b5t('성간 역풍','Headwind'),20,'×1.6'],
    [b5t('심우주 난류','Turbulence'),5,'×2.3']]
-  .map(([n,p,m])=>`<p>${n} ${m} · ${p}%</p><div class="b5-bar"><i style="width:${p*2}%"></i></div>`).join('');
+  .map(([n,p,m])=>`<p>${n} ${m} · ${p}%</p>${b5Bar(p,`${n} ${b5t('확률','odds')}`)}`).join('');
  tools.appendChild(w);
 }
 new MutationObserver(()=>{clearTimeout(window.__b5glo);window.__b5glo=setTimeout(b5GlossaryInject,500)})
@@ -15135,7 +15447,7 @@ function b5PlanetCompare(){
   +row(b5t('공전주기','Orbital period'),p.orbital_period_days?p.orbital_period_days.toFixed(1)+b5t('일','d'):'—','365'+b5t('일','d'))
   +row(b5t('평형온도','Eq. temp'),p.eq_temp_k?Math.round(p.eq_temp_k)+'K':'—','288K')
   +row(b5t('거리','Distance'),p.distance_ly?p.distance_ly.toFixed(1)+' ly':'—','—')
-  +row(b5t('빛 출발','Light left'),p.distance_ly?Math.round(new Date().getFullYear()-p.distance_ly)+b5t('년',''):'—','—')
+  +row(b5t('빛 출발','Light left'),p.distance_ly!=null&&typeof lightDepartureText==='function'?lightDepartureText(p):'—','—')
   +`</div>`;
  slot.appendChild(box);
 }
@@ -15156,8 +15468,9 @@ const b5Style=document.createElement('style');
 b5Style.textContent='.b5-compact .gcard{padding:8px}.b5-compact .b5-panel{padding:10px;margin:8px 0}';
 document.head.appendChild(b5Style);
 /* 브레드크럼 */
-setInterval(()=>{const names={hunt:'탐사',planet:'행성',mine:'내 탐사',ranking:'랭킹',event:'이벤트',
- catalog:'도감',board:'게시판',shop:'상점',guild:'탐사단',station:'우주정거장',notes:'유리병 편지'};
+setInterval(()=>{const names=S.lang==='ko'
+ ?{hunt:'탐사',planet:'행성',mine:'내 탐사',ranking:'랭킹',event:'이벤트',catalog:'도감',board:'게시판',shop:'상점',guild:'탐사단',station:'우주정거장',notes:'유리병 편지'}
+ :{hunt:'Explore',planet:'Planet',mine:'My Exploration',ranking:'Ranking',event:'Event',catalog:'Catalog',board:'Feedback Board',shop:'Shop',guild:'Guild',station:'Space Station',notes:'Bottle Notes'};
  document.title=(names[S.route]||'FIRST LIGHT')+' · FIRST LIGHT: GALAXY FRONTIER';},2000);
 
 
