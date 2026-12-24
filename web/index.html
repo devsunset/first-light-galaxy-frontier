@@ -5098,6 +5098,52 @@ html,body{overscroll-behavior-x:none}
  .hunt-panel .today-strip .today-chip{font-size:12px;padding:8px 6px;min-height:42px}
  .today-chip{font-size:12.5px;padding-inline:10px}
 }
+
+/* ═══ 설정 실측 수정 + 테마 그라데이션 조화 (2026-12-24) ═══ */
+/* 테마 팔레트: 채도를 낮춰 패널과 충돌하지 않게 */
+html[data-theme="nebula"]{--gold:#c4aee8;--cyan:#a99ae0;--epic:#d3aee0;--accent:#a98fe0;--accent-hi:#ded0f5;--accent-lo:#6d5bb0;--accent-text:#e9e0fa;--accent-bright:#bfa8ec;--accent-rgb:169,143,224;--accent-bright-rgb:191,168,236;--bg:#070510}
+html[data-theme="solar"]{--gold:#e8b06a;--cyan:#e8c98a;--epic:#e0a08a;--accent:#e0a050;--accent-hi:#f5dcb0;--accent-lo:#a86828;--accent-text:#f7e6c8;--accent-bright:#ecb96a;--accent-rgb:224,160,80;--accent-bright-rgb:236,185,106;--bg:#0a0703}
+html[data-theme="ocean"]{--gold:#7fd0c4;--cyan:#7fc8e0;--epic:#93b4e0;--accent:#4db8ac;--accent-hi:#c4efe8;--accent-lo:#1f7f8c;--accent-text:#d2f2ec;--accent-bright:#6fd0d8;--accent-rgb:77,184,172;--accent-bright-rgb:111,208,216;--bg:#03090b}
+html[data-theme="deep"]{--bg:#040508}
+/* 표면: 고정 파란 그라데이션 대신 중성 다크 + 테마색 옅은 틴트 */
+.settings-group,.hunt-panel,.help-modal,.modal,.detail-card,.attempt-card,.b5-panel,.shop-hero,.voyage-panel,.tour-card{
+ background:radial-gradient(ellipse 90% 55% at 15% -10%,rgba(var(--accent-rgb),.10),transparent 60%),
+  linear-gradient(165deg,rgba(30,36,48,.88),rgba(9,11,16,.94) 58%,rgba(5,6,9,.97))!important;
+ border-color:rgba(var(--accent-rgb),.28)!important}
+.settings-opt{background:linear-gradient(180deg,rgba(38,44,58,.72),rgba(11,13,18,.92))!important;
+ border-color:rgba(210,218,232,.20)!important}
+.settings-opt:hover{border-color:rgba(var(--accent-rgb),.65)!important}
+.settings-opt[aria-pressed="true"]{color:var(--accent-text)!important;
+ background:linear-gradient(180deg,rgba(var(--accent-rgb),.34),rgba(var(--accent-rgb),.18))!important;
+ border-color:rgba(var(--accent-rgb),.85)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 18px rgba(var(--accent-rgb),.22)!important}
+.today-banner{background:linear-gradient(130deg,rgba(var(--accent-rgb),.16),rgba(13,15,20,.94) 58%)!important;
+ border-color:rgba(var(--accent-rgb),.45)!important}
+.btn.gold{color:#171208!important;background:linear-gradient(180deg,var(--accent-hi),var(--accent) 85%)!important;
+ box-shadow:0 6px 18px rgba(var(--accent-rgb),.26),inset 0 1px 0 rgba(255,255,255,.5)!important}
+.sig-card{background:linear-gradient(150deg,rgba(var(--accent-rgb),.07),rgba(11,13,18,.90) 55%,rgba(6,7,10,.95))!important}
+.theme-dot{box-shadow:inset 0 2px 6px rgba(255,255,255,.35),0 4px 10px rgba(0,0,0,.45)}
+/* 제목 폰트 설정이 후순위 레이어에 덮이지 않게 */
+html[data-font="display"] h1,html[data-font="display"] h2,html[data-font="display"] .list-page h1,
+html[data-font="display"] .hunt-panel h1,html[data-font="display"] .modal h2,html[data-font="display"] .help-head h2,
+html[data-font="display"] .detail-name,html[data-font="display"] .attempt-card h2{
+ font-family:"Black Han Sans","Pretendard Variable",sans-serif!important;font-weight:400!important;letter-spacing:.01em!important}
+html[data-font="serif"] h1,html[data-font="serif"] h2,html[data-font="serif"] .list-page h1,
+html[data-font="serif"] .hunt-panel h1,html[data-font="serif"] .modal h2,html[data-font="serif"] .help-head h2,
+html[data-font="serif"] .detail-name,html[data-font="serif"] .attempt-card h2{
+ font-family:"Noto Serif KR","Cormorant Garamond",serif!important;font-weight:600!important}
+html[data-font="sans"] h1,html[data-font="sans"] h2,html[data-font="sans"] .list-page h1,
+html[data-font="sans"] .hunt-panel h1,html[data-font="sans"] .modal h2,html[data-font="sans"] .help-head h2{
+ font-family:"Pretendard Variable",Pretendard,sans-serif!important;font-weight:800!important}
+/* 연출 줄이기/최소: 장식 애니메이션 정지 */
+html[data-effects="reduced"] *,html[data-effects="minimal"] *{
+ animation:none!important;transition-duration:.01ms!important}
+html[data-effects="reduced"] .grain,html[data-effects="minimal"] .grain,
+html[data-effects="minimal"] .vignette{display:none!important}
+/* 색약 보조 강화 */
+body.b5-colorblind .sig-grade,body.b5-colorblind .rar-badge,body.b5-colorblind .tier-chip{
+ outline:2px dashed currentColor!important;outline-offset:2px;font-weight:900!important}
+body.b5-colorblind .sig-orb{border:3px double rgba(255,255,255,.85)!important}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid rgba(var(--accent-rgb),.9)!important;box-shadow:0 0 0 4px rgba(var(--accent-rgb),.18)!important}
 </style>
 </head>
 <body data-view="hunt">
@@ -10179,7 +10225,14 @@ function applySettings(){
  root.dataset.theme=st.theme;root.dataset.font=st.font;root.dataset.effects=st.effects;
  const tc=document.querySelector('meta[name="theme-color"]');
  if(tc)tc.content={deep:'#040508',nebula:'#120826',solar:'#1c0e02',ocean:'#02181c'}[st.theme]||'#040508';
- const app=$('app');if(app){app.style.zoom=st.fontScale===1?'':String(st.fontScale);app.style.height=st.fontScale===1?'':`calc(100dvh / ${st.fontScale})`}
+ const scale=(st.fontScale||1)*(window.__b5LargeText?1.12:1);
+ const app=$('app');if(app){app.style.zoom=scale===1?'':String(scale);app.style.height=scale===1?'':`calc(100dvh / ${scale})`}
+ document.querySelectorAll('.help-back,.modal-back,.detail-back,#attemptBox').forEach(el=>{
+  el.style.zoom=scale===1?'':String(scale);
+  el.style.width=scale===1?'':`calc(100vw / ${scale})`;
+  el.style.height=scale===1?'':`calc(100dvh / ${scale})`});
+ const tb=$('tabbar');if(tb){tb.style.zoom=scale===1?'':String(scale);
+  tb.style.width=scale===1?'':`calc(100% / ${scale})`}
  try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(st));
      localStorage.setItem('fl-sound',st.sound?'1':'0')}catch(e){}
 }
@@ -10203,7 +10256,7 @@ async function syncSettingsFromAccount(){
 }
 const SETTINGS_T={
  ko:{title:'사용자 설정',sub:'테마와 폰트, 글자 크기를 취향대로 바꾸세요. 로그인하면 계정에도 저장됩니다.',
-  theme:'색상 테마',font:'제목 폰트',fontScale:'글자 크기',sound:'축하 사운드',effects:'연출 강도',
+  theme:'색상 테마',font:'제목 폰트',fontScale:'글자 크기',sound:'축하 사운드',effects:'연출 강도',lang:'언어',
   themes:[['deep','딥 스페이스','기본 금빛 관측소'],['nebula','네뷸라 바이올렛','보라 성운'],
           ['solar','솔라 골드','태양의 주황빛'],['ocean','오션 시안','심해의 청록빛']],
   fonts:[['display','게임 디스플레이','굵고 강렬한 제목'],['serif','천문 세리프','고전 관측 기록 느낌'],
@@ -10218,7 +10271,7 @@ const SETTINGS_T={
   captainNameGuest:'로그인하시면 별명을 정할 수 있습니다. 기본값은 Google 이름 또는 이메일 앞부분입니다.',
   sfxVol:'효과음 볼륨',musicVol:'배경음 볼륨',captainNameSaved:'별명이 저장됐습니다.',captainNameBad:'별명은 2자 이상 24자 이하로 입력해 주세요.'},
  en:{title:'Settings',sub:'Tune theme, fonts, and text size. Signed-in settings also save to your account.',
-  theme:'Color theme',font:'Title font',fontScale:'Text size',sound:'Celebration sound',effects:'Effects',
+  theme:'Color theme',font:'Title font',fontScale:'Text size',sound:'Celebration sound',effects:'Effects',lang:'Language',
   themes:[['deep','Deep Space','Default golden observatory'],['nebula','Nebula Violet','Violet nebula'],
           ['solar','Solar Gold','Solar orange'],['ocean','Ocean Cyan','Deep-sea teal']],
   fonts:[['display','Game display','Bold, striking titles'],['serif','Astronomy serif','Classic observation log'],
@@ -10267,6 +10320,7 @@ function openSettings(keepPlace=false){
     <div class="settings-vol"><input type="range" min="0" max="100" step="5" value="${st.musicVol??60}" data-vol="musicVol" aria-label="${esc(h.musicVol)}"><b data-vol-label="musicVol">${st.musicVol??60}%</b></div></div>
    ${group('haptics',commT().haptics,commT().hapticsOpts,([v,n,sub])=>opt('haptics',v,n,sub))}
    ${group('effects',h.effects,h.effectsOpts,([v,n,sub])=>opt('effects',v,n,sub))}
+   ${group('lang',h.lang,[['ko','한국어','Korean'],['en','English','영어']],([v,n,sub])=>`<button type="button" class="settings-opt" data-setting="lang" data-value="${v}" aria-pressed="${S.lang===v}"><span>${esc(n)}<small>${esc(sub)}</small></span></button>`)}
   </div><p class="settings-note">${esc(h.note)}</p>
    <div class="actions settings-actions">
     <button type="button" class="btn gold" data-report-open-modal>${esc(reportT().btn)}</button>
@@ -10285,9 +10339,11 @@ function openSettings(keepPlace=false){
   const key=b.dataset.setting;let val=b.dataset.value;
   if(key==='fontScale')val=Number(val);
   if(key==='sound'||key==='music'||key==='haptics')val=val==='true';
+  if(key==='lang'){if(S.lang!==val)$('langBtn')?.click();openSettings(true);return}
   S.settings[key]=val;saveSettings();
   if(key==='music')setMusic(val);
   if(key==='sound'&&val)sfx('reward');
+  if(key==='haptics'&&val)haptic(30);
   /* 재렌더로 스크롤이 맨 위로 튀고 포커스가 사라지지 않게 유지 */
   const bodyEl=back.querySelector('.help-body'),scrollTop=bodyEl?bodyEl.scrollTop:0;
   openSettings(true);
@@ -13537,6 +13593,7 @@ function tourTargetEl(i){
  return el;
 }
 function startTour(force=false){
+ if(!force&&document.querySelector('.help-back.on,.modal-back.on,#attemptBox.on'))return;
  if(!force){try{
   if(localStorage.getItem('fl-tour-done'))return;
   const skippedAt=Number(localStorage.getItem('fl-tour-skipped-at')||0);
@@ -14435,6 +14492,7 @@ const b5t=(ko,en)=>b5ko()?ko:en;
 function b5ApplyPrefs(){
  document.body.classList.toggle('b5-colorblind',!!B5.colorblind);
  document.body.classList.toggle('b5-large-text',!!B5.largeText);
+ window.__b5LargeText=!!B5.largeText;if(typeof applySettings==='function')applySettings();
  document.body.classList.toggle('b5-reduce-fx',!!B5.reduceFx||REDUCED);
 }
 b5ApplyPrefs();
@@ -14577,8 +14635,11 @@ document.addEventListener('pointerdown',e=>{
  b5LastTap=now;});
 /* 음성 나침반 (설정 켠 경우) */
 setInterval(()=>{if(!B5.compassVoice||S.route!=='hunt')return;
- try{const locked=scope.locked;announce(locked>=0?b5t('신호에 고정됐습니다','Signal locked')
-  :b5t('신호를 탐색 중입니다','Searching for signals'))}catch(e){}},6000);
+ try{const locked=scope.locked;const msg=locked>=0?b5t('신호에 고정됐습니다','Signal locked')
+  :b5t('신호를 탐색 중입니다','Searching for signals');announce(msg);
+  if(window.speechSynthesis&&!speechSynthesis.speaking){
+   const u=new SpeechSynthesisUtterance(msg);u.lang=S.lang==='ko'?'ko-KR':'en-US';u.volume=.7;
+   speechSynthesis.speak(u)}}catch(e){}},6000);
 /* 포착은 클릭 한 번으로 동작한다 (bindScopeInput) */
 /* 행성 드래그 회전: 팬이 끝나며 버튼/칩 클릭으로 전파돼
    화면이 전환되지 않게 포인터를 잡고 드래그 뒤 클릭을 억제한다. */
@@ -14605,7 +14666,9 @@ document.addEventListener('pointerdown',e=>{
   b5t(`점화까지 ${Math.max(0,900-(Date.now()-t0))}ms`,'Igniting…')},50);
  const cancel=()=>{clearInterval(iv);btn.textContent=b5t('길게 눌러 발사','Hold to launch')};
  const up=()=>{removeEventListener('pointerup',up);cancel();
-  if(Date.now()-t0>=900&&typeof doLaunch==='function')doLaunch()};
+  if(Date.now()-t0>=900&&typeof doLaunch==='function'){window.__b5HoldLaunch=Date.now();doLaunch()}};
+ btn.addEventListener('click',ev=>{if(Date.now()-(window.__b5HoldLaunch||0)>600){
+  ev.preventDefault();ev.stopImmediatePropagation()}},{once:true,capture:true});
  addEventListener('pointerup',up);},true);
 /* 설정 확장 주입 */
 function b5SettingsInject(){
