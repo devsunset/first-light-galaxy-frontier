@@ -338,7 +338,8 @@ header #authBtn{color:#ffeec4;border-color:rgba(var(--accent-rgb),.82);
  #view-hunt .hunt-step-sector{order:7}
  #view-hunt .obs-compare{order:8}
  #view-hunt .hunt-step-signals{order:8}
- #view-hunt .hunt-panel>.clue-box,#view-hunt .hunt-panel>.signal-panel{order:9}
+ #view-hunt .hunt-panel>.mode-toggle{order:9}
+ #view-hunt .hunt-panel>.clue-box,#view-hunt .hunt-panel>.signal-panel{order:10}
  #view-hunt .hunt-panel>.today-strip{order:11}
  #view-hunt .hunt-panel>.star-credit{order:12}
  #view-hunt .hunt-panel>.quick-dock{order:13}
@@ -5620,30 +5621,19 @@ header #authBtn svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) 
  aspect-ratio:1/1;flex:none;padding:0}
 /* 설정 테마 색상 점도 같은 이유로 정원 고정 */
 .theme-dot{aspect-ratio:1/1;align-self:center}
-/* 조준 영역 상시 표시: 목록 모드에서도 조준경을 렌더링하고,
-   조준/목록/다시 스캔 토글을 조준경 바로 위에 둔다.
-   모바일에서는 스크롤해도 토글이 상단에 붙어 있어
-   목록에서 조준으로 돌아가는 길이 항상 보인다. */
-.scope-side .mode-toggle{display:flex;width:min(560px,100%);max-width:100%;
- margin:0;padding:5px;gap:5px;box-sizing:border-box;
+/* 조준 영역 상시 표시: 목록 모드에서도 조준경을 렌더링한다.
+   조준/목록/다시 스캔 토글은 하단 고정이 아니라 신호 목록
+   제목 아래, 신호 영역 안에 둔다. */
+.hunt-panel .mode-toggle{display:flex;width:100%;max-width:100%;
+ margin:0 0 10px;padding:5px;gap:5px;box-sizing:border-box;
  background:linear-gradient(160deg,rgba(34,47,68,.96),rgba(7,11,18,.97));
  border:1px solid rgba(var(--accent-rgb),.45);border-radius:999px;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 34px rgba(0,0,0,.5)}
-.scope-side .mode-toggle button{flex:1 1 0;min-width:0;min-height:48px;
+.hunt-panel .mode-toggle button{flex:1 1 0;min-width:0;min-height:48px;
  padding:8px 6px;white-space:nowrap;font-size:13px}
 @media(max-width:760px){
  .scope-side{display:contents}
- /* sticky는 이 구조(내부 스크롤+display:contents)에서 붙지 않아
-    탭바 위에 고정해 스크롤 위치와 무관하게 항상 보이게 한다. */
- .scope-side .mode-toggle{position:fixed;left:14px;right:14px;width:auto;
-  bottom:calc(var(--tabbar-h,72px) + 10px + env(safe-area-inset-bottom,0px));z-index:25}
  .scope-side .scope-wrap{order:-1}
- .hunt-grid{padding-bottom:calc(var(--tabbar-h,72px) + 110px + env(safe-area-inset-bottom,0px))}
- /* 고정 토글과 겹치는 하단 요소들은 토글 위로 올린다 */
- #stickyCapture{bottom:calc(var(--tabbar-h,72px) + 82px + env(safe-area-inset-bottom,0px))}
- body[data-view="hunt"] .b5-fab{bottom:calc(var(--tabbar-h,72px) + 92px + env(safe-area-inset-bottom,0px))}
- body:has(#installBanner.on) .scope-side .mode-toggle{
-  bottom:calc(var(--tabbar-h,72px) + 180px + env(safe-area-inset-bottom,0px))}
 }
 @media(min-width:1025px){
  .scope-side{gap:14px}
@@ -8525,17 +8515,17 @@ function huntShell(inner){
    <div class="hunt-step-head hunt-step-signals">
     <span class="hunt-step-title">${S.lang==='ko'?'신호 목록':'Signals'}</span>
     <span class="hunt-step-now">${S.lang==='ko'?'고정되면 포착':'Capture when locked'}</span></div>
+   ${modeToggleHTML()}
    ${inner}
    ${todayStripHTML()}
    <p class="star-credit">${S.lang==='ko'?'배경 별: HYG 실측 카탈로그 · 등급 6.0 이하 실제 별 5,070개':'Stars: HYG measured catalog · 5,070 real stars (mag ≤ 6.0)'}</p>
    ${quickDockHTML()}
   </div>
-  <div class="scope-side" id="scopeSide">${modeToggleHTML()}</div>
+  <div class="scope-side" id="scopeSide"></div>
  </div>`;
 }
 function scrollHuntTo(el){
- /* 토글은 모바일에서 하단 고정이라 scrollIntoView가 내부 스크롤을
-    되돌리지 못한다. 탐사 스크롤을 맨 위로 올려 조준경이 보이게 한다. */
+ /* 탐사 스크롤을 맨 위로 올려 조준경이 보이게 한다. */
  requestAnimationFrame(()=>{
   const v=$('view-hunt');if(v)v.scrollTop=0;
   const p=document.querySelector('#view-hunt .hunt-panel');if(p)p.scrollTop=0;
@@ -8626,7 +8616,7 @@ function scopeHardwareSVG(){
 /* 조준 영역은 모드와 무관하게 항상 렌더링한다. 목록 모드에서
    조준경이 사라져 돌아갈 길이 없어 보이던 문제 방지. */
 function renderScopeSide(){
- $('scopeSide').innerHTML=modeToggleHTML()+`
+ $('scopeSide').innerHTML=`
   <div class="scope-wrap">
    <div class="scope-hardware" aria-hidden="true">${scopeHardwareSVG()}</div>
    <canvas id="scope" tabindex="0" role="application" aria-label="${esc(t().scopeLabel)}"></canvas>
