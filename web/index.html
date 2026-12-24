@@ -6045,6 +6045,52 @@ button.hub-tile:active{transform:translateY(1px)}
 .modal-back{z-index:210}
 .mine-ia-note{display:none}
 @media(max-width:760px){.list-page{padding-left:16px;padding-right:16px}.list-page h1{font-size:25px}}
+/* ══ 미검증 화면 검수 정리 (2026-12-25) ══
+   행성 상세·발사 확인·발견·비행·설정/도움말/알림/로그인 모달
+   모바일 실측: 버튼 최소 44~48px, 간격 8/12px 균등, 잘림 제거 */
+@media(max-width:1024px){
+ #view-planet .confirm .c-label{display:block;margin:12px 2px 0;font-size:11.5px;
+  letter-spacing:.14em;color:var(--accent-text);font-weight:800}
+ #view-planet .confirm .rocket-list{max-height:204px}
+ #view-planet .launch-picker .rocket-list{max-height:204px}
+ #view-planet .confirm .site-list .route-opt,
+ #view-planet .confirm .route-list .route-opt{min-height:48px}
+ #view-planet .confirm .r-name{white-space:nowrap;font-size:13.5px}
+ #view-planet .discoverer{font-size:14.5px;line-height:1.65;letter-spacing:0}
+ #view-planet .share-actions{gap:8px}
+ #view-planet .share-actions .btn{flex:1;min-height:48px}
+ .dr-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+ .dr-meta span{display:flex;align-items:center;justify-content:center;min-height:40px;padding:6px 8px}
+ .dr-meta .dr-grade{grid-column:1/-1}
+ .dr-meta span{font-size:12.5px;white-space:nowrap}
+ .dr-nick{gap:8px}.dr-nick input,.dr-nick .btn{min-height:48px}
+ .dr-nick-suggest{gap:8px}.dr-nick-chip{flex:1;min-height:44px}
+ .help-nav{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;
+  padding:10px 14px;scrollbar-width:none}
+ .help-nav::-webkit-scrollbar{display:none}
+ .help-nav button{flex:0 0 auto;width:auto;min-height:44px;padding:8px 14px;white-space:nowrap}
+ .settings-grid{gap:12px}
+ .settings-group{padding:14px}
+ .settings-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .settings-opt{min-height:64px;padding:9px 11px;gap:8px;word-break:keep-all}
+ .settings-opt small{font-size:11px}
+ .settings-name-row{gap:8px}.settings-name-row input,.settings-name-row .btn{min-height:48px}
+ .notif-panel .today-strip{display:flex!important;flex-wrap:nowrap;overflow-x:auto;gap:8px;
+  padding-bottom:2px;scrollbar-width:none}
+ .notif-panel .today-strip::-webkit-scrollbar{display:none}
+ .notif-panel .today-chip{flex:0 0 auto;width:auto;min-height:44px;height:44px;padding:8px 16px}
+ .notif-head{gap:8px}.notif-head .btn{min-height:44px}
+ .notif-list{display:flex;flex-direction:column;gap:8px}
+ #authModal .modal{padding:22px 18px 18px!important}
+ #authModal .sub{line-height:1.65;margin:10px 0 0}
+ #googleAuthWrap{margin:16px 0 0;min-height:48px}
+ #authModal .legal-links{margin-top:12px;gap:8px 16px}
+ #view-planet .rocket-opt .rk-badge.selected{display:none}
+ .help-topic td:first-child{white-space:nowrap}
+ .flight-stats{gap:8px}
+ .flight-stat{min-height:104px;padding:12px}
+}
+
 </style>
 </head>
 <body data-view="hunt">
@@ -6160,7 +6206,7 @@ button.hub-tile:active{transform:translateY(1px)}
 /* ════════════════ FIRST LIGHT — 조준 탐사 · 발사 상태 기계 · 내 행성 ════════════════ */
 const I18N={
 ko:{nav:{hunt:"탐사",mine:"내 행성",event:"이벤트",catalog:"탐사 장비",ranking:"랭킹",station:"정거장"},sector:"섹터 01",huntTitle:"신호를 추적하세요",
-gradeLabel:g=>`신호 등급 ${g}/10 — 높을수록 발견 보상 증가`,sectorName:n=>`섹터 ${String(n).padStart(2,"0")}${n>=4?" · 먼 우주":""}`,sectorLocked:(n,req,cur)=>`섹터 ${n}까지 발견 ${req-cur}회 더`,sectorDeep:"먼 우주 — 이론상 천체만 포착됩니다",sectorMix:"실측+이론 신호",badgeTheoretical:"이론상 천체",badgeObserved:"실측",descTheoretical:p=>`${p.host_name}를 도는 이론상 천체입니다. 실제 관측 목록 너머의 세계를, 외계행성 관측 분포를 따라 만들어 냈습니다.`,impressionTheoretical:"이론 모델 기반 상상도",
+gradeLabel:g=>`신호 등급 ${g}/10 — 높을수록 발견 보상 증가`,sectorName:n=>`섹터 ${String(n).padStart(2,"0")}${n>=4?" · 먼 우주":""}`,sectorLocked:(n,req,cur)=>`섹터 ${n}까지 발견 ${req-cur}회 더`,sectorDeep:"먼 우주 — 이론상 천체만 포착됩니다",sectorMix:"실측+이론 신호",badgeTheoretical:"이론상 천체",badgeObserved:"실측",descTheoretical:p=>`${p.host_name||'모항성'}를 도는 이론상 천체입니다. 실제 관측 목록 너머의 세계를, 외계행성 관측 분포를 따라 만들어 냈습니다.`,impressionTheoretical:"이론 모델 기반 상상도",
 aim:"조준",list:"목록",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
 clueHead:"신호 단서",clueWait:"거리·온도·발견 방식 단서는 처음부터 공개됩니다. 단서를 보고 신호를 골라 조준하세요. 화면을 드래그해 이동하고, 휠이나 두 손가락으로 확대할 수 있습니다.",
 locked:"조준 고정 완료 — 지금 포착할 수 있습니다",sigSearch:"탐색 중",sigNear:"접근 중",sigLocked:"조준 고정",
@@ -6189,7 +6235,7 @@ teleChip:(name,tier)=>`망원경 T${tier} · ${name}`,teleChange:"교체",
 teleCrafted:name=>`${name} 제작 완료. 장착하면 바로 적용됩니다.`,
 teleEquippedMsg:name=>`${name} 장착 완료. 신호·확대·단서가 바뀌었습니다.`,
 teleGuest:"게스트 데모 망원경입니다. 로그인하면 망원경을 제작·교체할 수 있습니다.",
-desc:(p,y)=>y?`${p.host_name}를 도는 실제 행성입니다. ${y}에 이 세계를 출발한 빛이 지금 망원경에 닿았습니다.`:`${p.host_name}를 도는 실제 행성입니다.`,
+desc:(p,y)=>y?`${p.host_name||'모항성'}를 도는 실제 행성입니다. ${y}에 이 세계를 출발한 빛이 지금 망원경에 닿았습니다.`:`${p.host_name||'모항성'}를 도는 실제 행성입니다.`,
 discoveredByName:(n,d)=>`탐사대 최초 포착 — ${n} 탐사대장${d?" — "+d:""}`,
 discoveredByGuest:"탐사대 최초 포착 — 당신 (게스트 탐사)",
 ownerName:n=>`탐사권 보유 — ${n}`,arrived:"ARRIVED — 탐사권 확보",
@@ -6344,7 +6390,7 @@ actualDiscovery:(y,m)=>`실제 발견 ${y} · ${m}`,
 rankScore:"점수",curEnergy:"에너지",
 discoveryReward:(c,sh)=>`발견 보상 — 크레딧 +${c} · 데이터 조각 +${sh}`},
 en:{nav:{hunt:"HUNT",mine:"MY WORLDS",event:"EVENT",catalog:"GEAR",ranking:"RANKING",station:"STATION"},sector:"SECTOR 01",huntTitle:"Chase the signal",
-gradeLabel:g=>`Signal grade ${g}/10 — higher grade, bigger discovery reward`,sectorName:n=>`SECTOR ${String(n).padStart(2,"0")}${n>=4?" · OUTER SPACE":""}`,sectorLocked:(n,req,cur)=>`${req-cur} more discoveries to sector ${n}`,sectorDeep:"Outer space — theoretical bodies only",sectorMix:"Observed + theoretical",badgeTheoretical:"THEORETICAL",badgeObserved:"OBSERVED",descTheoretical:p=>`A theoretical world around ${p.host_name} — procedurally generated beyond the observed catalog, following real exoplanet distributions.`,impressionTheoretical:"Artist's impression from theory",
+gradeLabel:g=>`Signal grade ${g}/10 — higher grade, bigger discovery reward`,sectorName:n=>`SECTOR ${String(n).padStart(2,"0")}${n>=4?" · OUTER SPACE":""}`,sectorLocked:(n,req,cur)=>`${req-cur} more discoveries to sector ${n}`,sectorDeep:"Outer space — theoretical bodies only",sectorMix:"Observed + theoretical",badgeTheoretical:"THEORETICAL",badgeObserved:"OBSERVED",descTheoretical:p=>`A theoretical world around ${p.host_name||'its host star'} — procedurally generated beyond the observed catalog, following real exoplanet distributions.`,impressionTheoretical:"Artist's impression from theory",
 aim:"AIM",list:"LIST",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
 clueHead:"SIGNAL CLUES",clueWait:"Science clues (distance band, temperature band, method) are open from the start. Compare and aim. Drag to pan, wheel or pinch to zoom.",
 locked:"LOCKED ON — ready to capture",sigSearch:"SEARCHING",sigNear:"CLOSING IN",sigLocked:"LOCKED",
@@ -6373,7 +6419,7 @@ teleChip:(name,tier)=>`Telescope T${tier} · ${name}`,teleChange:"Change",
 teleCrafted:name=>`${name} crafted. Equip it to apply its power.`,
 teleEquippedMsg:name=>`${name} equipped. Signals, zoom and clues updated.`,
 teleGuest:"Guest demo telescope. Log in to craft and swap telescopes.",
-desc:(p,y)=>y?`A real planet orbiting ${p.host_name}. Its light left in ${y} and has only now reached your telescope.`:`A real planet orbiting ${p.host_name}.`,
+desc:(p,y)=>y?`A real planet orbiting ${p.host_name||'its host star'}. Its light left in ${y} and has only now reached your telescope.`:`A real planet orbiting ${p.host_name||'its host star'}.`,
 discoveredByName:(n,d)=>`First captured by Captain ${n}'s expedition${d?" — "+d:""}`,
 discoveredByGuest:"First captured by you (guest expedition)",
 ownerName:n=>`Claim held by ${n}`,arrived:"ARRIVED — CLAIM SECURED",
@@ -6624,7 +6670,7 @@ function relTimeText(iso){
 }
 function dateText(v){if(!v)return'';const d=new Date(v);if(isNaN(d))return'';
  return d.toLocaleDateString(S.lang==='ko'?'ko-KR':'en-US',{year:'numeric',month:'2-digit',day:'2-digit'}).replace(/\s/g,'')}
-function methodText(m){return m?(t().methods[m]||m):t().unknown}
+function methodText(m){if(!m)return t().unknown;const key=String(m).replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());return t().methods[m]||t().methods[key]||key}
 function rarityText(r){return r?(t().rarity[r]||r):''}
 /* ═══ 게임 카드 헬퍼: 아이콘 · 로켓 일러스트 · 스탯 ═══ */
 function curIcon(kind){
@@ -9844,7 +9890,7 @@ function updateFlightScreen(now=nowMs()){
  const remain=Math.max(0,(tr.eta-now)/1000);
  const actual=tr.eta>tr.launched?clamp((now-tr.launched)/(tr.eta-tr.launched),0,1):1;
  const rank=tr.rank??flightMission?.rank??null;
- const rivals=tr.rivalsCount??flightMission?.rivals_enroute??(tr.rivals||[]).length;
+ const rivals=Math.max(tr.rivalsCount??flightMission?.rivals_enroute??(tr.rivals||[]).length,(rank||1)-1);
  const phase=remain<=0?(ko?'도착 판정 중':'Arrival check')
   :actual<.12?(ko?'대기권 이탈':'Leaving atmosphere')
   :actual<.55?(ko?'우주 항행 중':'Space cruise')
@@ -9954,7 +10000,7 @@ function showFlightScreen(mission,opts){
  if(mission?.eta_at||mission?.launched_at){
   flightTransit={missionId:mission.id,bodyId:mission.body_id,
    launched:new Date(mission.launched_at).getTime(),eta:new Date(mission.eta_at).getTime(),
-   rank:mission.rank??null,rivals:[],rivalsCount:mission.rivals_enroute??null,
+   rank:mission.rank??null,rivals:(S.current?.id===mission.body_id?S.rivals||[]:[]),rivalsCount:mission.rivals_enroute??(S.current?.id===mission.body_id?S.rivalsCount??null:null),
    tier:mission.rocket_tier||S.transit?.tier||1,
    rocketName:mission.rocket_name||(S.lang==='ko'?mission.rocket_name_ko:mission.rocket_name_en)||null,
    guest:!!mission.guest};
