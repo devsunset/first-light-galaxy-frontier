@@ -262,7 +262,8 @@ header #authBtn{color:#ffeec4;border-color:rgba(var(--accent-rgb),.82);
 }
 
 /* ══ 탐사 흐름 재배치 (2026-12-25) ══
-   1 섹터 선택 → 2 망원경 확인 → 3 신호 조준/목록 → 포착.
+   조준 화면(상단) → 안내 문구와 단계 표시 → 섹터·에너지 조작
+   (섹터 선택·망원경 확인) → 신호 목록. 조준 화면은 아래로 내리지 않는다.
    섹터는 열린 칩 + 다음 해금 하나만 간결하게 보여준다. */
 .hunt-step-head{display:flex;align-items:center;gap:8px;min-height:32px}
 .hunt-step-num{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
@@ -299,24 +300,25 @@ header #authBtn{color:#ffeec4;border-color:rgba(var(--accent-rgb),.82);
 .hunt-step-tele .scope-chip{margin-top:8px}
 .hunt-step-signals{padding-top:2px}
 @media(max-width:760px){
- /* 패널을 풀어 자식들을 흐름 순서대로 세우고, 조준경(포착 포함)을
-    망원경 다음·신호 목록 앞에 끼운다. */
+ /* 패널을 풀어 자식들을 흐름 순서대로 세운다.
+    조준 화면(상단) → 안내 문구와 단계 표시 → 섹터·에너지 조작
+    → 신호 목록. 조준 화면은 맨 위에 고정한다. */
  #view-hunt .hunt-panel{display:contents}
  #view-hunt .hunt-grid{gap:10px}
  #view-hunt .hunt-panel>*{width:100%;min-width:0}
- #view-hunt .hunt-panel-head{order:1}
+ #view-hunt .scope-side .scope-wrap{order:1;width:min(82vw,38dvh);margin-block:2px}
  #view-hunt .hunt-panel>h1{order:2}
  #view-hunt .hunt-panel>.desc{order:3}
- #view-hunt .hunt-step-sector{order:4}
- #view-hunt .hunt-step-tele{order:5}
- #view-hunt .hunt-step-signals{order:6}
- #view-hunt .scope-side .scope-wrap{order:7;width:min(82vw,38dvh);margin-block:2px}
- #view-hunt .hunt-panel>.clue-box,#view-hunt .hunt-panel>.signals{order:8}
- #view-hunt .hunt-panel>.loop-hud{order:9}
+ #view-hunt .hunt-panel>.loop-hud{order:4}
+ #view-hunt .hunt-panel-head{order:5}
+ #view-hunt .hunt-step-sector{order:6}
+ #view-hunt .hunt-step-tele{order:7}
+ #view-hunt .hunt-step-signals{order:8}
+ #view-hunt .hunt-panel>.clue-box,#view-hunt .hunt-panel>.signals{order:9}
  #view-hunt .hunt-panel>.today-banner{order:10}
  #view-hunt .hunt-panel>.today-strip{order:11}
  #view-hunt .hunt-panel>.star-credit{order:12}
- #view-hunt .hunt-panel>.desc[style]{order:8}
+ #view-hunt .hunt-panel>.desc[style],#view-hunt .hunt-panel>.actions{order:9}
  .sector-picker{padding:11px}
  .sector-chip{flex-basis:50px;height:48px}
  .hunt-panel .scope-chip{grid-template-columns:80px minmax(0,1fr) auto}
@@ -5812,7 +5814,8 @@ header #authBtn svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) 
 }
 @media(min-width:761px){
  .hunt-panel{padding:18px}
- .scope-side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+ /* 조준 화면은 오른쪽 열 상단에 둔다(아래로 내리지 않음) */
+ .scope-side{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;padding-top:6px}
 }
 
 /* ══ 루프 단계 위치 + 신호 카드 축소 (2026-12-25) ══
@@ -8294,22 +8297,24 @@ function telescopeChipHTML(){
  </section>`;
 }
 function huntShell(inner){
+ /* 순서: 조준 화면(상단, scope-side) → 안내 문구와 단계 표시(loop-hud)
+    → 섹터·에너지 조작(에너지 헤더·섹터·망원경) → 신호 목록(inner) */
  return`<div class="hunt-grid fade">
   <div class="hunt-panel">
+   <h1 aria-label="${S.lang==='ko'?'신호를 추적하세요':'Chase the signal'}">${t().huntTitle}</h1>
+   <p class="desc">${esc(t().pick(Math.min(10,sectorPlan(S.sector).count+curTelescope().signal_bonus)))}</p>
+   ${loopHUDHTML()}
    <div class="hunt-panel-head">
     <span class="sector-badge"><span class="dot" aria-hidden="true"></span><span class="unit">${esc(t().sectorName(S.sector))}</span><span class="sep">·</span><span class="unit">${S.huntMode==='aim'?t().aim:t().list}</span></span>
     <span class="hunt-energy-slot" aria-live="polite">${energyChipHTML()}</span>
     ${helpBtn('signal-grade',t().clueHead)}
    </div>
-   <h1 aria-label="${S.lang==='ko'?'신호를 추적하세요':'Chase the signal'}">${t().huntTitle}</h1>
-   <p class="desc">${esc(t().pick(Math.min(10,sectorPlan(S.sector).count+curTelescope().signal_bonus)))}</p>
    ${sectorNavHTML()}
    ${telescopeChipHTML()}
    <div class="hunt-step-head hunt-step-signals"><span class="hunt-step-num" aria-hidden="true">3</span>
     <span class="hunt-step-title">${S.lang==='ko'?'신호 조준 · 목록':'Aim · signals'}</span>
     <span class="hunt-step-now">${S.lang==='ko'?'고정되면 포착':'Capture when locked'}</span></div>
    ${inner}
-   ${loopHUDHTML()}
    ${todayBannerHTML()}
    ${todayStripHTML()}
    <p class="star-credit">${S.lang==='ko'?'배경 별: HYG 실측 카탈로그 · 등급 6.0 이하 실제 별 5,070개':'Stars: HYG measured catalog · 5,070 real stars (mag ≤ 6.0)'}</p>
