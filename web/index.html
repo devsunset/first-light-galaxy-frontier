@@ -4318,7 +4318,9 @@ body[data-view="guild"] .scrim,body[data-view="station"] .scrim,body[data-view="
 .station-map{height:150px}
 .station-map .note{margin:0}
 /* 탐사 모드 토글: 패널 전체폭, 버튼 균등 */
-.mode-toggle{display:flex;width:100%;box-sizing:border-box}
+.mode-toggle{display:flex;width:100%;box-sizing:border-box;scroll-margin-top:14px}
+.scope-wrap{scroll-margin-top:14px}
+.mode-toggle button:disabled{opacity:.65;cursor:wait}
 .mode-toggle button{flex:1 1 0;white-space:nowrap;padding-inline:8px}
 /* 필터 바: 라벨 있는 칸과 토글·초기화 버튼의 아래선 정렬, 체크박스 정상 크기 */
 .filter-row{align-items:flex-end}
@@ -5526,7 +5528,7 @@ body:not([data-view="planet"]) #traj{display:none!important}
 .loop-next b{display:block;font-size:16px;line-height:1.35}
 .loop-next span{display:block;margin-top:3px;font-size:12.5px;line-height:1.45;color:var(--muted,#9aa7bd)}
 .loop-next .btn{min-height:52px;padding:0 20px;white-space:nowrap}
-.quick-dock{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.quick-dock{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .quick-dock button{min-height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02) 55%,rgba(0,0,0,.3));color:inherit;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
 .quick-dock button:active{transform:translateY(1px)}
 .dr-imagined{margin-top:6px;font-size:11.5px;color:rgba(255,255,255,.62);text-align:center}
@@ -5536,7 +5538,7 @@ body:not([data-view="planet"]) #traj{display:none!important}
 .card,.gc,.sig-card,.cos-card{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 12px 30px rgba(0,0,0,.36)}
 .btn:active{transform:translateY(1px)}
 :focus-visible{outline:2px solid rgba(159,227,242,.9);outline-offset:2px}
-@media(max-width:760px){.loop-next{grid-template-columns:1fr}.loop-next .btn{width:100%}.quick-dock{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.loop-next{grid-template-columns:1fr}.loop-next .btn{width:100%}.quick-dock{grid-template-columns:repeat(3,1fr)}}
 @media(prefers-reduced-motion:reduce){.quick-dock button:active,.dr-nick-chip:active,.btn:active{transform:none}}
 /* 메뉴 정보구조: 내 행성=행성 기록, 보유 장비/거래소/성장 분리, 도감=탐사 장비 */
 .mine-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0 8px;padding:6px;border-radius:20px;border:1px solid rgba(200,216,238,.24);background:linear-gradient(160deg,rgba(34,47,68,.72),rgba(7,11,18,.92));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 38px rgba(0,0,0,.42)}
@@ -5644,9 +5646,8 @@ header #authBtn svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) 
       <div class="wallet" id="wallet" hidden></div>
       <span class="captain" id="captain" hidden></span>
       <span class="bell-wrap"><button class="help-btn lg" type="button" id="notifBtn" aria-label="알림" title="알림" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M6 16v-5.5a6 6 0 1 1 12 0V16l1.6 3.2H4.4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 21a2.2 2.2 0 0 0 4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><span class="bell-badge" id="notifBadge" hidden>0</span></span>
-      <button class="help-btn lg" type="button" id="reportBtn" aria-label="건의·버그 신고" title="건의·버그 신고"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><path d="M5 21V4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M5 4.5c3.2-1.7 6.3 1.6 9.5 0 1.6-.8 3.2-.7 4.5 0v8c-1.3-.7-2.9-.8-4.5 0-3.2 1.6-6.3-1.7-9.5 0" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>
-      <button class="help-btn lg" type="button" data-settings aria-label="사용자 설정" title="사용자 설정"><svg viewBox="0 0 24 24" width="19" height="19" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <button class="help-btn lg" type="button" data-help="start" aria-label="도움말 · 용어 설명">?</button>
+      <button class="help-btn lg" type="button" data-settings aria-label="사용자 설정" title="사용자 설정"><svg viewBox="0 0 24 24" width="19" height="19" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <button class="help-btn lg auth-btn" type="button" id="authBtn" aria-label="로그인" title="로그인"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.6" stroke="currentColor" stroke-width="1.9"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
       <button class="help-btn lg lang-code" type="button" id="langBtn" lang="en" aria-label="Switch to English" title="Switch to English">EN</button>
     </div>
@@ -7898,7 +7899,6 @@ function loopHUDHTML(){
   <div class="loop-next"><div><b>${title}</b><span>${sub}</span></div>
   <button type="button" class="btn gold" data-loop="${act}">${btn}</button></div>
   <div class="quick-dock" role="group" aria-label="${ko?'빠른 이동':'Quick links'}">
-   <button type="button" data-quick="#/shop">${ko?'코스메틱 상점':'Shop'}</button>
    <button type="button" data-quick="#/guild">${ko?'탐사단':'Guild'}</button>
    <button type="button" data-quick="#/notes">${ko?'유리병 편지':'Bottle post'}</button>
    <button type="button" data-quick="#/board">${ko?'건의·버그':'Feedback'}</button>
@@ -7911,7 +7911,7 @@ document.addEventListener('click',e=>{
  if(act==='flight'){const m=(S.enroute||[])[0]||S.myMission;if(m&&typeof openFlightForMission==='function')openFlightForMission(m);else location.hash='#/mine'}
  else if(act==='event')location.hash='#/event';
  else if(act==='capture'){if(typeof captureNow==='function')captureNow()}
- else if(act==='list'){if(S.huntMode!=='list'){S.huntMode='list';renderHunt()}}
+ else if(act==='list')setHuntMode('list')
 });
 function huntShell(inner){
  return`<div class="hunt-grid fade">
@@ -7942,13 +7942,42 @@ function huntShell(inner){
   <div class="scope-side" id="scopeSide"></div>
  </div>`;
 }
+function scrollHuntTo(el){
+ if(!el)return;
+ requestAnimationFrame(()=>el.scrollIntoView({behavior:'auto',block:'start'}));
+}
+/* 조준/목록 전환: 활성 표시와 실제 보이는 화면이 일치하게, 전환 후
+   조준경(조준) 또는 토글+신호 목록(목록)이 화면 안에 들어오게 스크롤한다.
+   이미 선택된 모드를 다시 눌러도 해당 화면으로 이동한다. */
+function setHuntMode(mode){
+ if(S.huntMode!==mode){S.huntMode=mode;renderHunt()}
+ scrollHuntTo(mode==='aim'?document.querySelector('.scope-wrap'):document.querySelector('.mode-toggle'));
+}
 function bindModeToggle(){
  bindSectorNav();
  const tc=$('teleChangeBtn');if(tc)tc.onclick=()=>gotoMineSection('telescopes');
  const a=$('modeAim'),l=$('modeList');
- if(a)a.onclick=()=>{if(S.huntMode!=='aim'){S.huntMode='aim';renderHunt()}};
- if(l)l.onclick=()=>{if(S.huntMode!=='list'){S.huntMode='list';renderHunt();requestAnimationFrame(()=>{const p=document.querySelector('.hunt-panel');const sg=document.querySelector('.signals');if(p&&sg)p.scrollTop=Math.max(0,sg.offsetTop-70)})}};
- const rs=$('rescanBtn');if(rs)rs.onclick=()=>{S.huntDirty=true;enterHunt(true,true)};
+ if(a)a.onclick=()=>setHuntMode('aim');
+ if(l)l.onclick=()=>setHuntMode('list');
+ const rs=$('rescanBtn');
+ if(rs)rs.onclick=async()=>{
+  if(rs.disabled)return;
+  /* 전체 로딩 화면으로 교체하면 스크롤이 무너지므로 현재 화면을 유지한 채
+     버튼만 스캔 중 상태로 바꾸고, 완료 후 새 신호가 보이게 이동한다. */
+  rs.disabled=true;rs.setAttribute('aria-busy','true');
+  rs.textContent='↻ '+t().scanning;
+  try{
+   await loadSignals(true);
+   if(S.route!=='hunt')return;
+   renderHunt();
+   scrollHuntTo(S.huntMode==='aim'?document.querySelector('.scope-wrap'):document.querySelector('.mode-toggle'));
+   notice(S.lang==='ko'?`새 신호 ${S.signals.length}개를 찾았습니다.`:`Found ${S.signals.length} fresh signals.`);
+  }catch(e){
+   rs.disabled=false;rs.removeAttribute('aria-busy');
+   rs.textContent='↻ '+t().rescan;
+   notice(e.message||t().loadFail);
+  }
+ };
  const ec=document.querySelector('#view-hunt .b5-energy');
  if(ec)ec.onclick=()=>openHelp('energy');
 }
@@ -11493,7 +11522,7 @@ function openReportModal(){
  };
  requestAnimationFrame(()=>back.querySelector('#reportTitle')?.focus());
 }
-$('reportBtn').onclick=openReportModal;
+const _rb=$('reportBtn');if(_rb)_rb.onclick=openReportModal;
 
 /* 게시판 화면: 관리자는 전체 목록, 일반 유저는 본인 신고만 */
 async function enterBoard(){
@@ -12264,6 +12293,7 @@ function renderCatalog(){
    <button data-cat-tab="rockets" aria-selected="${c.tab==='rockets'}">${esc(catT().rockets)} ${c.rockets?.length??'—'}</button>
    <button data-cat-tab="telescopes" aria-selected="${c.tab==='telescopes'}">${esc(catT().telescopes)} ${S.telescopes.length||GUEST_TELESCOPES.length}</button>
    <button data-cat-tab="items" aria-selected="${c.tab==='items'}">${esc(catT().items)} ${c.items?.length??'—'}</button>
+   <button data-cat-shop="1" aria-selected="false">${esc(commT().shop)}</button>
   </div>
   <div class="filter-bar${S.filterOpen.catalog?' open':''}" role="search">
    <div class="filter-row">
@@ -12290,6 +12320,8 @@ function renderCatalog(){
        <button class="btn" id="catMore">${esc(catT().more)} (${esc(S.lang==='ko'?`남은 ${fmtNum(list.length-shown.length)}종 중 ${fmtNum(Math.min(48,list.length-shown.length))}종 더`:`${fmtNum(Math.min(48,list.length-shown.length))} more of ${fmtNum(list.length-shown.length)} remaining`)})</button></div>`:''}`
    :`<div class="empty"><p>${esc(catT().empty)}</p></div>`}
  </div>`;
+ const shopTab=el.querySelector('[data-cat-shop]');
+ if(shopTab)shopTab.onclick=()=>{location.hash='#/shop'};
  el.querySelectorAll('[data-cat-tab]').forEach(b=>b.onclick=()=>{
   if(c.tab===b.dataset.catTab)return;
   c.tab=b.dataset.catTab;c.shown=48;try{localStorage.setItem('fl-cat-tab',c.tab)}catch(e){}
@@ -13922,7 +13954,7 @@ $('authForm').onsubmit=e=>e.preventDefault();
 function renderNav(){
  /* 메뉴 순서: 탐사 → 내 행성 → 정거장 → 탐사 장비 → 이벤트 → 랭킹 (모바일/데스크톱 동일) */
  const items=['hunt','mine','station','catalog','event','ranking'];
- const html=items.map(r=>`<button data-nav="${r}" aria-current="${S.route===r||(r==='hunt'&&S.route==='planet')?'page':'false'}">${t().nav[r]}</button>`).join('');
+ const html=items.map(r=>`<button data-nav="${r}" aria-current="${S.route===r||(r==='hunt'&&S.route==='planet')||(r==='catalog'&&S.route==='shop')?'page':'false'}">${t().nav[r]}</button>`).join('');
  $('mainNav').innerHTML=html;$('tabbar').innerHTML=html;
  document.querySelectorAll('[data-nav]').forEach(b=>{
   b.onclick=()=>{
@@ -14418,11 +14450,9 @@ function todayStripHTML(){
   return`<div class="today-strip">
    <button type="button" class="today-chip gold" data-today="signup">★ ${esc(c.todaySignup)}</button>
    <button type="button" class="today-chip" data-today="event">✦ ${esc(c.todayEvent)}</button>
-   <button type="button" class="today-chip" data-today="shop">◆ ${esc(c.todayShop)}</button>
    ${weeklyEventChipHTML()}
    <button type="button" class="today-chip" data-today="guild">⚑ ${esc(advT().guild)}</button>
    <button type="button" class="today-chip" data-today="station">${curIcon('station')} ${S.lang==='ko'?'우주정거장':'Station'}</button>
-   <button type="button" class="today-chip" onclick="location.hash='#/board'">✎ ${S.lang==='ko'?'건의·버그 게시판':'Feedback board'}</button>
   <button type="button" class="today-chip" onclick="location.hash='#/notes'">${curIcon('bottle')} ${S.lang==='ko'?'유리병 편지':'Bottle post'}</button>
    ${(()=>{try{return localStorage.getItem('fl-sound-hint')?''
      :`<button type="button" class="today-chip" id="soundHint">♪ ${S.lang==='ko'?'소리 켜고 탐사하기':'Turn sound on'}</button>`}catch(e){return''}})()}
@@ -14438,8 +14468,6 @@ function todayStripHTML(){
   <button type="button" class="today-chip" data-today="event">✦ ${esc(c.todayEvent)}</button>
   <button type="button" class="today-chip" data-today="season">♛ ${esc(c.todaySeason)} <b data-countdown="${seasonEndsAtMs()}"></b></button>
   <button type="button" class="today-chip" data-today="invite">✉ ${esc(c.todayInvite)}</button>
-  <button type="button" class="today-chip" data-today="shop">◆ ${esc(c.todayShop)}</button>
-  <button type="button" class="today-chip" onclick="location.hash='#/board'">✎ ${S.lang==='ko'?'건의·버그 게시판':'Feedback board'}</button>
   ${weeklyEventChipHTML()}
   <button type="button" class="today-chip" data-today="guild">⚑ ${esc(advT().guild)}</button>
    <button type="button" class="today-chip" data-today="station">${curIcon('station')} ${S.lang==='ko'?'우주정거장':'Station'}</button>
@@ -14617,8 +14645,14 @@ function renderShop(){
   <div class="section-head"><h2>${esc(c.kinds[kind])}</h2></div>
   <div class="cos-grid">${shop.cosmetics.filter(x=>x.kind===kind).map(cosCardHTML).join('')}</div>`).join('');
  el.innerHTML=`<div class="list-page fade">
-  <div class="kicker">FIRST LIGHT · SHOP</div>
+  <div class="kicker">FIRST LIGHT · ${esc(catT().title)}</div>
   <h1>${esc(c.shop)}</h1>
+  <div class="cat-tabs" role="tablist" style="margin-top:12px">
+   <button data-shop-cat="rockets" aria-selected="false">${esc(catT().rockets)}</button>
+   <button data-shop-cat="telescopes" aria-selected="false">${esc(catT().telescopes)}</button>
+   <button data-shop-cat="items" aria-selected="false">${esc(catT().items)}</button>
+   <button aria-selected="true">${esc(c.shop)}</button>
+  </div>
   <div class="shop-hero"><p>${esc(c.shopSub)}</p>
    <div class="shop-wallet">
     ${wallet?`<span class="today-chip gold">${curIcon('credits')} ${fmtNum(wallet.credits)} ${esc(c.credits)}</span>
@@ -14639,6 +14673,10 @@ function renderShop(){
   </footer>
  </div>`;
  el.scrollTop=scroll;
+ el.querySelectorAll('[data-shop-cat]').forEach(b=>b.onclick=()=>{
+  if(S.catalog){S.catalog.tab=b.dataset.shopCat;try{localStorage.setItem('fl-cat-tab',S.catalog.tab)}catch(e){}}
+  location.hash='#/catalog';
+ });
  el.querySelectorAll('[data-cos-login]').forEach(b=>b.onclick=()=>openAuth());
  el.querySelectorAll('[data-cos-buy]').forEach(b=>b.onclick=()=>buyCosmetic(b.dataset.cosBuy));
  el.querySelectorAll('[data-cos-equip]').forEach(b=>b.onclick=()=>
