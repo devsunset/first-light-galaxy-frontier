@@ -315,9 +315,9 @@ header #authBtn{color:#ffeec4;border-color:rgba(var(--accent-rgb),.82);
  #view-hunt .hunt-step-tele{order:7}
  #view-hunt .hunt-step-signals{order:8}
  #view-hunt .hunt-panel>.clue-box,#view-hunt .hunt-panel>.signals{order:9}
- #view-hunt .hunt-panel>.today-banner{order:10}
  #view-hunt .hunt-panel>.today-strip{order:11}
  #view-hunt .hunt-panel>.star-credit{order:12}
+ #view-hunt .hunt-panel>.quick-dock{order:13}
  #view-hunt .hunt-panel>.desc[style],#view-hunt .hunt-panel>.actions{order:9}
  .sector-picker{padding:11px}
  .sector-chip{flex-basis:50px;height:48px}
@@ -586,7 +586,6 @@ body.sticky-capture-on .b5-fab{bottom:calc(172px + env(safe-area-inset-bottom))}
  background:linear-gradient(90deg,rgba(var(--sc-rgb),.35),var(--sc));
  box-shadow:0 0 12px rgba(var(--sc-rgb),.8);transition:width .35s ease}
 .sig-card.locked .sig-strength i{background:linear-gradient(90deg,var(--accent-lo),var(--accent-text));box-shadow:0 0 14px rgba(var(--accent-rgb),.9)}
-.clue-foot{margin-top:10px;font-size:12.5px;color:#d5deeb;line-height:1.75;text-shadow:0 1px 8px rgba(0,0,0,.8)}
 @media (prefers-reduced-motion:reduce){.sig-card,.sig-card:hover{transition:none;transform:none}
  .sig-orb::after,.sector-badge .dot{animation:none}}
 /* ── 행성 / 발사 ── */
@@ -2230,8 +2229,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visibl
  .sig-stat label{font-size:8.5px}
  .sig-stat b{font-size:10.5px}
  .sig-strength{height:3px;margin-top:4px}
- .clue-foot{margin-top:8px;font-size:11.5px;line-height:1.6}
- /* 목록 공통 */
+  /* 목록 공통 */
  .list-page{padding:10px 14px calc(96px + env(safe-area-inset-bottom))}
  .list-page>h1{font-size:29px;margin:2px 0 4px}
  .list-page>.desc{font-size:13.5px;line-height:1.6;margin-bottom:8px}
@@ -2506,14 +2504,6 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visibl
 .rank-tabs button[aria-selected="true"]{color:#1b1405;
  background:linear-gradient(180deg,var(--accent-hi),var(--accent) 55%,var(--accent-lo));
  border-color:rgba(255,240,205,.7);box-shadow:0 6px 18px rgba(var(--accent-rgb),.4)}
-/* 오늘의 추천 신호 */
-.today-banner{margin-top:11px;padding:12px 14px;border-radius:15px;position:relative;overflow:hidden;
- background:linear-gradient(130deg,rgba(var(--accent-rgb),.26),rgba(16,20,30,.92) 56%);
- border:1px solid rgba(var(--accent-rgb),.62);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 14px 34px rgba(0,0,0,.48),0 0 26px rgba(var(--accent-rgb),.16)}
-.today-banner .tb-kicker{font-family:var(--mono);font-size:10px;font-weight:800;letter-spacing:.26em;color:var(--accent-text)}
-.today-banner .tb-main{margin-top:4px;font-size:14.5px;font-weight:800;line-height:1.55;color:var(--accent-text)}
-.today-banner .tb-sub{margin-top:3px;font-size:12px;line-height:1.5;color:#d8cdb2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ═══════════ 사용자 설정: 테마·폰트·연출 ═══════════ */
 html[data-theme="nebula"]{--gold:#c9a8ff;--cyan:#b3a1ff;--epic:#e0a8ff;--accent:#b98cff;--accent-hi:#e6d4ff;--accent-lo:#7c4dff;--accent-text:#eadcff;--accent-bright:#d0a2ff;--accent-rgb:185,140,255;--accent-bright-rgb:208,162,255}
 html[data-theme="solar"]{--gold:#ffb347;--cyan:#ffd76a;--epic:#ff9a8a;--accent:#ff9a3c;--accent-hi:#ffd9a0;--accent-lo:#d96c00;--accent-text:#ffe3bd;--accent-bright:#ffb347;--accent-rgb:255,154,60;--accent-bright-rgb:255,179,71}
@@ -2568,9 +2558,6 @@ main.swipe-right{animation:swipeRight .34s cubic-bezier(.22,.8,.24,1) both}
  .rank-tabs{width:100%}
  .rank-tabs button{flex:1;padding:8px 8px;font-size:13px}
  .settings-grid{grid-template-columns:1fr;gap:10px}
- .today-banner{padding:9px 12px;margin-top:8px}
- .today-banner .tb-sub{display:none}
- .today-banner .tb-main{font-size:13.5px}
  .op-actions .btn{font-size:12px;padding:10px 6px}
 }
 @media (min-width:761px) and (max-width:1024px){
@@ -3754,7 +3741,7 @@ html[lang="ko"] .banner-row .b-label,html[lang="ko"] .clue-head,html[lang="ko"] 
 html[lang="ko"] .celeb-stamp,html[lang="ko"] .reg-stamp,html[lang="ko"] .reg-kicker,
 html[lang="ko"] .market-form label,html[lang="ko"] .data label,html[lang="ko"] .cost-label,
 html[lang="ko"] .price-row .p-label,html[lang="ko"] .stat-head,html[lang="ko"] .cur label,
-html[lang="ko"] .sig-name,html[lang="ko"] .attempt-step,html[lang="ko"] .today-banner .tb-kicker,
+html[lang="ko"] .sig-name,html[lang="ko"] .attempt-step,
 html[lang="ko"] .notif-type,html[lang="ko"] .real-story h4,html[lang="ko"] .ev-pity-tag,
 html[lang="ko"] .pass-cell .pc-label,html[lang="ko"] .podium-role,html[lang="ko"] .rank-rest-head span,
 html[lang="ko"] .btn.craft-btn,html[lang="ko"] .rank-hero-copy .kicker{letter-spacing:.02em!important}
@@ -3917,7 +3904,7 @@ html[lang="ko"] .modal label,html[lang="ko"] .data label,html[lang="ko"] .cost-l
 html[lang="ko"] .b5-chip,html[lang="ko"] .attempt-step,html[lang="ko"] .notif-type,
 html[lang="ko"] .real-story h4,html[lang="ko"] .podium-role,html[lang="ko"] .rank-rest-head span,
 html[lang="ko"] .banner-row .b-label,html[lang="ko"] .stamp,html[lang="ko"] .reg-kicker,
-html[lang="ko"] .today-banner .tb-kicker,html[lang="ko"] .title-chip{letter-spacing:0!important}
+html[lang="ko"] .title-chip{letter-spacing:0!important}
 /* 도움말 인라인 굵은 글씨 주변 띄어쓰기: b 앞뒤 여백 제거, 단어 단위 줄바꿈 */
 .help-topic p,.help-topic li{word-break:keep-all;overflow-wrap:anywhere}
 .help-topic b,.help-body b{margin:0;padding:0;letter-spacing:0}
@@ -4801,7 +4788,7 @@ h1,h2,h3,.list-page h1,.section-head h2,.hunt-panel h1,.rank-hero-copy h1,
 body:not([data-view="planet"]) #planetWrap{opacity:.28!important}
 body[data-view="hunt"] #planetWrap{opacity:.18!important}
 .gcard,.cos-card,.ev-card,.note-card,.board-list>* ,.guild-card,.tele-card,
-.b5-panel,.settings-group,.detail-card,.attempt-card,.today-banner,.shop-hero{
+.b5-panel,.settings-group,.detail-card,.attempt-card,.shop-hero{
  background:linear-gradient(180deg,#131c2e,#0a0f19)!important;backdrop-filter:none!important}
 /* 설명문 너비 제한 해제·줄바꿈 정리 */
 .desc,.sub,.lp-sub,.gc-desc,.cos-desc,.ev-result-desc,.rank-hero-copy .desc{
@@ -4921,7 +4908,7 @@ html[data-font="serif"] .modal h2{font-family:"Noto Serif KR",serif!important;fo
 #tabbar button,nav.main-nav button{font-family:var(--sans)!important;font-weight:700!important;
  letter-spacing:.02em!important;animation:none!important;transition:none!important}
 #tabbar button[aria-current="page"]{font-weight:800!important}
-.kicker,.tb-kicker,.detail-kicker,.reg-kicker{letter-spacing:.08em!important}
+.kicker,.detail-kicker,.reg-kicker{letter-spacing:.08em!important}
 .btn,.today-chip,.cat-tabs button,.rank-tabs button,.mode-toggle button{
  letter-spacing:.01em!important;font-synthesis:none}
 /* 스크롤 중 헤더/내비 덮음: 스크롤 컨테이너 여백 + 앵커 여백 */
@@ -5340,8 +5327,6 @@ html[data-theme="deep"]{--bg:#040508}
 .settings-opt[aria-pressed="true"]{color:var(--accent-text)!important;
  background:linear-gradient(180deg,rgba(var(--accent-rgb),.34),rgba(var(--accent-rgb),.18))!important;
  border-color:rgba(var(--accent-rgb),.85)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 18px rgba(var(--accent-rgb),.22)!important}
-.today-banner{background:linear-gradient(130deg,rgba(var(--accent-rgb),.16),rgba(13,15,20,.94) 58%)!important;
- border-color:rgba(var(--accent-rgb),.45)!important}
 .btn.gold{color:#171208!important;background:linear-gradient(180deg,var(--accent-hi),var(--accent) 85%)!important;
  box-shadow:0 6px 18px rgba(var(--accent-rgb),.26),inset 0 1px 0 rgba(255,255,255,.5)!important}
 .sig-card{background:linear-gradient(150deg,rgba(var(--accent-rgb),.07),rgba(11,13,18,.90) 55%,rgba(6,7,10,.95))!important}
@@ -5847,8 +5832,7 @@ header #authBtn svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) 
  .sig-stat b{font-size:10px}
  .sig-strength-wrap{grid-column:1/-1;gap:6px;margin-top:4px}
  .sig-strength-label{font-size:9.5px}
- .clue-foot{margin-top:7px;font-size:11.5px;line-height:1.55}
-}
+ }
 
 /* 전체화면 종료 후 조준경 정원 복원: 전체화면 캔버스의 세로
    고유 비율이 wrap 높이를 늘려 타원이 되던 문제 방지 */
@@ -5978,7 +5962,7 @@ ko:{nav:{hunt:"탐사",mine:"내 행성",event:"이벤트",catalog:"탐사 장�
 gradeLabel:g=>`신호 등급 ${g}/10 — 높을수록 발견 보상 증가`,sectorName:n=>`섹터 ${String(n).padStart(2,"0")}${n>=4?" · 먼 우주":""}`,sectorLocked:(n,req,cur)=>`섹터 ${n}까지 발견 ${req-cur}회 더`,sectorDeep:"먼 우주 — 이론상 천체만 포착됩니다",sectorMix:"실측+이론 신호",badgeTheoretical:"이론상 천체",badgeObserved:"실측",descTheoretical:p=>`${p.host_name}를 도는 이론상 천체입니다. 실제 관측 목록 너머의 세계를, 외계행성 관측 분포를 따라 만들어 냈습니다.`,impressionTheoretical:"이론 모델 기반 상상도",
 aim:"조준",list:"목록",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
 clueHead:"신호 단서",clueWait:"거리·온도·발견 방식 단서는 처음부터 공개됩니다. 단서를 보고 신호를 골라 조준하세요. 화면을 드래그해 이동하고, 휠이나 두 손가락으로 확대할 수 있습니다.",
-clueNear:"신호가 강해지고 있습니다…",locked:"조준 고정 완료 — 지금 포착할 수 있습니다",sigSearch:"탐색 중",sigNear:"접근 중",sigLocked:"조준 고정",sigTapAim:"카드를 누르면 그 신호로 조준이 이동합니다.",
+locked:"조준 고정 완료 — 지금 포착할 수 있습니다",sigSearch:"탐색 중",sigNear:"접근 중",sigLocked:"조준 고정",
 capture:"포착하기",captureRate:r=>`발견 성공률 ${r}% · 에너지 1`,
 energyLabel:(e,m)=>`관측 에너지 ${e}/${m}`,energyShort:e=>`에너지 ${e}`,
 captureDone:"신호 포착 완료 — 아직 발견이 아닙니다. 발견 시도를 눌러야 기록됩니다.",
@@ -5988,7 +5972,6 @@ attemptGo:"발견 시도",attemptCancel:"신호 놓아주기",
 attemptFail:r=>`발견 실패 — 신호가 약해졌습니다. 분석이 쌓여 다음 성공률이 ${r}%로 오릅니다.`,
 noEnergy:"관측 에너지가 부족합니다. 30분마다 1씩 재생됩니다.",
 successRateLabel:r=>`성공률 ${r}%`,captureWait:"신호를 중심에 맞춰 주세요",captureHelp:"버튼을 클릭하거나 Space 키를 한 번 누르세요",
-hintDir:(d)=>`힌트 — 가장 강한 신호는 ${d} 방향에 있습니다.`,
 dirs:["북","북동","동","남동","남","남서","서","북서"],
 scanning:"신호 스캔 중…",rescan:"다시 스캔",noSignals:"이 섹터에 남은 신호가 없습니다. 다시 스캔해 보세요.",
 nicknameBy:(nick,by)=>`“${nick}”`,nicknameNamedBy:by=>`명명 — ${by} 탐사대장`,nicknamePlaceholder:"이 세계의 별칭을 지어주세요 (24자 이내)",nicknameSave:"별칭 저장",nicknameHint:"별칭은 탐사대 최초 포착자만 지을 수 있고, 모든 탐사대장에게 공식명과 함께 표시됩니다. 비우면 삭제됩니다.",nicknameSaved:"별칭이 저장됐습니다.",
@@ -6163,7 +6146,7 @@ en:{nav:{hunt:"HUNT",mine:"MY WORLDS",event:"EVENT",catalog:"GEAR",ranking:"RANK
 gradeLabel:g=>`Signal grade ${g}/10 — higher grade, bigger discovery reward`,sectorName:n=>`SECTOR ${String(n).padStart(2,"0")}${n>=4?" · OUTER SPACE":""}`,sectorLocked:(n,req,cur)=>`${req-cur} more discoveries to sector ${n}`,sectorDeep:"Outer space — theoretical bodies only",sectorMix:"Observed + theoretical",badgeTheoretical:"THEORETICAL",badgeObserved:"OBSERVED",descTheoretical:p=>`A theoretical world around ${p.host_name} — procedurally generated beyond the observed catalog, following real exoplanet distributions.`,impressionTheoretical:"Artist's impression from theory",
 aim:"AIM",list:"LIST",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
 clueHead:"SIGNAL CLUES",clueWait:"Science clues (distance band, temperature band, method) are open from the start. Compare and aim. Drag to pan, wheel or pinch to zoom.",
-clueNear:"The signal is strengthening…",locked:"LOCKED ON — ready to capture",sigSearch:"SEARCHING",sigNear:"CLOSING IN",sigLocked:"LOCKED",sigTapAim:"Tap a card to swing the telescope to that signal.",
+locked:"LOCKED ON — ready to capture",sigSearch:"SEARCHING",sigNear:"CLOSING IN",sigLocked:"LOCKED",
 capture:"CAPTURE",captureRate:r=>`Discovery chance ${r}% · 1 energy`,
 energyLabel:(e,m)=>`Observation energy ${e}/${m}`,energyShort:e=>`Energy ${e}`,
 captureDone:"Signal captured — not yet a discovery",
@@ -6173,7 +6156,6 @@ attemptGo:"Attempt discovery",attemptCancel:"Release signal",
 attemptFail:r=>`Discovery failed — the signal weakened. Analysis raises the next chance to ${r}%.`,
 noEnergy:"Not enough observation energy. It regenerates 1 per 30 minutes.",
 successRateLabel:r=>`${r}% chance`,captureWait:"CENTER THE SIGNAL",captureHelp:"CLICK OR PRESS SPACE",
-hintDir:(d)=>`Hint — the strongest signal lies to the ${d}.`,
 dirs:["north","northeast","east","southeast","south","southwest","west","northwest"],
 scanning:"Scanning signals…",rescan:"RESCAN",noSignals:"No signals remain in this sector.",
 nicknameBy:(nick,by)=>`“${nick}”`,nicknameNamedBy:by=>`Named by Captain ${by}`,nicknamePlaceholder:"Name this world (up to 24 characters)",nicknameSave:"Save name",nicknameHint:"Only the captain who first captured it can name it. The name is shown to every captain alongside the official designation. Leave empty to remove.",nicknameSaved:"Name saved.",
@@ -7351,20 +7333,8 @@ function updateClueBox(force){
  if(!S.signals.length){box.innerHTML=`<div class="clue-head">${t().clueHead}</div><p class="clue-hint">${t().clueWait}</p>`;return}
  /* 과학 단서(거리대/온도대/발견 방식)는 락온 전에도 처음부터 공개한다 */
  const cards=S.signals.map((sg,i)=>signalCardHTML(sg,i,true,sigStatus(i))).join('');
- let foot;
- if(scope.stage===3)foot=t().locked;
- else if(scope.stage===2)foot=t().clueNear;
- else if(scope.stage===1)foot=t().clueNear+(scope.hinted?' '+hintText():'');
- else foot=(scope.hinted?hintText():t().clueWait);
  box.innerHTML=`<div class="clue-head">${t().clueHead}</div>
-  <div class="signals" style="margin-top:0">${cards}</div>
-  <p class="clue-foot">${esc(foot)}<br>${t().sigTapAim}</p>`;
-}
-function hintText(){
- const sig=S.signals[scope.nearest];if(!sig)return'';
- const sp=sigPos(sig),dx=wrapDeg(sp.x-scope.cx),dy=sp.y-scope.cy;
- const ang=(Math.atan2(dx,dy)*180/Math.PI+360)%360; /* 북=0 시계방향 */
- return t().hintDir(t().dirs[Math.round(ang/45)%8]);
+  <div class="signals" style="margin-top:0">${cards}</div>`;
 }
 function onLockChange(){
  updateClueBox(true);
@@ -8231,12 +8201,17 @@ function loopHUDHTML(){
   sub=ko?'포착 버튼을 한 번 누르면 발견 판정이 시작됩니다.':'Tap capture once to start the discovery roll.';
   btn=ko?'지금 포착하기':'Capture now';act='capture';}
  else{title='';sub='';btn='';act=''}
+ if(!title)return'';
  return`<section class="loop-hud" aria-label="${ko?'탐사 진행 단계':'Exploration loop'}">
-  ${title?`<div class="loop-next"><div><b>${title}</b><span>${sub}</span></div><button type="button" class="btn gold" data-loop="${act}">${btn}</button></div>`:''}
-  <div class="quick-dock" role="group" aria-label="${ko?'빠른 이동':'Quick links'}">
+  <div class="loop-next"><div><b>${title}</b><span>${sub}</span></div><button type="button" class="btn gold" data-loop="${act}">${btn}</button></div>
+ </section>`;
+}
+function quickDockHTML(){
+ const ko=S.lang==='ko';
+ return`<div class="quick-dock" role="group" aria-label="${ko?'빠른 이동':'Quick links'}">
    <button type="button" data-quick="#/guild">${ko?'탐사단':'Guild'}</button>
    <button type="button" data-quick="#/notes">${ko?'유리병 편지':'Bottle post'}</button>
-  </div></section>`;
+  </div>`;
 }
 document.addEventListener('click',e=>{
  const q=e.target.closest?.('[data-quick]');if(q){location.hash=q.dataset.quick;return}
@@ -8299,9 +8274,9 @@ function huntShell(inner){
     <span class="hunt-step-title">${S.lang==='ko'?'신호 조준 · 목록':'Aim · signals'}</span>
     <span class="hunt-step-now">${S.lang==='ko'?'고정되면 포착':'Capture when locked'}</span></div>
    ${inner}
-   ${todayBannerHTML()}
    ${todayStripHTML()}
    <p class="star-credit">${S.lang==='ko'?'배경 별: HYG 실측 카탈로그 · 등급 6.0 이하 실제 별 5,070개':'Stars: HYG measured catalog · 5,070 real stars (mag ≤ 6.0)'}</p>
+   ${quickDockHTML()}
   </div>
   <div class="scope-side" id="scopeSide">${modeToggleHTML()}</div>
  </div>`;
@@ -12205,9 +12180,6 @@ const OWN_T={
   rivalWarn:n=>`경쟁 로켓 ${n}대 항행 중 — 선착 경쟁이 붙었습니다.`,
   seasonTitle:s=>`주간 리그 ${s}`,seasonSub:d=>`이번 주 확보한 탐사권 점수로 겨룹니다. 리그 종료 ${d}. 상위 탐사대장에게 시즌 보상이 예고돼 있습니다.`,
   seasonPlace:p=>p===10?'4~10위':`${p}위`,rankAll:'전체 랭킹',rankWeek:'주간 리그',
-  todayKicker:'TODAY · 오늘의 추천 신호',
-  todayMain:(g,sector)=>`오늘은 ${sector} · ${g}등급 신호가 잘 잡히는 날입니다`,
-  todaySub:'매일 바뀌는 추천 · 고등급일수록 보상 큼',todaySubActual:'스캔된 신호 중 최고 등급 · 고등급일수록 보상 큼',
   kindAll:'전체 종류',kindClaims:'보유 행성',kindDiscoveries:'발견 기록',kindEnroute:'항행 중',
   kindPast:'지난 항행',kindRockets:'로켓 격납고',kindTelescopes:'망원경',kindItems:'보유 아이템',kindMarket:'로켓 거래소',
   mineSearch:'행성·별칭 검색',loadedOnly:'검색은 현재 탭 안에서만 적용됩니다. 불러온 항목 안에서 찾습니다.'},
@@ -12240,9 +12212,6 @@ const OWN_T={
   rivalWarn:n=>`${n} rival rocket(s) in transit — the race is on.`,
   seasonTitle:s=>`Weekly League ${s}`,seasonSub:d=>`Ranked by claim score earned this week. League ends ${d}. Season rewards are announced for top captains.`,
   seasonPlace:p=>p===10?'4th–10th':`#${p}`,rankAll:'All-time',rankWeek:'Weekly league',
-  todayKicker:'TODAY · Recommended signal',
-  todayMain:(g,sector)=>`Grade ${g} signals are running hot in ${sector} today`,
-  todaySub:'Rotates daily · higher grade, bigger rewards',todaySubActual:'Highest grade scanned · higher grade, bigger rewards',
   kindAll:'All kinds',kindClaims:'Held worlds',kindDiscoveries:'Discovery record',kindEnroute:'In transit',
   kindPast:'Past voyages',kindRockets:'Rocket hangar',kindTelescopes:'Telescopes',kindItems:'Owned items',kindMarket:'Rocket market',
   mineSearch:'Search worlds · nicknames',loadedOnly:'Search applies within the current tab, across loaded items.'}};
@@ -12395,19 +12364,6 @@ function bindOutpost(root){
  root.querySelectorAll('[data-op-upgrade]').forEach(b=>b.onclick=()=>act('upgrade',b.dataset.opUpgrade));
  root.querySelectorAll('[data-op-collect]').forEach(b=>b.onclick=()=>act('collect',b.dataset.opCollect));
  root.querySelectorAll('[data-op-theme]').forEach(b=>b.onclick=()=>act('theme',b.dataset.body,b.dataset.opTheme));
-}
-function todayRecommendation(){
- const day=new Date().toISOString().slice(0,10);
- let h=0;for(const ch of day)h=(h*31+ch.charCodeAt(0))>>>0;
- return{grade:6+(h%4),sector:1+(h%3)};
-}
-function todayBannerHTML(){
- const sigs=(S.signals||[]).filter(sg=>sg&&sg.grade);
- const r=sigs.length?{grade:Math.max(...sigs.map(sg=>sg.grade)),sector:S.sector}:todayRecommendation();
- return`<div class="today-banner">
-  <div class="tb-kicker">${esc(ownT().todayKicker)}</div>
-  <div class="tb-main">${esc(ownT().todayMain(r.grade,t().sectorName(r.sector)))}</div>
-  <div class="tb-sub">${esc(sigs.length?ownT().todaySubActual:ownT().todaySub)}</div></div>`;
 }
 
 
