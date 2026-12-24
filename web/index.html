@@ -8756,7 +8756,7 @@ function bindScopeExpand(){
   $('scope')?.focus({preventScroll:true});
  };
  btn.addEventListener('click',e=>{e.stopPropagation();open()});
- wrap._scopeClose=close;
+ wrap._scopeClose=close;wrap._scopeOpen=open;
  if(!document._scopeEscBound){document._scopeEscBound=true;
   document.addEventListener('keydown',e=>{
    if(e.key==='Escape')document.querySelector('.scope-wrap.in-full')?._scopeClose?.()})}
@@ -8780,7 +8780,11 @@ function bindScopeInput(){
    scope.zoomTarget=clamp(scope.zoomTarget*f,.5,scopeZoomMax());
    if(scope.zoomTarget===before)haptic(12)};
   const stop=()=>{if(iv){clearInterval(iv);iv=null}};
-  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();step();stop();iv=setInterval(step,50)});
+  /* 작은 화면에서 +/-를 누르면 먼저 전체화면으로 들어가고, 그 안에서 줌이 동작한다 */
+  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
+   const wrap=document.querySelector('.scope-wrap');
+   if(wrap&&!wrap.classList.contains('in-full'))wrap._scopeOpen?.();
+   step();stop();iv=setInterval(step,50)});
   b.addEventListener('pointerup',stop);b.addEventListener('pointerleave',stop);b.addEventListener('pointercancel',stop);
   b.addEventListener('click',e=>e.stopPropagation());
  }
