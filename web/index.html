@@ -4864,12 +4864,115 @@ html,body{overscroll-behavior-x:none}
  #authModal{padding-inline:10px!important}
  #authModal .modal{width:calc(100vw - 20px)!important;padding:24px 16px calc(20px + env(safe-area-inset-bottom,0px))!important}
 }
+/* 42차: 로딩 행성 재디자인 — 질감·대기·터미네이터·고리 시스템 SVG.
+   정적 렌더(애니메이션 없음)로 떨림 원천 차단, 로딩바만 scaleX 전환. */
+#bootSkeleton{background:
+ radial-gradient(ellipse 90% 55% at 50% 34%,rgba(46,84,120,.5),transparent 62%),
+ radial-gradient(ellipse 55% 38% at 78% 72%,rgba(150,104,44,.16),transparent 65%),
+ radial-gradient(ellipse 120% 90% at 50% 115%,rgba(10,22,40,.9),transparent 60%),#030408;
+ gap:26px;padding:24px;box-sizing:border-box}
+.boot-scene{width:min(360px,88vw);height:auto;display:block;
+ filter:drop-shadow(0 18px 44px rgba(0,0,0,.65))}
+#bootSkeleton .boot-title{font-size:clamp(21px,6vw,27px);letter-spacing:.4em;padding-left:.4em;
+ color:#ffe9bb;text-shadow:0 2px 18px rgba(255,205,120,.28)}
+#bootSkeleton .boot-sub{margin-top:9px;font-size:11px;letter-spacing:.46em;padding-left:.46em;color:#93a7c2;text-align:center}
+#bootSkeleton .boot-bar{width:min(300px,72vw);height:6px;background:rgba(255,255,255,.09);
+ box-shadow:inset 0 1px 3px rgba(0,0,0,.8),0 0 0 1px rgba(255,233,187,.08)}
+#bootSkeleton .boot-bar i{background:linear-gradient(90deg,#8fd8ef,#e8c98a 62%,#f2a541);
+ transition:transform .45s cubic-bezier(.3,.7,.3,1)!important}
 </style>
 </head>
 <body data-view="hunt">
 <a class="skip-link" href="#main">본문으로 건너뛰기</a>
 <div id="bootSkeleton" role="status" aria-label="FIRST LIGHT 불러오는 중">
-  <div class="boot-planet" aria-hidden="true"></div>
+  <svg class="boot-scene" viewBox="0 0 360 264" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="bpOcean" cx="34%" cy="28%" r="85%">
+        <stop offset="0%" stop-color="#cfeaf7"/><stop offset="26%" stop-color="#6fb3d4"/>
+        <stop offset="52%" stop-color="#2e6d9c"/><stop offset="78%" stop-color="#143a5e"/>
+        <stop offset="100%" stop-color="#081a30"/>
+      </radialGradient>
+      <linearGradient id="bpTerm" x1="0" y1="0" x2="1" y2=".55">
+        <stop offset="42%" stop-color="#000" stop-opacity="0"/>
+        <stop offset="74%" stop-color="#02060f" stop-opacity=".55"/>
+        <stop offset="100%" stop-color="#01030a" stop-opacity=".92"/>
+      </linearGradient>
+      <linearGradient id="bpRing" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#8a6a3c" stop-opacity=".15"/>
+        <stop offset="22%" stop-color="#d9b878" stop-opacity=".85"/>
+        <stop offset="50%" stop-color="#f4e2b8" stop-opacity=".95"/>
+        <stop offset="78%" stop-color="#c49a58" stop-opacity=".8"/>
+        <stop offset="100%" stop-color="#7a5c30" stop-opacity=".12"/>
+      </linearGradient>
+      <radialGradient id="bpMoon" cx="36%" cy="32%" r="80%">
+        <stop offset="0%" stop-color="#e8edf4"/><stop offset="60%" stop-color="#9aa7ba"/>
+        <stop offset="100%" stop-color="#4a5668"/>
+      </radialGradient>
+      <radialGradient id="bpGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="55%" stop-color="#7fc4e8" stop-opacity=".28"/>
+        <stop offset="78%" stop-color="#7fc4e8" stop-opacity=".1"/>
+        <stop offset="100%" stop-color="#7fc4e8" stop-opacity="0"/>
+      </radialGradient>
+      <clipPath id="bpClip"><circle cx="180" cy="128" r="78"/></clipPath>
+      <filter id="bpSoft" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="3.2"/>
+      </filter>
+    </defs>
+    <g fill="#dfeaf6">
+      <circle cx="34" cy="42" r="1.4" opacity=".8"/><circle cx="86" cy="20" r="1" opacity=".55"/>
+      <circle cx="300" cy="30" r="1.3" opacity=".75"/><circle cx="336" cy="84" r="1" opacity=".5"/>
+      <circle cx="22" cy="150" r="1.1" opacity=".6"/><circle cx="52" cy="224" r="1.3" opacity=".7"/>
+      <circle cx="322" cy="206" r="1.2" opacity=".65"/><circle cx="262" cy="238" r="1" opacity=".5"/>
+      <circle cx="128" cy="238" r=".9" opacity=".45"/><circle cx="214" cy="16" r=".9" opacity=".5"/>
+    </g>
+    <g stroke="#cfe6f5" stroke-width="1.1" opacity=".85" stroke-linecap="round">
+      <path d="M58 92v14M51 99h14"/><path d="M312 140v10M307 145h10"/>
+    </g>
+    <ellipse cx="180" cy="128" rx="168" ry="52" fill="none" stroke="#9fc6de"
+      stroke-width="1" stroke-dasharray="2 7" opacity=".35" transform="rotate(-14 180 128)"/>
+    <circle cx="180" cy="128" r="104" fill="url(#bpGlow)"/>
+    <g transform="rotate(-14 180 128)" fill="none">
+      <ellipse cx="180" cy="128" rx="152" ry="40" stroke="url(#bpRing)" stroke-width="13" opacity=".5"/>
+      <ellipse cx="180" cy="128" rx="152" ry="40" stroke="url(#bpRing)" stroke-width="4" opacity=".9"/>
+      <ellipse cx="180" cy="128" rx="134" ry="34" stroke="#e8d2a0" stroke-width="1.6" opacity=".55"/>
+    </g>
+    <circle cx="180" cy="128" r="78" fill="url(#bpOcean)"/>
+    <g clip-path="url(#bpClip)">
+      <path fill="#357d68" opacity=".9" d="M112 88l14-16 18-4 10 8 18-2 8 12-10 8 4 12-14 8-8-8-16 4-12-8-14 2-6-10Z"/>
+      <path fill="#4b9378" opacity=".85" d="M100 146l16-10 14 6 10 12-8 10 6 12-14 8-16-6-4-14-8-8Z"/>
+      <path fill="#b08d4e" opacity=".8" d="M194 152l20-8 18 8 6 14-12 12-20 2-14-10 2-14Z"/>
+      <path fill="#2c7263" opacity=".8" d="M210 70l18-6 14 8-2 14-16 8-14-8-4-10Z"/>
+      <g fill="#6fb08e" opacity=".55">
+        <circle cx="136" cy="84" r="3"/><circle cx="152" cy="94" r="2.2"/><circle cx="124" cy="98" r="2"/>
+        <circle cx="118" cy="158" r="2.6"/><circle cx="212" cy="164" r="2.4"/><circle cx="226" cy="82" r="2"/>
+        <circle cx="168" cy="118" r="1.8"/><circle cx="188" cy="104" r="1.6"/>
+      </g>
+      <path fill="#e9f4fa" opacity=".9" d="M140 56q40-14 80 0-14 10-40 10t-40-10Z"/>
+      <path fill="#dfeef7" opacity=".75" d="M148 202q32 10 64 0-12 12-32 12t-32-12Z"/>
+      <g fill="#fff" filter="url(#bpSoft)">
+        <ellipse cx="150" cy="104" rx="42" ry="9" opacity=".5" transform="rotate(-12 150 104)"/>
+        <ellipse cx="196" cy="132" rx="48" ry="10" opacity=".42" transform="rotate(-8 196 132)"/>
+        <ellipse cx="158" cy="168" rx="36" ry="8" opacity=".45" transform="rotate(-14 158 168)"/>
+        <ellipse cx="222" cy="92" rx="26" ry="7" opacity=".4" transform="rotate(-10 222 92)"/>
+      </g>
+      <circle cx="180" cy="128" r="78" fill="url(#bpTerm)"/>
+      <ellipse cx="146" cy="88" rx="34" ry="20" fill="#fff" opacity=".34" filter="url(#bpSoft)" transform="rotate(-24 146 88)"/>
+    </g>
+    <circle cx="180" cy="128" r="78" fill="none" stroke="#a8d8f2" stroke-width="1.6" opacity=".65"/>
+    <path d="M112 92a78 78 0 0 1 52-38" fill="none" stroke="#eaf7ff" stroke-width="2.4"
+      stroke-linecap="round" opacity=".8"/>
+    <g transform="rotate(-14 180 128)" fill="none">
+      <path d="M28 128a152 40 0 0 0 304 0" stroke="url(#bpRing)" stroke-width="13" opacity=".55"/>
+      <path d="M28 128a152 40 0 0 0 304 0" stroke="url(#bpRing)" stroke-width="4.5"/>
+      <path d="M46 128a134 34 0 0 0 268 0" stroke="#f0dcb0" stroke-width="1.6" opacity=".7"/>
+    </g>
+    <circle cx="302" cy="52" r="15" fill="url(#bpMoon)"/>
+    <circle cx="297" cy="47" r="3.4" fill="#7c8a9e" opacity=".7"/>
+    <circle cx="308" cy="57" r="2.4" fill="#7c8a9e" opacity=".6"/>
+    <circle cx="302" cy="52" r="15" fill="none" stroke="#dfeaf6" stroke-width=".8" opacity=".5"/>
+    <circle cx="44" cy="196" r="2.6" fill="#ffe9bb"/>
+    <circle cx="44" cy="196" r="6" fill="#ffe9bb" opacity=".18"/>
+  </svg>
   <div><div class="boot-title">FIRST LIGHT</div><div class="boot-sub">GALAXY FRONTIER</div></div>
   <div class="boot-bar" aria-hidden="true"><i></i></div>
 </div>
