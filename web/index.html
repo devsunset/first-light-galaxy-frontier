@@ -5431,6 +5431,60 @@ body:not([data-view="planet"]) #traj{display:none!important}
  .b5-cat-chips{grid-template-columns:repeat(4,minmax(0,1fr))}
  .b5-cat-chips .btn{font-size:13px;padding-inline:3px}
 }
+/* 발사 직후 비행 화면: 기존 궤적 캔버스는 행성 패널 뒤(z3)라 모바일에서
+   로켓이 가려졌다. 발사 성공 즉시 전체화면으로 궤적·행성·로켓·카운트다운·순위를 보여준다. */
+#flightScreen{position:fixed;inset:0;z-index:185;display:none;overflow:hidden;
+ background:radial-gradient(ellipse 90% 70% at 78% 18%,rgba(42,92,116,.42),transparent 58%),
+ radial-gradient(ellipse 70% 60% at 12% 88%,rgba(96,64,24,.34),transparent 62%),#02050a;
+ color:var(--ink)}
+#flightScreen.on{display:block}
+#flightCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.flight-top{position:absolute;z-index:2;top:calc(env(safe-area-inset-top,0px) + 18px);
+ left:18px;right:18px;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;
+ pointer-events:none}
+.flight-kicker{font-family:var(--mono);font-size:12px;font-weight:800;letter-spacing:.24em;
+ color:var(--accent-text);text-transform:uppercase;text-shadow:0 2px 18px #000}
+.flight-title{margin-top:7px;font-size:clamp(30px,8vw,54px);line-height:1.08;font-weight:900;
+ letter-spacing:-.02em;text-shadow:0 4px 30px #000;overflow-wrap:anywhere}
+.flight-route{margin-top:8px;color:#cfe3f5;font-size:15px;font-weight:700;line-height:1.45;
+ text-shadow:0 2px 16px #000}
+.flight-close{pointer-events:auto;flex:none;width:48px;height:48px;border-radius:50%;
+ border:1px solid rgba(var(--accent-rgb),.72);background:rgba(5,10,17,.82);color:#fff;
+ font-size:24px;line-height:1;cursor:pointer;box-shadow:0 12px 34px rgba(0,0,0,.45)}
+.flight-panel{position:absolute;z-index:2;left:14px;right:14px;
+ bottom:calc(env(safe-area-inset-bottom,0px) + 14px);padding:18px;border-radius:24px;
+ border:1px solid rgba(var(--accent-rgb),.58);
+ background:linear-gradient(155deg,rgba(18,28,43,.94),rgba(4,8,14,.96) 62%);
+ box-shadow:0 24px 70px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.09);
+ backdrop-filter:blur(14px)}
+.flight-stats{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(2,minmax(0,.82fr));
+ gap:10px;align-items:stretch}
+.flight-stat{min-width:0;padding:13px 14px;border-radius:16px;
+ border:1px solid rgba(190,220,245,.18);background:rgba(255,255,255,.045)}
+.flight-stat small{display:block;color:#b9cbdd;font-size:12px;font-weight:800;letter-spacing:.06em}
+.flight-stat strong{display:block;margin-top:5px;color:#fff;font-size:clamp(20px,5.6vw,31px);
+ line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.flight-stat span{display:block;margin-top:4px;color:#c7d7e8;font-size:13px;font-weight:700;
+ line-height:1.4;font-variant-numeric:tabular-nums}
+.flight-progress{height:11px;margin-top:14px;border-radius:999px;overflow:hidden;
+ background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.1)}
+.flight-progress i{display:block;width:100%;height:100%;transform-origin:left center;
+ background:linear-gradient(90deg,var(--cyan),var(--accent-bright));transition:transform .8s linear}
+.flight-note{margin-top:9px;color:#aebfd2;font-size:12.5px;line-height:1.45}
+.flight-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}
+.flight-actions .btn{width:100%;min-height:52px}
+@media(min-width:761px){
+ .flight-top{top:34px;left:44px;right:44px}
+ .flight-panel{left:50%;right:auto;width:min(760px,calc(100vw - 48px));
+  transform:translateX(-50%);bottom:30px;padding:22px}
+}
+@media(max-width:430px){
+ .flight-panel{left:10px;right:10px;padding:14px;border-radius:20px}
+ .flight-stats{gap:7px}.flight-stat{padding:11px 10px;border-radius:14px}
+ .flight-stat strong{font-size:19px}.flight-stat span{font-size:12px}
+ .flight-actions{gap:8px}.flight-actions .btn{padding-inline:8px;font-size:14px}
+}
+
 </style>
 </head>
 <body data-view="hunt">
@@ -5455,6 +5509,31 @@ body:not([data-view="planet"]) #traj{display:none!important}
   <div class="cine-eta" id="cineEta"></div>
   <div class="cine-sub" id="cineSub"></div>
 </div></div>
+
+<div id="flightScreen" role="dialog" aria-modal="true" aria-labelledby="flightTitle" hidden>
+ <canvas id="flightCanvas" aria-hidden="true"></canvas>
+ <div class="flight-top">
+  <div>
+   <div class="flight-kicker" id="flightKicker"></div>
+   <div class="flight-title" id="flightTitle"></div>
+   <div class="flight-route" id="flightRoute"></div>
+  </div>
+  <button type="button" class="flight-close" id="flightClose" aria-label="닫기">×</button>
+ </div>
+ <section class="flight-panel" aria-live="off">
+  <div class="flight-stats">
+   <div class="flight-stat"><small id="flightEtaLabel"></small><strong id="flightEta"></strong><span id="flightArrival"></span></div>
+   <div class="flight-stat"><small id="flightRankLabel"></small><strong id="flightRank"></strong><span id="flightRivals"></span></div>
+   <div class="flight-stat"><small id="flightProgressLabel"></small><strong id="flightProgressText"></strong><span id="flightPhase"></span></div>
+  </div>
+  <div class="flight-progress" id="flightProgressBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i id="flightProgressFill"></i></div>
+  <p class="flight-note" id="flightNote"></p>
+  <div class="flight-actions">
+   <button type="button" class="btn gold" id="flightDetail"></button>
+   <button type="button" class="btn" id="flightContinue"></button>
+  </div>
+ </section>
+</div>
 <div id="app">
   <header>
     <button class="brand" id="brandBtn" type="button" aria-label="FIRST LIGHT — 탐사 화면으로">
@@ -8651,6 +8730,7 @@ function bindConfirm(){
 }
 async function doLaunch(){
  if(S.launchState==='launching')return;
+ const launchedRocket=selectedRocket();
  S.launchState='launching';renderLaunchZone();
  announce(t().launching);
  try{
@@ -8678,14 +8758,21 @@ async function doLaunch(){
   }
   S.rivalsCount=rivalsCount;
   attachMission(mission);if(!S.user)saveGuestMission(mission);
+  if(launchedRocket){
+   mission.rocket_name=rocketName(launchedRocket);
+   mission.rocket_tier=launchedRocket.tier;
+   if(S.transit){S.transit.rocketName=mission.rocket_name;S.transit.tier=launchedRocket.tier}
+  }
   sfx('launch');haptic([60,50,120]);
   $('notice').classList.remove('on');
   const zone=$('launchZone');if(zone)zone.innerHTML='';setStatus('');
   if(S.transit)S.transit.rank=rank;
-  await launchCinematic(mission);
   S.launchState='enroute';
   updateHeader();renderBanner();
   if(S.route==='planet'){renderLaunchZone();renderRareGuide();tickPlanetStatus()}
+  /* 발사 성공 즉시 전체화면 비행 화면을 띄운다. 기존 시네마틱 문구만으로는
+     모바일 패널 뒤 궤적이 가려져 사용자가 발사됐는지 알기 어려웠다. */
+  showFlightScreen(mission);
   announce(t().cineKicker+' · '+t().arrivalAt(dateTimeText(S.transit.eta)));
  }catch(e){
   /* 실패: 이유 표시 + 확인 상태 복원 (잠금 금지) */
@@ -8786,6 +8873,168 @@ function launchCinematic(mission){
   requestAnimationFrame(step);
  });
 }
+
+/* ════════ 발사 직후 비행 화면 ════════ */
+let flightRaf=0,flightTimer=0,flightStartedAt=0,flightLastSecond=-1,flightMission=null;
+function flightPoint(k,w,h){
+ const x0=w*.08,y0=h*.72,x1=w*.79,y1=h*.29;
+ return[x0+(x1-x0)*k,y0+(y1-y0)*Math.pow(k,1.42)-Math.sin(k*Math.PI)*h*.06];
+}
+function flightAngle(k,w,h){
+ const[ax,ay]=flightPoint(Math.max(0,k-.015),w,h);
+ const[bx,by]=flightPoint(Math.min(1,k+.015),w,h);
+ return Math.atan2(by-ay,bx-ax);
+}
+function drawFlightPlanet(x,cx,cy,R){
+ const p=S.current;if(!p)return;
+ const tex=cachedTexture(p),ring=planetRingSeed(p);
+ const glow=x.createRadialGradient(cx,cy,R*.2,cx,cy,R*1.75);
+ glow.addColorStop(0,'rgba(150,220,250,.34)');glow.addColorStop(1,'rgba(150,220,250,0)');
+ x.fillStyle=glow;x.beginPath();x.arc(cx,cy,R*1.75,0,7);x.fill();
+ drawPlanetRing(x,cx,cy,R,ring,false);
+ x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();
+ x.drawImage(tex,cx-R,cy-R,R*2,R*2);
+ const shade=x.createRadialGradient(cx-R*.45,cy-R*.42,R*.12,cx,cy,R*1.28);
+ shade.addColorStop(0,'rgba(0,0,0,0)');shade.addColorStop(.68,'rgba(0,0,0,.12)');
+ shade.addColorStop(1,'rgba(0,0,0,.9)');x.fillStyle=shade;
+ x.fillRect(cx-R,cy-R,R*2,R*2);x.restore();
+ x.beginPath();x.arc(cx,cy,R,0,7);x.strokeStyle='rgba(190,230,252,.82)';
+ x.lineWidth=2;x.shadowColor='rgba(140,205,245,.9)';x.shadowBlur=28;x.stroke();x.shadowBlur=0;
+ drawPlanetRing(x,cx,cy,R,ring,true);
+}
+function updateFlightScreen(now=nowMs()){
+ const screen=$('flightScreen');
+ if(!screen||screen.hidden||!S.transit)return;
+ const tr=S.transit,ko=S.lang==='ko';
+ const remain=Math.max(0,(tr.eta-now)/1000);
+ const actual=tr.eta>tr.launched?clamp((now-tr.launched)/(tr.eta-tr.launched),0,1):1;
+ const rank=tr.rank??flightMission?.rank??null;
+ const rivals=S.rivalsCount??(tr.rivals||[]).length;
+ const phase=remain<=0?(ko?'도착 판정 중':'Arrival check')
+  :actual<.12?(ko?'대기권 이탈':'Leaving atmosphere')
+  :actual<.55?(ko?'심우주 항행 중':'Deep-space cruise')
+  :actual<.88?(ko?'목표 행성 접근 중':'Approaching target')
+  :(ko?'감속 · 도착 준비':'Decelerating');
+ $('flightKicker').textContent=ko?'발사 완료 · 항행 시작':'LAUNCHED · VOYAGE BEGUN';
+ $('flightTitle').textContent=S.current?.name||flightMission?.body_name||'—';
+ const rocketNameText=tr.rocketName||flightMission?.rocket_name||(ko?'내 로켓':'My rocket');
+ $('flightRoute').textContent=ko?`${rocketNameText} · 목표 행성을 향해 날아가고 있습니다.`
+  :`${rocketNameText} is flying toward the target planet.`;
+ $('flightEtaLabel').textContent=ko?'도착까지':'ARRIVAL IN';
+ $('flightEta').textContent=etaText(remain);
+ $('flightArrival').textContent=ko?`도착 ${dateTimeText(tr.eta)}`:`Arrives ${dateTimeText(tr.eta)}`;
+ $('flightRankLabel').textContent=ko?'현재 순위':'CURRENT RANK';
+ $('flightRank').textContent=rank?(ko?`${rank}위`:`#${rank}`):(ko?'집계 중':'Pending');
+ $('flightRivals').textContent=rivals>0?(ko?`경쟁 로켓 ${rivals}대`:`${rivals} rival rocket(s)`):t().noRivals;
+ $('flightProgressLabel').textContent=ko?'항행 진행률':'PROGRESS';
+ $('flightProgressText').textContent=`${(actual*100).toFixed(actual<.1?1:0)}%`;
+ $('flightPhase').textContent=phase;
+ $('flightProgressFill').style.transform=`scaleX(${actual})`;
+ $('flightProgressBar').setAttribute('aria-valuenow',String(Math.round(actual*100)));
+ $('flightProgressBar').setAttribute('aria-label',ko?'항행 진행률':'Voyage progress');
+ $('flightNote').textContent=ko
+  ?'궤적은 보기 쉽게 확대한 연출입니다. 카운트다운·순위·진행률은 실제 항행 데이터입니다.'
+  :'Trajectory is enlarged for visibility. Countdown, rank, and progress use live voyage data.';
+ $('flightDetail').textContent=ko?'행성 상세 보기':'Planet details';
+ $('flightContinue').textContent=ko?'계속 탐사':'Keep exploring';
+ $('flightClose').setAttribute('aria-label',ko?'비행 화면 닫기':'Close flight screen');
+}
+function drawFlight(now){
+ const screen=$('flightScreen'),canvas=$('flightCanvas');
+ if(!screen||screen.hidden||!canvas||!S.transit)return;
+ const dpr=Math.min(devicePixelRatio||1,innerWidth<760?1.5:2);
+ const w=innerWidth,h=innerHeight;
+ if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ }
+ const x=canvas.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+ x.clearRect(0,0,w,h);
+ const reduced=fxReduced();
+ const elapsed=reduced?4200:now-flightStartedAt;
+ const actual=S.transit.eta>S.transit.launched
+  ?clamp((nowMs()-S.transit.launched)/(S.transit.eta-S.transit.launched),0,1):1;
+ /* 실제 진행률은 0% 근처라 로켓이 출발점에 붙어 보이지 않게, 발사 연출로
+    궤적 중반까지 날아오른 뒤 천천히 전진한다. 수치 패널은 실제값을 쓴다. */
+ const launchK=1-Math.pow(1-clamp(elapsed/3600,0,1),3);
+ const drift=reduced?0:clamp((elapsed-3600)/90000,0,.08);
+ const visualK=clamp(Math.max(actual,.035+launchK*.34+drift),0,.96);
+ /* 별과 속도선 */
+ const starRand=rng(20261224);
+ for(let i=0;i<150;i++){
+  const sx=starRand()*w,sy=starRand()*h*.78;
+  const speed=reduced?0:(elapsed*.018*(.35+starRand()))%(w+80);
+  const px=((sx-speed)%(w+80)+(w+80))%(w+80)-40;
+  const len=reduced?0:8+starRand()*34*launchK;
+  x.strokeStyle=`rgba(205,232,252,${.18+starRand()*.62})`;
+  x.lineWidth=starRand()<.08?2:1;
+  x.beginPath();x.moveTo(px,sy);x.lineTo(px+len,sy+len*.22);x.stroke();
+ }
+ const[destX,destY]=flightPoint(1,w,h);
+ const planetR=clamp(Math.min(w,h)*.19,64,150);
+ drawFlightPlanet(x,destX,destY,planetR);
+ /* 남은 궤적 */
+ const stroke=(from,to,style,width,dash=[])=>{
+  x.beginPath();x.setLineDash(dash);x.strokeStyle=style;x.lineWidth=width;x.lineCap='round';
+  for(let i=0;i<=80;i++){const k=from+(to-from)*i/80;const[px,py]=flightPoint(k,w,h);
+   i?x.lineTo(px,py):x.moveTo(px,py)}
+  x.stroke();x.setLineDash([]);
+ };
+ stroke(visualK,1,'rgba(159,227,242,.58)',2,[3,9]);
+ stroke(0,visualK,'rgba(105,190,240,.16)',13);
+ stroke(0,visualK,'rgba(170,225,255,.48)',5);
+ stroke(0,visualK,'rgba(255,255,255,.94)',2);
+ /* 출발점 */
+ const[originX,originY]=flightPoint(0,w,h);
+ const og=x.createRadialGradient(originX,originY,0,originX,originY,54);
+ og.addColorStop(0,'rgba(170,218,255,.95)');og.addColorStop(1,'rgba(170,218,255,0)');
+ x.fillStyle=og;x.beginPath();x.arc(originX,originY,54,0,7);x.fill();
+ x.fillStyle='#eef7ff';x.beginPath();x.arc(originX,originY,5,0,7);x.fill();
+ /* 경쟁 로켓은 순위 패널에 표시한다. 궤적 위에 겹쳐 그리면 내 로켓과
+    패널에 가려 지저분해져 비행 화면에서는 내 로켓만 크게 보여준다. */
+ const[rocketX,rocketY]=flightPoint(visualK,w,h);
+ const rocketSize=w<760?64:88;
+ drawShip(x,rocketX,rocketY,flightAngle(visualK,w,h),rocketSize,
+  S.transit.tier||flightMission?.rocket_tier||1,1,now,true);
+ drawLabel(x,rocketX,rocketY-rocketSize*.68,
+  S.lang==='ko'?`내 로켓${S.transit.rank?` · ${S.transit.rank}위`:''}`:`MY ROCKET${S.transit.rank?` · #${S.transit.rank}`:''}`,true);
+ const sec=Math.floor(nowMs()/1000);
+ if(sec!==flightLastSecond){flightLastSecond=sec;updateFlightScreen()}
+ if(!reduced)flightRaf=requestAnimationFrame(drawFlight);
+}
+function hideFlightScreen(){
+ const screen=$('flightScreen');if(!screen)return;
+ screen.hidden=true;screen.classList.remove('on');
+ if(flightRaf)cancelAnimationFrame(flightRaf);flightRaf=0;
+ if(flightTimer)clearInterval(flightTimer);flightTimer=0;
+}
+function showFlightScreen(mission){
+ if(!S.transit)return;
+ flightMission=mission||S.myMission||flightMission;
+ if(flightMission?.rank!=null)S.transit.rank=flightMission.rank;
+ const screen=$('flightScreen');if(!screen)return;
+ screen.hidden=false;screen.classList.add('on');
+ flightStartedAt=performance.now();flightLastSecond=-1;
+ updateFlightScreen();
+ if(flightRaf)cancelAnimationFrame(flightRaf);
+ if(flightTimer)clearInterval(flightTimer);
+ /* 연출 줄이기에서도 카운트다운·순위는 1초마다 실제값으로 갱신한다. */
+ flightTimer=setInterval(updateFlightScreen,1000);
+ flightRaf=requestAnimationFrame(drawFlight);
+ requestAnimationFrame(()=>$('flightDetail')?.focus({preventScroll:true}));
+}
+function bindFlightScreen(){
+ const screen=$('flightScreen');if(!screen||screen.dataset.bound)return;
+ screen.dataset.bound='1';
+ $('flightClose').onclick=hideFlightScreen;
+ $('flightDetail').onclick=()=>{hideFlightScreen();if(S.route==='planet'){renderPlanet();
+  $('view-planet').scrollTop=0}};
+ $('flightContinue').onclick=()=>{hideFlightScreen();location.hash='#/hunt';enterHunt(true)};
+ screen.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();hideFlightScreen()}
+ });
+}
+bindFlightScreen();
+
 function tickPlanetStatus(){
  const hud=$('planetTransitHud');
  if(S.route!=='planet'||!S.transit||S.launchState!=='enroute'){
@@ -8854,6 +9103,9 @@ function tickPlanetStatus(){
    <div class="pth-race">
     <div class="pth-race-title">${esc(ko?'경쟁 로켓 순위':'Race standings')}</div>
     ${raceRows}${raceNote}
+   </div>
+   <div class="actions" style="margin-top:14px">
+    <button type="button" class="btn gold" onclick="showFlightScreen()">${esc(ko?'로켓 비행 화면 보기':'View rocket flight')}</button>
    </div>`;
  }
  setStatus(`<span class="${urgent?'window-urgent':''}">${esc(phase)} · ${esc(t().transit(rank,etaLabel,rivalsN))}</span>
@@ -9061,6 +9313,7 @@ function showRegistrationCeremony(planet,detail){
 }
 async function onTransitArrived(){
  if(!S.transit)return;
+ hideFlightScreen();
  if(S.transit.guest){
   const won=S.transit.rank===1;
   S.launchState=won?'arrived':'lost';
