@@ -4545,8 +4545,8 @@ input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;c
  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.08)}
 .sig-strength i{display:block;height:100%;border-radius:999px}
 /* 유리병/정거장 SVG 아이콘 크기 통일 */
-.note-bottle{display:inline-flex}
-.note-bottle svg{width:54px;height:54px}
+.note-bottle{display:inline-flex;filter:drop-shadow(0 10px 26px rgba(87,200,232,.35))}
+.note-bottle svg{width:118px;height:118px}
 .bottle-fly svg{width:44px;height:44px}
 .section-head h2 svg,.today-chip svg,.note-meta svg,.tier-chip svg,
 .detail-kicker svg,.btn svg{width:18px;height:18px;vertical-align:-3px;flex:none}
@@ -6616,13 +6616,53 @@ function curIcon(kind){
   data_shards:'<path d="M12 2.8 19 9l-7 12.2L5 9Z" fill="rgba(124,196,232,.16)" stroke="'+c+'" stroke-width="1.7" stroke-linejoin="round"/><path d="M5 9h14M12 2.8 9 9l3 12.2L15 9Z" fill="none" stroke="'+c+'" stroke-width="1.1" opacity=".65"/>',
   propellant:'<path d="M12 3c2.8 3.6 5.4 7 5.4 10.2a5.4 5.4 0 1 1-10.8 0C6.6 10 9.2 6.6 12 3Z" fill="rgba(240,168,104,.16)" stroke="'+c+'" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.4 14.2a2.7 2.7 0 0 0 2.2 3" fill="none" stroke="'+c+'" stroke-width="1.5" stroke-linecap="round"/>',
   event_ticket:'<path d="M3.5 8.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v2a2.6 2.6 0 0 0 0 5.2v1.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-1.8a2.6 2.6 0 0 0 0-5.2Z" fill="rgba(165,143,214,.16)" stroke="'+c+'" stroke-width="1.7" stroke-linejoin="round"/><path d="M14.5 7v10" stroke="'+c+'" stroke-width="1.4" stroke-dasharray="2.4 2.6"/>',
-  bottle:'<path d="M10 2.8h4v3.2l1.7 2.6c.5.8.8 1.7.8 2.7v7.2c0 1.7-1.3 3-3 3h-4c-1.7 0-3-1.3-3-3v-7.2c0-1 .3-1.9.8-2.7L10 6Z" fill="rgba(159,227,242,.14)" stroke="'+c+'" stroke-width="1.7" stroke-linejoin="round"/><path d="M7.6 14.5c1.6-1.1 3.2 1.1 4.8 0s3.2 1.1 4 0" fill="none" stroke="'+c+'" stroke-width="1.4" stroke-linecap="round"/>',
+  bottle:'<path d="M10 3.4h4V6l1.8 2.7c.5.8.8 1.7.8 2.7v6.9c0 1.8-1.4 3.2-3.2 3.2H10.6c-1.8 0-3.2-1.4-3.2-3.2v-6.9c0-1 .3-1.9.8-2.7L10 6Z" fill="rgba(94,200,232,.28)" stroke="'+c+'" stroke-width="1.5" stroke-linejoin="round"/><path d="M9.7 1.8h4.6l-.4 2.6H10.1Z" fill="#d9a45c" stroke="#f2d492" stroke-width=".8" stroke-linejoin="round"/><path d="M9.6 12.6c1.7-1 3.1 1 4.8 0v6.2c0 1-.8 1.8-1.8 1.8h-1.2c-1 0-1.8-.8-1.8-1.8Z" fill="rgba(45,170,205,.45)"/><g transform="rotate(-14 12 15.6)"><rect x="9.4" y="12.2" width="5.2" height="6.8" rx="1" fill="#f4e3bb" stroke="#c99b57" stroke-width=".7"/><path d="M10.6 14.4h2.8M10.6 16.2h2.8" stroke="#a97c3f" stroke-width=".7" stroke-linecap="round"/></g><path d="M9.3 8.6c-.7 1-.9 2-.9 3.4v5" fill="none" stroke="#eafaff" stroke-width="1.1" stroke-linecap="round" opacity=".85"/><circle cx="15.6" cy="9.4" r=".8" fill="#fff3c4"/>',
   station:'<circle cx="12" cy="12" r="3.2" fill="rgba(232,201,122,.18)" stroke="'+c+'" stroke-width="1.7"/><path d="M3 8.5 8.8 11M21 8.5 15.2 11M3 15.5 8.8 13M21 15.5 15.2 13" stroke="'+c+'" stroke-width="1.6" stroke-linecap="round"/><rect x="1.8" y="6.8" width="3.4" height="3.4" rx=".8" fill="none" stroke="'+c+'" stroke-width="1.4"/><rect x="18.8" y="6.8" width="3.4" height="3.4" rx=".8" fill="none" stroke="'+c+'" stroke-width="1.4"/><rect x="1.8" y="13.8" width="3.4" height="3.4" rx=".8" fill="none" stroke="'+c+'" stroke-width="1.4"/><rect x="18.8" y="13.8" width="3.4" height="3.4" rx=".8" fill="none" stroke="'+c+'" stroke-width="1.4"/>',
   planet:'<circle cx="11" cy="12" r="6.4" fill="rgba(143,227,200,.14)" stroke="'+c+'" stroke-width="1.7"/><ellipse cx="11" cy="12" rx="10" ry="3.4" fill="none" stroke="'+c+'" stroke-width="1.3" opacity=".75" transform="rotate(-16 11 12)"/>',
   flag:'<path d="M6 21V4" stroke="'+c+'" stroke-width="1.9" stroke-linecap="round"/><path d="M6 4.6h11l-3 3.7 3 3.7H6Z" fill="rgba(232,201,122,.2)" stroke="'+c+'" stroke-width="1.6" stroke-linejoin="round"/>',
   rocket:'<path d="M12 2.6c2.9 2.4 4.4 6 4.4 10.2l-2.2 3.4H9.8L7.6 12.8C7.6 8.6 9.1 5 12 2.6Z" fill="rgba(159,227,242,.14)" stroke="'+c+'" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="9" r="1.9" fill="none" stroke="'+c+'" stroke-width="1.4"/><path d="M7.6 13.5 4.8 17l3.2-.7M16.4 13.5l2.8 3.5-3.2-.7M10.4 18.4c.4 1.2 1 2.2 1.6 3 .6-.8 1.2-1.8 1.6-3" fill="none" stroke="'+c+'" stroke-width="1.5" stroke-linejoin="round"/>',
   item:'<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9Z" fill="rgba(201,212,226,.12)" stroke="'+c+'" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 7.5 12 12l8-4.5M12 12v9" fill="none" stroke="'+c+'" stroke-width="1.2" opacity=".7"/>'};
  return `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[kind]||paths.item}</svg>`;
+}
+/* 유리병 편지 히어로 엠블럼: 행성 로고처럼 금테 메달리온 + 궤도 링 + 빛나는 유리병 */
+function bottleEmblem(){
+ return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
+ <radialGradient id="beBg" cx="38%" cy="30%" r="80%"><stop offset="0%" stop-color="#1d3a52"/><stop offset="55%" stop-color="#0c1a2c"/><stop offset="100%" stop-color="#050a14"/></radialGradient>
+ <linearGradient id="beGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#d9f6ff" stop-opacity=".85"/><stop offset="38%" stop-color="#7fd4ef" stop-opacity=".38"/><stop offset="72%" stop-color="#2b7fa8" stop-opacity=".42"/><stop offset="100%" stop-color="#bdefff" stop-opacity=".65"/></linearGradient>
+ <linearGradient id="beSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#57e0d2" stop-opacity=".75"/><stop offset="100%" stop-color="#146b96" stop-opacity=".9"/></linearGradient>
+ <linearGradient id="beGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffe9b0"/><stop offset="48%" stop-color="#d9a45c"/><stop offset="100%" stop-color="#8a5a24"/></linearGradient>
+ <linearGradient id="bePaper" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#fff6dc"/><stop offset="55%" stop-color="#f0d9a4"/><stop offset="100%" stop-color="#c9a15e"/></linearGradient>
+ <radialGradient id="beGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#8fe8ff" stop-opacity=".5"/><stop offset="100%" stop-color="#8fe8ff" stop-opacity="0"/></radialGradient>
+ <clipPath id="beClip"><path d="M52 34h16v9c7 4.5 11 10.5 11 19v24c0 8-6 13-14 13H55c-8 0-14-5-14-13V62c0-8.5 4-14.5 11-19Z"/></clipPath></defs>
+ <circle cx="60" cy="60" r="57" fill="url(#beBg)" stroke="url(#beGold)" stroke-width="2.4"/>
+ <circle cx="60" cy="60" r="51.5" fill="none" stroke="#9fe3f2" stroke-width=".8" opacity=".35"/>
+ <circle cx="60" cy="62" r="34" fill="url(#beGlow)"/>
+ <g fill="#eaf7ff"><circle cx="28" cy="34" r="1.5"/><circle cx="92" cy="28" r="1.2"/><circle cx="99" cy="52" r="1.4"/><circle cx="22" cy="66" r="1.1"/><circle cx="84" cy="92" r="1.3"/><circle cx="34" cy="94" r="1"/></g>
+ <path d="M88 36l1.6 4.4L94 42l-4.4 1.6L88 48l-1.6-4.4L82 42l4.4-1.6Z" fill="#ffe9b0"/>
+ <path d="M30 78l1.1 3 3 1.1-3 1.1L30 86.2l-1.1-3-3-1.1 3-1.1Z" fill="#bdefff" opacity=".9"/>
+ <g transform="rotate(-7 60 62)">
+  <path d="M52 34h16v9c7 4.5 11 10.5 11 19v24c0 8-6 13-14 13H55c-8 0-14-5-14-13V62c0-8.5 4-14.5 11-19Z" fill="url(#beGlass)" stroke="#cdefff" stroke-width="2.2" stroke-linejoin="round"/>
+  <g clip-path="url(#beClip)">
+   <path d="M38 74c7-5 14 4 22 0s15 4 22-1v28H38Z" fill="url(#beSea)"/>
+   <circle cx="50" cy="86" r="2" fill="#dffaff" opacity=".65"/><circle cx="70" cy="90" r="1.5" fill="#dffaff" opacity=".55"/><circle cx="63" cy="82" r="1.2" fill="#fff3c4" opacity=".8"/>
+   <g transform="rotate(-13 60 72)">
+    <rect x="49" y="56" width="22" height="31" rx="4" fill="url(#bePaper)" stroke="#a97c3f" stroke-width="1.2"/>
+    <ellipse cx="60" cy="56.5" rx="11" ry="3.4" fill="#fff6dc" stroke="#a97c3f" stroke-width="1"/>
+    <path d="M54 64h12M54 69h12M54 74h8" stroke="#9a7439" stroke-width="1.7" stroke-linecap="round"/>
+    <circle cx="65" cy="81" r="3.6" fill="#c8553d" stroke="#f2b09a" stroke-width=".8"/>
+    <path d="M63.6 81h2.8M65 79.6v2.8" stroke="#ffe3d6" stroke-width=".9" stroke-linecap="round"/>
+   </g>
+   <path d="M47 50c-2.6 3.4-3.8 7-3.8 12v17" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" opacity=".75"/>
+   <circle cx="74" cy="54" r="1.8" fill="#fff3c4"/>
+  </g>
+  <path d="M50.5 35.5h19" stroke="url(#beGold)" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M52.5 22h15l-1.6 13H54.1Z" fill="url(#beGold)" stroke="#ffe9b0" stroke-width="1.1" stroke-linejoin="round"/>
+  <path d="M53.4 27h13.2M54 31h12" stroke="#7c4f1d" stroke-width="1.3" stroke-linecap="round" opacity=".65"/>
+ </g>
+ <ellipse cx="60" cy="62" rx="53" ry="17" fill="none" stroke="url(#beGold)" stroke-width="1.7" opacity=".8" transform="rotate(-16 60 62)"/>
+ <circle cx="105" cy="47" r="3.4" fill="#8fe3c8" stroke="#eafff5" stroke-width="1"/>
+ <ellipse cx="60" cy="103" rx="24" ry="4.5" fill="#57c8e8" opacity=".22"/>
+ </svg>`;
 }
 function curChip(kind,label,value,hot=false){
  return `<span class="cur${hot?' hot':''}" title="${esc(label)}" aria-label="${esc(label)} ${esc(String(value))}">${curIcon(kind)}<label>${esc(label)}</label><b>${value}</b></span>`;
@@ -15882,7 +15922,7 @@ function renderNotes(){
   </section>`;
  }else{
   main=`<div class="note-hero">
-   <span class="note-bottle" aria-hidden="true">${curIcon('bottle')}</span>
+   <span class="note-bottle" aria-hidden="true">${bottleEmblem()}</span>
    <p class="detail-sub" style="margin:10px 0 4px">${esc(c.floating(d.floating||0))}</p>
    <p class="note" style="margin:0 0 14px">${esc(c.quota(d.sent_today||0,d.daily_send||5,d.received_today||0,d.daily_receive||5))}</p>
    <textarea class="note-compose" id="noteCompose" maxlength="140" placeholder="${esc(c.compose)}">${esc(S.noteDraft||'')}</textarea>
