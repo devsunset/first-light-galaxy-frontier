@@ -693,6 +693,12 @@ check('티켓 일일 캡: 발견 3장·도착 2장, 그 외 출처 무제한', (
   assert.equal(ticketDailyCap('signup'), null);
   assert.deepEqual(Object.keys(TICKET_DAILY_CAPS).sort(), ['arrival', 'discovery']);
 });
+check('티켓 캡 쿼리: sum(amount) bigint와 $2 int 타입 충돌 방지 캐스트', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  assert.ok(worker.includes('COALESCE(sum(amount),0)::int'));
+  assert.ok(worker.includes('SELECT $1,$2::int,$3,$4'));
+  assert.ok(!worker.includes('COALESCE(sum(amount),0) FROM event_ticket_grants'));
+});
 check('이벤트 뽑기 기댓값: 수술 후 크레딧 EV 100 이하', () => {
   const evCr = EVENT_TABLE.reduce((a, e) => a + e.probability * (e.reward.credits || 0), 0) / 100;
   const evSh = EVENT_TABLE.reduce((a, e) => a + e.probability * (e.reward.data_shards || 0), 0) / 100;

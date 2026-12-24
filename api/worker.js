@@ -1798,6 +1798,8 @@ export function ticketDailyCap(source) {
  * 반환: {granted, capped}
  */
 async function grantEventTickets(env, { userId, amount, source, key }) {
+  // 주의: sum(amount)는 bigint라 $2를 int로 캐스트하지 않으면
+  // 'inconsistent types deduced for parameter $2' (42P08)로 전체가 실패한다.
   const cap = ticketDailyCap(source);
   const unapplied = `EXISTS (SELECT 1 FROM event_ticket_grants
                              WHERE idempotency_key = $4 AND applied_at IS NULL)`;
@@ -1809,13 +1811,13 @@ async function grantEventTickets(env, { userId, amount, source, key }) {
   queries.push(
     cap != null
       ? { query: `INSERT INTO event_ticket_grants (user_id, amount, source, idempotency_key)
-                  SELECT $1,$2,$3,$4
+                  SELECT $1,$2::int,$3,$4
                   WHERE EXISTS (SELECT 1 FROM event_ticket_grants
                                 WHERE idempotency_key = $4)
-                     OR (SELECT COALESCE(sum(amount),0) FROM event_ticket_grants
+                     OR (SELECT COALESCE(sum(amount),0)::int FROM event_ticket_grants
                          WHERE user_id = $1 AND source = $3
                            AND created_at >= (date_trunc('day', now() AT TIME ZONE 'UTC')
-                                              AT TIME ZONE 'UTC')) + $2 <= $5
+                                              AT TIME ZONE 'UTC')) + $2::int <= $5::int
                   ON CONFLICT (idempotency_key) DO NOTHING`,
           params: [userId, amount, source, key, cap] }
       : { query: `INSERT INTO event_ticket_grants (user_id, amount, source, idempotency_key)

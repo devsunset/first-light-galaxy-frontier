@@ -6321,7 +6321,7 @@ function curEnergy(){
  return g.energy;
 }
 function spendGuestEnergy(){curEnergy();S.guestEnergy.energy=Math.max(0,S.guestEnergy.energy-1);S.guestEnergy.at=Date.now()}
-function showAttemptConfirm(index){
+function showAttemptConfirm(index,errorMsg){
  const sig=S.signals[index];if(!sig)return;
  const rate=Math.round(signalRate(sig)*100);
  let box=$('attemptBox');
@@ -6346,6 +6346,7 @@ function showAttemptConfirm(index){
    <button class="btn gold" id="attemptGo" ${curEnergy()<1?'disabled':''}>${esc(t().attemptGo)} · ${rate}%</button>
    <button class="btn" id="attemptCancel">${esc(t().attemptCancel)}</button>
   </div>
+  ${errorMsg?`<p class="teleport-note" role="alert">${esc(errorMsg)}</p>`:''}
   ${curEnergy()<1?`<p class="teleport-note">${esc(t().noEnergy)}</p>`:''}
  </div>`;
  box.classList.add('on');
@@ -6365,9 +6366,13 @@ async function attemptDiscoveryInner(index){
  if(typeof b5CheckMark==='function')b5CheckMark('discover');
  try{
   if(S.user){
+   /* 서버 오류 시 같은 attempt_key로 재시도해야 에너지 이중 차감 없이
+      이미 처리된 결과를 그대로 돌려받는다. */
+   if(!sig._attemptKey)sig._attemptKey=crypto.randomUUID();
    const d=await api('/api/discover',{method:'POST',
     body:JSON.stringify({scan_id:S.scanId,signal_index:sig.index,
-     attempt_key:crypto.randomUUID()})});
+     attempt_key:sig._attemptKey})});
+   sig._attemptKey=null;
    if(d.energy)S.energy=d.energy;
    if(d.success===false){
     sig.failCount=(sig.failCount||0)+1;sig.success_rate=d.next_success_rate;
@@ -6396,10 +6401,14 @@ async function attemptDiscoveryInner(index){
    celebrateDiscovery(S.justDiscovered.grade,sig.planet?.name);
   }
  }catch(e){
-  notice(e.message);
-  if(e.code==='no_energy'){updateCaptureBtn()}
-  else{S.huntDirty=true;enterHunt(true)}
- }finally{scope.capturing=false;updateCaptureBtn()}
+  if(e.code==='no_energy'){notice(e.message);updateCaptureBtn()}
+  else if(['scan_expired','scan_consumed','scan_not_found','bad_signal'].includes(e.code)){
+   notice(e.message);S.huntDirty=true;enterHunt(true,true);
+  }else{
+   /* 화면을 갈아엎지 않고 이유를 모달에 보여주며 같은 키로 재시도하게 한다. */
+   scope.capturing=true;showAttemptConfirm(index,e.message);
+  }
+ }finally{if(!$('attemptBox')?.classList.contains('on'))scope.capturing=false;updateCaptureBtn()}
 }
 async function captureSignal(index){
  if(scope.capturing)return;scope.capturing=true;scope.captureStartedAt=performance.now();updateCaptureBtn();sfx('capture');haptic(35);
