@@ -5964,6 +5964,62 @@ header #authBtn svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) 
  .sector-badge-btn,.sector-chip{transition:none!important}
  .sector-badge-btn:active,.sector-chip:hover{transform:none!important}
 }
+
+/* ══ 탐사 허브: 오늘 과제·이벤트·탐사단·유리병 편지 그룹 패널 (2026-12-25) ══ */
+.hunt-hub{position:relative;isolation:isolate;overflow:hidden;margin-top:14px;padding:14px;
+ border-radius:20px;border:1px solid rgba(var(--accent-rgb),.42);
+ background:radial-gradient(120% 90% at 12% 0%,rgba(88,124,168,.34),transparent 55%),
+  radial-gradient(90% 80% at 92% 100%,rgba(122,84,28,.30),transparent 58%),
+  linear-gradient(165deg,rgba(30,44,66,.92),rgba(7,11,19,.96) 62%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -18px 34px rgba(0,0,0,.38),0 18px 42px rgba(0,0,0,.46)}
+.hunt-hub::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.55;
+ background-image:radial-gradient(circle,rgba(255,255,255,.75) .7px,transparent 1.1px),
+  radial-gradient(circle,rgba(159,227,242,.65) .6px,transparent 1px);
+ background-size:74px 58px,113px 83px;background-position:8px 10px,38px 30px}
+.hunt-hub-head{display:flex;align-items:center;gap:10px;margin:0 2px 12px}
+.hunt-hub-head::after{content:"";flex:1;height:1px;
+ background:linear-gradient(90deg,rgba(var(--accent-rgb),.55),transparent)}
+.hunt-hub-head small{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.24em;color:var(--cyan)}
+.hunt-hub-head h2{font-size:16px;font-weight:900;letter-spacing:.02em;color:#fff6e2;white-space:nowrap}
+.hunt-hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hub-tile{position:relative;display:grid;grid-template-columns:38px minmax(0,1fr);align-items:center;gap:10px;
+ width:100%;min-width:0;min-height:66px;padding:10px 12px;border-radius:15px;text-align:left;
+ border:1px solid rgba(200,216,238,.24);color:#eef3fa;font:inherit;cursor:pointer;
+ background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.025) 52%,rgba(0,0,0,.34));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -10px 18px rgba(0,0,0,.28),0 8px 20px rgba(0,0,0,.30);
+ transition:transform .15s ease,border-color .15s ease,filter .15s ease}
+button.hub-tile:hover{border-color:rgba(255,226,168,.8);filter:brightness(1.10);transform:translateY(-1px)}
+button.hub-tile:active{transform:translateY(1px)}
+.hub-tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hub-tile.gold{border-color:rgba(255,222,150,.78);
+ background:radial-gradient(120% 130% at 18% 0%,rgba(255,226,150,.34),transparent 56%),
+  linear-gradient(160deg,rgba(122,84,28,.72),rgba(43,30,12,.92));
+ box-shadow:inset 0 1px 0 rgba(255,246,218,.5),0 10px 26px rgba(190,130,40,.28)}
+.hub-ico{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;flex:none;
+ border:1px solid rgba(255,226,168,.55);color:#ffe2a8;
+ background:radial-gradient(circle at 34% 26%,rgba(255,246,218,.34),rgba(255,215,106,.10) 46%,rgba(0,0,0,.42));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset -5px -7px 12px rgba(0,0,0,.5),0 6px 14px rgba(0,0,0,.4)}
+.hub-ico svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hub-tile.gold .hub-ico{color:#2a1c07;border-color:rgba(255,246,218,.95);
+ background:radial-gradient(circle at 34% 26%,#fff6da,#ffd76a 52%,#b97f26)}
+.hub-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hub-label{font-size:13.5px;font-weight:850;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hub-value{font-size:11.5px;font-weight:700;line-height:1.3;color:var(--accent-text);
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.hub-tile:not(.gold) .hub-value{color:#aebdd2}
+.hub-tile-reset{grid-column:1/-1;min-height:54px;cursor:default}
+.hub-tile-reset .hub-text{flex-direction:row;align-items:baseline;gap:10px}
+.hub-tile-reset .hub-value{font-size:13px;color:var(--accent-text)}
+.hunt-hub .star-credit{display:block;margin:11px 2px 0;text-align:center;font-size:10.5px;color:rgba(205,216,232,.62)}
+@media(max-width:760px){
+ #view-hunt .hunt-panel>.hunt-hub{order:11}
+ .hunt-hub{padding:12px 11px;border-radius:18px}
+ .hub-tile{min-height:62px;padding:9px 10px;gap:8px}
+ .hub-ico{width:34px;height:34px}.hub-ico svg{width:17px;height:17px}
+ .hub-label{font-size:12.5px}.hub-value{font-size:11px}
+ .hub-tile-reset{min-height:50px}
+}
+@media(prefers-reduced-motion:reduce){.hub-tile{transition:none!important}button.hub-tile:hover,button.hub-tile:active{transform:none!important}}
 </style>
 </head>
 <body data-view="hunt">
@@ -8447,12 +8503,37 @@ function loopHUDHTML(){
   <div class="loop-next"><div><b>${title}</b><span>${sub}</span></div><button type="button" class="btn gold" data-loop="${act}">${btn}</button></div>
  </section>`;
 }
+const HUB_ICONS={
+ quest:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+ season:'<path d="M4 17l-1-9 5.5 4L12 5l3.5 7L21 8l-1 9z"/><path d="M5 20h14"/>',
+ invite:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M4 7l8 6 8-6"/>',
+ weekly:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
+ reset:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+ guild:'<path d="M5 21V4"/><path d="M5 5c4-2.2 7 2.2 12 0v8c-5 2.2-8-2.2-12 0"/>',
+ bottle:'<path d="M10 3h4M10.5 3v4L8 10v9a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-9l-2.5-3V3"/><path d="M8 14c2.7-1.6 5.3 1.6 8 0"/>',
+ signup:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/>',
+ sound:'<path d="M4 10v4h3l5 4V6l-5 4z"/><path d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"/>',
+ soon:'<path d="M5 19c4-1 11-8 13-14l1-2-2 1C11 6 6 13 5 19z"/><circle cx="14.5" cy="9.5" r="1.8"/><path d="M5 19l-2 2M8 16l-3 1 1-3"/>'};
+function hubTileHTML(o){
+ const tag=o.tag||'button';
+ const attrs=tag==='button'?' type="button"':'';
+ return`<${tag}${attrs} class="hub-tile${o.gold?' gold':''}${o.cls?' '+o.cls:''}" ${o.attrs||''}${o.title?` title="${esc(o.title)}"`:''}>
+  <span class="hub-ico" aria-hidden="true"><svg viewBox="0 0 24 24">${HUB_ICONS[o.icon]||HUB_ICONS.quest}</svg></span>
+  <span class="hub-text"><span class="hub-label">${o.label}</span>${o.value?`<span class="hub-value">${o.value}</span>`:''}</span>
+ </${tag}>`;
+}
 function quickDockHTML(){
  const ko=S.lang==='ko';
- return`<div class="quick-dock" role="group" aria-label="${ko?'빠른 이동':'Quick links'}">
-   <button type="button" data-quick="#/guild">${ko?'탐사단':'Guild'}</button>
-   <button type="button" data-quick="#/notes">${ko?'유리병 편지':'Bottle post'}</button>
-  </div>`;
+ return hubTileHTML({icon:'guild',label:ko?'탐사단':'Guild',value:ko?'함께 관측하기':'Observe together',attrs:'data-quick="#/guild"'})
+  +hubTileHTML({icon:'bottle',label:ko?'유리병 편지':'Bottle post',value:ko?'편지 보내고 읽기':'Send & read notes',attrs:'data-quick="#/notes"'});
+}
+function huntHubHTML(){
+ const ko=S.lang==='ko';
+ return`<section class="hunt-hub" aria-label="${ko?'오늘의 탐사':'Expedition hub'}">
+  <div class="hunt-hub-head"><h2>${ko?'오늘의 탐사':'Expedition hub'}</h2><small>EXPEDITION HUB</small></div>
+  <div class="hunt-hub-grid">${todayStripHTML()}${quickDockHTML()}</div>
+  <p class="star-credit">${ko?'배경 별 HYG 실측 카탈로그 · 실제 별 5,070개':'HYG catalog · 5,070 real stars'}</p>
+ </section>`;
 }
 document.addEventListener('click',e=>{
  const q=e.target.closest?.('[data-quick]');if(q){location.hash=q.dataset.quick;return}
@@ -8517,9 +8598,7 @@ function huntShell(inner){
     <span class="hunt-step-now">${S.lang==='ko'?'고정되면 포착':'Capture when locked'}</span></div>
    ${modeToggleHTML()}
    ${inner}
-   ${todayStripHTML()}
-   <p class="star-credit">${S.lang==='ko'?'배경 별: HYG 실측 카탈로그 · 등급 6.0 이하 실제 별 5,070개':'Stars: HYG measured catalog · 5,070 real stars (mag ≤ 6.0)'}</p>
-   ${quickDockHTML()}
+   ${huntHubHTML()}
   </div>
   <div class="scope-side" id="scopeSide"></div>
  </div>`;
@@ -15043,31 +15122,36 @@ function dailyResetMs(){
  return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())+86400e3;
 }
 function todayStripHTML(){
- const c=commT();
- const resetChip=`<span class="today-chip" title="${S.lang==='ko'?'출석·일일 과제 초기화 (한국시간 오전 9시)':'Daily reset (09:00 KST)'}">◷ ${S.lang==='ko'?'일일 초기화':'Daily reset'} <b data-countdown="${dailyResetMs()}"></b></span>`;
+ const c=commT(),ko=S.lang==='ko';
+ const resetChip=hubTileHTML({icon:'reset',tag:'span',cls:'hub-tile-reset',
+  label:ko?'일일 초기화':'Daily reset',
+  value:`<b data-countdown="${dailyResetMs()}"></b>`,
+  title:ko?'출석·일일 과제 초기화 (한국시간 오전 9시)':'Daily reset (09:00 KST)'});
  if(!S.user){
-  return`<div class="today-strip">
-   <button type="button" class="today-chip gold" data-today="signup">★ ${esc(c.todaySignup)}</button>
-   ${weeklyEventChipHTML()}
-   ${(()=>{try{return localStorage.getItem('fl-sound-hint')?''
-     :`<button type="button" class="today-chip" id="soundHint">♪ ${S.lang==='ko'?'소리 켜고 탐사하기':'Turn sound on'}</button>`}catch(e){return''}})()}
-   ${resetChip}
-  </div>`;
+  return hubTileHTML({icon:'signup',gold:true,label:esc(c.todaySignup),
+    value:ko?'기록을 남기세요':'Save your record',attrs:'data-today="signup"'})
+   +weeklyEventChipHTML()
+   +(()=>{try{return localStorage.getItem('fl-sound-hint')?''
+     :hubTileHTML({icon:'sound',label:ko?'소리 켜고 탐사하기':'Turn sound on',
+       value:ko?'효과음 켜기':'Enable sound',attrs:'id="soundHint"'})}catch(e){return''}})()
+   +resetChip;
  }
  const quests=S.daily||[];
  const done=quests.filter(q=>q.claimed).length;
  const claimable=quests.some(q=>q.completed&&!q.claimed);
- const dailyLabel=quests.length?`${c.todayDaily} <b>${done}/${quests.length}</b>${claimable?' · 보상 대기':''}`:c.todayDaily;
- return`<div class="today-strip">
-  <button type="button" class="today-chip${claimable?' gold':''}" data-today="daily">◈ ${dailyLabel}</button>
-  <button type="button" class="today-chip" data-today="season">♛ ${esc(c.todaySeason)} <b data-countdown="${seasonEndsAtMs()}"></b></button>
-  <button type="button" class="today-chip" data-today="invite">✉ ${esc(c.todayInvite)}</button>
-  ${weeklyEventChipHTML()}
-  ${(()=>{const soon=(S.enroute||[]).filter(m=>m.eta_at&&new Date(m.eta_at).getTime()-Date.now()<600e3
+ return hubTileHTML({icon:'quest',gold:claimable,label:esc(c.todayDaily),
+   value:quests.length?`<b>${done}/${quests.length}</b>${claimable?(ko?' · 보상 대기':' · reward ready'):''}`:(ko?'과제 확인':'View quests'),
+   attrs:'data-today="daily"'})
+  +hubTileHTML({icon:'season',label:esc(c.todaySeason),
+   value:`<b data-countdown="${seasonEndsAtMs()}"></b>`,attrs:'data-today="season"'})
+  +hubTileHTML({icon:'invite',label:esc(c.todayInvite),
+   value:ko?'링크 공유 · 보상':'Share & earn',attrs:'data-today="invite"'})
+  +weeklyEventChipHTML()
+  +(()=>{const soon=(S.enroute||[]).filter(m=>m.eta_at&&new Date(m.eta_at).getTime()-Date.now()<600e3
       &&new Date(m.eta_at).getTime()>Date.now())[0];
-    return soon?`<button type="button" class="today-chip gold" onclick="location.hash='#/mine'">▲ ${S.lang==='ko'?'곧 도착':'Arriving soon'} · ${esc(soon.body_name||'')}</button>`:''})()}
-  ${resetChip}
- </div>`;
+    return soon?hubTileHTML({icon:'soon',gold:true,label:ko?'곧 도착':'Arriving soon',
+      value:esc(soon.body_name||''),attrs:'data-quick="#/mine"'}):''})()
+  +resetChip;
 }
 document.addEventListener('click',e=>{
  if(e.target.closest?.('#soundHint')){
@@ -15569,7 +15653,8 @@ async function loadWeeklyEvent(){
 function weeklyEventChipHTML(){
  const ev=S.weeklyEvent;if(!ev)return'';
  const name=S.lang==='ko'?ev.name_ko:ev.name_en;
- return`<button type="button" class="today-chip gold" data-today="weekly" title="${esc(S.lang==='ko'?ev.desc_ko:ev.desc_en)}">✦ ${esc(advT().weekly)} · ${esc(name)}</button>`;
+ return hubTileHTML({icon:'weekly',gold:true,label:esc(advT().weekly),value:esc(name),
+  attrs:'data-today="weekly"',title:S.lang==='ko'?ev.desc_ko:ev.desc_en});
 }
 async function loadOnboarding(){
  if(!S.user){S.onboarding=null;return null}
