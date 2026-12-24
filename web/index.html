@@ -5586,6 +5586,35 @@ header #authBtn svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) 
  aspect-ratio:1/1;flex:none;padding:0}
 /* 설정 테마 색상 점도 같은 이유로 정원 고정 */
 .theme-dot{aspect-ratio:1/1;align-self:center}
+/* 조준 영역 상시 표시: 목록 모드에서도 조준경을 렌더링하고,
+   조준/목록/다시 스캔 토글을 조준경 바로 위에 둔다.
+   모바일에서는 스크롤해도 토글이 상단에 붙어 있어
+   목록에서 조준으로 돌아가는 길이 항상 보인다. */
+.scope-side .mode-toggle{display:flex;width:min(560px,100%);max-width:100%;
+ margin:0;padding:5px;gap:5px;box-sizing:border-box;
+ background:linear-gradient(160deg,rgba(34,47,68,.96),rgba(7,11,18,.97));
+ border:1px solid rgba(var(--accent-rgb),.45);border-radius:999px;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 34px rgba(0,0,0,.5)}
+.scope-side .mode-toggle button{flex:1 1 0;min-width:0;min-height:48px;
+ padding:8px 6px;white-space:nowrap;font-size:13px}
+@media(max-width:760px){
+ .scope-side{display:contents}
+ /* sticky는 이 구조(내부 스크롤+display:contents)에서 붙지 않아
+    탭바 위에 고정해 스크롤 위치와 무관하게 항상 보이게 한다. */
+ .scope-side .mode-toggle{position:fixed;left:14px;right:14px;width:auto;
+  bottom:calc(var(--tabbar-h,72px) + 10px + env(safe-area-inset-bottom,0px));z-index:25}
+ .scope-side .scope-wrap{order:-1}
+ .hunt-grid{padding-bottom:calc(var(--tabbar-h,72px) + 110px + env(safe-area-inset-bottom,0px))}
+ /* 고정 토글과 겹치는 하단 요소들은 토글 위로 올린다 */
+ #stickyCapture{bottom:calc(var(--tabbar-h,72px) + 82px + env(safe-area-inset-bottom,0px))}
+ body[data-view="hunt"] .b5-fab{bottom:calc(var(--tabbar-h,72px) + 92px + env(safe-area-inset-bottom,0px))}
+ body:has(#installBanner.on) .scope-side .mode-toggle{
+  bottom:calc(var(--tabbar-h,72px) + 180px + env(safe-area-inset-bottom,0px))}
+}
+@media(min-width:1025px){
+ .scope-side{gap:14px}
+ .scope-side .scope-wrap{margin-block:0}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -7095,7 +7124,7 @@ let _capBtn=null;
    같은 버튼이 하단에 있어 스크롤 없이 누를 수 있다. */
 let _stickyCap=null,_stickyCapState='';
 function syncStickyCapture(locked,label){
- const show=locked&&S.route==='hunt'&&S.huntMode==='aim'&&!scope.full
+ const show=locked&&S.route==='hunt'&&!scope.full
   &&!scope.capturing&&!$('attemptBox')?.classList.contains('on')
   &&!$('discoverReveal')?.classList.contains('on')
   &&innerWidth<=760;
@@ -7894,11 +7923,12 @@ function loopHUDHTML(){
   btn=ko?'지금 포착하기':'Capture now';act='capture';}
  else{title=ko?'마음에 드는 신호를 골라 보세요':'Pick a signal you like';
   sub=ko?'신호 카드를 누르면 조준경이 자동으로 이동합니다. 등급이 높을수록 보상도 큽니다.':'Tap a signal card and the scope moves for you. Higher grades pay more.';
-  btn=ko?'신호 목록 보기':'View signals';act='list';}
+  if(S.huntMode==='list'){btn=ko?'조준경으로 돌아가기':'Back to scope';act='aim'}
+  else{btn=ko?'신호 목록 보기':'View signals';act='list'}}
  return`<section class="loop-hud" aria-label="${ko?'탐사 진행 단계':'Exploration loop'}">
   <ol class="loop-steps">${steps.map((n,i)=>`<li class="${i<=done?'done':i===now?'now':''}"><span class="dot" aria-hidden="true">${i<=done?'✓':i+1}</span><span>${n}</span></li>`).join('')}</ol>
   <div class="loop-next"><div><b>${title}</b><span>${sub}</span></div>
-  <button type="button" class="btn gold" data-loop="${act}">${btn}</button></div>
+  ${(act==='list'||act==='aim')?'':`<button type="button" class="btn gold" data-loop="${act}">${btn}</button>`}</div>
   <div class="quick-dock" role="group" aria-label="${ko?'빠른 이동':'Quick links'}">
    <button type="button" data-quick="#/guild">${ko?'탐사단':'Guild'}</button>
    <button type="button" data-quick="#/notes">${ko?'유리병 편지':'Bottle post'}</button>
@@ -7911,8 +7941,16 @@ document.addEventListener('click',e=>{
  if(act==='flight'){const m=(S.enroute||[])[0]||S.myMission;if(m&&typeof openFlightForMission==='function')openFlightForMission(m);else location.hash='#/mine'}
  else if(act==='event')location.hash='#/event';
  else if(act==='capture'){if(typeof captureNow==='function')captureNow()}
- else if(act==='list')setHuntMode('list')
+ else if(act==='list')setHuntMode('list');
+ else if(act==='aim')setHuntMode('aim')
 });
+function modeToggleHTML(){
+ return`<div class="mode-toggle" role="group" aria-label="${S.lang==='ko'?'조준과 목록 전환':'Aim and list mode'}">
+    <button id="modeAim" aria-pressed="${S.huntMode==='aim'}">${t().aim}</button>
+    <button id="modeList" aria-pressed="${S.huntMode==='list'}">${t().list}</button>
+    <button id="rescanBtn" type="button" title="${S.lang==='ko'?'새 신호를 다시 뽑습니다':'Draw fresh signals'}">↻ ${t().rescan}</button>
+   </div>`;
+}
 function huntShell(inner){
  return`<div class="hunt-grid fade">
   <div class="hunt-panel">
@@ -7923,35 +7961,34 @@ function huntShell(inner){
    </div>
    <h1 aria-label="${S.lang==='ko'?'신호를 추적하세요':'Chase the signal'}">${t().huntTitle}</h1>
    <p class="desc">${esc(t().pick(Math.min(10,sectorPlan(S.sector).count+curTelescope().signal_bonus)))}</p>
-   ${loopHUDHTML()}
-   ${todayBannerHTML()}
-   ${todayStripHTML()}
    ${sectorNavHTML()}
    <div class="scope-chip"><span>${esc(t().teleChip(telescopeName(curTelescope()),curTelescope().tier))}</span>
     <span class="grow"></span>
     <span>${esc(t().teleMaxSector(curTelescope().max_sector))} · ${esc(t().teleZoom(effectiveZoom(curTelescope())))}</span>
     <button id="teleChangeBtn" type="button">${esc(t().teleChange)}</button></div>
-   <p class="star-credit">${S.lang==='ko'?'배경 별: HYG 실측 카탈로그 · 등급 6.0 이하 실제 별 5,070개':'Stars: HYG measured catalog · 5,070 real stars (mag ≤ 6.0)'}</p>
-   <div class="mode-toggle" role="group" aria-label="mode">
-    <button id="modeAim" aria-pressed="${S.huntMode==='aim'}">${t().aim}</button>
-    <button id="modeList" aria-pressed="${S.huntMode==='list'}">${t().list}</button>
-    <button id="rescanBtn" type="button" title="${S.lang==='ko'?'새 신호를 다시 뽑습니다':'Draw fresh signals'}">↻ ${t().rescan}</button>
-   </div>
    ${inner}
+   ${loopHUDHTML()}
+   ${todayBannerHTML()}
+   ${todayStripHTML()}
+   <p class="star-credit">${S.lang==='ko'?'배경 별: HYG 실측 카탈로그 · 등급 6.0 이하 실제 별 5,070개':'Stars: HYG measured catalog · 5,070 real stars (mag ≤ 6.0)'}</p>
   </div>
-  <div class="scope-side" id="scopeSide"></div>
+  <div class="scope-side" id="scopeSide">${modeToggleHTML()}</div>
  </div>`;
 }
 function scrollHuntTo(el){
- if(!el)return;
- requestAnimationFrame(()=>el.scrollIntoView({behavior:'auto',block:'start'}));
+ /* 토글은 모바일에서 하단 고정이라 scrollIntoView가 내부 스크롤을
+    되돌리지 못한다. 탐사 스크롤을 맨 위로 올려 조준경이 보이게 한다. */
+ requestAnimationFrame(()=>{
+  const v=$('view-hunt');if(v)v.scrollTop=0;
+  if(el&&innerWidth>760)el.scrollIntoView({behavior:'auto',block:'start'});
+ });
 }
 /* 조준/목록 전환: 활성 표시와 실제 보이는 화면이 일치하게, 전환 후
    조준경(조준) 또는 토글+신호 목록(목록)이 화면 안에 들어오게 스크롤한다.
    이미 선택된 모드를 다시 눌러도 해당 화면으로 이동한다. */
 function setHuntMode(mode){
  if(S.huntMode!==mode){S.huntMode=mode;renderHunt()}
- scrollHuntTo(mode==='aim'?document.querySelector('.scope-wrap'):document.querySelector('.mode-toggle'));
+ scrollHuntTo(document.querySelector('.mode-toggle'));
 }
 function bindModeToggle(){
  bindSectorNav();
@@ -7970,7 +8007,7 @@ function bindModeToggle(){
    await loadSignals(true);
    if(S.route!=='hunt')return;
    renderHunt();
-   scrollHuntTo(S.huntMode==='aim'?document.querySelector('.scope-wrap'):document.querySelector('.mode-toggle'));
+   scrollHuntTo(document.querySelector('.mode-toggle'));
    notice(S.lang==='ko'?`새 신호 ${S.signals.length}개를 찾았습니다.`:`Found ${S.signals.length} fresh signals.`);
   }catch(e){
    rs.disabled=false;rs.removeAttribute('aria-busy');
@@ -8013,26 +8050,10 @@ function scopeHardwareSVG(){
    <textPath href="#engraveBot" startOffset="38%">MULTI-COATED · ED APO</textPath></text>
  </svg>`;
 }
-function renderHunt(){
- /* 전체화면 중 재렌더되면 wrap이 교체돼 전체화면 상태만 남으므로 먼저 해제 */
- if(scope.full){scope.full=false;document.body.classList.remove('scope-full-open');
-  document.querySelector('.scope-full')?.remove();_scopeRectAt=0}
- /* 화면 재렌더(로그인 후 일일 과제·주간 이벤트 로드 등) 뒤에도 포착이
-    멈춘 capturing 상태에 갇히지 않게, 모달이 없을 때만 초기화한다. */
- if(!$('attemptBox')?.classList.contains('on')){scope.capturing=false;holdClear()}
- document.body.dataset.view='hunt';document.body.dataset.huntMode=S.huntMode;texture=getEarthTexture();
- lastClueKey='';
- if(S.huntMode==='list'){
-  $('view-hunt').innerHTML=huntShell(`
-   <div class="signals">${S.signals.map((sg,i)=>signalCardHTML(sg,i,true,sigStatus(i))).join('')}</div>`);
-  bindModeToggle();
-  document.querySelectorAll('.sig-card').forEach(b=>{
-   b.onclick=()=>{scope.locked=+b.dataset.sig;captureSignal(+b.dataset.sig)};
-  });
-  return;
- }
- $('view-hunt').innerHTML=huntShell(`<div class="clue-box" id="clueBox"></div>`);
- $('scopeSide').innerHTML=`
+/* 조준 영역은 모드와 무관하게 항상 렌더링한다. 목록 모드에서
+   조준경이 사라져 돌아갈 길이 없어 보이던 문제 방지. */
+function renderScopeSide(){
+ $('scopeSide').innerHTML=modeToggleHTML()+`
   <div class="scope-wrap">
    <div class="scope-hardware" aria-hidden="true">${scopeHardwareSVG()}</div>
    <canvas id="scope" tabindex="0" role="application" aria-label="${esc(t().scopeLabel)}"></canvas>
@@ -8050,7 +8071,31 @@ function renderHunt(){
     </button>
    </div>
   </div>`;
- bindModeToggle();bindScopeInput();bindScopeExpand();
+ bindScopeInput();bindScopeExpand();
+}
+function renderHunt(){
+ /* 전체화면 중 재렌더되면 wrap이 교체돼 전체화면 상태만 남으므로 먼저 해제 */
+ if(scope.full){scope.full=false;document.body.classList.remove('scope-full-open');
+  document.querySelector('.scope-full')?.remove();_scopeRectAt=0}
+ /* 화면 재렌더(로그인 후 일일 과제·주간 이벤트 로드 등) 뒤에도 포착이
+    멈춘 capturing 상태에 갇히지 않게, 모달이 없을 때만 초기화한다. */
+ if(!$('attemptBox')?.classList.contains('on')){scope.capturing=false;holdClear()}
+ document.body.dataset.view='hunt';document.body.dataset.huntMode=S.huntMode;texture=getEarthTexture();
+ lastClueKey='';
+ if(S.huntMode==='list'){
+  $('view-hunt').innerHTML=huntShell(`
+   <div class="signals">${S.signals.map((sg,i)=>signalCardHTML(sg,i,true,sigStatus(i))).join('')}</div>`);
+  renderScopeSide();
+  bindModeToggle();
+  document.querySelectorAll('.sig-card').forEach(b=>{
+   b.onclick=()=>{scope.locked=+b.dataset.sig;captureSignal(+b.dataset.sig)};
+  });
+  updateReadout();updateCaptureBtn();
+  return;
+ }
+ $('view-hunt').innerHTML=huntShell(`<div class="clue-box" id="clueBox"></div>`);
+ renderScopeSide();
+ bindModeToggle();
  $('clueBox').addEventListener('click',e=>{
   const card=e.target.closest('.sig-card');if(!card)return;
   const sg=S.signals[+card.dataset.sig];if(!sg||scope.capturing)return;
@@ -9838,6 +9883,8 @@ function bindMineTabs(root,rerender){
   S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',sort:'recent'};
   S.mineResetScroll=true;rerender();
  });
+ const gearDex=root.querySelector('[data-goto-catalog]');
+ if(gearDex)gearDex.onclick=()=>{location.hash='#/catalog'};
 }
 function mineFilterActive(){
  const f=S.mineFilter;
@@ -10473,7 +10520,7 @@ function renderMine(){
    ${curChip('rocket',t().secEnroute,fmtNum(sum.enroute),sum.enroute>0)}
   </div>`:''}
   ${mineTabsHTML()}
-  <div class="mine-ia-note"><span>${tabNote}</span></div>
+  <div class="mine-ia-note"><span>${tabNote}</span>${tab==='gear'?`<button type="button" class="btn" data-goto-catalog>${ko?'탐사 장비 보기':'Open Exploration Gear'}</button>`:''}</div>
   ${tab==='growth'?'':safe(()=>mineFilterBarHTML(mineFilterCounts()))}
   ${tabBody}
  </div>`;
@@ -10499,7 +10546,7 @@ function renderMine(){
  if(listForm)listForm.onsubmit=e=>{e.preventDefault();marketAction('list')};
  /* 바인딩 중 오류가 나도 이미 그린 화면을 오류 화면으로 교체하지 않는다 */
  try{
-  bindMineTabs(el,renderMine);bindGotoHunt(el);bindTelescopes(el);bindTeleport(el);bindDaily(el);
+  bindMineTabs(el,renderMine);bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindTeleport(el);bindDaily(el);
   bindMineFilter(el);bindAchievements(el);bindOutpost(el);bindItems(el);bindPlanetMarket(el);bindOnboarding(el);bindEnhance(el);bindRefine(el);tickCountdowns();
  }catch(e){}
  el.scrollTop=prevScroll;
@@ -10729,8 +10776,14 @@ function eventSectionHTML(){
     <p class="gc-note" style="margin-top:5px">${t().evMineSub}</p>
     ${chips.length?`<div class="currency-bar" style="margin-top:13px">${chips.join('')}</div>`:''}
    </div>
+   <button class="btn gold" data-goto-event style="border-radius:10px">${t().evGo}</button>
   </div>
  </article>`;
+}
+function bindGotoEvent(root){
+ root.querySelectorAll('[data-goto-event]').forEach(b=>{
+  b.onclick=()=>{location.hash='#/event'};
+ });
 }
 /* 게스트 데모 추첨 — 서버와 같은 확률·확정 보장 규칙 */
 function guestDraw(source){
@@ -11316,9 +11369,15 @@ function openSettings(keepPlace=false){
    ${REDUCED?`<p class="settings-note">${esc(S.lang==='ko'
      ?'기기 접근성 설정(움직임 줄이기)이 켜져 있어, 선택과 관계없이 연출이 줄어든 상태로 적용됩니다.'
      :'Your device reduce-motion setting is on, so effects stay reduced regardless of this choice.')}</p>`:''}
+   ${group('lang',h.lang,[['ko','한국어','Korean'],['en','English','영어']],([v,n,sub])=>`<button type="button" class="settings-opt" data-setting="lang" data-value="${v}" aria-pressed="${S.lang===v}"><span>${esc(n)}<small>${esc(sub)}</small></span></button>`)}
   </div><p class="settings-note">${esc(h.note)}</p>
    <div class="actions settings-actions">
+    <button type="button" class="btn" id="settingsTourBtn">${esc(commT().replayTour)}</button>
     <button type="button" class="btn" id="settingsInstallBtn">${esc(commT().installApp)}</button>
+   </div>
+   <div class="legal-links">
+    <button type="button" data-legal="terms">${esc(commT().legalTerms)}</button>
+    <button type="button" data-legal="privacy">${esc(commT().legalPrivacy)}</button>
    </div></div></div>`;
  back.classList.add('on');syncHelpLayer(back);
  back.querySelector('.help-close').onclick=closeHelp;
@@ -11360,6 +11419,8 @@ function openSettings(keepPlace=false){
  };
  const nameInput=back.querySelector('#captainNameInput');
  if(nameInput)nameInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nameSave?.click()}});
+ const tourBtn=back.querySelector('#settingsTourBtn');
+ if(tourBtn)tourBtn.onclick=()=>{closeHelp();if(S.route!=='hunt')location.hash='#/hunt';setTimeout(()=>startTour(true),S.route==='hunt'?60:700)};
  const instBtn=back.querySelector('#settingsInstallBtn');
  if(instBtn)instBtn.onclick=()=>{closeHelp();promptInstall()};
  if(!keepPlace)requestAnimationFrame(()=>back.querySelector('.help-close')?.focus({preventScroll:true}));
@@ -13093,13 +13154,13 @@ function renderGuestMine(){
   <div class="actions"><button class="btn gold" id="mineLogin">${t().login}</button>
   <button class="btn" data-goto-hunt>${t().emptyCta}</button></div>
   ${mineTabsHTML()}
-  <div class="mine-ia-note"><span>${tabNote}</span></div>
+  <div class="mine-ia-note"><span>${tabNote}</span>${tab==='gear'?`<button type="button" class="btn" data-goto-catalog>${ko?'탐사 장비 보기':'Open Exploration Gear'}</button>`:''}</div>
   ${tabBody}</div>`;
  $('mineLogin').onclick=openAuth;
  bindMineTabs(el,renderGuestMine);
  bindFilterSearch('mineSearch',v=>{S.mineFilter.q=v;renderGuestMine()});
  const gr=$('mineReset');if(gr)gr.onclick=()=>{S.mineFilter.q='';renderGuestMine()};
- bindGotoHunt(el);bindTelescopes(el);bindPlanetMarket(el);
+ bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindPlanetMarket(el);
  scrollMineSection(el);
  if(!S.pmLoaded&&!S.pmLoading)
   loadPlanetMarketData().then(()=>{if(S.route==='mine'&&!S.user)renderGuestMine()});
@@ -13526,6 +13587,7 @@ function seasonRewardHTML(rk){
   <p>${esc(ownT().seasonSub(dateTimeText(new Date(rk.season.week_ends_at).getTime())))}${seasonRangeLabel(rk.season)?` · ${esc(seasonRangeLabel(rk.season))}`:''}</p>${myLine}
   <div class="season-count"><span class="sc-dot"></span>${esc(commT().todaySeason)}
    <span data-countdown="${new Date(rk.season.week_ends_at).getTime()}"></span></div>
+  <div class="actions" style="margin-top:12px"><button type="button" class="btn gold" data-goto-shop="1">${esc(commT().pass)} · ${esc(commT().shop)}</button></div>
   <h3 class="road-subhead" style="margin-top:16px">${esc(rt.seasonRewards)}</h3>
   <table class="season-table"><thead><tr>
    <th>${esc(rt.seasonPlaceCol)}</th><th>${esc(rt.seasonCreditsCol)}</th><th>${esc(rt.seasonShardsCol)}</th>
@@ -14444,6 +14506,7 @@ function todayStripHTML(){
  const dailyLabel=quests.length?`${c.todayDaily} <b>${done}/${quests.length}</b>${claimable?' · 보상 대기':''}`:c.todayDaily;
  return`<div class="today-strip">
   <button type="button" class="today-chip${claimable?' gold':''}" data-today="daily">◈ ${dailyLabel}</button>
+  <button type="button" class="today-chip" data-today="season">♛ ${esc(c.todaySeason)} <b data-countdown="${seasonEndsAtMs()}"></b></button>
   <button type="button" class="today-chip" data-today="invite">✉ ${esc(c.todayInvite)}</button>
   ${weeklyEventChipHTML()}
   ${(()=>{const soon=(S.enroute||[]).filter(m=>m.eta_at&&new Date(m.eta_at).getTime()-Date.now()<600e3
@@ -14464,9 +14527,10 @@ document.addEventListener('click',e=>{
  const go=b.dataset.today;
  if(go==='signup')openAuth();
  else if(go==='daily')gotoMineSection('daily');
+ else if(go==='season')location.hash='#/ranking';
  else if(go==='shop')location.hash='#/shop';
  else if(go==='invite')location.hash='#/shop';
- else if(go==='weekly')location.hash='#/guild';
+ else if(go==='weekly')location.hash='#/event';
 });
 
 /* ── 코스메틱 상점 · 시즌패스 · 초대 ── */
@@ -15624,7 +15688,7 @@ function loop(now){
    if(texture&&document.body.dataset.view!=='mine'&&document.body.dataset.view!=='ranking'&&document.body.dataset.view!=='event'&&document.body.dataset.view!=='catalog')drawPlanet();
   }
  }
- if(S.route==='hunt'&&S.huntMode==='aim'&&$('scope')){
+ if(S.route==='hunt'&&$('scope')){
   const scopeActive=scope.dragging||scope.vx||scope.vy||scope.keys.size||scope.fly||
    scope.zoom!==scope.zoomTarget||scope.captureHold>0||scope.capturing;
   /* 모바일 전체화면은 30fps로 스로틀: 매 프레임 풀스크린 캔버스+
@@ -16039,7 +16103,7 @@ function b5CheckMark(key){
  if(box){
   const input=box.querySelector('[data-b5check="'+key+'"]');
   if(input)input.checked=true;
-  const items=['scan','discover','note','guild'];
+  const items=['scan','discover'];
   const dn=items.filter(k=>state.done[k]).length;
   const count=box.querySelector('.b5-check-count');
   if(count)count.textContent=b5t('완료','Done')+' '+dn+'/'+items.length;
@@ -16060,7 +16124,7 @@ function b5DailyChecklist(){
  if(existing){
   if(existing.parentElement!==target)target.appendChild(existing);
   /* 다른 화면에서 자동 체크된 항목을 다시 들어왔을 때 반영 */
-  const items0=['scan','discover','note','guild'];
+  const items0=['scan','discover'];
   existing.querySelectorAll('[data-b5check]').forEach(c=>{c.checked=!!state.done[c.dataset.b5check]});
   const dn0=items0.filter(k=>state.done[k]).length;
   const count0=existing.querySelector('.b5-check-count');
@@ -16072,8 +16136,7 @@ function b5DailyChecklist(){
    barWrap0.setAttribute('aria-valuetext',dn0+' / '+items0.length)}
   return;
  }
- const items=[['scan',b5t('신호 스캔','Scan signals')],['discover',b5t('행성 발견 시도','Attempt discovery')],
-  ['note',b5t('유리병 편지 확인','Check bottle notes')],['guild',b5t('탐사단 확인','Check guild')]];
+ const items=[['scan',b5t('신호 스캔','Scan signals')],['discover',b5t('행성 발견 시도','Attempt discovery')]];
  const box=document.createElement('section');box.className='b5-panel b5-checklist';
  const doneN=items.filter(([k])=>state.done[k]).length;
  box.innerHTML=`<div class="b5-check-head"><h3>${b5t('오늘의 탐사 체크리스트','Daily Explorer Checklist')}</h3><span class="b5-check-count">${b5t('완료','Done')} ${doneN}/${items.length}</span></div>
