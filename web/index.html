@@ -5548,6 +5548,11 @@ body:not([data-view="planet"]) #traj{display:none!important}
 .mine-ia-note b{color:var(--accent-text)}
 .mine-ia-note .btn{flex:none;min-height:44px;padding:10px 14px}
 @media(max-width:760px){.mine-tabs{gap:6px;padding:5px}.mine-tabs button{min-height:54px;font-size:12.5px}.mine-ia-note{align-items:stretch;flex-direction:column}.mine-ia-note .btn{width:100%}}
+/* 메뉴 순서 탐사→내 행성→장비 도감→정거장→이벤트→랭킹: 버튼 간격·높이 균일 */
+nav.main-nav{gap:4px;align-items:stretch}
+nav.main-nav button{height:44px;min-height:44px;padding:0 clamp(8px,1vw,14px);display:inline-flex;align-items:center;justify-content:center}
+#tabbar{gap:4px}
+#tabbar button{height:56px;min-height:56px;max-height:56px}
 </style>
 </head>
 <body data-view="hunt">
@@ -11672,7 +11677,7 @@ function renderBoard(){
 /* 메뉴 스와이프: 화면 본문을 좌우로 스와이프하면 탭 이동.
    조준경 패닝·입력·모달·가로 스크롤 영역에서는 제외하고,
    세로 스크롤과 충돌하지 않게 방향을 판정한다. */
-const SWIPE_TABS=['hunt','mine','event','catalog','ranking'];
+const SWIPE_TABS=['hunt','mine','catalog','station','event','ranking'];
 let swipeStart=null,swipeSuppressClickUntil=0;
 document.addEventListener('touchstart',e=>{
  const t=e.touches[0];if(!t||e.touches.length>1){swipeStart=null;return}
@@ -13857,7 +13862,8 @@ document.addEventListener('keydown',e=>{
 $('authForm').onsubmit=e=>e.preventDefault();
 /* ════════════════ 라우팅 ════════════════ */
 function renderNav(){
- const items=['hunt','mine','event','catalog','ranking','station'];
+ /* 메뉴 순서: 탐사 → 내 행성 → 장비 도감 → 정거장 → 이벤트 → 랭킹 (모바일/데스크톱 동일) */
+ const items=['hunt','mine','catalog','station','event','ranking'];
  const html=items.map(r=>`<button data-nav="${r}" aria-current="${S.route===r||(r==='hunt'&&S.route==='planet')?'page':'false'}">${t().nav[r]}</button>`).join('');
  $('mainNav').innerHTML=html;$('tabbar').innerHTML=html;
  document.querySelectorAll('[data-nav]').forEach(b=>{
@@ -13868,13 +13874,13 @@ function renderNav(){
   };
  });
 }
-/* 키보드 단축키: 1~5 화면 이동, ? 도움말, , 설정 (입력 중·모달 중 제외) */
+/* 키보드 단축키: 1~8 화면 이동(1~6은 메뉴 순서와 동일), ? 도움말, , 설정 (입력 중·모달 중 제외) */
 document.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  const tag=(e.target?.tagName||'').toLowerCase();
  if(['input','textarea','select'].includes(tag)||e.target?.isContentEditable)return;
  if(document.querySelector('.help-back.on,.modal-back.on,.profile-back.on,.confirm-back.on,#tourRoot.on,#authModal.on'))return;
- const routes=['hunt','mine','event','catalog','ranking','station','notes','board'];
+ const routes=['hunt','mine','catalog','station','event','ranking','notes','board'];
  if(e.key>='1'&&e.key<='8'){location.hash='#/'+routes[Number(e.key)-1]}
  else if(e.key==='?'){e.preventDefault();openHelp()}
  else if(e.key===','){e.preventDefault();openSettings()}
@@ -13951,7 +13957,7 @@ addEventListener('hashchange',routeFromHash);
   if(document.querySelector('.modal-back.on,.help-back.on,#attemptBox.on,#tourRoot.on'))return;
   const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
   if(Math.abs(dx)<90||Math.abs(dy)>60)return;
-  const tabs=['hunt','mine','event','catalog','ranking','station'];
+  const tabs=['hunt','mine','catalog','station','event','ranking'];
   const i=tabs.indexOf(S.route);if(i<0)return;
   const next=tabs[i+(dx<0?1:-1)];
   if(next)location.hash='#/'+next;
