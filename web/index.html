@@ -4586,7 +4586,9 @@ body[data-view="hunt"] #planetWrap{opacity:.18!important}
  /* 헤더/하단 내비 덮음 여백 */
  main .view,.list-page{padding-top:18px!important;padding-bottom:calc(var(--tabbar-h) + 42px)!important;
   scroll-padding-top:18px;scroll-padding-bottom:calc(var(--tabbar-h) + 42px)}
- #notice,#toast,.toast{bottom:calc(var(--tabbar-h) + 16px)!important;z-index:140!important}
+ /* 토스트는 헤더 아래 작은 알약: top만 지정하고 bottom은 반드시 auto.
+    top+bottom 동시 지정 시 고정 요소 높이가 화면 전체로 늘어난다(거대 세로 오버레이 버그). */
+ #notice,#toast,.toast{top:calc(env(safe-area-inset-top,0px) + 68px)!important;bottom:auto!important;z-index:140!important}
  /* 조준경 텔레메트리 가림 방지 + CTA 한 줄 */
  .readout{left:8px!important;right:auto!important;transform:none!important;margin-left:0!important;
   max-width:calc(100% - 118px)!important;background:rgba(3,6,11,.94)!important}
@@ -4698,6 +4700,29 @@ body:not([data-view="planet"]) #stars{opacity:.3!important}
 /* 도움말 띄어쓰기: 굵은 글씨 뒤 조사 붙음 방지 */
 .help-topic b,.help-body b{padding-right:.14em;letter-spacing:0!important}
 .help-topic p,.help-topic li{word-spacing:.04em;line-height:1.8}
+
+/* ═══ 33차: 토스트 거대 세로 오버레이 버그 ═══
+   원인: 모바일 레이어가 #notice에 bottom을 !important로 걸면서
+   기존 top이 남아, position:fixed 요소가 top~bottom 사이로
+   늘어나 화면 대부분을 덮는 갈색 세로 박스가 됐다.
+   토스트는 헤더 아래 작은 알약으로 고정하고 크기를 명시 제한한다. */
+#notice,#toast,.toast{
+ position:fixed!important;left:50%!important;right:auto!important;
+ top:calc(env(safe-area-inset-top,0px) + 86px)!important;bottom:auto!important;
+ width:max-content!important;max-width:min(92vw,560px)!important;
+ height:auto!important;min-height:0!important;max-height:120px!important;
+ margin:0!important;padding:11px 18px!important;border-radius:999px!important;
+ text-align:center!important;line-height:1.45!important;
+ overflow:hidden!important;overflow-wrap:anywhere!important;
+ transform:translate(-50%,-8px);z-index:140!important;pointer-events:none!important}
+#notice.on,#toast.on,.toast.on{transform:translate(-50%,0)}
+#notice:not(.on){visibility:hidden!important;opacity:0!important}
+body:has(#offlineBanner.on) #notice{top:calc(env(safe-area-inset-top,0px) + 150px)!important}
+@media(max-width:760px){
+ #notice,#toast,.toast{top:calc(env(safe-area-inset-top,0px) + 68px)!important;
+  max-width:calc(100vw - 24px)!important;font-size:13.5px!important;padding:10px 16px!important}
+ body:has(#offlineBanner.on) #notice{top:calc(env(safe-area-inset-top,0px) + 140px)!important}
+}
 </style>
 </head>
 <body data-view="hunt">
