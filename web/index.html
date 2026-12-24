@@ -261,25 +261,21 @@ header #authBtn{color:#ffeec4;border-color:rgba(var(--accent-rgb),.82);
  .brand:hover .brand-mark,header .help-btn.lg:hover,header .lang:hover,.btn:hover:not(:disabled){transform:none!important}
 }
 
-/* ══ 탐사 흐름 재배치 (2026-12-25) ══
-   조준 화면(상단) → 안내 문구와 단계 표시 → 섹터·에너지 조작
-   (섹터 선택·망원경 확인) → 신호 목록. 조준 화면은 아래로 내리지 않는다.
-   섹터는 열린 칩 + 다음 해금 하나만 간결하게 보여준다. */
-.hunt-step-head{display:flex;align-items:center;gap:8px;min-height:32px}
-.hunt-step-num{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
- font-size:12px;font-weight:900;color:#ffe2a8;border:1px solid rgba(255,214,140,.65);
- background:linear-gradient(180deg,rgba(112,78,32,.95),rgba(48,32,14,.98));
- box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
-.hunt-step-title{font-size:14px;font-weight:850;letter-spacing:.03em;color:#f2f6fc}
-.hunt-step-now{margin-left:auto;font-size:12px;font-weight:750;color:var(--accent-text);
+/* ══ 탐사 화면 정리 (2026-12-25) ══
+   조준 화면(상단) → 망원경 → 섹터 선택 → 신호 목록.
+   단계 번호 없이 제목만 두고, 섹터는 칩 한 줄 + 요약 한 줄로 압축한다. */
+.hunt-step-head{display:flex;align-items:center;gap:8px;min-height:20px}
+.hunt-step-title{font-size:13px;font-weight:850;letter-spacing:.03em;color:#f2f6fc}
+.hunt-step-now{margin-left:auto;font-size:11.5px;font-weight:750;color:var(--accent-text);
  white-space:nowrap}
-.sector-picker{padding:12px;border-radius:18px;border:1px solid rgba(var(--accent-rgb),.35);
+.sector-picker{padding:8px 10px;border-radius:14px;border:1px solid rgba(var(--accent-rgb),.35);
  background:linear-gradient(180deg,rgba(38,52,76,.78),rgba(9,14,24,.94));
- box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 28px rgba(0,0,0,.38)}
-.sector-chips{display:flex;justify-content:safe center;gap:8px;margin-top:10px;overflow-x:auto;padding:2px 2px 6px;
- scrollbar-width:thin;-webkit-overflow-scrolling:touch}
-.sector-chip{flex:1 0 52px;max-width:88px;height:48px;min-height:48px;padding:0;border-radius:14px;
- font-family:var(--mono);font-size:15px;font-weight:850;color:#e8eff8;cursor:pointer;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 20px rgba(0,0,0,.32)}
+.sector-chips{display:flex;justify-content:safe center;gap:6px;margin-top:6px;overflow-x:auto;padding:1px 1px 3px;
+ scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sector-chips::-webkit-scrollbar{display:none}
+.sector-chip{flex:0 0 46px;height:36px;min-height:36px;padding:0;border-radius:10px;
+ font-family:var(--mono);font-size:13.5px;font-weight:850;color:#e8eff8;cursor:pointer;
  border:1px solid rgba(var(--accent-rgb),.5);
  background:linear-gradient(180deg,rgba(58,74,102,.92),rgba(12,18,30,.96));
  box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -8px 16px rgba(0,0,0,.35),0 8px 20px rgba(0,0,0,.4);
@@ -289,16 +285,23 @@ header #authBtn{color:#ffeec4;border-color:rgba(var(--accent-rgb),.82);
 .sector-chip[aria-pressed="true"]{border-color:rgba(255,214,140,.95);color:#fff3d6;
  background:linear-gradient(180deg,rgba(150,104,38,.95),rgba(70,45,16,.98));
  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 1px rgba(255,214,140,.25),0 10px 24px rgba(0,0,0,.45)}
-.sector-summary{margin:4px 0 0;font-size:12.5px;line-height:1.55;color:var(--muted);text-align:center}
-.sector-next{margin-top:10px;padding-top:10px;border-top:1px solid rgba(200,216,238,.16);
- display:flex;flex-direction:column;gap:7px;font-size:12.5px;font-weight:700;
- line-height:1.45;color:#dbe7f6;text-align:center}
-.sector-next-bar{display:block;height:8px;border-radius:999px;overflow:hidden;
+.sector-summary{margin:3px 0 0;font-size:11.5px;line-height:1.4;color:var(--muted);
+ text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sector-next{margin-top:5px;display:flex;align-items:center;gap:8px;
+ font-size:11px;font-weight:700;line-height:1.35;color:#dbe7f6;text-align:left}
+.sector-next>span:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sector-next-bar{flex:0 0 72px;display:block;height:5px;border-radius:999px;overflow:hidden;
  border:1px solid rgba(200,216,238,.25);background:rgba(8,12,20,.8)}
 .sector-next-bar i{display:block;height:100%;border-radius:inherit;
  background:linear-gradient(90deg,rgba(var(--accent-rgb),.75),#ffd68c)}
-.hunt-step-tele .scope-chip{margin-top:8px}
+.hunt-step-tele .scope-chip{margin-top:6px}
 .hunt-step-signals{padding-top:2px}
+/* 신호 목록 그룹핑 패널 */
+.hunt-panel .clue-box,.hunt-panel .signal-panel{padding:10px;border-radius:16px;
+ border:1px solid rgba(var(--accent-rgb),.32);
+ background:linear-gradient(180deg,rgba(34,48,72,.66),rgba(8,13,22,.92));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 24px rgba(0,0,0,.34)}
+.hunt-panel .clue-box .clue-head,.hunt-panel .signal-panel .clue-head{margin:0 2px 8px}
 @media(max-width:760px){
  /* 패널을 풀어 자식들을 흐름 순서대로 세운다.
     조준 화면(상단) → 안내 문구와 단계 표시 → 섹터·에너지 조작
@@ -311,16 +314,16 @@ header #authBtn{color:#ffeec4;border-color:rgba(var(--accent-rgb),.82);
  #view-hunt .hunt-panel>.desc{order:3}
  #view-hunt .hunt-panel>.loop-hud{order:4}
  #view-hunt .hunt-panel-head{order:5}
- #view-hunt .hunt-step-sector{order:6}
- #view-hunt .hunt-step-tele{order:7}
+ #view-hunt .hunt-step-tele{order:6}
+ #view-hunt .hunt-step-sector{order:7}
  #view-hunt .hunt-step-signals{order:8}
- #view-hunt .hunt-panel>.clue-box,#view-hunt .hunt-panel>.signals{order:9}
+ #view-hunt .hunt-panel>.clue-box,#view-hunt .hunt-panel>.signal-panel{order:9}
  #view-hunt .hunt-panel>.today-strip{order:11}
  #view-hunt .hunt-panel>.star-credit{order:12}
  #view-hunt .hunt-panel>.quick-dock{order:13}
  #view-hunt .hunt-panel>.desc[style],#view-hunt .hunt-panel>.actions{order:9}
- .sector-picker{padding:11px}
- .sector-chip{flex-basis:50px;height:48px}
+ .sector-picker{padding:8px 10px}
+ .sector-chip{flex-basis:46px;height:36px;min-height:36px}
  .hunt-panel .scope-chip{grid-template-columns:80px minmax(0,1fr) auto}
  .scope-tele-art,.scope-tele-art img{min-height:88px}
 }
@@ -8151,19 +8154,19 @@ function sectorNavHTML(){
   const text=!access.discoveryOk
    ?(ko?`다음 섹터 ${String(next).padStart(2,'0')} · 발견 ${remain}회 더 (${access.discoveries}/${access.required})`
        :`Next sector ${String(next).padStart(2,'0')} · ${remain} more discoveries (${access.discoveries}/${access.required})`)
-   :(ko?`다음 섹터 ${String(next).padStart(2,'0')} · 아래에서 섹터 ${next}까지 보는 망원경으로 교체하면 열립니다`
-       :`Next sector ${String(next).padStart(2,'0')} · equip a telescope that reaches sector ${next} below to open it`);
+   :(ko?`다음 섹터 ${String(next).padStart(2,'0')} · 위에서 섹터 ${next}까지 보는 망원경으로 교체하면 열립니다`
+       :`Next sector ${String(next).padStart(2,'0')} · equip a telescope that reaches sector ${next} above to open it`);
   nextHTML=`<div class="sector-next"><span>${esc(text)}</span>${
    access.discoveryOk?'':`<span class="sector-next-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${access.required}" aria-valuenow="${access.discoveries}" aria-label="${esc(text)}"><i style="width:${pct}%"></i></span>`}</div>`;
  }else{
   nextHTML=`<div class="sector-next"><span>${ko?'전 섹터 개방':'All sectors open'}</span></div>`;
  }
- return`<section class="sector-picker hunt-step hunt-step-sector" aria-label="${ko?'1단계 섹터 선택':'Step 1 sector'}">
-  <div class="hunt-step-head"><span class="hunt-step-num" aria-hidden="true">1</span>
+ return`<section class="sector-picker hunt-step hunt-step-sector" aria-label="${ko?'섹터 선택':'Choose sector'}">
+  <div class="hunt-step-head">
    <span class="hunt-step-title">${ko?'섹터 선택':'Choose sector'}</span>
    <span class="hunt-step-now">${ko?`현재 섹터 ${String(S.sector).padStart(2,'0')}`:`Sector ${String(S.sector).padStart(2,'0')}`}</span></div>
   <div class="sector-chips" role="group" aria-label="${ko?'열린 섹터 선택':'Open sectors'}">${chips}</div>
-  <p class="sector-summary">${esc(distance)} · ${ko?`신호 ${signalTotal}개 (실측 ${observed} · 이론 ${theoretical})`:`${signalTotal} signals (observed ${observed} · theoretical ${theoretical})`} · G7+ ${stats.high.toFixed(1)}% · ${ko?`기대 크레딧 ${fmt(stats.credits)} · 조각 ${fmt(stats.shards)}`:`expected ${fmt(stats.credits)} credits · ${fmt(stats.shards)} shards`}</p>
+  <p class="sector-summary" title="${esc(distance)} · G7+ ${stats.high.toFixed(1)}% · ${ko?`기대 크레딧 ${fmt(stats.credits)} · 조각 ${fmt(stats.shards)}`:`expected ${fmt(stats.credits)} credits · ${fmt(stats.shards)} shards`}">${esc(distance)} · ${ko?`신호 ${signalTotal}개 (실측 ${observed} · 이론 ${theoretical})`:`${signalTotal} signals (${observed} observed · ${theoretical} theoretical)`} · G7+ ${stats.high.toFixed(1)}%</p>
   ${nextHTML}
  </section>`;
 }
@@ -8232,9 +8235,9 @@ function modeToggleHTML(){
 }
 function telescopeChipHTML(){
  const tele=curTelescope(),ko=S.lang==='ko',name=telescopeName(tele);
- return`<section class="hunt-step hunt-step-tele" aria-label="${ko?'2단계 망원경 확인':'Step 2 telescope'}">
-  <div class="hunt-step-head"><span class="hunt-step-num" aria-hidden="true">2</span>
-   <span class="hunt-step-title">${ko?'망원경 확인':'Check telescope'}</span></div>
+ return`<section class="hunt-step hunt-step-tele" aria-label="${ko?'망원경':'Telescope'}">
+  <div class="hunt-step-head">
+   <span class="hunt-step-title">${ko?'망원경':'Telescope'}</span></div>
   <div class="scope-chip">
   <div class="scope-tele-art">
    <img src="${telescopeArtSrc(tele)}" alt="${esc(name)}" loading="eager" decoding="async"
@@ -8257,8 +8260,7 @@ function telescopeChipHTML(){
  </section>`;
 }
 function huntShell(inner){
- /* 순서: 조준 화면(상단, scope-side) → 안내 문구와 단계 표시(loop-hud)
-    → 섹터·에너지 조작(에너지 헤더·섹터·망원경) → 신호 목록(inner) */
+ /* 순서: 조준 화면(상단, scope-side) → 망원경 → 섹터 선택 → 신호 목록(inner) */
  return`<div class="hunt-grid fade">
   <div class="hunt-panel">
    <h1 aria-label="${S.lang==='ko'?'신호를 추적하세요':'Chase the signal'}">${t().huntTitle}</h1>
@@ -8268,10 +8270,10 @@ function huntShell(inner){
     <span class="hunt-energy-slot" aria-live="polite">${energyChipHTML()}</span>
     ${helpBtn('signal-grade',t().clueHead)}
    </div>
-   ${sectorNavHTML()}
    ${telescopeChipHTML()}
-   <div class="hunt-step-head hunt-step-signals"><span class="hunt-step-num" aria-hidden="true">3</span>
-    <span class="hunt-step-title">${S.lang==='ko'?'신호 조준 · 목록':'Aim · signals'}</span>
+   ${sectorNavHTML()}
+   <div class="hunt-step-head hunt-step-signals">
+    <span class="hunt-step-title">${S.lang==='ko'?'신호 목록':'Signals'}</span>
     <span class="hunt-step-now">${S.lang==='ko'?'고정되면 포착':'Capture when locked'}</span></div>
    ${inner}
    ${todayStripHTML()}
@@ -8405,7 +8407,8 @@ function renderHunt(){
  lastClueKey='';
  if(S.huntMode==='list'){
   $('view-hunt').innerHTML=huntShell(`
-   <div class="signals">${S.signals.map((sg,i)=>signalCardHTML(sg,i,true,sigStatus(i))).join('')}</div>`);
+   <section class="signal-panel" aria-label="${t().clueHead}"><div class="clue-head">${t().clueHead}</div>
+   <div class="signals" style="margin-top:0">${S.signals.map((sg,i)=>signalCardHTML(sg,i,true,sigStatus(i))).join('')}</div></section>`);
   renderScopeSide();
   bindModeToggle();
   document.querySelectorAll('.sig-card').forEach(b=>{
