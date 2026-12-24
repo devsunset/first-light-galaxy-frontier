@@ -5538,7 +5538,7 @@ body:not([data-view="planet"]) #traj{display:none!important}
 :focus-visible{outline:2px solid rgba(159,227,242,.9);outline-offset:2px}
 @media(max-width:760px){.loop-next{grid-template-columns:1fr}.loop-next .btn{width:100%}.quick-dock{grid-template-columns:repeat(2,1fr)}}
 @media(prefers-reduced-motion:reduce){.quick-dock button:active,.dr-nick-chip:active,.btn:active{transform:none}}
-/* 메뉴 정보구조: 내 행성=행성 기록, 보유 장비/거래소/성장 분리, 도감=장비 도감 */
+/* 메뉴 정보구조: 내 행성=행성 기록, 보유 장비/거래소/성장 분리, 도감=탐사 장비 */
 .mine-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0 8px;padding:6px;border-radius:20px;border:1px solid rgba(200,216,238,.24);background:linear-gradient(160deg,rgba(34,47,68,.72),rgba(7,11,18,.92));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 38px rgba(0,0,0,.42)}
 .mine-tabs button{min-width:0;min-height:52px;padding:8px 4px;border-radius:15px;border:1px solid transparent;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.015));color:#c3cede;font:inherit;font-size:13px;font-weight:800;letter-spacing:.01em;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
 .mine-tabs button small{display:block;margin-top:2px;font-size:10.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -5548,7 +5548,7 @@ body:not([data-view="planet"]) #traj{display:none!important}
 .mine-ia-note b{color:var(--accent-text)}
 .mine-ia-note .btn{flex:none;min-height:44px;padding:10px 14px}
 @media(max-width:760px){.mine-tabs{gap:6px;padding:5px}.mine-tabs button{min-height:54px;font-size:12.5px}.mine-ia-note{align-items:stretch;flex-direction:column}.mine-ia-note .btn{width:100%}}
-/* 메뉴 순서 탐사→내 행성→장비 도감→정거장→이벤트→랭킹: 버튼 간격·높이 균일 */
+/* 메뉴 순서 탐사→내 행성→탐사 장비→정거장→이벤트→랭킹: 버튼 간격·높이 균일 */
 nav.main-nav{gap:4px;align-items:stretch}
 nav.main-nav button{height:44px;min-height:44px;padding:0 clamp(8px,1vw,14px);display:inline-flex;align-items:center;justify-content:center}
 #tabbar{gap:4px}
@@ -5688,7 +5688,7 @@ header #authBtn svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) 
 <script>
 /* ════════════════ FIRST LIGHT — 조준 탐사 · 발사 상태 기계 · 내 행성 ════════════════ */
 const I18N={
-ko:{nav:{hunt:"탐사",mine:"내 행성",event:"이벤트",catalog:"장비 도감",ranking:"랭킹",station:"정거장"},sector:"섹터 01",huntTitle:"신호를 추적하세요",
+ko:{nav:{hunt:"탐사",mine:"내 행성",event:"이벤트",catalog:"탐사 장비",ranking:"랭킹",station:"정거장"},sector:"섹터 01",huntTitle:"신호를 추적하세요",
 pick:n=>`신호 ${n}개 발견 · 마음에 드는 신호를 중심에 맞춰 보세요.`,gradeLabel:g=>`신호 등급 ${g}/10 — 높을수록 발견 보상 증가`,sectorName:n=>`섹터 ${String(n).padStart(2,"0")}${n>=4?" · 심우주":""}`,sectorPrev:"이전 섹터",sectorNext:"다음 섹터",sectorLocked:(n,req,cur)=>`섹터 ${n}까지 발견 ${req-cur}회 더`,sectorDeep:"심우주 — 이론상 천체만 포착됩니다",sectorMix:"실측+이론 신호",badgeTheoretical:"이론상 천체",badgeObserved:"실측",descTheoretical:p=>`${p.host_name}를 도는 이론상 천체입니다. 실제 관측 목록 너머의 세계를, 외계행성 관측 분포를 따라 만들어 냈습니다.`,impressionTheoretical:"이론 모델 기반 상상도",
 aim:"조준",list:"목록",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
 clueHead:"신호 단서",clueWait:"거리·온도·발견 방식 단서는 처음부터 공개됩니다. 단서를 보고 신호를 골라 조준하세요. 화면을 드래그해 이동하고, 휠이나 두 손가락으로 확대할 수 있습니다.",
@@ -5747,8 +5747,8 @@ rareGuideTitle:g=>`${g}등급 희귀 행성을 발견하셨습니다!`,
 rareGuideDesc:"발견자 이름은 영원히 남지만, 탐사권은 먼저 도착한 탐사대가 가져갑니다. 우선 발사 기간이 끝나기 전에 빠른 로켓으로 먼저 도착하세요.",
 rareGuideWindow:"발견자 우선 발사 기간 남은 시간",
 rareGuideFastest:(name,eta,at)=>`보유 로켓 중 가장 빠른 ${name} — ${eta} 항행, ${at} 도착 예정`,
-rareGuideNoRocket:"준비된 로켓이 없습니다. 보유 장비의 격납고에서 제작하거나 장비 도감에서 골라보세요.",
-rareGuideHangar:"격납고에서 로켓 제작",rareGuideCatalog:"장비 도감에서 빠른 로켓 보기",
+rareGuideNoRocket:"준비된 로켓이 없습니다. 보유 장비의 격납고에서 제작하거나 탐사 장비에서 골라보세요.",
+rareGuideHangar:"격납고에서 로켓 제작",rareGuideCatalog:"탐사 장비에서 빠른 로켓 보기",
 rareGuideTeleport:n=>n>0?`텔레포트 코어 보유 ${n}개 — 항행 중 사용하면 즉시 도착합니다.`:"텔레포트 코어(크레딧 30,000 + 조각 1,500)를 사두면 항행 중 즉시 도착할 수 있습니다. 현금으로는 살 수 없습니다.",
 windowWait:d=>`발견자 우선 발사 기간이 ${d}까지 남아 있습니다. 그 뒤부터 발사할 수 있습니다.`,
 ownedByOther:n=>`이미 ${n} 탐사대장이 탐사권을 확보한 행성입니다.`,
@@ -5874,7 +5874,7 @@ shareCaptain:n=>`탐사대 최초 포착: ${n} 탐사대장`,shareGuestCaptain:"
 actualDiscovery:(y,m)=>`실제 발견 ${y} · ${m}`,
 rankScore:"점수",curEnergy:"에너지",
 discoveryReward:(c,sh)=>`발견 보상 — 크레딧 +${c} · 데이터 조각 +${sh}`},
-en:{nav:{hunt:"HUNT",mine:"MY WORLDS",event:"EVENT",catalog:"GEAR DEX",ranking:"RANKING",station:"STATION"},sector:"SECTOR 01",huntTitle:"Chase the signal",
+en:{nav:{hunt:"HUNT",mine:"MY WORLDS",event:"EVENT",catalog:"GEAR",ranking:"RANKING",station:"STATION"},sector:"SECTOR 01",huntTitle:"Chase the signal",
 pick:n=>`${n} signals found · center one you like.`,gradeLabel:g=>`Signal grade ${g}/10 — higher grade, bigger discovery reward`,sectorName:n=>`SECTOR ${String(n).padStart(2,"0")}${n>=4?" · DEEP SPACE":""}`,sectorPrev:"Previous sector",sectorNext:"Next sector",sectorLocked:(n,req,cur)=>`${req-cur} more discoveries to sector ${n}`,sectorDeep:"Deep space — theoretical bodies only",sectorMix:"Observed + theoretical",badgeTheoretical:"THEORETICAL",badgeObserved:"OBSERVED",descTheoretical:p=>`A theoretical world around ${p.host_name} — procedurally generated beyond the observed catalog, following real exoplanet distributions.`,impressionTheoretical:"Artist's impression from theory",
 aim:"AIM",list:"LIST",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
 clueHead:"SIGNAL CLUES",clueWait:"Science clues (distance band, temperature band, method) are open from the start. Compare and aim. Drag to pan, wheel or pinch to zoom.",
@@ -5933,8 +5933,8 @@ rareGuideTitle:g=>`You discovered a grade ${g} rare world!`,
 rareGuideDesc:"Your name as discoverer lasts forever, but the claim goes to whoever arrives first. Launch a fast rocket before your window closes.",
 rareGuideWindow:"Discoverer-only window remaining",
 rareGuideFastest:(name,eta,at)=>`Fastest owned rocket: ${name} — ${eta} transit, arriving ${at}`,
-rareGuideNoRocket:"No rocket is ready. Craft one in the hangar or pick one from the catalog.",
-rareGuideHangar:"Craft a rocket in the hangar",rareGuideCatalog:"Browse fast rockets in the catalog",
+rareGuideNoRocket:"No rocket is ready. Craft one in the hangar or pick one from Exploration Gear.",
+rareGuideHangar:"Craft a rocket in the hangar",rareGuideCatalog:"Browse fast rockets in Exploration Gear",
 rareGuideTeleport:n=>n>0?`You hold ${n} teleport core(s) — use one mid-voyage to arrive instantly.`:"A teleport core (30,000 credits + 1,500 shards) lets you arrive instantly mid-voyage. It cannot be bought with cash.",
 windowWait:d=>`The discoverer-only window runs until ${d}. You can launch after that.`,
 ownedByOther:n=>`${n} already holds the claim on this world.`,
@@ -7874,7 +7874,7 @@ function loopHUDHTML(){
   sub=ko?'비행 화면에서 도착 카운트다운과 현재 순위를 확인하세요.':'Check the countdown and your rank on the flight screen.';
   btn=ko?'비행 화면 보기':'View flight';act='flight';}
  else if(energy<=0){title=ko?'관측 에너지가 없습니다':'Out of observation energy';
-  sub=ko?'에너지가 차는 동안 이벤트·장비 도감·정거장을 둘러보세요.':'While energy recharges, browse events, the gear dex and stations.';
+  sub=ko?'에너지가 차는 동안 이벤트·탐사 장비·정거장을 둘러보세요.':'While energy recharges, browse events, exploration gear and stations.';
   btn=ko?'이벤트 보기':'View events';act='event';}
  else if(locked){const rate=Math.round(signalRate(S.signals[scope.locked])*100);
   title=ko?`신호 고정 완료 · 발견 성공률 ${rate}%`:`Signal locked · ${rate}% discovery chance`;
@@ -10422,7 +10422,7 @@ function renderMine(){
   +(mineKindVisible('planetMarket')?safe(planetMarketHTML):'');
  const tabNote={
   planets:ko?`<b>행성 기록</b>입니다. 발견·보유·항행 중인 행성과 행성 수집률이 여기에 모입니다.`:`<b>World records</b>: discovered, held and in-transit worlds plus planet collection progress.`,
-  gear:ko?`<b>보유 장비</b>입니다. 내가 가진 망원경·로켓·아이템을 장착하고 사용합니다. 전체 장비 목록은 장비 도감에서 비교하세요.`:`<b>Owned gear</b>: equip and use your scopes, rockets and items. Compare the full set in the Gear Dex.`,
+  gear:ko?`<b>보유 장비</b>입니다. 내가 가진 망원경·로켓·아이템을 장착하고 사용합니다. 전체 장비 목록은 탐사 장비에서 비교하세요.`:`<b>Owned gear</b>: equip and use your scopes, rockets and items. Compare the full set under Exploration Gear.`,
   market:ko?`<b>거래소</b>입니다. 로켓 매물과 탐사권 매물을 사고팝니다.`:`<b>Market</b>: rocket and claim listings.`,
   growth:ko?`<b>성장·보상</b>입니다. 과제·출석·업적 보상을 여기서 챙깁니다.`:`<b>Growth & rewards</b>: quests, attendance and achievements.`}[tab];
  const tabBody={planets:planetSections,gear:gearSections,market:marketSections,growth:growthSections}[tab];
@@ -10436,7 +10436,7 @@ function renderMine(){
    ${curChip('rocket',t().secEnroute,fmtNum(sum.enroute),sum.enroute>0)}
   </div>`:''}
   ${mineTabsHTML()}
-  <div class="mine-ia-note"><span>${tabNote}</span>${tab==='gear'?`<button type="button" class="btn" data-goto-catalog>${ko?'장비 도감 보기':'Open Gear Dex'}</button>`:''}</div>
+  <div class="mine-ia-note"><span>${tabNote}</span>${tab==='gear'?`<button type="button" class="btn" data-goto-catalog>${ko?'탐사 장비 보기':'Open Exploration Gear'}</button>`:''}</div>
   ${tab==='growth'?'':safe(()=>mineFilterBarHTML(mineFilterCounts()))}
   ${tabBody}
  </div>`;
@@ -11972,12 +11972,12 @@ function todayBannerHTML(){
 }
 
 
-/* ════════════════ 도감 (로켓 변형 100종 / 아이템 100종) ════════════════ */
+/* ════════════════ 탐사 장비 (로켓 변형 100종 / 아이템 100종) ════════════════ */
 const CAT_T={
- ko:{title:'장비 도감',sub:(r,t2,i)=>`전체 장비 수집 도감입니다. 로켓 ${r}종 · 망원경 ${t2}종 · 아이템 ${i}종을 비교하고 제작할 수 있습니다. 내가 발견·보유한 행성은 내 행성 메뉴에서 봅니다.`,
+ ko:{title:'탐사 장비',sub:(r,t2,i)=>`탐사에 쓰는 로켓 ${r}종 · 망원경 ${t2}종 · 아이템 ${i}종을 비교하고 제작할 수 있습니다. 내가 발견·보유한 행성은 내 행성 메뉴에서 봅니다.`,
   rockets:'로켓',telescopes:'망원경',items:'아이템',search:'이름·제조사 검색',allTier:'전 등급',allRarity:'전 희귀도',
-  allCategory:'전 카테고리',ownedOnly:'보유만',more:'더 보기',loading:'장비 도감을 불러오는 중…',
-  loadFail:'장비 도감을 불러오지 못했습니다.',empty:'조건에 맞는 항목이 없습니다. 검색어나 필터를 바꿔 보세요.',
+  allCategory:'전 카테고리',ownedOnly:'보유만',more:'더 보기',loading:'탐사 장비를 불러오는 중…',
+  loadFail:'탐사 장비를 불러오지 못했습니다.',empty:'조건에 맞는 항목이 없습니다. 검색어나 필터를 바꿔 보세요.',
   sortDefault:'기본순',sortSpeed:'속도순',sortCost:'가격순',sortRarity:'희귀도순',sortName:'이름순',
   maker:'제조사',propEff:'추진 효율',wear:'마모(내구도/회)',cooldown:'정비',hour:'시간',
   eventOnly:'이벤트 보상 전용',craftEvent:'제작 · 이벤트 보상',craftOnly:'제작',
@@ -11986,10 +11986,10 @@ const CAT_T={
    material:'재료',consumable:'소모품',blueprint:'설계도',collectible:'수집품',box:'상자'},
   owned:n=>`보유 ${n}`,notOwned:'미보유',count:(shown,matched,total)=>`화면 표시 ${shown}종 · 조건 일치 ${matched}종 / 전체 ${total}종`,
   bonusRocket:name=>`보너스 로켓 획득 — ${name}`},
- en:{title:'Gear Dex',sub:(r,t2,i)=>`The full gear collection: compare and craft ${r} rockets, ${t2} telescopes and ${i} items. Worlds you discovered or hold live under My Worlds.`,
+ en:{title:'Exploration Gear',sub:(r,t2,i)=>`Compare and craft ${r} rockets, ${t2} telescopes and ${i} items for your expeditions. Worlds you discovered or hold live under My Worlds.`,
   rockets:'Rockets',telescopes:'Telescopes',items:'Items',search:'Search name or maker',allTier:'All tiers',allRarity:'All rarities',
-  allCategory:'All categories',ownedOnly:'Owned only',more:'Show more',loading:'Loading catalog…',
-  loadFail:'Could not load the catalog.',empty:'Nothing matches these filters.',
+  allCategory:'All categories',ownedOnly:'Owned only',more:'Show more',loading:'Loading exploration gear…',
+  loadFail:'Could not load exploration gear.',empty:'Nothing matches these filters.',
   sortDefault:'Default',sortSpeed:'Speed',sortCost:'Price',sortRarity:'Rarity',sortName:'Name',
   maker:'Maker',propEff:'Propellant eff.',wear:'Wear/flight',cooldown:'Cooldown',hour:'h',
   eventOnly:'Event reward only',craftEvent:'Craft · event reward',craftOnly:'Craft',
@@ -12229,7 +12229,7 @@ function renderCatalog(){
   <div class="section-head" style="margin-top:8px"><h2>${esc(catT().title)}</h2>
    <span class="count">${esc(catT().count(shown.length,list.length,total))}</span></div>
   <p class="note" style="margin:0 0 8px">${esc(catT().sub(c.rockets?.length??'—',S.telescopes.length||GUEST_TELESCOPES.length,c.items?.length??'—'))}</p>
-  ${c.fallback?`<p class="note" style="color:#ffb27a">${S.lang==='ko'?'서버 연결이 불안정해 보유 정보 없이 표시 중입니다.':'Showing catalog without ownership info (connection issue).'}
+  ${c.fallback?`<p class="note" style="color:#ffb27a">${S.lang==='ko'?'서버 연결이 불안정해 보유 정보 없이 표시 중입니다.':'Showing exploration gear without ownership info (connection issue).'}
    <button type="button" class="today-chip" id="catRetry">${S.lang==='ko'?'다시 시도':'Retry'}</button></p>`:''}
   <div class="today-strip catalog-rarity-chips" style="margin:0 0 12px">
    ${(()=>{const all=c.tab==='rockets'?c.rockets:c.tab==='items'?c.items:[];
@@ -13049,7 +13049,7 @@ function renderGuestMine(){
  const el=$('view-mine'),ko=S.lang==='ko',tab=mineTab();
  const tabNote={
   planets:ko?`<b>행성 기록</b>입니다. 로그인하면 발견·보유·항행 중인 행성이 여기에 모입니다.`:`<b>World records</b>: log in and your discovered, held and in-transit worlds gather here.`,
-  gear:ko?`<b>보유 장비</b> 미리보기입니다. 전체 장비 목록은 장비 도감에서 비교하세요.`:`<b>Owned gear</b> preview. Compare the full set in the Gear Dex.`,
+  gear:ko?`<b>보유 장비</b> 미리보기입니다. 전체 장비 목록은 탐사 장비에서 비교하세요.`:`<b>Owned gear</b> preview. Compare the full set under Exploration Gear.`,
   market:ko?`<b>거래소</b>입니다. 탐사권 매물을 둘러볼 수 있습니다.`:`<b>Market</b>: browse claim listings.`,
   growth:ko?`<b>성장·보상</b>입니다. 과제와 이벤트를 여기서 챙깁니다.`:`<b>Growth & rewards</b>: quests and events.`}[tab];
  const gearSearch=tab==='gear'?`<div class="filter-bar" role="search"><div class="filter-row">
@@ -13067,7 +13067,7 @@ function renderGuestMine(){
   <div class="actions"><button class="btn gold" id="mineLogin">${t().login}</button>
   <button class="btn" data-goto-hunt>${t().emptyCta}</button></div>
   ${mineTabsHTML()}
-  <div class="mine-ia-note"><span>${tabNote}</span>${tab==='gear'?`<button type="button" class="btn" data-goto-catalog>${ko?'장비 도감 보기':'Open Gear Dex'}</button>`:''}</div>
+  <div class="mine-ia-note"><span>${tabNote}</span>${tab==='gear'?`<button type="button" class="btn" data-goto-catalog>${ko?'탐사 장비 보기':'Open Exploration Gear'}</button>`:''}</div>
   ${tabBody}</div>`;
  $('mineLogin').onclick=openAuth;
  bindMineTabs(el,renderGuestMine);
@@ -13910,7 +13910,7 @@ document.addEventListener('keydown',e=>{
 $('authForm').onsubmit=e=>e.preventDefault();
 /* ════════════════ 라우팅 ════════════════ */
 function renderNav(){
- /* 메뉴 순서: 탐사 → 내 행성 → 장비 도감 → 정거장 → 이벤트 → 랭킹 (모바일/데스크톱 동일) */
+ /* 메뉴 순서: 탐사 → 내 행성 → 탐사 장비 → 정거장 → 이벤트 → 랭킹 (모바일/데스크톱 동일) */
  const items=['hunt','mine','catalog','station','event','ranking'];
  const html=items.map(r=>`<button data-nav="${r}" aria-current="${S.route===r||(r==='hunt'&&S.route==='planet')?'page':'false'}">${t().nav[r]}</button>`).join('');
  $('mainNav').innerHTML=html;$('tabbar').innerHTML=html;
@@ -13967,8 +13967,8 @@ function showView(route){
  if(route!=='hunt'&&typeof syncStickyCapture==='function')syncStickyCapture(false,'');
  document.body.dataset.view=route;
  const titles=S.lang==='ko'
-  ?{hunt:'탐사',planet:'행성',mine:'내 행성',ranking:'랭킹',event:'이벤트',catalog:'장비 도감',board:'게시판',shop:'상점',guild:'탐사단',station:'우주정거장',notes:'유리병 편지'}
-  :{hunt:'Explore',planet:'Planet',mine:'My Worlds',ranking:'Ranking',event:'Event',catalog:'Gear Dex',board:'Feedback Board',shop:'Shop',guild:'Guild',station:'Space Station',notes:'Bottle Notes'};
+  ?{hunt:'탐사',planet:'행성',mine:'내 행성',ranking:'랭킹',event:'이벤트',catalog:'탐사 장비',board:'게시판',shop:'상점',guild:'탐사단',station:'우주정거장',notes:'유리병 편지'}
+  :{hunt:'Explore',planet:'Planet',mine:'My Worlds',ranking:'Ranking',event:'Event',catalog:'Exploration Gear',board:'Feedback Board',shop:'Shop',guild:'Guild',station:'Space Station',notes:'Bottle Notes'};
  document.title=(titles[route]?titles[route]+' · ':'')+'FIRST LIGHT: GALAXY FRONTIER';
  if(route==='hunt')texture=getEarthTexture();
  renderNav();renderBanner();
@@ -16260,8 +16260,8 @@ b5Style.textContent='.b5-compact .gcard{padding:8px}.b5-compact .b5-panel{paddin
 document.head.appendChild(b5Style);
 /* 브레드크럼 */
 setInterval(()=>{const names=S.lang==='ko'
- ?{hunt:'탐사',planet:'행성',mine:'내 행성',ranking:'랭킹',event:'이벤트',catalog:'장비 도감',board:'게시판',shop:'상점',guild:'탐사단',station:'우주정거장',notes:'유리병 편지'}
- :{hunt:'Explore',planet:'Planet',mine:'My Worlds',ranking:'Ranking',event:'Event',catalog:'Gear Dex',board:'Feedback Board',shop:'Shop',guild:'Guild',station:'Space Station',notes:'Bottle Notes'};
+ ?{hunt:'탐사',planet:'행성',mine:'내 행성',ranking:'랭킹',event:'이벤트',catalog:'탐사 장비',board:'게시판',shop:'상점',guild:'탐사단',station:'우주정거장',notes:'유리병 편지'}
+ :{hunt:'Explore',planet:'Planet',mine:'My Worlds',ranking:'Ranking',event:'Event',catalog:'Exploration Gear',board:'Feedback Board',shop:'Shop',guild:'Guild',station:'Space Station',notes:'Bottle Notes'};
  document.title=(names[S.route]||'FIRST LIGHT')+' · FIRST LIGHT: GALAXY FRONTIER';},2000);
 
 
