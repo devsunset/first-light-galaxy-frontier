@@ -4738,6 +4738,26 @@ html,body{overscroll-behavior-x:none}
  position:absolute!important;left:50%!important;right:auto!important;
  margin-left:0!important;margin-right:0!important;
  translate:none!important;transform:translateX(-50%)!important}
+
+/* ═══ 35차: 행성 화면 상단 메타 줄 잘림 ═══
+   원인: .planet-stage 기본값 justify-content:center가 남아 있어,
+   한 화면 그리드(26차)에서 패널 내용(항행 현황판·메타·이름·별칭·
+   설명·발사)이 패널 높이보다 길어지면 첫 항목이 패널 위로 밀려
+   올라가 overflow:hidden에 잘렸다. 상단 정렬로 바꾸고, 넘치는
+   내용은 패널 내부 스크롤로 내려 보게 하며, 헤더 아래 여백을
+   확보해 진입 시 메타 줄이 온전히 보이게 한다. */
+#view-planet .planet-stage{justify-content:flex-start!important}
+#view-planet .planet-stage .kicker{margin-top:0;flex:none}
+@media(min-width:1025px){
+ #view-planet .planet-scroll{padding-top:18px}
+ #view-planet .planet-stage{padding-top:20px;overflow-y:auto;overflow-x:hidden;
+  scroll-padding-top:16px;scrollbar-width:thin;
+  scrollbar-color:rgba(var(--accent-rgb),.5) transparent}
+}
+@media(max-width:1024px){
+ #view-planet .planet-scroll{padding-top:14px}
+ #view-planet .planet-stage{margin-top:0;padding-top:20px}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -7123,6 +7143,11 @@ function openPlanet(planet,detail){
  history.replaceState(null,'','#/planet/'+(planet.id||'guest'));
  showView('planet');
  renderPlanet();
+ /* 행성 진입 시 맨 위부터: 같은 화면에서 다른 행성으로 넘어와도
+    이전 스크롤 위치가 남아 상단 메타 줄이 잘리지 않게 초기화한다 */
+ $('view-planet').scrollTop=0;
+ const stageEl=document.querySelector('#view-planet .planet-stage');
+ if(stageEl)stageEl.scrollTop=0;
  if(S.user)refreshLaunchRockets();
  if(S.user&&!S.summary)refreshSummary().then(()=>{
   if(S.route==='planet'&&S.launchState==='idle')renderLaunchZone()});
@@ -7130,6 +7155,7 @@ function openPlanet(planet,detail){
 }
 async function openPlanetById(id){
  showView('planet');
+ $('view-planet').scrollTop=0;
  $('view-planet').innerHTML=`<div class="planet-scroll"><div class="planet-stage">
   <p class="desc">${t().loading}</p></div></div>`;
  try{
