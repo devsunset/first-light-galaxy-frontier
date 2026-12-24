@@ -5615,6 +5615,19 @@ header #authBtn svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) 
  .scope-side{gap:14px}
  .scope-side .scope-wrap{margin-block:0}
 }
+/* 섹터 선택: 전체 폭 균등 그리드(이전/현재/다음), 가운데 정렬 */
+.sector-nav{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:stretch;
+ gap:8px;width:100%;margin-top:12px}
+.sector-nav button{width:100%;height:52px;min-height:52px;border-radius:999px;
+ font-size:20px;display:flex;align-items:center;justify-content:center;
+ border:1px solid rgba(var(--accent-rgb),.55);
+ background:linear-gradient(180deg,rgba(58,74,102,.92),rgba(12,18,30,.96));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -8px 16px rgba(0,0,0,.35),0 8px 20px rgba(0,0,0,.45)}
+.sector-nav .sector-cur{display:flex;align-items:center;justify-content:center;
+ min-height:52px;padding:8px 10px;border-radius:999px;text-align:center;
+ font-size:14px;white-space:nowrap}
+.sector-nav .sector-hint{grid-column:1/-1;text-align:center;white-space:normal;
+ overflow:visible;text-overflow:clip;margin-top:0}
 </style>
 </head>
 <body data-view="hunt">
