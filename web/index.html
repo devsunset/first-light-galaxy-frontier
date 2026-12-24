@@ -6003,6 +6003,29 @@ button.hub-tile:active{transform:translateY(1px)}
  .hub-tile-reset{min-height:50px}
 }
 @media(prefers-reduced-motion:reduce){.hub-tile{transition:none!important}button.hub-tile:hover,button.hub-tile:active{transform:none!important}}
+
+/* ══ 탐사 항목 간격 균등화 (2026-12-25) ══
+   에너지 바·망원경 카드·섹터 바·토글·신호 패널·허브 사이
+   간격은 --hunt-gap 하나로만 만든다. 항목 자체 마진
+   (토글 10px·허브 14px·망원경 카드 4px 등)이 gap에 더해져
+   10/14/20/24px로 제각각이던 것을 모두 제거한다. */
+#view-hunt{--hunt-gap:12px}
+#view-hunt .hunt-panel{gap:var(--hunt-gap)}
+#view-hunt .hunt-panel>*{margin-top:0;margin-bottom:0}
+#view-hunt .hunt-panel .mode-toggle,
+#view-hunt .hunt-panel .scope-chip,
+#view-hunt .hunt-panel .clue-box,
+#view-hunt .hunt-panel .signal-panel,
+#view-hunt .obs-compare,
+#view-hunt .hunt-hub,
+#view-hunt .loop-hud{margin-top:0;margin-bottom:0}
+#view-hunt .hunt-energy-slot .b5-energy{margin:0}
+#view-hunt .hunt-panel-head{column-gap:var(--hunt-gap)}
+#view-hunt .sector-select-wrap{gap:var(--hunt-gap)}
+@media(max-width:760px){
+ #view-hunt .hunt-grid{gap:var(--hunt-gap)}
+ #view-hunt .scope-side .scope-wrap{margin-block:0}
+}
 </style>
 </head>
 <body data-view="hunt">
