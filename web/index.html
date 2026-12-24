@@ -4841,6 +4841,29 @@ html,body{overscroll-behavior-x:none}
 /* 40차: 항행 칩 무조건 표시 보장 — 어떤 레이어도 배너를 숨기지 못하게 한다 */
 #app>#banner:not(:empty){display:block!important;visibility:visible!important;opacity:1!important;height:auto!important;overflow:visible!important}
 #banner .voyage-chip{display:flex!important;visibility:visible!important;opacity:1!important;position:relative;z-index:49}
+/* 41차: 로그인 모달 잘림 수정 — 하단 각진 모서리(24px 24px 0 0)와
+   구글 개인화 버튼 폭 고정으로 G 로고가 잘리던 문제.
+   모달은 사방 둥근 모서리, 버튼은 모달 내용 폭 전체를 쓴다. */
+#authModal{box-sizing:border-box;
+ padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px))!important;
+ align-items:center;justify-content:center}
+#authModal .modal{box-sizing:border-box;width:min(440px,calc(100vw - 28px))!important;max-width:100%;
+ max-height:calc(100dvh - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
+ overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;
+ border-radius:24px!important;padding:28px 22px calc(24px + env(safe-area-inset-bottom,0px))!important;
+ scrollbar-width:thin;scrollbar-color:rgba(var(--accent-rgb),.55) rgba(255,255,255,.05)}
+#authModal .modal::-webkit-scrollbar{width:6px}
+#authModal .modal::-webkit-scrollbar-thumb{background:rgba(var(--accent-rgb),.55);border-radius:99px}
+#googleAuthWrap{width:100%;min-width:0;box-sizing:border-box;overflow:visible}
+#googleBtn{width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:visible!important;
+ display:flex;align-items:center;justify-content:center}
+#googleBtn>div{max-width:100%;margin-inline:auto;overflow:visible}
+#googleBtn iframe{display:block;max-width:100%!important;margin-inline:auto}
+#authModal .legal-links{padding-bottom:2px}
+@media(max-width:380px){
+ #authModal{padding-inline:10px!important}
+ #authModal .modal{width:calc(100vw - 20px)!important;padding:24px 16px calc(20px + env(safe-area-inset-bottom,0px))!important}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -12097,10 +12120,25 @@ function updateAuthUI(){
  if(!$('googleSetupNote').hidden)$('googleSetupNote').textContent=t().googleSetup;
  updateHeader();
 }
-function openAuth(){updateAuthUI();$('authMsg').textContent='';$('authModal').classList.add('on');initGoogleAuth()}
-let googleAuthInit=false;
+function openAuth(){updateAuthUI();$('authMsg').textContent='';$('authModal').classList.add('on');
+ requestAnimationFrame(()=>initGoogleAuth())}
+let googleAuthInit=false,googleBtnWidth=0;
+function renderGoogleButton(){
+ /* 개인화 버튼(이메일 표시)은 폭이 좁으면 오른쪽 G 로고가 잘린다.
+    모달 내용 폭 전체(최대 400px)를 써서 이메일과 로고가 다 들어가게 한다. */
+ const form=$('authForm'),wrap=$('googleBtn');if(!form||!wrap||!window.google?.accounts?.id)return;
+ $('googleAuthWrap').hidden=false;
+ const cs=getComputedStyle(form);
+ const avail=Math.floor(form.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight));
+ const width=Math.max(200,Math.min(400,avail||300));
+ if(width===googleBtnWidth&&wrap.childElementCount)return;
+ googleBtnWidth=width;wrap.innerHTML='';
+ google.accounts.id.renderButton(wrap,
+  {theme:'filled_black',size:'large',shape:'pill',text:'continue_with',locale:S.lang==='ko'?'ko':'en',width});
+}
 async function initGoogleAuth(){
- if(googleAuthInit)return;googleAuthInit=true;
+ if(googleAuthInit){renderGoogleButton();return}
+ googleAuthInit=true;
  try{
   const cfg=await api('/api/config').catch(()=>null);
   const clientId=cfg?.google_client_id;
@@ -12111,11 +12149,12 @@ async function initGoogleAuth(){
    sc.onload=resolve;sc.onerror=reject;document.head.appendChild(sc);
   });
   google.accounts.id.initialize({client_id:clientId,callback:onGoogleCredential});
-  $('googleAuthWrap').hidden=false;
-  google.accounts.id.renderButton($('googleBtn'),
-   {theme:'filled_black',size:'large',shape:'pill',text:'continue_with',locale:S.lang==='ko'?'ko':'en',width:Math.max(240,Math.min(300,innerWidth-96))});
- }catch(e){$('googleSetupNote').textContent=t().googleSetup;$('googleSetupNote').hidden=false}
+  renderGoogleButton();
+ }catch(e){googleAuthInit=false;$('googleSetupNote').textContent=t().googleSetup;$('googleSetupNote').hidden=false}
 }
+let googleResizeTimer=0;
+addEventListener('resize',()=>{clearTimeout(googleResizeTimer);
+ googleResizeTimer=setTimeout(()=>{if($('authModal').classList.contains('on'))renderGoogleButton()},180)});
 async function onGoogleCredential(resp){
  $('authMsg').textContent=t().authWorking;
  try{
