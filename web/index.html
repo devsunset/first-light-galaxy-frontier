@@ -15093,7 +15093,7 @@ document.addEventListener('click',e=>{
  else if(go==='daily')gotoMineSection('daily');
  else if(go==='season')location.hash='#/ranking';
  else if(go==='shop')location.hash='#/shop';
- else if(go==='invite')location.hash='#/shop';
+ else if(go==='invite')gotoInvite();
  else if(go==='weekly')location.hash='#/event';
 });
 
@@ -15261,7 +15261,7 @@ function renderShop(){
   </div>
   ${sections}
   ${passHTML()}
-  ${inviteHTML()}
+  <div id="inviteSection">${inviteHTML()}</div>
   <footer class="app-footer">${esc(c.footerNote)}
    <div class="legal-links">
     <button type="button" data-legal="terms">${esc(c.legalTerms)}</button>
@@ -15284,6 +15284,16 @@ function renderShop(){
  if(copyBtn)copyBtn.onclick=()=>copyText(inviteLink(S.shop.invite.code),c.inviteCopied);
  if(shareBtn)shareBtn.onclick=()=>shareInvite(S.shop.invite.code);
  tickCountdowns();
+ if(S.inviteScrollUntil&&Date.now()<S.inviteScrollUntil){
+  const sec=$('inviteSection');
+  if(sec){const top=Math.max(0,el.scrollTop+sec.getBoundingClientRect().top-el.getBoundingClientRect().top-12);
+   el.scrollTo({top,behavior:fxReduced()?'auto':'smooth'});S.inviteScrollUntil=0;}
+ }
+}
+function gotoInvite(){
+ S.inviteScrollUntil=Date.now()+4000;
+ if(S.route==='shop'){if(S.shop)renderShop();else refreshShop();}
+ else location.hash='#/shop';
 }
 async function refreshShop(){
  try{S.shop=await api('/api/shop');applyCosmetics(S.shop.equipped)}catch(e){}
