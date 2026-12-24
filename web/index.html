@@ -5211,6 +5211,78 @@ body:not([data-view="planet"]) #traj{display:none!important}
 .settings-opt,.settings-grid .settings-opt{min-height:62px}
 .report-head{min-height:54px}
 .legal-links button{min-height:44px;display:inline-flex;align-items:center}
+/* 랭킹 포디엄 오와 열 (2026-12-24 사용자 스크린샷):
+   챔피언 지표 3칸이 4칸 그리드에 들어가 왼쪽으로 치우치던 것을 3칸 균등 전체 폭으로,
+   2위/3위(빈 자리 포함) 카드 높이·지표 칸 수·크기·행 위치를 통일한다. */
+.rank-podium{align-items:stretch!important}
+.podium-card{height:100%}
+.podium-place{min-height:22px;align-items:center}
+.podium-avatar{flex:none}
+.podium-name{display:flex;align-items:center;justify-content:center;min-height:1.3em;width:100%}
+.podium-role{min-height:16px;display:flex;align-items:center;justify-content:center}
+.podium-title{min-height:24px;margin-top:5px;display:flex;align-items:center;justify-content:center}
+.podium-me{min-height:24px;margin-top:6px;display:inline-flex;align-items:center}
+.podium-slot-hidden{visibility:hidden}
+.podium-open{min-height:82px;margin:5px 0 0;display:flex;align-items:flex-start;justify-content:center;text-align:center}
+.podium-score{min-height:36px;margin-top:10px;align-items:baseline;justify-content:center}
+.podium-stats{width:100%!important;align-self:stretch;margin-top:auto;
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+.podium-stats .stat-cell{min-width:0!important;min-height:58px;height:100%;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7px 3px}
+.podium-stats .stat-cell label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ max-width:100%;font-size:9.5px;letter-spacing:.02em;line-height:1.3}
+.podium-stats output{white-space:nowrap;line-height:1.25}
+.rank-rest .rank-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.rank-rest .rank-stats .stat-cell{min-width:0!important;min-height:56px;height:100%}
+@media(max-width:760px){
+ .podium-card.top2,.podium-card.top3{height:100%}
+ .podium-open{min-height:78px}
+ .podium-score{min-height:32px}
+ .podium-stats .stat-cell{min-height:54px;padding:6px 2px}
+ .podium-stats .stat-cell label{font-size:9px}
+}
+/* 정거장 단계 칩·버튼 오와 열 (2026-12-24 사용자 스크린샷) */
+.today-strip.station-stage-chips{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));
+ gap:8px;overflow:visible!important;mask-image:none!important}
+.station-stage-chips .today-chip{width:100%;min-height:48px;height:100%;
+ display:flex;align-items:center;justify-content:center;text-align:center;
+ white-space:nowrap;padding-inline:6px}
+.station-hero .actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:8px;align-items:stretch;max-width:760px}
+.station-hero .actions .btn{width:100%;height:100%;min-height:56px;order:initial!important;flex:none!important;
+ display:inline-flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+ line-height:1.35;padding:10px 8px;overflow-wrap:break-word}
+.station-btn-main{display:block;white-space:normal;word-break:keep-all;font-size:13px}
+.station-btn-cost{display:block;margin-top:3px;font-size:11px;font-weight:600;opacity:.82;line-height:1.4;white-space:nowrap}
+.station-btn-cost svg{width:12px;height:12px;vertical-align:-2px;margin-right:2px}
+@media(max-width:760px){
+ .today-strip.station-stage-chips{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .station-stage-chips .today-chip:last-child{grid-column:1/3}
+ .station-stage-chips .today-chip{min-height:46px;font-size:13px}
+ .station-hero .actions .btn{min-height:58px;font-size:13.5px;padding-inline:5px}
+}
+/* 전 화면 칩/빠른 필터 균등 그리드 (2026-12-24 사용자 스크린샷) */
+.today-strip{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr));
+ gap:8px;overflow:visible!important;mask-image:none!important;-webkit-mask-image:none!important}
+.today-strip .today-chip{width:100%;min-width:0;min-height:48px;height:100%;
+ display:inline-flex;align-items:center;justify-content:center;text-align:center;
+ white-space:normal;word-break:keep-all;padding:8px 10px;line-height:1.3}
+.hunt-panel .today-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+.catalog-rarity-chips{grid-template-columns:repeat(4,minmax(0,1fr))}
+.b5-cat-chips{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:8px;align-items:stretch;overflow:visible!important;mask-image:none!important}
+.b5-cat-chips-label{grid-column:1/-1;margin:0}
+.b5-cat-chips .btn{width:100%;min-height:48px;height:100%;padding:8px 6px;
+ display:inline-flex;align-items:center;justify-content:center;text-align:center;white-space:normal;word-break:keep-all}
+@media(max-width:760px){
+ .today-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .today-strip .today-chip:last-child:nth-child(odd){grid-column:1/-1}
+ .hunt-panel .today-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .catalog-rarity-chips{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .catalog-rarity-chips .today-chip:last-child:nth-child(odd){grid-column:auto}
+ .b5-cat-chips{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .b5-cat-chips .btn{font-size:13px;padding-inline:3px}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -11532,7 +11604,7 @@ function renderCatalog(){
   <p class="note" style="margin:0 0 8px">${esc(catT().sub(c.rockets?.length??'—',S.telescopes.length||GUEST_TELESCOPES.length,c.items?.length??'—'))}</p>
   ${c.fallback?`<p class="note" style="color:#ffb27a">${S.lang==='ko'?'서버 연결이 불안정해 보유 정보 없이 표시 중입니다.':'Showing catalog without ownership info (connection issue).'}
    <button type="button" class="today-chip" id="catRetry">${S.lang==='ko'?'다시 시도':'Retry'}</button></p>`:''}
-  <div class="today-strip" style="margin:0 0 12px">
+  <div class="today-strip catalog-rarity-chips" style="margin:0 0 12px">
    ${(()=>{const all=c.tab==='rockets'?c.rockets:c.tab==='items'?c.items:[];
      if(!all?.length)return'';
      return ['common','rare','epic','legendary'].map(r=>{
@@ -11694,8 +11766,8 @@ function podiumCardHTML(r,place){
   <div class="podium-avatar" aria-hidden="true">${rankInitial(r.name)}</div>
   ${r.id?`<button type="button" class="podium-name user-link" data-profile-id="${esc(r.id)}" title="${esc(r.name)}">${esc(r.name)}</button>`:`<div class="podium-name" title="${esc(r.name)}">${esc(r.name)}</div>`}
   <div class="podium-role">${esc(t().captainSuffix.trim().replace(/^·\s*/,''))}</div>
-  ${r.title?`<div class="podium-title">${titleChipHTML(r.title)}</div>`:''}
-  ${me?`<span class="badge owned podium-me">${esc(t().rankMe)}</span>`:''}
+  <div class="podium-title${r.title?'':' podium-slot-hidden'}"${r.title?'':' aria-hidden="true"'}>${r.title?titleChipHTML(r.title):'<span class="title-chip">&nbsp;</span>'}</div>
+  <span class="badge owned podium-me${me?'':' podium-slot-hidden'}"${me?'':' aria-hidden="true"'}>${esc(t().rankMe)}</span>
   <div class="podium-score"><span>${esc(S.rankPeriod==='week'?(S.lang==='ko'?'주간 점수':'WEEK SCORE'):t().rankScore)}</span><b>${fmtNum(r.score??0)}</b></div>
   <div class="podium-stats">${rankStatsHTML(r,true)}</div>
  </article>`;
@@ -14561,7 +14633,7 @@ function renderStation(){
    <div class="actions" style="justify-content:flex-start;margin-top:14px">
     <button type="button" class="btn gold" data-station-tour="${mine.id}">${esc(c.tour)}</button>
     ${mine.next_cost?`<button type="button" class="btn" id="stationUpgrade" ${S.stationBusy||!canAfford(mine.next_cost)?'disabled':''}>
-      ${esc(c.upgrade)} → ${esc(c.level(mine.level+1))} · ${esc(stationCostText(mine.next_cost))}</button>`
+      <span class="station-btn-main">${esc(c.upgrade)} → ${esc(c.level(mine.level+1))}</span><small class="station-btn-cost" title="${esc(stationCostText(mine.next_cost))}">${curIcon('credits')}${fmtNum(mine.next_cost.credits)} · ${curIcon('data_shards')}${fmtNum(mine.next_cost.data_shards)} · ${curIcon('propellant')}${fmtNum(mine.next_cost.propellant)}</small></button>`
      :`<button type="button" class="btn" disabled>${esc(c.max)}</button>`}
     <button type="button" class="btn" id="stationRename">${esc(c.rename)}</button>
    </div>
@@ -14593,7 +14665,7 @@ function renderStation(){
   <div class="section-head" style="margin-top:8px"><h2>${curIcon('station')} ${esc(c.title)}</h2>
    <span class="count">${S.lang==='ko'?'공개 정거장':'Public stations'} ${(d.stations||[]).length}${S.lang==='ko'?'곳':''}</span></div>
   <p class="note" style="margin:0 0 10px">${esc(c.sub)}</p>
-  <div class="today-strip" style="margin:0 0 14px">${levels}</div>
+  <div class="today-strip station-stage-chips" style="margin:0 0 14px">${levels}</div>
   ${mineHTML}
   <div class="section-head"><h2>${esc(c.map)}</h2></div>
   <div class="station-map">${dots||`<p class="note" style="position:absolute;inset:auto 0 12px;text-align:center">${esc(c.empty)}</p>`}</div>
