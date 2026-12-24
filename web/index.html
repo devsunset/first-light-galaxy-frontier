@@ -6534,19 +6534,42 @@ function showAttemptConfirm(index,errorMsg){
   ${curEnergy()<1?`<p class="teleport-note">${esc(t().noEnergy)}</p>`:''}
  </div>`;
  box.classList.add('on');
- $('attemptCancel').onclick=()=>{box.classList.remove('on');scope.capturing=false;updateCaptureBtn()};
- $('attemptGo').onclick=e=>{if(e.currentTarget.disabled)return;
+ $('attemptCancel').onclick=()=>{if(attemptBusy)return;box.classList.remove('on');scope.capturing=false;updateCaptureBtn()};
+ $('attemptGo').onclick=e=>{if(e.currentTarget.disabled||attemptBusy)return;
+  /* 클릭 즉시 반응: 모달을 닫지 않고 로딩 상태를 보여준다.
+     예전에는 모달만 닫혀 서버 응답이 늦으면 아무 반응이 없는 것처럼 보였다. */
   e.currentTarget.disabled=true;$('attemptCancel').disabled=true;
-  box.classList.remove('on');attemptDiscovery(index)};
+  e.currentTarget.setAttribute('aria-busy','true');
+  e.currentTarget.textContent=S.lang==='ko'?'발견 시도 중…':'Attempting discovery…';
+  const card=box.querySelector('.attempt-card');
+  if(card){card.setAttribute('aria-busy','true');
+   let st=card.querySelector('.attempt-status');
+   if(!st){st=document.createElement('p');st.className='teleport-note attempt-status';
+    st.setAttribute('role','status');card.appendChild(st)}
+   st.textContent=S.lang==='ko'?'신호를 분석하고 있습니다. 잠시만 기다려 주세요.':'Analyzing the signal. Please wait.'}
+  attemptDiscovery(index)};
  $('attemptGo').focus();
 }
 let attemptBusy=false;
 async function attemptDiscovery(index){
- if(attemptBusy)return;attemptBusy=true;
+ if(attemptBusy){notice(S.lang==='ko'?'발견 시도가 진행 중입니다.':'Discovery attempt in progress.');return}
+ attemptBusy=true;
  try{await attemptDiscoveryInner(index)}finally{attemptBusy=false}
 }
+function closeAttemptBox(){const b=$('attemptBox');if(b)b.classList.remove('on')}
+function openDiscoveredPlanet(planet,detail,grade){
+ closeAttemptBox();
+ try{openPlanet(planet,detail)}catch(e){
+  /* 발견은 이미 기록됐다. 화면 렌더가 실패해도 성공을 알리고 상세로 보낸다. */
+  notice(S.lang==='ko'?`발견에 성공했습니다: ${planet?.name||''}`:`Discovery succeeded: ${planet?.name||''}`);
+  if(planet?.id)location.hash='#/planet/'+planet.id;
+ }
+ sfx('discover');haptic([25,45,25]);
+ try{celebrateDiscovery(grade,planet?.name)}catch(e){}
+}
 async function attemptDiscoveryInner(index){
- const sig=S.signals[index];if(!sig){scope.capturing=false;return}
+ const sig=S.signals[index];if(!sig){closeAttemptBox();scope.capturing=false;
+  notice(S.lang==='ko'?'신호가 사라졌습니다. 다시 스캔해 주세요.':'Signal lost. Please scan again.');return}
  if(typeof b5CheckMark==='function')b5CheckMark('discover');
  try{
   if(S.user){
@@ -6560,34 +6583,37 @@ async function attemptDiscoveryInner(index){
    if(d.energy)S.energy=d.energy;
    if(d.success===false){
     sig.failCount=(sig.failCount||0)+1;sig.success_rate=d.next_success_rate;
-    sfx('fail');haptic([40,60,40]);notice(t().attemptFail(Math.round((d.next_success_rate||0)*100)));
-    updateClueBox(true);updateCaptureBtn();updateHeader();
+    sfx('fail');haptic([40,60,40]);
+    const msg=t().attemptFail(Math.round((d.next_success_rate||0)*100));
+    notice(msg);updateClueBox(true);updateCaptureBtn();updateHeader();
+    scope.capturing=true;showAttemptConfirm(index,msg);
     return;
    }
    S.huntDirty=true;
    S.justDiscovered={grade:d.signal_grade||sig.grade||1,planetId:d.planet?.id,at:Date.now()};
    if(d.reward)setTimeout(()=>notice(t().discoveryReward(fmtNum(d.reward.credits||0),fmtNum(d.reward.data_shards||0))),2200);
-   openPlanet(d.planet,d);sfx('discover');haptic([25,45,25]);
-   celebrateDiscovery(S.justDiscovered.grade,d.planet?.name);
+   openDiscoveredPlanet(d.planet,d,S.justDiscovered.grade);
   }else{
-   if(curEnergy()<1){notice(t().noEnergy);return}
+   if(curEnergy()<1){notice(t().noEnergy);scope.capturing=true;showAttemptConfirm(index,t().noEnergy);return}
    spendGuestEnergy();
    const rate=signalRate(sig);
    if(Math.random()>=rate){
     sig.failCount=(sig.failCount||0)+1;
-    sfx('fail');haptic([40,60,40]);notice(t().attemptFail(Math.round(signalRate(sig)*100)));
-    updateClueBox(true);updateCaptureBtn();updateHeader();
+    sfx('fail');haptic([40,60,40]);
+    const msg=t().attemptFail(Math.round(signalRate(sig)*100));
+    notice(msg);updateClueBox(true);updateCaptureBtn();updateHeader();
+    scope.capturing=true;showAttemptConfirm(index,msg);
     return;
    }
    S.huntDirty=true;S.guestDiscoveries++;
    S.justDiscovered={grade:sig.grade||1,planetId:sig.planet?.id,at:Date.now()};
-   openPlanet(sig.planet,guestDetail(sig.planet));sfx('discover');haptic([25,45,25]);
-   celebrateDiscovery(S.justDiscovered.grade,sig.planet?.name);
+   openDiscoveredPlanet(sig.planet,guestDetail(sig.planet),S.justDiscovered.grade);
   }
  }catch(e){
-  if(e.code==='no_energy'){notice(e.message);updateCaptureBtn()}
+  if(e.code==='no_energy'){notice(e.message);updateCaptureBtn();
+   scope.capturing=true;showAttemptConfirm(index,e.message)}
   else if(['scan_expired','scan_consumed','scan_not_found','bad_signal'].includes(e.code)){
-   notice(e.message);S.huntDirty=true;enterHunt(true,true);
+   closeAttemptBox();notice(e.message);S.huntDirty=true;enterHunt(true,true);
   }else{
    /* 화면을 갈아엎지 않고 이유를 모달에 보여주며 같은 키로 재시도하게 한다. */
    scope.capturing=true;showAttemptConfirm(index,e.message);
