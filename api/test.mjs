@@ -13,7 +13,7 @@ import {
   EVENT_TABLE, EVENT_PITY_EPIC, EVENT_PITY_LEGENDARY,
   eventGradeOdds, pickEvent, drawsUntilGuarantee,
   variantCraftCost, propellantCostFor, eventRocketChance, pickEventVariant,
-  generateTheoreticalBody, sectorSignalPlan, sectorUnlockRequirement, validateNickname,
+  generateTheoreticalBody, sectorSignalPlan, sectorDistanceRange, sectorUnlockRequirement, validateNickname,
   signalGrade, discoveryShardReward, telescopeSignalCount, distanceBand, tempBand, TELEPORT_PRICE, captureSuccessRate, regeneratedEnergy, ENERGY_MAX,
   signalGradeWeights, rollSignalGrade, pickSignalsByGrade, generateTempPassword,
   discoveryCreditReward, trainingBoostDurationSec, TRAINING_BOOST_MAX_SEC,
@@ -416,12 +416,16 @@ check('이벤트 보너스 로켓: 확률 + 풀 선택 결정성', () => {
 
 
 // ── 무한 탐사: 이론상 천체 절차 생성 ──
-check('섹터 신호 계획: 1~3 혼합, 4+ 심우주 전부 이론', () => {
+check('섹터 신호 계획: 1~3 혼합, 4+ 전부 이론, 후반까지 신호 수 증가', () => {
   assert.deepEqual(sectorSignalPlan(1), { sector: 1, signalCount: 5, theoreticalCount: 1, observedCount: 4 });
   assert.deepEqual(sectorSignalPlan(3), { sector: 3, signalCount: 7, theoreticalCount: 3, observedCount: 4 });
-  const deep = sectorSignalPlan(9);
-  assert.equal(deep.observedCount, 0);
-  assert.equal(deep.theoreticalCount, deep.signalCount);
+  // 클라이언트 sectorPlan 미러: 4:8 · 8:9 · 16:10 · 32:11 · 64:12 · 99:12
+  for (const [sec, count] of [[4, 8], [8, 9], [16, 10], [32, 11], [64, 12], [99, 12]]) {
+    const plan = sectorSignalPlan(sec);
+    assert.equal(plan.signalCount, count, `섹터 ${sec}`);
+    assert.equal(plan.observedCount, 0);
+    assert.equal(plan.theoreticalCount, count);
+  }
 });
 check('섹터 해금: 발견 3회마다 한 섹터씩', () => {
   assert.equal(sectorUnlockRequirement(1), 0);
@@ -459,10 +463,25 @@ check('이론 천체 분포 타당성 (섹터 4, 4000개)', () => {
   const mHosts = bodies.filter(b => b.host_spectral_type === 'M').length / 4000;
   assert.ok(mHosts > 0.45 && mHosts < 0.65, 'M형 비율 ' + mHosts);
 });
-check('심우주 거리 캡: 섹터가 깊어져도 은하 규모 이내', () => {
-  for (let i = 0; i < 200; i++) {
-    const b = generateTheoreticalBody('deep-' + i, 30);
-    assert.ok(b.distance_ly <= 120000 && b.distance_ly >= 60000, b.distance_ly);
+check('섹터 거리 구간: 99까지 계속 멀어진다 (클라이언트 sectorDistanceRange 미러)', () => {
+  assert.deepEqual(sectorDistanceRange(1), [5, 100]);
+  assert.deepEqual(sectorDistanceRange(2), [100, 1000]);
+  assert.deepEqual(sectorDistanceRange(3), [1000, 8000]);
+  assert.deepEqual(sectorDistanceRange(4), [8000, 24000]);
+  assert.deepEqual(sectorDistanceRange(99), [180000, 420000]);
+  // 구간 하한·상한 모두 섹터가 깊어질수록 단조 증가
+  let prev = sectorDistanceRange(4);
+  for (const sec of [8, 16, 32, 64, 99]) {
+    const range = sectorDistanceRange(sec);
+    assert.ok(range[0] > prev[0] && range[1] > prev[1], `섹터 ${sec} ${range}`);
+    prev = range;
+  }
+  for (const sec of [30, 99]) {
+    const [lo, hi] = sectorDistanceRange(sec);
+    for (let i = 0; i < 200; i++) {
+      const b = generateTheoreticalBody('deep-' + i, sec);
+      assert.ok(b.distance_ly >= lo && b.distance_ly <= hi, `섹터 ${sec} ${b.distance_ly}`);
+    }
   }
 });
 check('별칭 검증: 길이/금칙어/링크/삭제', () => {
@@ -496,11 +515,19 @@ check('신호 등급 발생 확률: 고등급 희소, 망원경 높을수록 상
   assert.ok(Math.abs(base[9] - 0.0015) < 0.0002, `기본 G10 ${base[9]}`); // 0.15%
   assert.ok(Math.abs(g7(top) - 0.108) < 0.002, `최고 G7+ ${g7(top)}`); // 10.8%
   assert.ok(Math.abs(top[9] - 0.006) < 0.0005, `최고 G10 ${top[9]}`); // 0.6%
-  // 중간 망원경은 단조 증가, 깊은 섹터는 G7+ 보너스 (최대 ×1.5)
+  // 중간 망원경은 단조 증가, 섹터 보너스는 99까지 계속 자란다
+  // (클라이언트 미러: G7+ 가중치 최대 ×2.2, G4~G6 최대 ×1.45)
   assert.ok(g7(signalGradeWeights(3, 1)) > g7(base));
   assert.ok(g7(signalGradeWeights(3, 1)) < g7(top));
   assert.ok(g7(signalGradeWeights(1, 8)) > g7(base));
-  assert.ok(g7(signalGradeWeights(1, 99)) <= g7(base) * 1.5 + 0.01);
+  assert.ok(g7(signalGradeWeights(1, 32)) > g7(signalGradeWeights(1, 8)));
+  assert.ok(g7(signalGradeWeights(1, 99)) > g7(signalGradeWeights(1, 32)));
+  // 섹터 99 기본 망원경: G7+ 원가중치 2.5×2.2=5.5, 전체 113.575 → 약 4.84%
+  assert.ok(Math.abs(g7(signalGradeWeights(1, 99)) - 0.0484) < 0.001,
+    `섹터 99 G7+ ${g7(signalGradeWeights(1, 99))}`);
+  // 중간 등급(G4~G6) 비중도 섹터 99에서 섹터 1보다 오른다
+  const mid = w => w.slice(3, 6).reduce((a, b) => a + b, 0);
+  assert.ok(mid(signalGradeWeights(1, 99)) > mid(base));
   // 결정적 난수로 분포 수렴 확인 (기본 망원경 G7+ ≈ 2.5%)
   let seed = 42;
   const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
@@ -528,10 +555,11 @@ check('신호 선택: 등급 가중치대로 뽑고 없으면 하위 등급으�
   assert.equal(new Set(few).size, 10);
 });
 
-check('망원경 신호 수: 보너스 + 상한 10', () => {
+check('망원경 신호 수: 보너스 + 상한 14', () => {
   assert.equal(telescopeSignalCount({ signalCount: 5 }, { signal_bonus: 0 }), 5);
   assert.equal(telescopeSignalCount({ signalCount: 5 }, { signal_bonus: 3 }), 8);
-  assert.equal(telescopeSignalCount({ signalCount: 8 }, { signal_bonus: 3 }), 10);
+  assert.equal(telescopeSignalCount({ signalCount: 8 }, { signal_bonus: 3 }), 11);
+  assert.equal(telescopeSignalCount({ signalCount: 12 }, { signal_bonus: 3 }), 14);
   assert.equal(telescopeSignalCount({ signalCount: 8 }, null), 8);
 });
 check('단서 정밀도: 망원경 등급별 거리/온도 구간', () => {

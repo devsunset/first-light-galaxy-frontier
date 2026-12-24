@@ -490,12 +490,33 @@ export const THEORETICAL_GEN_VERSION = 1;
 export const TELEPORT_ITEM_ID = 'teleport_core';
 export const TELEPORT_PRICE = { credits: 30000, data_shards: 1500 };
 
-/** 섹터별 신호 수/이론 신호 수. 섹터 4+는 먼 우주(이론 천체만). */
+/**
+ * 섹터별 신호 수/이론 신호 수. 섹터 4+는 먼 우주(이론 천체만).
+ * 클라이언트 sectorPlan 미러: 신호 수는 섹터 4에서 멈추지 않고 후반까지
+ * 천천히 늘어난다 (1:5 · 2:6 · 3:7 · 4:8 · 8:9 · 16:10 · 32:11 · 64:12 · 99:12).
+ */
 export function sectorSignalPlan(sector) {
   const s = Math.max(1, Math.trunc(Number(sector)) || 1);
-  const signalCount = Math.min(4 + s, 8);
+  const base = Math.min(4 + s, 8);
+  const late = s > 4 ? Math.min(4, Math.floor(Math.log2(s / 4))) : 0;
+  const signalCount = base + late;
   const theoreticalCount = s >= 4 ? signalCount : s; // 1→1/5, 2→2/6, 3→3/7
   return { sector: s, signalCount, theoreticalCount, observedCount: signalCount - theoreticalCount };
+}
+
+/**
+ * 섹터별 거리 구간(광년). 클라이언트 sectorDistanceRange 미러:
+ * 섹터 4 이후도 99까지 계속 멀어진다 (로그 보간).
+ * 4:8k–24k · 8:15k–43k · 32:43k–114k · 99:180k–420k 광년.
+ */
+export function sectorDistanceRange(sector) {
+  const s = Math.max(1, Math.trunc(Number(sector)) || 1);
+  if (s <= 1) return [5, 100];
+  if (s === 2) return [100, 1000];
+  if (s === 3) return [1000, 8000];
+  const k = Math.sqrt((s - 4) / 95);
+  const lerp = (a, b) => Math.exp(Math.log(a) + (Math.log(b) - Math.log(a)) * k);
+  return [Math.round(lerp(8000, 180000)), Math.round(lerp(24000, 420000))];
 }
 
 /** 섹터 해금 조건: 누적 발견 수. 섹터 2=3회, 3=6회, 4=9회 … (깊어질수록 계속) */
@@ -524,9 +545,9 @@ export function generateTheoreticalBody(seedKey, sector) {
   const s = Math.max(1, Math.trunc(Number(sector)) || 1);
   const rng = mulberry32(seedHash(`theoretical:v${THEORETICAL_GEN_VERSION}:${s}:${String(seedKey)}`));
 
-  // 거리: 섹터별 구간에서 로그균일. 먼 우주는 섹터마다 멀어지되 은하 규모(12만 광년)에서 캡.
-  const [dLo, dHi] = s === 1 ? [5, 100] : s === 2 ? [100, 1000] : s === 3 ? [1000, 8000]
-    : [Math.min(8000 * Math.pow(1.8, s - 4), 60000), Math.min(24000 * Math.pow(1.8, s - 4), 120000)];
+  // 거리: 섹터별 구간(sectorDistanceRange, 클라이언트와 동일)에서 로그균일.
+  // 섹터 99까지 계속 멀어진다 (최대 42만 광년).
+  const [dLo, dHi] = sectorDistanceRange(s);
   const distanceLy = logUniform(rng, dLo, dHi);
 
   // 모항성: 항성형 분포 (M 55% / K 25% / G 12% / F 6% / A 2%)
@@ -709,17 +730,22 @@ export function dailyQuestState(counts = {}, claimedIds = []) {
 // 즉 기본 망원경은 G7+ 2.5% · G9+ 0.4% · G10 0.15%(신호 5개 스캔 기준
 // G10 약 130회 스캔에 1회), 최고 망원경(grade_bias 5)은 G7+ 10.8% ·
 // G10 0.6%로 오른다. 중간 망원경은 grade_bias(1~5)에 비례해 보간한다.
-// 섹터가 깊어질수록 G7+ 가중치에 최대 ×1.5 보너스가 붙는다(먼 우주 보상).
+// 섹터가 깊어질수록 G7+ 가중치가 99까지 계속 올라간다 (최대 ×2.2, 중간
+// 등급 G4~G6도 최대 ×1.45까지 함께 올라 분포 자체가 오른쪽으로 이동한다).
 // 굴린 등급 후보가 풀에 없으면 가까운 하위 등급으로 내려간다(희소성 유지).
 // 하위도 없을 때만(카탈로그 소진 말기) 남은 후보 중 가장 낮은 등급을 쓴다.
 const SIGNAL_GRADE_WEIGHTS_BASE = [31, 25, 18, 12, 7.5, 4, 1.5, 0.6, 0.25, 0.15];
 const SIGNAL_GRADE_WEIGHTS_TOP = [16, 19, 19, 15, 11, 9.2, 6, 3, 1.2, 0.6];
 export function signalGradeWeights(gradeBias = 1, sector = 1, highGradeBoost = 1) {
   const t = Math.min(1, Math.max(0, ((Number(gradeBias) || 1) - 1) / 4));
-  const sectorBoost = Math.min(1.5, 1 + 0.08 * Math.max(0, (Math.trunc(Number(sector)) || 1) - 1));
+  // 클라이언트 signalGradeWeights 미러: 섹터 보너스는 8에서 멈추지 않고
+  // 99까지 자란다 (G7+ 최대 ×2.2, G4~G6 최대 ×1.45).
+  const s = Math.max(1, Math.trunc(Number(sector)) || 1);
+  const depth = Math.sqrt(Math.max(0, (s - 1) / 98));
+  const boost = 1 + 1.2 * depth, midBoost = 1 + 0.45 * depth;
   const weights = SIGNAL_GRADE_WEIGHTS_BASE.map((w, i) => {
     const mixed = w + (SIGNAL_GRADE_WEIGHTS_TOP[i] - w) * t;
-    return i >= 6 ? mixed * sectorBoost * highGradeBoost : mixed;
+    return i >= 6 ? mixed * boost * highGradeBoost : i >= 3 ? mixed * midBoost : mixed;
   });
   const total = weights.reduce((a, b) => a + b, 0);
   return weights.map(w => w / total);
@@ -2407,7 +2433,8 @@ async function materializeTheoretical(env, sector, count, gradeBias = 1) {
 
 export const BASE_TELESCOPE_ID = 'scope_eye';
 export function telescopeSignalCount(plan, telescope) {
-  return Math.min(10, plan.signalCount + (telescope?.signal_bonus || 0));
+  // 클라이언트와 동일하게 신호 수 상한은 14 (섹터 기본 최대 12 + 보너스).
+  return Math.min(14, plan.signalCount + (telescope?.signal_bonus || 0));
 }
 function telescopeOut(r, owned, equipped) {
   return {
@@ -2565,11 +2592,15 @@ async function handleScan(request, env) {
   const equip = equipmentBonuses(await equippedParts(env, user.id));
   const gradeBias = telescope.grade_bias + equip.grade_bias_bonus;
   const basePlan = sectorSignalPlan(sector);
-  const signalCount = Math.min(10, telescopeSignalCount(basePlan, telescope) + equip.signal_bonus);
+  const signalCount = Math.min(14, telescopeSignalCount(basePlan, telescope) + equip.signal_bonus);
+  // 클라이언트 sectorNavHTML 미러: 섹터 4+는 실측 0·전부 이론, 그 아래는
+  // 기본 실측 수에 망원경 보너스를 더한 만큼 실측으로 채운다.
+  const observedCount = sector >= 4 ? 0
+    : Math.min(signalCount, basePlan.observedCount + telescope.signal_bonus);
   const plan = {
     signalCount,
-    observedCount: Math.min(signalCount, basePlan.observedCount + telescope.signal_bonus),
-    theoreticalCount: signalCount - Math.min(signalCount, basePlan.observedCount + telescope.signal_bonus),
+    observedCount,
+    theoreticalCount: signalCount - observedCount,
   };
   // 스캔 세션 고정: 만료 전 재스캔은 같은 신호를 돌려준다.
   // 고등급이 나올 때까지 무한 리롤해 희소성을 무너뜨리는 것을 막는다.
