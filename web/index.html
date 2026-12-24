@@ -4949,6 +4949,52 @@ html,body{overscroll-behavior-x:none}
  #view-planet .real-story p{-webkit-line-clamp:2}
  #view-planet .share-actions .btn{min-height:40px}
 }
+
+/* 46차: 발견 연출 — 카드가 아니라 행성 이미지가 주인공. 포켓몬 발견처럼
+   행성이 빛과 함께 등장하고, 행성을 누르면 상세 화면으로 이동한다. */
+#discoverReveal{position:fixed;inset:0;z-index:140;display:none;align-items:center;justify-content:center;
+ background:radial-gradient(ellipse at 50% 38%,#182c4a,#02040a 68%);
+ padding:20px 16px calc(20px + env(safe-area-inset-bottom));overflow-y:auto}
+#discoverReveal.on{display:flex}
+.dr-inner{width:min(560px,100%);text-align:center;margin:auto}
+.dr-kicker{font-family:var(--mono);font-size:12px;letter-spacing:.34em;color:var(--accent,#e8c98a);
+ text-transform:uppercase;animation:drFade .7s .15s both}
+.dr-title{font-size:clamp(30px,7vw,46px);font-weight:800;line-height:1.12;margin:10px 0 4px;
+ animation:drFade .7s .3s both}
+.dr-stage{position:relative;width:min(78vw,400px);aspect-ratio:1;margin:6px auto 0}
+.dr-rays{position:absolute;inset:-22%;border-radius:50%;pointer-events:none;
+ background:repeating-conic-gradient(from 0deg,rgba(255,224,150,.16) 0 6deg,transparent 6deg 18deg);
+ -webkit-mask:radial-gradient(circle,transparent 34%,#000 52%,transparent 72%);
+ mask:radial-gradient(circle,transparent 34%,#000 52%,transparent 72%);
+ animation:drSpin 26s linear infinite,drFade 1s .2s both}
+.dr-glow{position:absolute;inset:6%;border-radius:50%;pointer-events:none;
+ background:radial-gradient(circle,rgba(140,220,250,.5),rgba(140,220,250,0) 68%);
+ animation:drPulse 2.6s ease-in-out infinite}
+.dr-planet-btn{position:relative;display:block;width:100%;height:100%;padding:0;border:0;background:none;
+ cursor:pointer;border-radius:50%;animation:drPop .9s cubic-bezier(.2,1.35,.35,1) both}
+.dr-planet-btn canvas{width:100%;height:100%;display:block;
+ filter:drop-shadow(0 18px 44px rgba(80,180,240,.45))}
+.dr-planet-btn:focus{outline:none}.dr-planet-btn:focus-visible{box-shadow:0 0 0 3px rgba(232,201,138,.85)}
+.dr-hint{font-size:13px;color:#b9c8dd;margin-top:2px;animation:drFade .7s .85s both}
+.dr-name{font-size:clamp(28px,6.4vw,42px);font-weight:800;line-height:1.15;margin-top:10px;
+ animation:drFade .7s .55s both;overflow-wrap:anywhere}
+.dr-meta{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px;animation:drFade .7s .7s both}
+.dr-meta span{padding:7px 13px;border-radius:999px;border:1px solid rgba(159,227,242,.45);
+ background:rgba(10,18,32,.72);font-size:13.5px;font-weight:600}
+.dr-grade{color:#ffe2a0;border-color:rgba(255,215,106,.65)!important}
+.dr-reward{margin-top:12px;font-size:14.5px;color:#ffe9b0;font-weight:700;animation:drFade .7s .8s both}
+.dr-actions{display:flex;gap:10px;justify-content:center;margin-top:20px;animation:drFade .7s .95s both}
+.dr-actions .btn{flex:1;max-width:250px;min-height:54px;font-size:15.5px;white-space:nowrap}
+@keyframes drPop{0%{transform:scale(.25) translateY(46px);opacity:0}
+ 55%{transform:scale(1.07) translateY(-8px);opacity:1}
+ 75%{transform:scale(.985) translateY(2px)}100%{transform:scale(1) translateY(0);opacity:1}}
+@keyframes drFade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes drSpin{to{transform:rotate(360deg)}}
+@keyframes drPulse{0%,100%{opacity:.65;transform:scale(.97)}50%{opacity:1;transform:scale(1.04)}}
+@media(max-width:640px){.dr-stage{width:min(82vw,340px)}.dr-actions{flex-direction:column;align-items:stretch}
+ .dr-actions .btn{max-width:none;width:100%}}
+@media(prefers-reduced-motion:reduce){.dr-rays,.dr-glow,.dr-planet-btn,.dr-kicker,.dr-title,.dr-hint,
+ .dr-name,.dr-meta,.dr-reward,.dr-actions{animation:none!important}}
 </style>
 </head>
 <body data-view="hunt">
@@ -6538,15 +6584,70 @@ async function attemptDiscovery(index){
  try{await attemptDiscoveryInner(index)}finally{attemptBusy=false}
 }
 function closeAttemptBox(){const b=$('attemptBox');if(b)b.classList.remove('on')}
-function openDiscoveredPlanet(planet,detail,grade){
+function openDiscoveredPlanet(planet,detail,grade,reward){
  closeAttemptBox();
- try{openPlanet(planet,detail)}catch(e){
-  /* 발견은 이미 기록됐다. 화면 렌더가 실패해도 성공을 알리고 상세로 보낸다. */
-  notice(S.lang==='ko'?`발견에 성공했습니다: ${planet?.name||''}`:`Discovery succeeded: ${planet?.name||''}`);
-  if(planet?.id)location.hash='#/planet/'+planet.id;
- }
  sfx('discover');haptic([25,45,25]);
- try{celebrateDiscovery(grade,planet?.name)}catch(e){}
+ /* 카드가 아니라 행성 이미지가 먼저 등장한다. 행성을 누르면 상세로 이동. */
+ showDiscoveryReveal(planet,detail,grade,reward);
+}
+function drawRevealPlanet(canvas,p){
+ const x=canvas.getContext('2d'),Sz=canvas.width,c=Sz/2,R=Sz*.42;
+ const tex=cachedTexture(p);x.clearRect(0,0,Sz,Sz);
+ const ring=planetRingSeed(p);drawPlanetRing(x,c,c,R,ring,false);
+ x.save();x.beginPath();x.arc(c,c,R,0,7);x.clip();
+ x.drawImage(tex,c-R,c-R,R*2,R*2);
+ const g=x.createRadialGradient(c-R*.45,c-R*.4,R*.15,c,c,R*1.25);
+ g.addColorStop(0,'rgba(255,255,255,.14)');g.addColorStop(.55,'rgba(0,0,0,.05)');
+ g.addColorStop(.85,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,.9)');
+ x.fillStyle=g;x.fillRect(c-R,c-R,R*2,R*2);x.restore();
+ x.beginPath();x.arc(c,c,R,0,7);x.strokeStyle='rgba(185,225,250,.8)';x.lineWidth=3;
+ x.shadowColor='rgba(140,205,245,.95)';x.shadowBlur=36;x.stroke();x.shadowBlur=0;
+ drawPlanetRing(x,c,c,R,ring,true);
+}
+function showDiscoveryReveal(planet,detail,grade,reward){
+ if(!planet){return}
+ const ko=S.lang==='ko';
+ let back=$('discoverReveal');
+ if(!back){back=document.createElement('div');back.id='discoverReveal';
+  back.setAttribute('role','dialog');back.setAttribute('aria-modal','true');
+  document.body.appendChild(back)}
+ const rarity=planet.rarity_tier?rarityText(planet.rarity_tier):'';
+ const dist=planet.distance_ly!=null?fmtNum(Math.round(planet.distance_ly))+' '+(ko?'광년':'ly'):'';
+ const stars='★'.repeat(Math.max(1,Math.min(10,grade||1)));
+ back.innerHTML=`<div class="dr-inner">
+  <div class="dr-kicker">FIRST LIGHT · ${ko?'새로운 세계 발견':'NEW WORLD DISCOVERED'}</div>
+  <div class="dr-title">${ko?'발견했습니다!':'Discovered!'}</div>
+  <div class="dr-stage"><div class="dr-rays" aria-hidden="true"></div><div class="dr-glow" aria-hidden="true"></div>
+   <button type="button" class="dr-planet-btn" id="drPlanet"
+    aria-label="${esc(planet.name||'')} ${ko?'행성 상세 보기':'view planet details'}">
+    <canvas width="640" height="640" aria-hidden="true"></canvas></button></div>
+  <div class="dr-hint">${ko?'행성을 누르면 상세 화면으로 이동합니다':'Tap the planet to open its details'}</div>
+  <div class="dr-name">${esc(planet.name||'—')}</div>
+  <div class="dr-meta">
+   <span class="dr-grade">${ko?'신호 등급':'Grade'} ${grade||1}/10 · ${stars}</span>
+   ${rarity?`<span>${esc(rarity)}</span>`:''}
+   ${dist?`<span>${ko?'거리':'Distance'} ${esc(dist)}</span>`:''}
+   <span>${isTheoretical(planet)?(ko?'이론상 천체':'Theoretical'):(ko?'실측 천체':'Observed')}</span>
+  </div>
+  ${reward?`<div class="dr-reward">${esc(t().discoveryReward(fmtNum(reward.credits||0),fmtNum(reward.data_shards||0)))}</div>`:''}
+  <div class="dr-actions">
+   <button type="button" class="btn gold" id="drDetail">${ko?'행성 상세 · 로켓 발사':'Details · Launch rocket'}</button>
+   <button type="button" class="btn" id="drContinue">${ko?'계속 탐사':'Keep exploring'}</button>
+  </div></div>`;
+ back.classList.add('on');
+ document.body.appendChild(back); /* 최상위 유지 */
+ const cv=back.querySelector('canvas');
+ if(cv)drawRevealPlanet(cv,planet);
+ announce((ko?'발견했습니다 ':'Discovered ')+(planet.name||''));
+ const close=()=>{back.classList.remove('on');back.innerHTML=''};
+ const goDetail=()=>{close();
+  try{openPlanet(planet,detail)}catch(e){
+   notice(ko?`발견에 성공했습니다: ${planet?.name||''}`:`Discovery succeeded: ${planet?.name||''}`);
+   if(planet?.id)location.hash='#/planet/'+planet.id;}};
+ back.querySelector('#drPlanet').onclick=goDetail;
+ back.querySelector('#drDetail').onclick=goDetail;
+ back.querySelector('#drContinue').onclick=()=>{close();location.hash='#/hunt';enterHunt(true)};
+ back.onclick=e=>{if(e.target===back)goDetail()};
 }
 async function attemptDiscoveryInner(index){
  const sig=S.signals[index];if(!sig){closeAttemptBox();scope.capturing=false;
@@ -6572,8 +6673,7 @@ async function attemptDiscoveryInner(index){
    }
    S.huntDirty=true;
    S.justDiscovered={grade:d.signal_grade||sig.grade||1,planetId:d.planet?.id,at:Date.now()};
-   if(d.reward)setTimeout(()=>notice(t().discoveryReward(fmtNum(d.reward.credits||0),fmtNum(d.reward.data_shards||0))),2200);
-   openDiscoveredPlanet(d.planet,d,S.justDiscovered.grade);
+   openDiscoveredPlanet(d.planet,d,S.justDiscovered.grade,d.reward);
   }else{
    if(curEnergy()<1){notice(t().noEnergy);scope.capturing=true;showAttemptConfirm(index,t().noEnergy);return}
    spendGuestEnergy();
