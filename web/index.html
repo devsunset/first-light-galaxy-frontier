@@ -6026,6 +6026,25 @@ button.hub-tile:active{transform:translateY(1px)}
  #view-hunt .hunt-grid{gap:var(--hunt-gap)}
  #view-hunt .scope-side .scope-wrap{margin-block:0}
 }
+
+/* ══ 전 화면 탐사 기준 통일 (2026-12-25) ══
+   핵심 상단·설명 축소·여백 12px 균등·버튼 높이 통일·팝업 맨 앞 */
+.list-page{display:flex;flex-direction:column;gap:12px;padding-top:14px}
+.list-page>*{margin-top:0!important;margin-bottom:0!important}
+.list-page .kicker{display:none}
+.list-page h1{font-size:28px;margin:0;line-height:1.15}
+.list-page .desc{font-size:14px;line-height:1.5;color:var(--muted,#aab4c4);max-width:none}
+.list-page .note{margin:0}
+.section-head{margin:12px 0 0!important}
+.btn{min-height:48px}
+.chip,.filter-chip,.quick-chip{min-height:44px}
+.empty{padding:20px 18px}
+.board-summary .b5-grid{gap:8px}
+.board-summary .b5-stat{padding:10px 12px;font-size:13px;line-height:1.45}
+.board-summary h3{margin:0 0 8px;font-size:16px}
+.modal-back{z-index:210}
+.mine-ia-note{display:none}
+@media(max-width:760px){.list-page{padding-left:16px;padding-right:16px}.list-page h1{font-size:25px}}
 </style>
 </head>
 <body data-view="hunt">
@@ -6759,7 +6778,7 @@ async function api(path,opts={}){
  }
  const d=await r.json().catch(()=>({}));
  if(d&&d.server_time)S.clockOffset=new Date(d.server_time).getTime()-Date.now();
- if(!r.ok){if(r.status===401&&S.user){S.user=null;updateAuthUI();notice(S.lang==='ko'?'세션이 만료됐습니다. 다시 로그인해 주세요.':'Session expired. Please sign in again.');openAuth()}const e=new Error(d.message||('HTTP '+r.status));e.status=r.status;e.code=d.code||d.error;throw e}
+ if(!r.ok){if(r.status===401&&S.user){S.user=null;updateAuthUI();notice(S.lang==='ko'?'세션이 만료됐습니다. 다시 로그인해 주세요.':'Session expired. Please sign in again.');openAuth()}const e=new Error(d.message||(S.lang==='ko'?'서버에서 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.':'Could not load from the server. Please retry shortly.'));e.status=r.status;e.code=d.code||d.error;throw e}
  return d;
 }
 /* ── 행성 텍스처 (시드 결정적, 썸네일 재사용) ── */
@@ -12973,8 +12992,7 @@ function renderCatalog(){
    :['default','rarity','name','effect'].includes(v))
   .map(([v,label])=>`<option value="${v}" ${c.sort===v?'selected':''}>${esc(label)}</option>`).join('');
  el.innerHTML=`<div class="list-page">
-  <div class="section-head" style="margin-top:8px"><h2>${esc(catT().title)}</h2>
-   <span class="count">${esc(catT().count(shown.length,list.length,total))}</span></div>
+  <div class="section-head" style="margin-top:8px"><h2>${esc(catT().title)}</h2></div>
   <p class="note" style="margin:0 0 8px">${esc(catT().sub(c.rockets?.length??'—',S.telescopes.length||GUEST_TELESCOPES.length,c.items?.length??'—'))}</p>
   ${c.fallback?`<p class="note" style="color:#ffb27a">${S.lang==='ko'?'서버 연결이 불안정해 보유 정보 없이 표시 중입니다.':'Showing exploration gear without ownership info (connection issue).'}
    <button type="button" class="today-chip" id="catRetry">${S.lang==='ko'?'다시 시도':'Retry'}</button></p>`:''}
