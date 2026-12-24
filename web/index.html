@@ -5615,19 +5615,88 @@ header #authBtn svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) 
  .scope-side{gap:14px}
  .scope-side .scope-wrap{margin-block:0}
 }
-/* 섹터 선택: 전체 폭 균등 그리드(이전/현재/다음), 가운데 정렬 */
-.sector-nav{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:stretch;
- gap:8px;width:100%;margin-top:12px}
-.sector-nav button{width:100%;height:52px;min-height:52px;border-radius:999px;
- font-size:20px;display:flex;align-items:center;justify-content:center;
- border:1px solid rgba(var(--accent-rgb),.55);
+/* 섹터 선택: 화살표 없이 직접 버튼 균등 그리드 + 현재 섹터 정보 */
+.sector-picker{width:100%;margin-top:12px}
+.sector-picker-head{display:flex;align-items:baseline;justify-content:space-between;
+ gap:10px;margin-bottom:8px}
+.sector-picker-title{font-size:13px;font-weight:800;letter-spacing:.08em;color:var(--accent-text)}
+.sector-picker-range{font-size:12px;color:var(--muted);text-align:right}
+.sector-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.sector-grid.compact{grid-template-columns:repeat(5,minmax(0,1fr));
+ max-height:292px;overflow-y:auto;padding:2px;scrollbar-width:thin}
+.sector-btn{width:100%;height:64px;min-height:64px;padding:7px 5px;border-radius:16px;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+ border:1px solid rgba(var(--accent-rgb),.5);color:#e8eff8;cursor:pointer;
  background:linear-gradient(180deg,rgba(58,74,102,.92),rgba(12,18,30,.96));
- box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -8px 16px rgba(0,0,0,.35),0 8px 20px rgba(0,0,0,.45)}
-.sector-nav .sector-cur{display:flex;align-items:center;justify-content:center;
- min-height:52px;padding:8px 10px;border-radius:999px;text-align:center;
- font-size:14px;white-space:nowrap}
-.sector-nav .sector-hint{grid-column:1/-1;text-align:center;white-space:normal;
- overflow:visible;text-overflow:clip;margin-top:0}
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -8px 16px rgba(0,0,0,.35),0 8px 20px rgba(0,0,0,.4);
+ transition:transform .15s ease,border-color .15s ease,background .15s ease}
+.sector-btn:hover{border-color:rgba(var(--accent-rgb),.9);transform:translateY(-1px)}
+.sector-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sector-btn[aria-pressed="true"]{border-color:rgba(255,214,140,.95);color:#fff3d6;
+ background:linear-gradient(180deg,rgba(150,104,38,.95),rgba(70,45,16,.98));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 1px rgba(255,214,140,.25),0 10px 24px rgba(0,0,0,.45)}
+.sector-btn.locked{border-style:dashed;color:rgba(220,230,244,.72);
+ background:linear-gradient(180deg,rgba(38,48,66,.72),rgba(10,15,24,.9))}
+.sector-btn-name{font-size:15px;font-weight:850;line-height:1.15;white-space:nowrap}
+.sector-btn-state{font-size:11px;line-height:1.25;color:var(--muted);text-align:center}
+.sector-btn[aria-pressed="true"] .sector-btn-state{color:#ffe2a8}
+.sector-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.sector-info>div{min-height:82px;padding:10px 8px;border-radius:16px;text-align:center;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+ border:1px solid rgba(200,216,238,.18);
+ background:linear-gradient(180deg,rgba(34,46,68,.72),rgba(10,16,27,.92));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.sector-info-label{font-size:11px;font-weight:750;letter-spacing:.06em;color:var(--muted)}
+.sector-info-value{font-size:14px;font-weight:850;line-height:1.3;color:#f2f6fc}
+.sector-info-sub{font-size:11px;line-height:1.35;color:var(--muted)}
+.sector-picker-note{margin-top:7px;font-size:11.5px;line-height:1.45;color:var(--muted);text-align:center}
+@media(max-width:760px){
+ .sector-btn{height:62px;min-height:62px}
+ .sector-btn-name{font-size:14px}
+ .sector-grid.compact .sector-btn{height:68px;min-height:68px;padding:6px 3px;overflow:hidden}
+ .sector-grid.compact .sector-btn-name{font-size:13px;letter-spacing:0}
+ .sector-grid.compact .sector-btn-state{font-size:10.5px;line-height:1.2}
+ .sector-info>div{min-height:88px;padding:9px 5px}
+ .sector-info-value{font-size:13px}
+}
+/* 현재 망원경: 탐사 장비 고유 아트를 쓰는 장비 카드 */
+.hunt-panel .scope-chip{display:grid;grid-template-columns:104px minmax(0,1fr) auto;
+ align-items:stretch;gap:0;padding:0;margin-top:12px;overflow:hidden;border-radius:18px;
+ border:1px solid rgba(var(--accent-rgb),.42);
+ background:linear-gradient(135deg,rgba(48,66,94,.82),rgba(8,13,23,.96) 62%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 14px 32px rgba(0,0,0,.42)}
+.scope-tele-art{position:relative;min-height:104px;overflow:hidden;background:#05070b;
+ border-right:1px solid rgba(var(--accent-rgb),.35)}
+.scope-tele-art img{width:100%;height:100%;min-height:104px;display:block;object-fit:cover;
+ object-position:center 42%}
+.scope-tele-art::after{content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(90deg,transparent 58%,rgba(5,8,14,.42)),
+ linear-gradient(0deg,rgba(5,8,14,.42),transparent 48%)}
+.scope-tele-tier{position:absolute;left:8px;bottom:8px;z-index:1;padding:3px 8px;
+ border-radius:999px;border:1px solid rgba(255,214,140,.65);color:#ffe2a8;
+ background:rgba(8,12,20,.78);font-size:11px;font-weight:850;letter-spacing:.06em}
+.scope-tele-main{min-width:0;padding:12px 12px 11px;display:flex;flex-direction:column;
+ justify-content:center;gap:4px}
+.scope-tele-label{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--accent-text)}
+.scope-tele-name{font-size:16px;font-weight:850;line-height:1.3;color:#f5f8fd;
+ overflow-wrap:anywhere}
+.scope-tele-stats{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:12px;line-height:1.4;color:var(--muted)}
+.scope-tele-stats span{white-space:nowrap}
+.hunt-panel .scope-chip #teleChangeBtn{grid-column:auto;grid-row:auto;align-self:center;
+ min-width:64px;height:52px;margin:0 12px 0 2px;padding:0 14px;border-radius:999px;
+ border:1px solid rgba(255,214,140,.72);color:#ffe9bd;font-size:13px;font-weight:850;
+ background:linear-gradient(180deg,rgba(112,78,32,.95),rgba(48,32,14,.98));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 20px rgba(0,0,0,.4);cursor:pointer}
+.hunt-panel .scope-chip #teleChangeBtn:hover{filter:brightness(1.14)}
+.hunt-panel .scope-chip #teleChangeBtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:760px){
+ .hunt-panel .scope-chip{grid-template-columns:88px minmax(0,1fr) auto;border-radius:16px}
+ .scope-tele-art,.scope-tele-art img{min-height:96px}
+ .scope-tele-main{padding:10px 9px}
+ .scope-tele-name{font-size:15px}
+ .scope-tele-stats{font-size:11.5px;gap:3px 7px}
+ .hunt-panel .scope-chip #teleChangeBtn{min-width:58px;height:52px;margin-right:9px;padding:0 10px}
+}
 /* 탐사 하단 붕뜬 여백 제거: 고정 토글용 여백이 hunt-grid·체크리스트
    margin·view padding 세 겹으로 쌓여 체크리스트 아래 큰 빈 공간이 생겼다.
    여백은 view 한 곳에서만 고정 토글(58px)+간격만큼 확보한다. */
@@ -5755,7 +5824,7 @@ header #authBtn svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) 
 /* ════════════════ FIRST LIGHT — 조준 탐사 · 발사 상태 기계 · 내 행성 ════════════════ */
 const I18N={
 ko:{nav:{hunt:"탐사",mine:"내 행성",event:"이벤트",catalog:"탐사 장비",ranking:"랭킹",station:"정거장"},sector:"섹터 01",huntTitle:"신호를 추적하세요",
-pick:n=>`신호 ${n}개 발견 · 마음에 드는 신호를 중심에 맞춰 보세요.`,gradeLabel:g=>`신호 등급 ${g}/10 — 높을수록 발견 보상 증가`,sectorName:n=>`섹터 ${String(n).padStart(2,"0")}${n>=4?" · 먼 우주":""}`,sectorPrev:"이전 섹터",sectorNext:"다음 섹터",sectorLocked:(n,req,cur)=>`섹터 ${n}까지 발견 ${req-cur}회 더`,sectorDeep:"먼 우주 — 이론상 천체만 포착됩니다",sectorMix:"실측+이론 신호",badgeTheoretical:"이론상 천체",badgeObserved:"실측",descTheoretical:p=>`${p.host_name}를 도는 이론상 천체입니다. 실제 관측 목록 너머의 세계를, 외계행성 관측 분포를 따라 만들어 냈습니다.`,impressionTheoretical:"이론 모델 기반 상상도",
+pick:n=>`신호 ${n}개 발견 · 마음에 드는 신호를 중심에 맞춰 보세요.`,gradeLabel:g=>`신호 등급 ${g}/10 — 높을수록 발견 보상 증가`,sectorName:n=>`섹터 ${String(n).padStart(2,"0")}${n>=4?" · 먼 우주":""}`,sectorLocked:(n,req,cur)=>`섹터 ${n}까지 발견 ${req-cur}회 더`,sectorDeep:"먼 우주 — 이론상 천체만 포착됩니다",sectorMix:"실측+이론 신호",badgeTheoretical:"이론상 천체",badgeObserved:"실측",descTheoretical:p=>`${p.host_name}를 도는 이론상 천체입니다. 실제 관측 목록 너머의 세계를, 외계행성 관측 분포를 따라 만들어 냈습니다.`,impressionTheoretical:"이론 모델 기반 상상도",
 aim:"조준",list:"목록",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
 clueHead:"신호 단서",clueWait:"거리·온도·발견 방식 단서는 처음부터 공개됩니다. 단서를 보고 신호를 골라 조준하세요. 화면을 드래그해 이동하고, 휠이나 두 손가락으로 확대할 수 있습니다.",
 clueNear:"신호가 강해지고 있습니다…",locked:"조준 고정 완료 — 지금 포착할 수 있습니다",sigSearch:"탐색 중",sigNear:"접근 중",sigLocked:"조준 고정",sigTapAim:"카드를 누르면 그 신호로 조준이 이동합니다.",
@@ -5941,7 +6010,7 @@ actualDiscovery:(y,m)=>`실제 발견 ${y} · ${m}`,
 rankScore:"점수",curEnergy:"에너지",
 discoveryReward:(c,sh)=>`발견 보상 — 크레딧 +${c} · 데이터 조각 +${sh}`},
 en:{nav:{hunt:"HUNT",mine:"MY WORLDS",event:"EVENT",catalog:"GEAR",ranking:"RANKING",station:"STATION"},sector:"SECTOR 01",huntTitle:"Chase the signal",
-pick:n=>`${n} signals found · center one you like.`,gradeLabel:g=>`Signal grade ${g}/10 — higher grade, bigger discovery reward`,sectorName:n=>`SECTOR ${String(n).padStart(2,"0")}${n>=4?" · OUTER SPACE":""}`,sectorPrev:"Previous sector",sectorNext:"Next sector",sectorLocked:(n,req,cur)=>`${req-cur} more discoveries to sector ${n}`,sectorDeep:"Outer space — theoretical bodies only",sectorMix:"Observed + theoretical",badgeTheoretical:"THEORETICAL",badgeObserved:"OBSERVED",descTheoretical:p=>`A theoretical world around ${p.host_name} — procedurally generated beyond the observed catalog, following real exoplanet distributions.`,impressionTheoretical:"Artist's impression from theory",
+pick:n=>`${n} signals found · center one you like.`,gradeLabel:g=>`Signal grade ${g}/10 — higher grade, bigger discovery reward`,sectorName:n=>`SECTOR ${String(n).padStart(2,"0")}${n>=4?" · OUTER SPACE":""}`,sectorLocked:(n,req,cur)=>`${req-cur} more discoveries to sector ${n}`,sectorDeep:"Outer space — theoretical bodies only",sectorMix:"Observed + theoretical",badgeTheoretical:"THEORETICAL",badgeObserved:"OBSERVED",descTheoretical:p=>`A theoretical world around ${p.host_name} — procedurally generated beyond the observed catalog, following real exoplanet distributions.`,impressionTheoretical:"Artist's impression from theory",
 aim:"AIM",list:"LIST",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
 clueHead:"SIGNAL CLUES",clueWait:"Science clues (distance band, temperature band, method) are open from the start. Compare and aim. Drag to pan, wheel or pinch to zoom.",
 clueNear:"The signal is strengthening…",locked:"LOCKED ON — ready to capture",sigSearch:"SEARCHING",sigNear:"CLOSING IN",sigLocked:"LOCKED",sigTapAim:"Tap a card to swing the telescope to that signal.",
@@ -6183,11 +6252,20 @@ function rocketArtSrc(variantId,tier){
 function rocketArtHTML(tier,topHTML='',hueRotate=0,variantId=null){
  return`<div class="gc-art rocket-art"><img src="${rocketArtSrc(variantId,tier)}" alt="${esc(rocketTierLabel(tier))}" loading="lazy" decoding="async" sizes="(max-width:760px) 46vw, 300px">${topHTML}</div>`;
 }
-/* 망원경 30종 고유 아트: sort 1~30 → telescope-v01~v30 */
+/* 망원경 30종 고유 아트: sort 1~30 → telescope-v01~v30.
+   API 응답에 sort가 없을 수 있어 id 매핑도 함께 둔다. */
+const TELESCOPE_ART_SORT={scope_eye:1,scope_eye_pro:2,scope_refractor:3,scope_refractor_pro:4,
+ scope_reflector:5,scope_reflector_pro:6,scope_radio:7,scope_radio_pro:8,scope_space:9,
+ scope_space_pro:10,scope_interfero:11,scope_interfero_pro:12,scope_eye_ultra:13,
+ scope_monocular:14,scope_smart:15,scope_refractor_80:16,scope_refractor_150:17,
+ scope_maksutov:18,scope_reflector_200:19,scope_schmidt:20,scope_reflector_500:21,
+ scope_radio_6:22,scope_radio_25:23,scope_millimeter:24,scope_space_uv:25,
+ scope_space_xray:26,scope_space_roman:27,scope_interfero_vlti:28,scope_lunar:29,
+ scope_event_horizon:30};
 function telescopeArtSrc(x){
- const n=Number(x?.sort);
+ const n=Number(x?.sort)||TELESCOPE_ART_SORT[x?.id]||0;
  if(n>=1&&n<=30)return`assets/telescope-v${String(n).padStart(2,'0')}.webp`;
- return`assets/telescope-t${x.tier}.webp`;
+ return`assets/telescope-t${x?.tier||1}.webp`;
 }
 const EVENT_ART_IDS=['meteor_shower','signal_amplify','supply_capsule','comet_tail','derelict_probe','drive_blueprint','nova_burst','first_light_echo'];
 const eventArtId=e=>EVENT_ART_IDS.includes(e?.id)?e.id:EVENT_ART_IDS.includes(e?.event_id)?e.event_id:'first_light_echo';
@@ -7904,24 +7982,114 @@ function bindTelescopes(root){
    }catch(e){notice(e.message);b.disabled=false}
   }});
 }
+function sectorDistanceRange(sec){
+ if(sec<=1)return[0,100];
+ if(sec===2)return[100,1000];
+ if(sec===3)return[1000,8000];
+ return[Math.min(8000*Math.pow(1.8,sec-4),60000),
+  Math.min(24000*Math.pow(1.8,sec-4),120000)];
+}
+function sectorGradeStats(sec,bias){
+ const w=signalGradeWeights(bias,sec);
+ return{high:w.slice(6).reduce((a,b)=>a+b,0)*100,
+  credits:w.reduce((a,p,i)=>a+p*(30*(i+1)+15*(i+1)*(i+1)),0),
+  shards:w.reduce((a,p,i)=>a+p*(30+15*(i+1)),0)};
+}
+function sectorAccess(sec){
+ const discoveries=myDiscoveryCount(),required=sectorRequirement(sec),tele=curTelescope();
+ const discoveryOk=discoveries>=required,telescopeOk=sec<=tele.max_sector;
+ return{discoveries,required,tele,discoveryOk,telescopeOk,unlocked:discoveryOk&&telescopeOk};
+}
+function sectorLockText(sec,access,full=false){
+ const ko=S.lang==='ko',parts=[];
+ if(!access.discoveryOk)parts.push(full
+  ?(ko?`누적 발견 ${access.required}회 필요(현재 ${access.discoveries}회, ${access.required-access.discoveries}회 더)`
+      :`${access.required} total discoveries required (${access.discoveries} now, ${access.required-access.discoveries} more)`)
+  :(ko?`발견 ${access.required-access.discoveries}회 더`:`${access.required-access.discoveries} more discoveries`));
+ if(!access.telescopeOk)parts.push(full
+  ?(ko?`현재 망원경은 섹터 ${access.tele.max_sector}까지만 관측할 수 있어 섹터 ${sec}까지 보는 망원경 필요`
+      :`Your telescope reaches sector ${access.tele.max_sector}; one that reaches sector ${sec} is required`)
+  :(ko?'더 큰 망원경 필요':'Bigger telescope needed'));
+ return parts.join(full?' · ':' · ');
+}
 function sectorNavHTML(){
- const cur=myDiscoveryCount(),next=S.sector+1,req=sectorRequirement(next);
- const tele=curTelescope();
- const teleOk=next<=tele.max_sector;
- const canNext=cur>=req&&teleOk;
- return`<div class="sector-nav">
-  <button id="sectorPrev" aria-label="${esc(t().sectorPrev)}" ${S.sector<=1?'disabled':''}>‹</button>
-  <span class="sector-cur">${esc(t().sectorName(S.sector))}</span>
-  <button id="sectorNext" aria-label="${esc(t().sectorNext)}" ${canNext?'':'disabled'}>›</button>
-  <span class="sector-hint">${S.sector>=4?esc(t().sectorDeep):esc(t().sectorMix)}${canNext?'':' · '+esc(!teleOk?t().teleSectorGate(next,telescopeName(tele)):t().sectorLocked(next,req,cur))}</span>
+ const ko=S.lang==='ko',tele=curTelescope(),discoveries=myDiscoveryCount();
+ const discoveryMax=Math.floor(discoveries/3)+1;
+ const accessible=Math.max(1,Math.min(99,discoveryMax,tele.max_sector));
+ /* 전체는 1~99. 기본 1~9를 3x3으로 보여주고, 해금이 넓어지면
+    선택 가능 범위+다음 잠긴 섹터까지 직접 버튼을 확장한다. */
+ const last=Math.min(99,Math.max(9,accessible+1,S.sector+1));
+ const fmt=n=>Math.round(n).toLocaleString(ko?'ko-KR':'en-US');
+ const [dLo,dHi]=sectorDistanceRange(S.sector);
+ const distance=S.sector<=1
+  ?(ko?`${fmt(dHi)}광년 이내`:`Within ${fmt(dHi)} ly`)
+  :(ko?`${fmt(dLo)}–${fmt(dHi)}광년`:`${fmt(dLo)}–${fmt(dHi)} ly`);
+ const plan=sectorPlan(S.sector),bonus=tele.signal_bonus||0;
+ const signalTotal=Math.min(10,plan.count+bonus);
+ const observed=S.sector>=4?0:Math.min(signalTotal,(plan.count-plan.theoretical)+bonus);
+ const theoretical=signalTotal-observed;
+ const stats=sectorGradeStats(S.sector,tele.grade_bias);
+ const compact=last>9;
+ const buttons=Array.from({length:last},(_,i)=>i+1).map(sec=>{
+  const access=sectorAccess(sec),current=sec===S.sector;
+  const shortLock=!access.discoveryOk&&!access.telescopeOk
+   ?(ko?`발견 ${access.required-access.discoveries}회 더 · 망원경 필요`:`+${access.required-access.discoveries} discoveries · Telescope`)
+   :!access.discoveryOk?(ko?`발견 ${access.required-access.discoveries}회 더`:`+${access.required-access.discoveries} discoveries`)
+   :(ko?'망원경 필요':'Telescope needed');
+  const state=current?(ko?'현재 탐사 중':'Current')
+   :access.unlocked?(ko?'선택 가능':'Available')
+   :compact?shortLock:(ko?'잠김 · ':'Locked · ')+sectorLockText(sec,access);
+  const label=current?(ko?`섹터 ${sec}, 현재 탐사 중`:`Sector ${sec}, current`)
+   :access.unlocked?(ko?`섹터 ${sec}로 이동`:`Go to sector ${sec}`)
+   :(ko?`섹터 ${sec} 잠김. ${sectorLockText(sec,access,true)}`
+       :`Sector ${sec} locked. ${sectorLockText(sec,access,true)}`);
+  return`<button type="button" class="sector-btn${access.unlocked?'':' locked'}"
+   data-sector="${sec}" aria-pressed="${current}" aria-disabled="${!access.unlocked&&!current}"
+   aria-label="${esc(label)}" title="${esc(label)}">
+   <span class="sector-btn-name">${ko?`섹터 ${String(sec).padStart(2,'0')}`:compact?`S${String(sec).padStart(2,'0')}`:`SECTOR ${String(sec).padStart(2,'0')}`}</span>
+   <span class="sector-btn-state">${esc(state)}</span></button>`;
+ }).join('');
+ return`<div class="sector-picker">
+  <div class="sector-picker-head">
+   <span class="sector-picker-title">${ko?'섹터 선택':'SECTOR SELECT'}</span>
+   <span class="sector-picker-range">${ko?`선택 가능 1–${accessible} · 전체 1–99`:`Available 1–${accessible} · All 1–99`}</span>
+  </div>
+  <div class="sector-grid${compact?' compact':''}" role="group"
+   aria-label="${ko?'섹터 직접 선택':'Direct sector selection'}">${buttons}</div>
+  <div class="sector-info" aria-label="${ko?'현재 섹터 정보':'Current sector information'}">
+   <div><span class="sector-info-label">${ko?'거리':'DISTANCE'}</span>
+    <span class="sector-info-value">${esc(distance)}</span>
+    <span class="sector-info-sub">${S.sector>=4?(ko?'먼 우주 · 이론상 천체만':'Outer space · theoretical only'):(ko?'실측+이론 신호':'Observed + theoretical')}</span></div>
+   <div><span class="sector-info-label">${ko?'신호':'SIGNALS'}</span>
+    <span class="sector-info-value">${ko?`${signalTotal}개`:`${signalTotal} signals`}</span>
+    <span class="sector-info-sub">${ko?`실측 ${observed} · 이론 ${theoretical}`:`Observed ${observed} · Theoretical ${theoretical}`}</span></div>
+   <div><span class="sector-info-label">${ko?'고등급·보상':'GRADE · REWARD'}</span>
+    <span class="sector-info-value">G7+ ${stats.high.toFixed(1)}%</span>
+    <span class="sector-info-sub">${ko?`기대 크레딧 ${fmt(stats.credits)} · 조각 ${fmt(stats.shards)}`:`Expected ${fmt(stats.credits)} credits · ${fmt(stats.shards)} shards`}</span></div>
+  </div>
+  <p class="sector-picker-note">${ko?'현재 망원경 기준입니다. 실제 보상은 발견한 신호 등급으로 결정됩니다.':'Based on your current telescope. Actual rewards depend on the discovered signal grade.'}</p>
  </div>`;
 }
 function bindSectorNav(){
- const prev=$('sectorPrev'),next=$('sectorNext');
- if(prev)prev.onclick=()=>{if(S.sector>1){S.sector--;S.huntDirty=true;enterHunt(true)}};
- if(next)next.onclick=()=>{S.sector++;S.huntDirty=true;enterHunt(true)};
+ const grid=document.querySelector('#view-hunt .sector-grid');
+ if(grid&&grid.classList.contains('compact')){
+  const current=grid.querySelector('[aria-pressed="true"]');
+  if(current)grid.scrollTop=Math.max(0,current.offsetTop-grid.clientHeight/2+current.clientHeight/2);
+ }
+ document.querySelectorAll('#view-hunt [data-sector]').forEach(btn=>{
+  btn.onclick=()=>{
+   const sec=Number(btn.dataset.sector),ko=S.lang==='ko';
+   if(sec===S.sector){notice(ko?`이미 섹터 ${sec}을 탐사 중입니다.`:`Already exploring sector ${sec}.`);return}
+   const access=sectorAccess(sec);
+   if(!access.unlocked){
+    notice(ko?`섹터 ${sec}은 잠겨 있습니다. ${sectorLockText(sec,access,true)}`
+             :`Sector ${sec} is locked. ${sectorLockText(sec,access,true)}`);
+    return;
+   }
+   S.sector=sec;S.huntDirty=true;enterHunt(true);
+  };
+ });
 }
-
 function nickSuggestions(planet){
  const base=(planet?.name||'').replace(/[^A-Za-z0-9 ]/g,'').trim().split(/\s+/)[0]||'Nova';
  const ko=S.lang==='ko';
@@ -7976,6 +8144,28 @@ function modeToggleHTML(){
     <button id="rescanBtn" type="button" title="${S.lang==='ko'?'새 신호를 다시 뽑습니다':'Draw fresh signals'}">↻ ${t().rescan}</button>
    </div>`;
 }
+function telescopeChipHTML(){
+ const tele=curTelescope(),ko=S.lang==='ko',name=telescopeName(tele);
+ return`<div class="scope-chip">
+  <div class="scope-tele-art">
+   <img src="${telescopeArtSrc(tele)}" alt="${esc(name)}" loading="eager" decoding="async"
+    onerror="this.onerror=null;this.src='assets/telescope-t${tele.tier||1}.webp'">
+   <span class="scope-tele-tier">T${tele.tier}</span>
+  </div>
+  <div class="scope-tele-main">
+   <span class="scope-tele-label">${ko?'현재 망원경':'CURRENT TELESCOPE'}</span>
+   <span class="scope-tele-name">${esc(name)}</span>
+   <span class="scope-tele-stats">
+    <span>${esc(t().teleMaxSector(tele.max_sector))}</span>
+    <span>${esc(t().teleZoom(effectiveZoom(tele)))}</span>
+    <span>${esc(t().teleSignals(tele.signal_bonus||0))}</span>
+    <span>${esc(t().teleGradeBias(tele.grade_bias))}</span>
+   </span>
+  </div>
+  <button id="teleChangeBtn" type="button"
+   aria-label="${ko?`${esc(name)} 교체`:`Change ${esc(name)}`}">${esc(t().teleChange)}</button>
+ </div>`;
+}
 function huntShell(inner){
  return`<div class="hunt-grid fade">
   <div class="hunt-panel">
@@ -7987,10 +8177,7 @@ function huntShell(inner){
    <h1 aria-label="${S.lang==='ko'?'신호를 추적하세요':'Chase the signal'}">${t().huntTitle}</h1>
    <p class="desc">${esc(t().pick(Math.min(10,sectorPlan(S.sector).count+curTelescope().signal_bonus)))}</p>
    ${sectorNavHTML()}
-   <div class="scope-chip"><span>${esc(t().teleChip(telescopeName(curTelescope()),curTelescope().tier))}</span>
-    <span class="grow"></span>
-    <span>${esc(t().teleMaxSector(curTelescope().max_sector))} · ${esc(t().teleZoom(effectiveZoom(curTelescope())))}</span>
-    <button id="teleChangeBtn" type="button">${esc(t().teleChange)}</button></div>
+   ${telescopeChipHTML()}
    ${inner}
    ${loopHUDHTML()}
    ${todayBannerHTML()}
@@ -10995,9 +11182,10 @@ ko:{title:'탐사 안내 · 용어 사전',sub:'등급과 조건이 무슨 뜻�
   <tr><td>9~10등급</td><td>약 42~35%</td><td>전설급 — 아주 드뭅니다</td></tr></table>
   <p>* T1 망원경 기준. 망원경 등급이 오를 때마다 +4%, 실패할 때마다 +12%(분석 진전)가 붙고 최대 98%까지 오릅니다.</p>`},
  {id:'sector',title:'섹터 — 더 먼 우주로 나가는 단계',body:`<p><b>섹터</b>는 관측 구역입니다. 섹터가 깊을수록 먼 행성과 고등급 신호가 나옵니다.</p>
-  <ul><li>해금 조건: 누적 발견 <b>(섹터−1)×3회</b> + 그 섹터를 볼 수 있는 <b>망원경 등급</b>.</li>
-  <li>섹터 1~3: 실제 관측된 행성(실측) 신호에 이론상 천체 신호가 섞입니다.</li>
-  <li>섹터 4 이상(먼 우주): 이론상 천체만 포착됩니다. 거리는 최대 12만 광년까지 뻗습니다.</li></ul>`},
+  <ul><li>전체 섹터는 <b>1~99</b>입니다. 해금 조건은 누적 발견 <b>(섹터−1)×3회</b>와 그 섹터까지 볼 수 있는 <b>망원경</b>을 모두 만족하는 것입니다.</li>
+  <li>거리: 섹터 1은 100광년 이내, 2는 100~1,000광년, 3은 1,000~8,000광년입니다. 섹터 4부터는 8,000~24,000광년에서 시작해 깊어질수록 멀어지며 최대 6만~12만 광년 구간에서 멈춥니다.</li>
+  <li>신호: 기본 개수는 섹터 1~4에서 5·6·7·8개로 늘고 이후 8개입니다(망원경·장비 보너스 별도, 최대 10개). 섹터 1~3은 실측+이론, 4 이상은 이론상 천체만 나옵니다.</li>
+  <li>등급·보상: 깊어질수록 7등급 이상 신호 가중치가 최대 1.5배까지 오릅니다(섹터 8에서 상한). 발견 보상은 실제 신호 등급으로 정해지므로 고등급 확률이 오르면 기대 보상도 오릅니다.</li></ul>`},
  {id:'energy',title:'관측 에너지와 발견 성공률',body:`<p><b>관측 에너지</b>는 발견 시도의 비용입니다. 한 사람이 무한정 발견하지 못하게 막는 장치입니다.</p>
   <ul><li>최대 12개, 시도 1회당 1개 소모, <b>30분마다 1개</b> 재생됩니다. (게스트 데모는 90초마다 1개)</li>
   <li>성공률은 신호 등급이 높을수록 낮고, 망원경이 좋을수록, 실패가 쌓일수록 높아집니다.</li>
@@ -11005,11 +11193,11 @@ ko:{title:'탐사 안내 · 용어 사전',sub:'등급과 조건이 무슨 뜻�
  {id:'telescope-tier',title:'망원경 등급 T1~T6 — 더 멀리, 더 정확히',body:`<p>망원경을 제작해 교체하면 관측 능력이 달라집니다. <b>T</b>는 등급(Tier)입니다.</p>
   <table class="help-table"><tr><th>등급</th><th>망원경</th><th>볼 수 있는 섹터</th></tr>
   <tr><td>T1</td><td>육안 · 쌍안경</td><td>섹터 1</td></tr>
-  <tr><td>T2</td><td>굴절망원경</td><td>섹터 2</td></tr>
-  <tr><td>T3</td><td>반사망원경</td><td>섹터 3</td></tr>
-  <tr><td>T4</td><td>전파망원경</td><td>섹터 4</td></tr>
-  <tr><td>T5</td><td>우주망원경</td><td>섹터 6</td></tr>
-  <tr><td>T6</td><td>광학 간섭계</td><td>전 섹터</td></tr></table>
+  <tr><td>T2</td><td>굴절망원경</td><td>기본 섹터 2 · 150 변형은 3</td></tr>
+  <tr><td>T3</td><td>반사망원경</td><td>기본 섹터 3 · 500 변형은 4</td></tr>
+  <tr><td>T4</td><td>전파망원경</td><td>변형별 섹터 4~6</td></tr>
+  <tr><td>T5</td><td>우주망원경</td><td>변형별 섹터 6~9</td></tr>
+  <tr><td>T6</td><td>광학 간섭계</td><td>전 섹터 1~99</td></tr></table>
   <p>등급이 오르면 스캔 신호 개수, 고등급 신호 출현 확률, 조준경 줌, 단서 정밀도, 발견 성공률이 함께 오릅니다. 같은 등급의 상위 변형(프로)도 있습니다.</p>`},
  {id:'rocket-tier',title:'로켓 등급 T1~T6 — 빠를수록 먼저 도착',body:`<p>로켓 등급은 추진 방식입니다. 속도가 빠를수록 경쟁에서 먼저 도착합니다.</p>
   <table class="help-table"><tr><th>등급</th><th>추진 방식</th><th>속도</th><th>제작 비용</th></tr>
@@ -11077,9 +11265,10 @@ en:{title:'Expedition Guide · Glossary',sub:'What every grade and condition mea
   <tr><td>9–10</td><td>~42–35%</td><td>Legendary class — very scarce</td></tr></table>
   <p>* With a T1 telescope. Each telescope tier adds +4%, each failure +12% (analysis), capped at 98%.</p>`},
  {id:'sector',title:'Sectors — steps into farther space',body:`<p>A <b>sector</b> is an observation region. Farther sectors hold more distant planets and higher-grade signals.</p>
-  <ul><li>Unlock: <b>(sector−1)×3</b> total discoveries plus a <b>telescope tier</b> that can see that sector.</li>
-  <li>Sectors 1–3 mix observed planets with theoretical signals.</li>
-  <li>Sector 4+ (outer space) is theoretical bodies only, out to 120,000 ly.</li></ul>`},
+  <ul><li>There are <b>sectors 1–99</b>. Unlocking requires both <b>(sector−1)×3</b> total discoveries and a <b>telescope</b> that can reach that sector.</li>
+  <li>Distance: sector 1 is within 100 ly, sector 2 is 100–1,000 ly, and sector 3 is 1,000–8,000 ly. Sector 4 starts at 8,000–24,000 ly and moves outward, capped at 60,000–120,000 ly.</li>
+  <li>Signals: the base count rises 5·6·7·8 across sectors 1–4, then stays at 8 (telescope/equipment bonuses extra, max 10). Sectors 1–3 mix observed and theoretical signals; sector 4+ is theoretical only.</li>
+  <li>Grade and reward: grade 7+ weight rises up to ×1.5 by sector 8. Rewards are paid by the actual signal grade, so higher high-grade odds raise expected rewards.</li></ul>`},
  {id:'energy',title:'Observation energy and discovery chance',body:`<p><b>Observation energy</b> is the cost of a discovery attempt — it stops one captain from discovering everything by clicking forever.</p>
   <ul><li>Max 12, one attempt costs 1, regenerates <b>1 per 30 minutes</b> (guest demo: 1 per 90 seconds).</li>
   <li>Chance falls with signal grade and rises with telescope tier and accumulated failures.</li>
@@ -11087,11 +11276,11 @@ en:{title:'Expedition Guide · Glossary',sub:'What every grade and condition mea
  {id:'telescope-tier',title:'Telescope tiers T1–T6 — farther and sharper',body:`<p>Craft and swap telescopes to change what you can observe. <b>T</b> means tier.</p>
   <table class="help-table"><tr><th>Tier</th><th>Telescope</th><th>Sectors visible</th></tr>
   <tr><td>T1</td><td>Eyes · Binoculars</td><td>Sector 1</td></tr>
-  <tr><td>T2</td><td>Refractor</td><td>Sector 2</td></tr>
-  <tr><td>T3</td><td>Reflector</td><td>Sector 3</td></tr>
-  <tr><td>T4</td><td>Radio telescope</td><td>Sector 4</td></tr>
-  <tr><td>T5</td><td>Space telescope</td><td>Sector 6</td></tr>
-  <tr><td>T6</td><td>Optical interferometer</td><td>All sectors</td></tr></table>
+  <tr><td>T2</td><td>Refractor</td><td>Base sector 2 · 150 variant 3</td></tr>
+  <tr><td>T3</td><td>Reflector</td><td>Base sector 3 · 500 variant 4</td></tr>
+  <tr><td>T4</td><td>Radio telescope</td><td>Sectors 4–6 by variant</td></tr>
+  <tr><td>T5</td><td>Space telescope</td><td>Sectors 6–9 by variant</td></tr>
+  <tr><td>T6</td><td>Optical interferometer</td><td>All sectors 1–99</td></tr></table>
   <p>Higher tiers also add scan signals, high-grade signal odds, scope zoom, clue precision, and discovery chance. Pro variants exist within a tier.</p>`},
  {id:'rocket-tier',title:'Rocket tiers T1–T6 — faster arrives first',body:`<p>Rocket tiers are propulsion types. Faster rockets win arrival races.</p>
   <table class="help-table"><tr><th>Tier</th><th>Propulsion</th><th>Speed</th><th>Craft cost</th></tr>
