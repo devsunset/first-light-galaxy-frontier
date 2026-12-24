@@ -5868,6 +5868,20 @@ header #authBtn svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) 
 @media(max-width:760px){
  .scope-wrap .readout{font-size:9.5px;gap:3px 9px;padding:6px 10px}
 }
+/* 섹터 표시를 관측 게이지 왼쪽에서 섹터 선택 자리로 이동:
+   이동된 배지를 클릭하면 섹터 선택 패널이 열린다. */
+.hunt-panel-head{grid-template-columns:minmax(0,1fr) auto;
+ grid-template-areas:"energy help"}
+.hunt-energy-slot{grid-area:energy}
+.sector-select-wrap{display:flex;flex-direction:column;gap:6px}
+.sector-badge-btn{width:100%;justify-content:flex-start;cursor:pointer;
+ font:inherit;text-align:left}
+.sector-badge-btn .sector-badge-action{margin-left:auto;letter-spacing:.08em;
+ font-size:11px;font-weight:800;color:var(--accent-text);white-space:nowrap}
+.sector-badge-btn .sector-badge-chev{display:inline-block;transition:transform .15s ease}
+.sector-badge-btn[aria-expanded="true"] .sector-badge-chev{transform:rotate(180deg)}
+.sector-badge-btn:hover{border-color:rgba(var(--accent-rgb),.9)}
+.sector-picker[hidden]{display:none}
 </style>
 </head>
 <body data-view="hunt">
@@ -8275,16 +8289,31 @@ function sectorNavHTML(){
  }else{
   nextHTML=`<div class="sector-next"><span>${ko?'전 섹터 개방':'All sectors open'}</span></div>`;
  }
- return`<section class="sector-picker hunt-step hunt-step-sector" aria-label="${ko?'섹터 선택':'Choose sector'}">
-  <div class="hunt-step-head">
-   <span class="hunt-step-title">${ko?'섹터 선택':'Choose sector'}</span>
-   <span class="hunt-step-now">${ko?`현재 섹터 ${String(S.sector).padStart(2,'0')}`:`Sector ${String(S.sector).padStart(2,'0')}`}</span></div>
+ const open=!!S.sectorPickerOpen;
+ return`<div class="sector-select-wrap hunt-step hunt-step-sector">
+  <button type="button" id="sectorBadgeBtn" class="sector-badge sector-badge-btn"
+   aria-expanded="${open}" aria-controls="sectorPickerPanel"
+   aria-label="${ko?`현재 ${t().sectorName(S.sector)}, 눌러서 섹터 선택`:`Current ${t().sectorName(S.sector)}, tap to choose sector`}"
+   title="${ko?'눌러서 섹터 선택':'Tap to choose sector'}"><span class="dot" aria-hidden="true"></span><span class="unit">${esc(t().sectorName(S.sector))}</span><span class="sep">·</span><span class="unit">${S.huntMode==='aim'?t().aim:t().list}</span><span class="sector-badge-action">${ko?'섹터 선택':'Choose sector'} <span class="sector-badge-chev" aria-hidden="true">▾</span></span></button>
+  <section id="sectorPickerPanel" class="sector-picker" ${open?'':'hidden'} aria-label="${ko?'섹터 선택':'Choose sector'}">
   <div class="sector-chips" role="group" aria-label="${ko?'열린 섹터 선택':'Open sectors'}">${chips}</div>
   <p class="sector-summary" title="${esc(distance)} · G7+ ${stats.high.toFixed(1)}% · ${ko?`기대 크레딧 ${fmt(stats.credits)} · 조각 ${fmt(stats.shards)}`:`expected ${fmt(stats.credits)} credits · ${fmt(stats.shards)} shards`}">${esc(distance)} · ${ko?`신호 ${signalTotal}개 (실측 ${observed} · 이론 ${theoretical})`:`${signalTotal} signals (${observed} observed · ${theoretical} theoretical)`} · G7+ ${stats.high.toFixed(1)}% · ${ko?`별 밀도 ×${prof.density.toFixed(1)} · 한계등급 ${prof.limitingMag.toFixed(1)}`:`star density ×${prof.density.toFixed(1)} · limiting mag ${prof.limitingMag.toFixed(1)}`}</p>
   ${nextHTML}
- </section>`;
+  </section>
+ </div>`;
 }
 function bindSectorNav(){
+ const badge=$('sectorBadgeBtn'),panel=$('sectorPickerPanel');
+ if(badge&&panel)badge.onclick=()=>{
+  S.sectorPickerOpen=!S.sectorPickerOpen;
+  panel.hidden=!S.sectorPickerOpen;
+  badge.setAttribute('aria-expanded',String(S.sectorPickerOpen));
+  if(S.sectorPickerOpen){
+   const row=panel.querySelector('.sector-chips');
+   const cur=row?.querySelector('[aria-pressed="true"]');
+   if(row&&cur)row.scrollLeft=Math.max(0,cur.offsetLeft-row.clientWidth/2+cur.clientWidth/2);
+  }
+ };
  const row=document.querySelector('#view-hunt .sector-chips');
  const current=row?.querySelector('[aria-pressed="true"]');
  if(row&&current)row.scrollLeft=Math.max(0,current.offsetLeft-row.clientWidth/2+current.clientWidth/2);
@@ -8293,7 +8322,7 @@ function bindSectorNav(){
    const sec=Number(btn.dataset.sector),ko=S.lang==='ko';
    if(sec===S.sector){notice(ko?`이미 섹터 ${sec}을 탐사 중입니다.`:`Already exploring sector ${sec}.`);return}
    const before=obsSnapshot(S.sector,curTelescope(),true);
-   S.sector=sec;S.huntDirty=true;
+   S.sector=sec;S.huntDirty=true;S.sectorPickerOpen=false;
    await enterHunt(true);
    if(S.route!=='hunt'||S.huntDirty)return; /* 로딩 실패 시 비교를 만들지 않는다 */
    const after=obsSnapshot(sec,curTelescope(),true);
@@ -8392,7 +8421,6 @@ function huntShell(inner){
    <h1 aria-label="${S.lang==='ko'?'신호를 추적하세요':'Chase the signal'}">${t().huntTitle}</h1>
    ${loopHUDHTML()}
    <div class="hunt-panel-head">
-    <span class="sector-badge"><span class="dot" aria-hidden="true"></span><span class="unit">${esc(t().sectorName(S.sector))}</span><span class="sep">·</span><span class="unit">${S.huntMode==='aim'?t().aim:t().list}</span></span>
     <span class="hunt-energy-slot" aria-live="polite">${energyChipHTML()}</span>
     ${helpBtn('signal-grade',t().clueHead)}
    </div>
