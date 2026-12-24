@@ -5485,6 +5485,35 @@ body:not([data-view="planet"]) #traj{display:none!important}
  .flight-actions{gap:8px}.flight-actions .btn{padding-inline:8px;font-size:14px}
 }
 
+/* 확인/취소 버튼 쌍 균등 비율 (2026-12-24 사용자 지적):
+   발사 확정만 flex:1이고 취소는 자연 폭(모바일) 또는 42% 기준이라 비율이 어긋났다.
+   전 화면 확인/취소 쌍을 같은 폭(flex:1 1 0)·같은 높이·같은 간격으로 통일한다.
+   버튼이 3개인 경우(발사/취소/격납고, 신고/취소/내 신고)도 모두 같은 폭이다. */
+#view-planet .confirm .actions,.confirm-actions,#attemptBox .actions,
+.report-actions,.note-reply-form .actions,.station-rename-form .actions,
+.reg-actions,.dr-actions,.tour-actions{
+ display:flex;flex-wrap:nowrap;gap:8px;align-items:stretch}
+#view-planet .confirm .actions>.btn,.confirm-actions>.btn,#attemptBox .actions>.btn,
+.report-actions>.btn,.note-reply-form .actions>.btn,.station-rename-form .actions>.btn,
+.reg-actions>.btn,.dr-actions>.btn,.tour-actions>button{
+ flex:1 1 0!important;min-width:0;width:auto;max-width:none;min-height:52px;
+ padding-inline:8px;white-space:normal;word-break:keep-all;text-align:center;letter-spacing:.02em}
+#view-planet .confirm .actions #hangarBtn{display:none}
+@media(min-width:1025px){#view-planet .confirm .actions #hangarBtn{display:inline-flex}}
+#installBanner .ib-actions button{flex:1 1 0;min-width:0;min-height:48px}
+/* 발사 시작 쌍(로켓 발사/다른 신호 탐사)도 높이까지 맞춘다 */
+#view-planet .launch-actions #launchBtn,#view-planet .launch-actions #againBtn{min-height:52px}
+/* 항행 칩 분리: 본체 클릭=가장 빠른 로켓 비행 화면, 목록 보기=목록 토글 */
+.voyage-chip{padding:6px 8px 6px 12px!important;gap:8px!important}
+.voyage-chip .vc-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;
+ background:none;border:0;padding:4px 2px;cursor:pointer;color:inherit;font:inherit;text-align:left}
+.voyage-chip button.vc-open{flex:none;background:rgba(var(--accent-rgb),.12);
+ border:1px solid rgba(var(--accent-rgb),.5);border-radius:999px;padding:9px 14px;
+ cursor:pointer;font:inherit;color:var(--accent-text);font-size:13px;font-weight:800;white-space:nowrap}
+.voyage-chip .vc-main:focus-visible,.voyage-chip button.vc-open:focus-visible{
+ outline:2px solid var(--accent);outline-offset:2px;border-radius:12px}
+@media(max-width:760px){.voyage-chip .vc-main{gap:9px}
+ .voyage-chip button.vc-open{padding:8px 11px;font-size:12.5px}}
 </style>
 </head>
 <body data-view="hunt">
@@ -5712,7 +5741,7 @@ walletLine:(c,p,s,tk)=>`크레딧 <b>${c}</b> · 추진제 <b>${p}</b> · 조각
 enrouteCount:n=>`항행 <span class="enroute-n">${n}건</span>`,
 attendance:(streak)=>{const b=streak===30?[2000,200,500]:streak===14?[1000,100,500]:streak===7?[500,50,500]:[0,0,0];return `출석 보상 수령 — 크레딧 +${(500+b[0]).toLocaleString()} · 데이터 조각 +${50+b[1]} · 추진제 +${(500+b[2]).toLocaleString()} · 이벤트 티켓 +1장 (연속 ${streak}일${b[0]?' · 마일스톤 보너스 포함':''})`},
 signupBonus:"가입 완료 — 크레딧 10,000 · 데이터 조각 800 · 추진제 8,000 · 이벤트 티켓 10장 지급, 1등급 로켓 준비 완료.",
-bannerLabel:"항행 중",bannerCount:n=>`항행 중 ${n}건`,bannerRank:r=>`현재 ${r}위`,bannerExpand:"펼치기",bannerCollapse:"접기",bannerMeta:(eta,at)=>`도착까지 ${eta} · ${at} 도착`,voyageChip:n=>`항행 중 ${n}대`,voyageFastest:"가장 빠른 도착",voyageList:"목록 보기",voyageTitle:n=>`항행 중인 로켓 ${n}대`,voyageClose:"닫기",voyageRank:r=>`현재 ${r}위`,voyageNoRank:"순위 집계 중",voyageProgress:p=>`진행률 ${p}%`,voyageHint:"로켓을 선택하면 행성 상세로 이동합니다",
+bannerLabel:"항행 중",bannerCount:n=>`항행 중 ${n}건`,bannerRank:r=>`현재 ${r}위`,bannerExpand:"펼치기",bannerCollapse:"접기",bannerMeta:(eta,at)=>`도착까지 ${eta} · ${at} 도착`,voyageChip:n=>`항행 중 ${n}대`,voyageFastest:"가장 빠른 도착",voyageList:"목록 보기",voyageTitle:n=>`항행 중인 로켓 ${n}대`,voyageClose:"닫기",voyageRank:r=>`현재 ${r}위`,voyageNoRank:"순위 집계 중",voyageProgress:p=>`진행률 ${p}%`,voyageHint:"로켓을 선택하면 비행 화면이 열립니다",
 mineTitle:"내 행성",mineSub:"발견하고, 항행하고, 확보한 세계의 기록입니다.",
 summaryLine:(d,c,e)=>`<span class="unit">발견 <b>${d}</b></span> · <span class="unit">보유 <b>${c}</b></span> · <span class="unit">항행 중 <b>${e}</b></span>`,
 secEnroute:"항행 중",secClaims:"보유 중",secDiscoveries:"발견 기록",secPast:"지난 항행",
@@ -5898,7 +5927,7 @@ walletLine:(c,p,s,tk)=>`CREDITS <b>${c}</b> · PROPELLANT <b>${p}</b> · SHARDS 
 enrouteCount:n=>`<span class="enroute-n">${n} IN TRANSIT</span>`,
 attendance:(streak)=>{const b=streak===30?[2000,200,500]:streak===14?[1000,100,500]:streak===7?[500,50,500]:[0,0,0];return `Attendance reward — +${(500+b[0]).toLocaleString()} credits · +${50+b[1]} data shards · +${(500+b[2]).toLocaleString()} propellant · +1 event ticket (${streak}-day streak${b[0]?' · milestone bonus included':''})`},
 signupBonus:"Welcome aboard — 10,000 credits · 800 data shards · 8,000 propellant · 10 event tickets granted, tier-1 rocket ready.",
-bannerLabel:"IN TRANSIT",bannerCount:n=>`${n} IN TRANSIT`,bannerRank:r=>`RANK ${r}`,bannerExpand:"EXPAND",bannerCollapse:"COLLAPSE",bannerMeta:(eta,at)=>`ETA ${eta} · arrives ${at}`,voyageChip:n=>`${n} IN TRANSIT`,voyageFastest:"Fastest arrival",voyageList:"View list",voyageTitle:n=>`${n} rockets in transit`,voyageClose:"Close",voyageRank:r=>`Rank ${r}`,voyageNoRank:"Rank pending",voyageProgress:p=>`${p}% complete`,voyageHint:"Select a rocket to open its planet",
+bannerLabel:"IN TRANSIT",bannerCount:n=>`${n} IN TRANSIT`,bannerRank:r=>`RANK ${r}`,bannerExpand:"EXPAND",bannerCollapse:"COLLAPSE",bannerMeta:(eta,at)=>`ETA ${eta} · arrives ${at}`,voyageChip:n=>`${n} IN TRANSIT`,voyageFastest:"Fastest arrival",voyageList:"View list",voyageTitle:n=>`${n} rockets in transit`,voyageClose:"Close",voyageRank:r=>`Rank ${r}`,voyageNoRank:"Rank pending",voyageProgress:p=>`${p}% complete`,voyageHint:"Select a rocket to open its flight screen",
 mineTitle:"My worlds",mineSub:"Every world you found, chased, and claimed.",
 summaryLine:(d,c,e)=>`<span class="unit">DISCOVERED <b>${d}</b></span> · <span class="unit">HELD <b>${c}</b></span> · <span class="unit">IN TRANSIT <b>${e}</b></span>`,
 secEnroute:"In transit",secClaims:"Held",secDiscoveries:"Discovery record",secPast:"Past voyages",
@@ -8875,7 +8904,7 @@ function launchCinematic(mission){
 }
 
 /* ════════ 발사 직후 비행 화면 ════════ */
-let flightRaf=0,flightTimer=0,flightStartedAt=0,flightLastSecond=-1,flightMission=null;
+let flightRaf=0,flightTimer=0,flightStartedAt=0,flightLastSecond=-1,flightMission=null,flightTransit=null,flightFromChip=false;
 let flightPanelTop=0,flightPanelWH='';
 function flightPoint(k,w,h){
  /* 출발점은 하단 카드 위에 둔다. 고정 비율(72%)은 모바일에서 카드가
@@ -8889,8 +8918,14 @@ function flightAngle(k,w,h){
  const[bx,by]=flightPoint(Math.min(1,k+.015),w,h);
  return Math.atan2(by-ay,bx-ax);
 }
+function flightPlanet(){
+ if(flightMission?.body_id&&S.current?.id===flightMission.body_id)return S.current;
+ if(flightMission?.body_id)return{id:flightMission.body_id,name:flightMission.body_name,
+  visual_seed:flightMission.visual_seed,rarity_tier:flightMission.rarity_tier,origin:flightMission.origin};
+ return S.current;
+}
 function drawFlightPlanet(x,cx,cy,R){
- const p=S.current;if(!p)return;
+ const p=flightPlanet();if(!p)return;
  const tex=cachedTexture(p),ring=planetRingSeed(p);
  const glow=x.createRadialGradient(cx,cy,R*.2,cx,cy,R*1.75);
  glow.addColorStop(0,'rgba(150,220,250,.34)');glow.addColorStop(1,'rgba(150,220,250,0)');
@@ -8908,19 +8943,20 @@ function drawFlightPlanet(x,cx,cy,R){
 }
 function updateFlightScreen(now=nowMs()){
  const screen=$('flightScreen');
- if(!screen||screen.hidden||!S.transit)return;
- const tr=S.transit,ko=S.lang==='ko';
+ const tr=flightTransit||S.transit;
+ if(!screen||screen.hidden||!tr)return;
+ const ko=S.lang==='ko';
  const remain=Math.max(0,(tr.eta-now)/1000);
  const actual=tr.eta>tr.launched?clamp((now-tr.launched)/(tr.eta-tr.launched),0,1):1;
  const rank=tr.rank??flightMission?.rank??null;
- const rivals=S.rivalsCount??(tr.rivals||[]).length;
+ const rivals=tr.rivalsCount??flightMission?.rivals_enroute??(tr.rivals||[]).length;
  const phase=remain<=0?(ko?'도착 판정 중':'Arrival check')
   :actual<.12?(ko?'대기권 이탈':'Leaving atmosphere')
   :actual<.55?(ko?'심우주 항행 중':'Deep-space cruise')
   :actual<.88?(ko?'목표 행성 접근 중':'Approaching target')
   :(ko?'감속 · 도착 준비':'Decelerating');
- $('flightKicker').textContent=ko?'발사 완료 · 항행 시작':'LAUNCHED · VOYAGE BEGUN';
- $('flightTitle').textContent=S.current?.name||flightMission?.body_name||'—';
+ $('flightKicker').textContent=flightFromChip?(ko?'항행 중 · 로켓 비행':'IN TRANSIT · ROCKET FLIGHT'):(ko?'발사 완료 · 항행 시작':'LAUNCHED · VOYAGE BEGUN');
+ $('flightTitle').textContent=flightMission?.body_name||S.current?.name||'—';
  const rocketNameText=tr.rocketName||flightMission?.rocket_name||(ko?'내 로켓':'My rocket');
  $('flightRoute').textContent=ko?`${rocketNameText} · 목표 행성을 향해 날아가고 있습니다.`
   :`${rocketNameText} is flying toward the target planet.`;
@@ -8946,7 +8982,8 @@ function updateFlightScreen(now=nowMs()){
 }
 function drawFlight(now){
  const screen=$('flightScreen'),canvas=$('flightCanvas');
- if(!screen||screen.hidden||!canvas||!S.transit)return;
+ const tr=flightTransit||S.transit;
+ if(!screen||screen.hidden||!canvas||!tr)return;
  const dpr=Math.min(devicePixelRatio||1,innerWidth<760?1.5:2);
  const w=innerWidth,h=innerHeight;
  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
@@ -8960,8 +8997,8 @@ function drawFlight(now){
   flightPanelTop=screen.querySelector('.flight-panel')?.getBoundingClientRect().top||0}
  const reduced=fxReduced();
  const elapsed=reduced?4200:now-flightStartedAt;
- const actual=S.transit.eta>S.transit.launched
-  ?clamp((nowMs()-S.transit.launched)/(S.transit.eta-S.transit.launched),0,1):1;
+ const actual=tr.eta>tr.launched
+  ?clamp((nowMs()-tr.launched)/(tr.eta-tr.launched),0,1):1;
  /* 실제 진행률은 0% 근처라 로켓이 출발점에 붙어 보이지 않게, 발사 연출로
     궤적 중반까지 날아오른 뒤 천천히 전진한다. 수치 패널은 실제값을 쓴다. */
  const launchK=1-Math.pow(1-clamp(elapsed/3600,0,1),3);
@@ -9003,9 +9040,9 @@ function drawFlight(now){
  const[rocketX,rocketY]=flightPoint(visualK,w,h);
  const rocketSize=w<760?64:88;
  drawShip(x,rocketX,rocketY,flightAngle(visualK,w,h),rocketSize,
-  S.transit.tier||flightMission?.rocket_tier||1,1,now,true);
+  tr.tier||flightMission?.rocket_tier||1,1,now,true);
  drawLabel(x,rocketX,rocketY-rocketSize*.68,
-  S.lang==='ko'?`내 로켓${S.transit.rank?` · ${S.transit.rank}위`:''}`:`MY ROCKET${S.transit.rank?` · #${S.transit.rank}`:''}`,true);
+  S.lang==='ko'?`내 로켓${tr.rank?` · ${tr.rank}위`:''}`:`MY ROCKET${tr.rank?` · #${tr.rank}`:''}`,true);
  const sec=Math.floor(nowMs()/1000);
  if(sec!==flightLastSecond){flightLastSecond=sec;updateFlightScreen()}
  if(!reduced)flightRaf=requestAnimationFrame(drawFlight);
@@ -9016,10 +9053,21 @@ function hideFlightScreen(){
  if(flightRaf)cancelAnimationFrame(flightRaf);flightRaf=0;
  if(flightTimer)clearInterval(flightTimer);flightTimer=0;
 }
-function showFlightScreen(mission){
- if(!S.transit)return;
+function showFlightScreen(mission,opts){
  flightMission=mission||S.myMission||flightMission;
- if(flightMission?.rank!=null)S.transit.rank=flightMission.rank;
+ flightFromChip=!!opts?.fromChip;
+ if(mission?.eta_at||mission?.launched_at){
+  flightTransit={missionId:mission.id,bodyId:mission.body_id,
+   launched:new Date(mission.launched_at).getTime(),eta:new Date(mission.eta_at).getTime(),
+   rank:mission.rank??null,rivals:[],rivalsCount:mission.rivals_enroute??null,
+   tier:mission.rocket_tier||S.transit?.tier||1,
+   rocketName:mission.rocket_name||(S.lang==='ko'?mission.rocket_name_ko:mission.rocket_name_en)||null,
+   guest:!!mission.guest};
+ }else if(S.transit){
+  flightTransit={...S.transit,bodyId:S.current?.id,rivalsCount:S.rivalsCount??null};
+ }
+ if(!flightTransit)return;
+ if(flightMission?.rank!=null)flightTransit.rank=flightMission.rank;
  const screen=$('flightScreen');if(!screen)return;
  screen.hidden=false;screen.classList.add('on');
  flightStartedAt=performance.now();flightLastSecond=-1;
@@ -9031,12 +9079,20 @@ function showFlightScreen(mission){
  flightRaf=requestAnimationFrame(drawFlight);
  requestAnimationFrame(()=>$('flightDetail')?.focus({preventScroll:true}));
 }
+function openFlightForMission(mission){
+ if(!mission)return;
+ S.bannerOpen=false;renderBanner();
+ showFlightScreen(mission,{fromChip:true});
+}
 function bindFlightScreen(){
  const screen=$('flightScreen');if(!screen||screen.dataset.bound)return;
  screen.dataset.bound='1';
  $('flightClose').onclick=hideFlightScreen;
- $('flightDetail').onclick=()=>{hideFlightScreen();if(S.route==='planet'){renderPlanet();
-  $('view-planet').scrollTop=0}};
+ $('flightDetail').onclick=()=>{hideFlightScreen();
+  const bodyId=flightTransit?.bodyId||flightMission?.body_id;
+  if(S.user&&bodyId&&S.current?.id!==bodyId){location.hash='#/planet/'+bodyId;openPlanetById(bodyId)}
+  else if(S.route==='planet'){renderPlanet();$('view-planet').scrollTop=0}
+  else if(bodyId){location.hash='#/planet/'+bodyId;openPlanetById(bodyId)}};
  $('flightContinue').onclick=()=>{hideFlightScreen();location.hash='#/hunt';enterHunt(true)};
  screen.addEventListener('keydown',e=>{
   if(e.key==='Escape'){e.preventDefault();hideFlightScreen()}
@@ -13413,55 +13469,61 @@ function renderBanner(){
   }
   /* 요약 개수가 항행 중이라고 하면 목록 조회 실패와 무관하게 칩을 무조건 표시 */
   if(n>0){
-   el.innerHTML=`<button class="voyage-chip" id="bannerToggle" aria-expanded="false">
+   el.innerHTML=`<div class="voyage-chip">
+    <button class="vc-main" id="bannerFlight" aria-label="${esc(S.lang==='ko'?'로켓 비행 화면 보기':'View rocket flight')}">
     <span class="vc-icon" aria-hidden="true">➤</span>
     <span class="vc-count">${esc(t().voyageChip(n))}</span>
-    <span class="vc-fast">${esc(S.lang==='ko'?'목록을 불러오는 중입니다':'Loading voyage list')}</span>
-    <span class="vc-open">${esc(t().voyageList)} ▾</span></button>`;
+    <span class="vc-fast">${esc(S.lang==='ko'?'목록을 불러오는 중입니다':'Loading voyage list')}</span></button>
+    <button class="vc-open" id="bannerToggle" aria-expanded="false">${esc(t().voyageList)} ▾</button></div>`;
+   const loadList=async()=>{await Promise.allSettled([pollMissions(true),refreshSummary()]);
+    return [...S.enroute].sort((a,b)=>(new Date(a.eta_at).getTime()||Infinity)-(new Date(b.eta_at).getTime()||Infinity))};
+   const bf=$('bannerFlight');
+   if(bf)bf.onclick=async()=>{const l=await loadList();
+    if(l.length)openFlightForMission(l[0]);
+    else if((S.summary?.enroute||0)===0)location.hash='#/mine'};
    const tg=$('bannerToggle');
-   if(tg)tg.onclick=async()=>{await Promise.allSettled([pollMissions(true),refreshSummary()]);
-    if(!S.enroute.length&&(S.summary?.enroute||0)===0)location.hash='#/mine'};
+   if(tg)tg.onclick=async()=>{const l=await loadList();
+    if(l.length){S.bannerOpen=true;renderBanner()}
+    else if((S.summary?.enroute||0)===0)location.hash='#/mine'};
    return;
   }
   el.innerHTML='';return;
  }
  const sorted=[...list].sort((a,b)=>(new Date(a.eta_at).getTime()||Infinity)-(new Date(b.eta_at).getTime()||Infinity));
  const first=sorted[0],firstEta=new Date(first.eta_at).getTime();
- const rows=sorted.map(m=>{
+ const rows=sorted.map((m,mi)=>{
   const eta=new Date(m.eta_at).getTime();
   const launched=m.launched_at?new Date(m.launched_at).getTime():NaN;
   const pct=Number.isFinite(launched)&&eta>launched
    ?Math.min(100,Math.max(0,(nowMs()-launched)/(eta-launched)*100)):0;
-  return`<button class="voyage-row" data-banner="${m.body_id}">
+  return`<button class="voyage-row" data-banner-index="${mi}" aria-label="${esc((m.body_name||'')+' '+(S.lang==='ko'?'비행 화면 보기':'view flight'))}">
    <span class="vr-name">${esc(m.body_name||'—')}${m.nickname?`<span class="vr-nick">“${esc(m.nickname)}”</span>`:''}</span>
    <span class="vr-rank">${esc(m.rank?t().voyageRank(m.rank):t().voyageNoRank)}</span>
    <span class="vr-meta" data-banner-meta="${eta}"></span>
    <span class="vr-pct" data-voyage-pct="${launched},${eta}">${esc(t().voyageProgress(Math.floor(pct)))}</span>
    <span class="vr-track" aria-hidden="true"><span class="vr-progress" data-banner-progress="${launched},${eta}" style="width:${pct.toFixed(2)}%"></span></span></button>`;
  }).join('');
- el.innerHTML=`<button class="voyage-chip" id="bannerToggle" aria-expanded="${!!S.bannerOpen}">
+ el.innerHTML=`<div class="voyage-chip">
+   <button class="vc-main" id="bannerFlight" aria-label="${esc(S.lang==='ko'?'가장 빠른 로켓 비행 화면 보기':'View fastest rocket flight')}">
    <span class="vc-icon" aria-hidden="true">➤</span>
    <span class="vc-count">${esc(t().voyageChip(sorted.length))}</span>
    <span class="vc-fast">${esc(t().voyageFastest)} <b>${esc(first.body_name||'—')}</b> · <span data-banner-meta="${firstEta}"></span></span>
    ${S.enrouteState==='error'?`<span class="vc-fast">${esc(S.lang==='ko'?'갱신 실패 · 마지막 확인 기준':'Refresh failed · last known')}</span>`:''}
-   <span class="vc-open">${esc(S.bannerOpen?t().bannerCollapse:t().voyageList)} ${S.bannerOpen?'▴':'▾'}</span></button>`
+   </button>
+   <button class="vc-open" id="bannerToggle" aria-expanded="${!!S.bannerOpen}">${esc(S.bannerOpen?t().bannerCollapse:t().voyageList)} ${S.bannerOpen?'▴':'▾'}</button></div>`
   +(S.bannerOpen?`<div class="voyage-panel" role="region" aria-label="${esc(t().voyageTitle(sorted.length))}">
    <div class="voyage-panel-head"><div><h3>${esc(t().voyageTitle(sorted.length))}</h3>
    <div class="vp-hint">${esc(t().voyageHint)}</div></div>
    <button class="voyage-close" id="voyageClose" aria-label="${esc(t().voyageClose)}">×</button></div>
    <div class="voyage-list">${rows}</div></div>`:'');
+ const bf=$('bannerFlight');
+ if(bf)bf.onclick=()=>openFlightForMission(first);
  const tg=$('bannerToggle');
  if(tg)tg.onclick=()=>{S.bannerTouched=true;S.bannerOpen=!S.bannerOpen;renderBanner()};
  const vc=$('voyageClose');
  if(vc)vc.onclick=()=>{S.bannerOpen=false;renderBanner()};
- el.querySelectorAll('[data-banner]').forEach(b=>{
-  b.onclick=()=>{
-   S.bannerOpen=false;
-   if(S.user)location.hash='#/planet/'+b.dataset.banner;
-   else if(S.current){showView('planet');renderPlanet();
-    if(S.myMission?.guest&&!S.transit)attachMission(S.myMission);
-    S.launchState=S.myMission?'enroute':S.launchState;renderLaunchZone();tickPlanetStatus()}
-  };
+ el.querySelectorAll('[data-banner-index]').forEach(b=>{
+  b.onclick=()=>openFlightForMission(sorted[Number(b.dataset.bannerIndex)]);
  });
  tickCountdowns();
 }
