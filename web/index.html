@@ -4975,15 +4975,15 @@ html,body{overscroll-behavior-x:none}
 .dr-planet-btn canvas{width:100%;height:100%;display:block;
  filter:drop-shadow(0 18px 44px rgba(80,180,240,.45))}
 .dr-planet-btn:focus{outline:none}.dr-planet-btn:focus-visible{box-shadow:0 0 0 3px rgba(232,201,138,.85)}
-.dr-hint{font-size:13px;color:#b9c8dd;margin-top:2px;animation:drFade .7s .85s both}
+.dr-hint{font-size:13px;color:#b9c8dd;margin-top:2px;animation:drFade .45s .35s both}
 .dr-name{font-size:clamp(28px,6.4vw,42px);font-weight:800;line-height:1.15;margin-top:10px;
- animation:drFade .7s .55s both;overflow-wrap:anywhere}
-.dr-meta{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px;animation:drFade .7s .7s both}
+ animation:drFade .45s .25s both;overflow-wrap:anywhere}
+.dr-meta{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px;animation:drFade .45s .3s both}
 .dr-meta span{padding:7px 13px;border-radius:999px;border:1px solid rgba(159,227,242,.45);
  background:rgba(10,18,32,.72);font-size:13.5px;font-weight:600}
 .dr-grade{color:#ffe2a0;border-color:rgba(255,215,106,.65)!important}
-.dr-reward{margin-top:12px;font-size:14.5px;color:#ffe9b0;font-weight:700;animation:drFade .7s .8s both}
-.dr-actions{display:flex;gap:10px;justify-content:center;margin-top:20px;animation:drFade .7s .95s both}
+.dr-reward{margin-top:12px;font-size:14.5px;color:#ffe9b0;font-weight:700;animation:drFade .45s .32s both}
+.dr-actions{display:flex;gap:10px;justify-content:center;margin-top:20px;animation:drFade .45s .38s both}
 .dr-actions .btn{flex:1;max-width:250px;min-height:54px;font-size:15.5px;white-space:nowrap}
 @keyframes drPop{0%{transform:scale(.25) translateY(46px);opacity:0}
  55%{transform:scale(1.07) translateY(-8px);opacity:1}
@@ -4993,8 +4993,37 @@ html,body{overscroll-behavior-x:none}
 @keyframes drPulse{0%,100%{opacity:.65;transform:scale(.97)}50%{opacity:1;transform:scale(1.04)}}
 @media(max-width:640px){.dr-stage{width:min(82vw,340px)}.dr-actions{flex-direction:column;align-items:stretch}
  .dr-actions .btn{max-width:none;width:100%}}
+/* 47차: 발견 연출 별명 + 도감 등록 애니메이션 */
+.dr-dex{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;display:flex;align-items:center;gap:7px;
+ padding:9px 13px;border-radius:999px;border:1px solid rgba(255,215,106,.65);background:rgba(10,18,32,.82);
+ font-size:13px;font-weight:800;color:#ffe2a0;animation:drFade .45s .35s both;z-index:3}
+.dr-dex .dr-dex-dot{width:9px;height:9px;border-radius:50%;background:#ffd76a;box-shadow:0 0 12px #ffd76a}
+.dr-dex.registered{background:linear-gradient(135deg,#ffe9b0,#e8a33d);color:#241505;transform:scale(1.06)}
+.dr-nick{display:flex;gap:8px;justify-content:center;margin-top:16px;animation:drFade .45s .34s both}
+.dr-nick input{flex:1;max-width:330px;min-width:0;min-height:50px;padding:12px 15px;border-radius:14px;
+ border:1px solid rgba(200,216,238,.4);background:rgba(8,14,26,.85);color:#f0f3f8;font-size:16px;font-weight:600}
+.dr-nick input:focus{outline:none;border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.25)}
+.dr-nick .btn{min-height:50px;white-space:nowrap;padding:0 18px}
+.dr-nick-status{min-height:20px;margin-top:7px;font-size:13px;color:#b9c8dd}
+.dr-fly{position:fixed;z-index:150;pointer-events:none;border-radius:50%;
+ filter:drop-shadow(0 10px 30px rgba(120,210,250,.65));will-change:transform,opacity}
+.dr-stamp{position:absolute;left:50%;top:58%;z-index:4;pointer-events:none;opacity:0;
+ transform:translate(-50%,-50%) rotate(-9deg) scale(2.2);padding:10px 22px;border:3px solid #ffe2a0;border-radius:12px;
+ color:#ffe2a0;font-size:clamp(19px,5vw,28px);font-weight:900;letter-spacing:.04em;white-space:nowrap;
+ background:rgba(20,14,4,.55);text-shadow:0 2px 14px rgba(0,0,0,.7)}
+.dr-stamp.on{animation:drStamp .55s cubic-bezier(.2,1.4,.35,1) both}
+@keyframes drStamp{0%{opacity:0;transform:translate(-50%,-50%) rotate(-9deg) scale(2.2)}
+ 60%{opacity:1;transform:translate(-50%,-50%) rotate(-9deg) scale(.94)}
+ 100%{opacity:1;transform:translate(-50%,-50%) rotate(-9deg) scale(1)}}
+@media(max-width:640px){.dr-stage{width:min(58vw,238px)}
+ .dr-title{font-size:32px}.dr-name{font-size:30px;margin-top:4px}
+ .dr-meta{margin-top:8px}.dr-reward{margin-top:8px}
+ .dr-nick{margin-top:10px}.dr-actions{margin-top:10px;flex-direction:row}
+ .dr-actions .btn{min-height:50px;font-size:14px;padding:0 8px}
+ .dr-hint{display:none}}
 @media(prefers-reduced-motion:reduce){.dr-rays,.dr-glow,.dr-planet-btn,.dr-kicker,.dr-title,.dr-hint,
- .dr-name,.dr-meta,.dr-reward,.dr-actions{animation:none!important}}
+ .dr-name,.dr-meta,.dr-reward,.dr-actions,.dr-dex,.dr-nick,.dr-stamp{animation:none!important}
+ .dr-stamp.on{opacity:1;transform:translate(-50%,-50%) rotate(-9deg)}}
 </style>
 </head>
 <body data-view="hunt">
@@ -6614,10 +6643,12 @@ function showDiscoveryReveal(planet,detail,grade,reward){
  const rarity=planet.rarity_tier?rarityText(planet.rarity_tier):'';
  const dist=planet.distance_ly!=null?fmtNum(Math.round(planet.distance_ly))+' '+(ko?'광년':'ly'):'';
  const stars='★'.repeat(Math.max(1,Math.min(10,grade||1)));
- back.innerHTML=`<div class="dr-inner">
+ back.innerHTML=`<div class="dr-dex" id="drDex"><span class="dr-dex-dot"></span>${ko?'탐사 도감':'Explorer dex'}</div>
+ <div class="dr-inner">
   <div class="dr-kicker">FIRST LIGHT · ${ko?'새로운 세계 발견':'NEW WORLD DISCOVERED'}</div>
   <div class="dr-title">${ko?'발견했습니다!':'Discovered!'}</div>
   <div class="dr-stage"><div class="dr-rays" aria-hidden="true"></div><div class="dr-glow" aria-hidden="true"></div>
+   <div class="dr-stamp" id="drStamp">${ko?'도감 등록 완료':'REGISTERED'}</div>
    <button type="button" class="dr-planet-btn" id="drPlanet"
     aria-label="${esc(planet.name||'')} ${ko?'행성 상세 보기':'view planet details'}">
     <canvas width="640" height="640" aria-hidden="true"></canvas></button></div>
@@ -6630,6 +6661,12 @@ function showDiscoveryReveal(planet,detail,grade,reward){
    <span>${isTheoretical(planet)?(ko?'이론상 천체':'Theoretical'):(ko?'실측 천체':'Observed')}</span>
   </div>
   ${reward?`<div class="dr-reward">${esc(t().discoveryReward(fmtNum(reward.credits||0),fmtNum(reward.data_shards||0)))}</div>`:''}
+  <div class="dr-nick">
+   <input id="drNickInput" type="text" maxlength="24" value="${esc(detail?.claim?.nickname||planet.nickname||'')}"
+    placeholder="${esc(t().nicknamePlaceholder)}" aria-label="${esc(t().nicknamePlaceholder)}" autocomplete="off">
+   <button type="button" class="btn" id="drNickSave">${esc(t().nicknameSave)}</button>
+  </div>
+  <div class="dr-nick-status" id="drNickStatus" role="status">${S.user?(ko?'별명을 지으면 도감에 등록됩니다':'Name it to register it in your dex'):(ko?'게스트 별명은 이 기기에만 표시됩니다':'Guest names stay on this device')}</div>
   <div class="dr-actions">
    <button type="button" class="btn gold" id="drDetail">${ko?'행성 상세 · 로켓 발사':'Details · Launch rocket'}</button>
    <button type="button" class="btn" id="drContinue">${ko?'계속 탐사':'Keep exploring'}</button>
@@ -6640,13 +6677,84 @@ function showDiscoveryReveal(planet,detail,grade,reward){
  if(cv)drawRevealPlanet(cv,planet);
  announce((ko?'발견했습니다 ':'Discovered ')+(planet.name||''));
  const close=()=>{back.classList.remove('on');back.innerHTML=''};
- const goDetail=()=>{close();
+ let registered=false,registering=false;
+ const registerDex=async()=>{
+  if(registered)return true;
+  if(registering)return false;
+  registering=true;
+  const stage=back.querySelector('.dr-stage'),dex=back.querySelector('#drDex'),
+   stamp=back.querySelector('#drStamp'),src=back.querySelector('canvas');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try{
+   if(!reduced&&stage&&dex&&src){
+    const a=stage.getBoundingClientRect(),b=dex.getBoundingClientRect();
+    const fly=document.createElement('canvas');fly.width=320;fly.height=320;fly.className='dr-fly';
+    drawRevealPlanet(fly,planet);
+    Object.assign(fly.style,{left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px'});
+    document.body.appendChild(fly);
+    const dx=(b.left+b.width/2)-(a.left+a.width/2),dy=(b.top+b.height/2)-(a.top+a.height/2);
+    const anim=fly.animate([
+     {transform:'translate(0,0) scale(1) rotate(0deg)',opacity:1},
+     {transform:`translate(${dx*.45}px,${dy*.45-46}px) scale(.48) rotate(-10deg)`,opacity:1,offset:.55},
+     {transform:`translate(${dx}px,${dy}px) scale(.09) rotate(14deg)`,opacity:.15}
+    ],{duration:820,easing:'cubic-bezier(.35,.7,.25,1)',fill:'forwards'});
+    sfx('arrive');haptic([20,40,20]);
+    await anim.finished.catch(()=>{});
+    fly.remove();
+   }
+   if(dex){dex.classList.add('registered');
+    dex.innerHTML='<span class="dr-dex-dot"></span>'+(ko?'도감 등록 완료':'Registered in dex')}
+   if(stamp)stamp.classList.add('on');
+   registered=true;
+   await new Promise(r=>setTimeout(r,reduced?60:520));
+   return true;
+  }finally{registering=false}
+ };
+ const saveNickname=async()=>{
+  const input=back.querySelector('#drNickInput'),btn=back.querySelector('#drNickSave'),
+   status=back.querySelector('#drNickStatus');
+  if(!input||btn?.disabled)return false;
+  const value=input.value.trim();
+  if(btn)btn.disabled=true;
+  if(status)status.textContent=ko?'별명을 저장하고 있습니다…':'Saving name…';
+  try{
+   if(S.user&&planet.id){
+    const d=await api('/api/planets/'+planet.id+'/nickname',
+     {method:'POST',body:JSON.stringify({nickname:value})});
+    if(d.planet)Object.assign(planet,d.planet);
+    if(d.claim&&detail)detail.claim=d.claim;
+    if(S.current?.id===planet.id&&d.planet)S.current=d.planet;
+   }else{
+    planet.nickname=value||null;
+    try{localStorage.setItem('fl-guest-nick-'+planet.id,value)}catch(e){}
+   }
+   if(status)status.textContent=value?(ko?`“${value}” 별명이 저장됐습니다.`:`Saved as “${value}”.`)
+    :(ko?'별명 없이 도감에 등록합니다.':'Registering without a nickname.');
+   await registerDex();
+   return true;
+  }catch(e){
+   if(status)status.textContent=e.message;
+   notice(e.message);
+   return false;
+  }finally{if(btn&&back.classList.contains('on'))btn.disabled=false}
+ };
+ const goDetail=async()=>{
+  const input=back.querySelector('#drNickInput');
+  if(input&&input.value.trim()!==(detail?.claim?.nickname||planet.nickname||'')){
+   if(!await saveNickname())return;
+  }else if(!await registerDex())return;
+  close();
   try{openPlanet(planet,detail)}catch(e){
    notice(ko?`발견에 성공했습니다: ${planet?.name||''}`:`Discovery succeeded: ${planet?.name||''}`);
    if(planet?.id)location.hash='#/planet/'+planet.id;}};
  back.querySelector('#drPlanet').onclick=goDetail;
  back.querySelector('#drDetail').onclick=goDetail;
- back.querySelector('#drContinue').onclick=()=>{close();location.hash='#/hunt';enterHunt(true)};
+ back.querySelector('#drNickSave').onclick=saveNickname;
+ back.querySelector('#drNickInput').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){e.preventDefault();saveNickname()}});
+ back.querySelector('#drContinue').onclick=async()=>{
+  if(!await registerDex())return;
+  close();location.hash='#/hunt';enterHunt(true)};
  back.onclick=e=>{if(e.target===back)goDetail()};
 }
 async function attemptDiscoveryInner(index){
