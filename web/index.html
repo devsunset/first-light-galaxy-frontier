@@ -10353,7 +10353,6 @@ function openHelp(topic='start'){
   <div class="help-body">
    <div class="help-actions">
     <button type="button" class="btn gold" id="helpTourBtn">${esc(commT().replayTour)}</button>
-    <button type="button" class="btn" data-goto-shop="1">${esc(commT().shop)}</button>
     <button type="button" class="btn" data-legal="terms">${esc(commT().legalTerms)}</button>
     <button type="button" class="btn" data-legal="privacy">${esc(commT().legalPrivacy)}</button>
    </div>
@@ -10590,9 +10589,6 @@ function openSettings(keepPlace=false){
    ${group('lang',h.lang,[['ko','한국어','Korean'],['en','English','영어']],([v,n,sub])=>`<button type="button" class="settings-opt" data-setting="lang" data-value="${v}" aria-pressed="${S.lang===v}"><span>${esc(n)}<small>${esc(sub)}</small></span></button>`)}
   </div><p class="settings-note">${esc(h.note)}</p>
    <div class="actions settings-actions">
-    <button type="button" class="btn gold" data-report-open-modal>${esc(reportT().btn)}</button>
-    <button type="button" class="btn" data-report-board>${esc(S.user?.is_admin?reportT().board:reportT().myTitle)}</button>
-    <button type="button" class="btn" data-goto-shop="1">${esc(commT().shop)}</button>
     <button type="button" class="btn" id="settingsTourBtn">${esc(commT().replayTour)}</button>
     <button type="button" class="btn" id="settingsInstallBtn">${esc(commT().installApp)}</button>
    </div>
@@ -11537,10 +11533,6 @@ function renderCatalog(){
   ${c.fallback?`<p class="note" style="color:#ffb27a">${S.lang==='ko'?'서버 연결이 불안정해 보유 정보 없이 표시 중입니다.':'Showing catalog without ownership info (connection issue).'}
    <button type="button" class="today-chip" id="catRetry">${S.lang==='ko'?'다시 시도':'Retry'}</button></p>`:''}
   <div class="today-strip" style="margin:0 0 12px">
-   <button type="button" class="today-chip gold" data-goto-shop="1">◆ ${esc(commT().shop)} · ${esc(commT().pass)}</button>
-   <button type="button" class="today-chip" onclick="location.hash='#/board'">✎ ${S.lang==='ko'?'건의·버그 게시판':'Feedback board'}</button>
-   <button type="button" class="today-chip" onclick="location.hash='#/station'">${curIcon('station')} ${S.lang==='ko'?'우주정거장':'Space stations'}</button>
-   <button type="button" class="today-chip" onclick="location.hash='#/notes'">${curIcon('bottle')} ${S.lang==='ko'?'우주 유리병 편지':'Message in a bottle'}</button>
    ${(()=>{const all=c.tab==='rockets'?c.rockets:c.tab==='items'?c.items:[];
      if(!all?.length)return'';
      return ['common','rare','epic','legendary'].map(r=>{
@@ -13695,6 +13687,8 @@ function todayStripHTML(){
   <button type="button" class="today-chip" data-today="event">✦ ${esc(c.todayEvent)}</button>
   <button type="button" class="today-chip" data-today="season">♛ ${esc(c.todaySeason)} <b data-countdown="${seasonEndsAtMs()}"></b></button>
   <button type="button" class="today-chip" data-today="invite">✉ ${esc(c.todayInvite)}</button>
+  <button type="button" class="today-chip" data-today="shop">◆ ${esc(c.todayShop)}</button>
+  <button type="button" class="today-chip" onclick="location.hash='#/board'">✎ ${S.lang==='ko'?'건의·버그 게시판':'Feedback board'}</button>
   ${weeklyEventChipHTML()}
   <button type="button" class="today-chip" data-today="guild">⚑ ${esc(advT().guild)}</button>
    <button type="button" class="today-chip" data-today="station">${curIcon('station')} ${S.lang==='ko'?'우주정거장':'Station'}</button>
