@@ -1151,15 +1151,28 @@ class HttpError extends Error {
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extraHeaders },
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      ...extraHeaders,
+    },
   });
 }
 
 export function normalizeJsonBody(v) {
   return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
 }
+/** JSON 본문 상한. 정상 요청은 수 KB 이내라 64KB면 충분하고, 거대 본문으로
+ *  워커 메모리를 소모시키는 요청은 파싱 전에 끊는다. */
+export const JSON_BODY_MAX_CHARS = 65536;
 async function readJson(request) {
-  try { return normalizeJsonBody(await request.json()); } catch { return {}; }
+  let text;
+  try { text = await request.text(); } catch { return {}; }
+  if (text.length > JSON_BODY_MAX_CHARS) {
+    throw new HttpError(413, 'payload_too_large', '요청 내용이 너무 큽니다.');
+  }
+  try { return normalizeJsonBody(JSON.parse(text || '{}')); } catch { return {}; }
 }
 /** DB jsonb가 문자열로 올 때 안전 파싱 (깨진 값이면 {}) */
 export function parseJsonObject(raw) {
@@ -5131,19 +5144,49 @@ async function handleRefine(request, env) {
       `오늘 정제 한도는 ${REFINE_DAILY_CAP}입니다. (사용 ${used}, 남은 한도 ${REFINE_DAILY_CAP - used})`);
   }
   const cost = amount * REFINE_RATE;
+  // 지갑 변경·상한 검사·사용 기록·원장을 한 문장으로 묶는다. 따로 실행하면
+  // 동시 요청이 상한 검사를 함께 통과하거나, 기록 삽입 실패를 삼켜
+  // 사용량이 누락된 채 상한을 넘길 수 있다. 같은 지갑 행 잠금이 동시
+  // 정제를 직렬화하고, 뒤 요청은 앞 요청의 기록까지 반영해 재검사된다.
+  const grantKey = `refine:${user.id}:${today}:${crypto.randomUUID()}`;
   const rows = await sql(env,
-    `UPDATE wallets SET credits = credits - $2, propellant = propellant + $3, updated_at = now()
-     WHERE user_id = $1 AND credits >= $2
-     RETURNING credits, data_shards, propellant`, [user.id, cost, amount]);
+    `WITH upd AS (
+       UPDATE wallets SET credits = credits - $2, propellant = propellant + $3,
+              updated_at = now()
+       WHERE user_id = $1 AND credits >= $2
+         AND (SELECT COALESCE(SUM((payload->>'propellant')::bigint), 0)
+              FROM reward_grants
+              WHERE user_id = $1 AND source = 'refine'
+                AND idempotency_key LIKE $4) + $3 <= $5
+       RETURNING credits, data_shards, propellant
+     ), ins AS (
+       INSERT INTO reward_grants (user_id, source, payload, idempotency_key, applied_at)
+       SELECT $1, 'refine', $6::jsonb, $7, now() FROM upd
+       RETURNING id
+     ), led AS (
+       INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+       SELECT $1, 'credits', -$2, 'refine', $7 FROM ins
+       UNION ALL
+       SELECT $1, 'propellant', $3, 'refine', $7 FROM ins
+       RETURNING id
+     )
+     SELECT credits, data_shards, propellant FROM upd`,
+    [user.id, cost, amount, `refine:${user.id}:${today}:%`, REFINE_DAILY_CAP,
+     JSON.stringify({ propellant: amount, credits_cost: cost }), grantKey]);
   if (!rows.length) {
+    // 동시 정제로 상한에 먼저 닿았는지, 잔액 부족인지 구분해 안내한다.
+    const nowUsedRows = await sql(env,
+      `SELECT COALESCE(SUM((payload->>'propellant')::bigint),0)::bigint AS used
+       FROM reward_grants WHERE user_id = $1 AND source = 'refine'
+         AND idempotency_key LIKE $2`, [user.id, `refine:${user.id}:${today}:%`]);
+    const nowUsed = int(nowUsedRows[0]?.used) ?? used;
+    if (nowUsed + amount > REFINE_DAILY_CAP) {
+      throw new HttpError(409, 'refine_cap',
+        `오늘 정제 한도는 ${REFINE_DAILY_CAP}입니다. (사용 ${nowUsed}, 남은 한도 ${Math.max(0, REFINE_DAILY_CAP - nowUsed)})`);
+    }
     throw new HttpError(409, 'insufficient_credits',
       `크레딧이 부족합니다. 추진제 ${amount} 정제에 크레딧 ${cost}가 필요합니다.`);
   }
-  await sql(env,
-    `INSERT INTO reward_grants (user_id, source, payload, idempotency_key, applied_at)
-     VALUES ($1,'refine',$2::jsonb,$3,now())`,
-    [user.id, JSON.stringify({ propellant: amount, credits_cost: cost }),
-     `refine:${user.id}:${today}:${crypto.randomUUID()}`]).catch(() => {});
   return json({ ok: true, amount, cost, used_today: used + amount,
     daily_cap: REFINE_DAILY_CAP,
     wallet: { credits: int(rows[0].credits), data_shards: int(rows[0].data_shards),

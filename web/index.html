@@ -310,6 +310,17 @@ body.scope-full-open{overflow:hidden}
 .capture-btn.gold{border-color:var(--accent);color:var(--accent-text);background:rgba(var(--accent-rgb),.24);
  box-shadow:0 0 26px rgba(var(--accent-rgb),.4),inset 0 1px 0 rgba(255,255,255,.25)}
 .capture-btn:disabled{opacity:.62;color:#d7e0ec}
+/* 하단 고정 포착 바: 모바일에서 신호 카드를 눌러 조준이 고정돼도
+   조준경(화면 상단)이 보이지 않으면 바로 포착할 수 있게 탭바 위에 고정 */
+#stickyCapture{position:fixed;left:14px;right:14px;z-index:24;display:none;
+ bottom:calc(74px + env(safe-area-inset-bottom));
+ padding:10px;border-radius:20px;background:rgba(3,5,9,.86);
+ border:1px solid rgba(var(--accent-rgb),.65);backdrop-filter:blur(10px);
+ box-shadow:0 18px 48px rgba(0,0,0,.72),0 0 26px rgba(var(--accent-rgb),.28)}
+#stickyCapture.on{display:block}
+#stickyCapture button{width:100%;min-width:0}
+@media (min-width:761px){#stickyCapture{display:none!important}}
+body.sticky-capture-on .b5-fab{bottom:calc(172px + env(safe-area-inset-bottom))}
 .capture-btn .arc{position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none}
 .capture-btn .arc circle{fill:none;stroke:var(--cyan);stroke-width:2.5;stroke-dasharray:176;stroke-dashoffset:176}
 .capture-help{font-family:var(--mono);font-size:12.5px;letter-spacing:.12em;color:#e2eaf5;text-transform:uppercase;white-space:nowrap}
@@ -2506,7 +2517,9 @@ button.podium-name{display:block;margin-left:auto;margin-right:auto;text-align:c
 .offer-status.pending{color:#1b1405;background:linear-gradient(180deg,var(--accent-text),#e8c97a);border-color:transparent}
 .road-subhead{margin:26px 0 0;font-size:19px;font-weight:900;display:flex;align-items:center;gap:10px}
 .road-subhead .count{font-family:var(--mono);font-size:12px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:3px 11px}
-.profile-back,.confirm-back{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;padding:16px;
+.profile-back,.confirm-back{position:fixed;inset:0;z-index:70;}
+.confirm-back{z-index:92}/* 확인 모달은 프로필 등 다른 모달보다 항상 위 (생성 순서 무관) */
+.profile-back,.confirm-back{display:none;align-items:center;justify-content:center;padding:16px;
  background:rgba(2,3,5,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .profile-back.on,.confirm-back.on{display:flex}
 .profile-modal,.confirm-modal{position:relative;width:min(560px,96vw);max-height:92dvh;overflow-y:auto;border-radius:22px;
@@ -2871,7 +2884,6 @@ nav.main-nav button{white-space:nowrap;flex:none}
  .wallet .cur:nth-child(5){display:none}
 }
 @media (max-width:430px){
- #reportBtn{display:none}
  .help-btn.lg{width:33px;height:33px}
  .header-actions{gap:5px}
  .lang{padding:6px 9px;font-size:11.5px}
@@ -3892,7 +3904,7 @@ input[type="range"]{accent-color:var(--accent);background:transparent;border:non
  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hunt-panel-head .help-btn{grid-area:help;position:static!important;justify-self:end;margin:0;
  width:38px;height:38px;min-width:38px;min-height:38px;font-size:16px}
-.hunt-energy-slot{grid-area:energy;display:block;min-width:0;min-height:0}
+.hunt-energy-slot{grid-area:energy;display:block;min-width:0;min-height:42px}
 .hunt-energy-slot .b5-energy{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;
  align-items:center;width:100%;max-width:none;min-width:0;margin:0;
  padding:10px 14px;gap:8px;white-space:nowrap;border-radius:999px}
@@ -4466,7 +4478,7 @@ input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;c
  /* 이벤트 3열 좁음 -> 2열 + 셋째 전체폭 */
  .ev-status{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  .ev-status>div{min-width:0;padding:14px 13px}
- .ev-status>div:nth-child(3){grid-column:1/-1}
+ .ev-status>div:nth-child(3){grid-column:1/-1;padding-left:13px;border-left:1px solid rgba(var(--tc-rgb),.4)}
  .ev-status label{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.45}
  .ev-status output{font-size:30px;white-space:normal;overflow:visible}
  .ev-status output.word{font-size:22px}
@@ -4753,7 +4765,11 @@ body:not([data-view="planet"]) #stars{opacity:.3!important}
 #notice.on,#toast.on,.toast.on{transform:translate(-50%,0)}
 #notice:not(.on){visibility:hidden!important;opacity:0!important}
 body:has(#offlineBanner.on) #notice{top:calc(env(safe-area-inset-top,0px) + 150px)!important}
+/* 항행 배너 칩이 있으면 토스트가 칩을 덮지 않게 아래로 내린다 */
+body:has(#banner:not(:empty)) #notice{top:calc(env(safe-area-inset-top,0px) + 170px)!important}
 @media(max-width:760px){
+ body:has(#banner:not(:empty)) #notice{top:calc(env(safe-area-inset-top,0px) + 132px)!important}
+
  #notice,#toast,.toast{top:calc(env(safe-area-inset-top,0px) + 68px)!important;
   max-width:calc(100vw - 24px)!important;font-size:13.5px!important;padding:10px 16px!important}
  body:has(#offlineBanner.on) #notice{top:calc(env(safe-area-inset-top,0px) + 140px)!important}
@@ -5025,6 +5041,13 @@ html,body{overscroll-behavior-x:none}
 @media(prefers-reduced-motion:reduce){.dr-rays,.dr-glow,.dr-planet-btn,.dr-kicker,.dr-title,.dr-hint,
  .dr-name,.dr-meta,.dr-reward,.dr-actions,.dr-dex,.dr-nick,.dr-stamp{animation:none!important}
  .dr-stamp.on{opacity:1;transform:translate(-50%,-50%) rotate(-9deg)}}
+/* QA2 소셜 영역: 정거장 히어로 버튼 균일 + 수치 통계 2열 */
+.station-hero .actions{flex-wrap:wrap}
+.station-hero .actions .btn{flex:1 1 140px;min-height:52px}
+@media(max-width:760px){
+ .station-hero .actions #stationUpgrade{flex:1 1 100%;order:3}
+ .board-summary.stat-summary .b5-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -6500,6 +6523,27 @@ function onLockChange(){
  if(scope.locked>=0){announce(t().locked+' — '+t().signal+' '+sigLabel(scope.locked));sfx('lock');haptic(18)}
 }
 let _capBtn=null;
+/* 모바일: 조준이 고정됐는데 조준경이 화면 밖에 있어도 바로 포착할 수
+   있게 탭바 위에 포착 버튼을 고정한다. 조준경이 보이는 동안에도
+   같은 버튼이 하단에 있어 스크롤 없이 누를 수 있다. */
+let _stickyCap=null,_stickyCapState='';
+function syncStickyCapture(locked,label){
+ const show=locked&&S.route==='hunt'&&S.huntMode==='aim'&&!scope.full
+  &&!scope.capturing&&!$('attemptBox')?.classList.contains('on')
+  &&!$('discoverReveal')?.classList.contains('on')
+  &&innerWidth<=760;
+ const state=show?label:'';
+ if(state===_stickyCapState)return;_stickyCapState=state;
+ if(!_stickyCap||!_stickyCap.isConnected){
+  _stickyCap=document.createElement('div');_stickyCap.id='stickyCapture';
+  _stickyCap.innerHTML='<button type="button" class="btn capture-btn gold"></button>';
+  _stickyCap.querySelector('button').onclick=()=>captureNow();
+  document.body.appendChild(_stickyCap);
+ }
+ _stickyCap.classList.toggle('on',show);
+ document.body.classList.toggle('sticky-capture-on',show);
+ if(show)_stickyCap.querySelector('button').textContent=label;
+}
 function updateCaptureBtn(){
  if(!_capBtn||!_capBtn.isConnected)_capBtn=$('captureBtn');
  const btn=_capBtn;if(!btn)return;
@@ -6517,6 +6561,7 @@ function updateCaptureBtn(){
  btn.classList.toggle('gold',locked);
  const arc=btn.querySelector('.arc circle');
  if(arc)arc.style.strokeDashoffset=String(176*(1-clamp(scope.captureHold,0,1)));
+ syncStickyCapture(locked,label);
  updateClueBox();
  if(scopeMobileFull())return; /* 카드 목록은 전체화면 뒤에 가려져 있다 */
  const nowC=performance.now();
@@ -6551,7 +6596,10 @@ function captureRate(grade,tier,failCount=0){
  return Math.min(0.98,Math.max(0.10,base+(Math.min(6,Math.max(1,tier||1))-1)*0.04+failCount*0.12));
 }
 function signalRate(sg){
- return sg.success_rate!=null&&!sg.failCount?clamp(sg.success_rate,0,1)
+ /* 서버가 준 성공률(장착 보너스·실패 보정 포함)이 있으면 그 값이 정답이다.
+    실패 후 next_success_rate를 받아도 로컬 공식으로 다시 계산하면
+    실제 판정 확률과 표시가 어긋난다. 게스트 신호만 로컬 공식을 쓴다. */
+ return sg.success_rate!=null?clamp(sg.success_rate,0,1)
   :captureRate(sg.grade,curTelescope().tier,sg.failCount||0);
 }
 function curEnergy(){
@@ -6562,6 +6610,14 @@ function curEnergy(){
  return g.energy;
 }
 function spendGuestEnergy(){curEnergy();S.guestEnergy.energy=Math.max(0,S.guestEnergy.energy-1);S.guestEnergy.at=Date.now()}
+/* 관측 에너지 칩: 탐사 화면 첫 렌더에 바로 포함해 나중에 깜빡이며
+   생기지 않게 한다. 값 갱신은 b5EnergyPips가 이어받는다. */
+function energyChipHTML(){
+ const now=Math.floor(curEnergy()),max=S.energy?.energy_max||12,ko=S.lang==='ko';
+ const title=ko?'발견 시도 1회당 1 소모 · 30분마다 1 재생 (게스트 데모 90초마다 1)'
+  :'1 per discovery attempt · regenerates 1 per 30 min (guest demo: 90s)';
+ return`<button type="button" class="b5-energy b5-chip" data-energy-val="${now}/${max}" title="${esc(title)}" aria-label="${esc(title)}"><span class="b5-energy-label">${ko?'관측 에너지':'Observation energy'}</span><span class="b5-energy-icon" aria-hidden="true">⚡</span><span class="b5-energy-pips" aria-hidden="true">${Array.from({length:max},(_,i)=>`<i class="${i<now?'on':''}"></i>`).join('')}</span> <b>${now}/${max}</b><span class="b5-energy-help" aria-hidden="true">?</span></button>`;
+}
 function showAttemptConfirm(index,errorMsg){
  const sig=S.signals[index];if(!sig)return;
  const rate=Math.round(signalRate(sig)*100);
@@ -7095,7 +7151,7 @@ function celebrateDiscovery(grade,planetName){
 }
 async function buyTeleport(){
  if(!S.user){openAuth();return}
- if(!confirm(t().teleportBuyConfirm))return;
+ if(!await confirmDialog(t().teleportBuy,t().teleportBuyConfirm,S.lang==='ko'?'구매':'Buy'))return;
  try{
   const d=await api('/api/items/teleport/buy',{method:'POST',
    body:JSON.stringify({idempotency_key:crypto.randomUUID()})});
@@ -7110,7 +7166,7 @@ async function buyTeleport(){
 async function useTeleport(missionId,planetName){
  if(!missionId)return;
  if(S.teleportCores<=0){buyTeleport();return}
- if(!confirm(t().teleportConfirm(planetName||'')))return;
+ if(!await confirmDialog(t().teleportBtn(S.teleportCores),t().teleportConfirm(planetName||''),S.lang==='ko'?'사용':'Use'))return;
  try{
   const d=await api('/api/missions/'+missionId+'/teleport',{method:'POST',body:'{}'});
   S.teleportCores=d.teleport_cores??Math.max(0,S.teleportCores-1);
@@ -7211,7 +7267,7 @@ function huntShell(inner){
   <div class="hunt-panel">
    <div class="hunt-panel-head">
     <span class="sector-badge"><span class="dot" aria-hidden="true"></span><span class="unit">${esc(t().sectorName(S.sector))}</span><span class="sep">·</span><span class="unit">${S.huntMode==='aim'?t().aim:t().list}</span></span>
-    <span class="hunt-energy-slot" aria-live="polite"></span>
+    <span class="hunt-energy-slot" aria-live="polite">${energyChipHTML()}</span>
     ${helpBtn('signal-grade',t().clueHead)}
    </div>
    <h1 aria-label="${S.lang==='ko'?'신호를 추적하세요':'Chase the signal'}">${t().huntTitle}</h1>
@@ -7316,6 +7372,15 @@ function renderHunt(){
   const card=e.target.closest('.sig-card');if(!card)return;
   const sg=S.signals[+card.dataset.sig];if(!sg||scope.capturing)return;
   scope.fly=sigPos(sg);scope.vx=scope.vy=0;
+  /* 모바일은 조준경이 화면 상단, 신호 카드는 그 아래에 있어 카드를
+     누르면 조준이 화면 밖에서 진행된다. 조준경으로 자동 스크롤해
+     비행·고정 과정을 바로 볼 수 있게 한다. */
+  const wrap=document.querySelector('.scope-wrap');
+  if(wrap&&innerWidth<=760){
+   const r=wrap.getBoundingClientRect();
+   if(r.bottom<0||r.top>innerHeight*.4)
+    wrap.scrollIntoView({behavior:REDUCED?'auto':'smooth',block:'start'});
+  }
   const c=$('scope');if(c)c.focus({preventScroll:true});
  });
  updateClueBox(true);updateReadout();updateCaptureBtn();
@@ -9185,9 +9250,9 @@ async function marketAction(kind,id){
  try{
   if(kind==='buy'){
    const l=S.listings.find(x=>x.id===id);
-   if(l&&!confirm(S.lang==='ko'
-     ?`${rocketName(l.rocket)}을(를) ${fmtNum(l.price_credits)} 크레딧에 구매하시겠습니까?`
-     :`Buy ${rocketName(l.rocket)} for ${fmtNum(l.price_credits)} credits?`)){
+   if(l&&!await confirmDialog(S.lang==='ko'?'로켓 구매':'Buy rocket',S.lang==='ko'
+     ?`${rocketName(l.rocket)} — ${fmtNum(l.price_credits)} 크레딧에 구매하시겠습니까?`
+     :`Buy ${rocketName(l.rocket)} for ${fmtNum(l.price_credits)} credits?`,S.lang==='ko'?'구매':'Buy')){
      S.marketBusy=null;renderMine();return;
    }
    const d=await api(`/api/market/rockets/${id}/buy`,{method:'POST',body:'{}'});
@@ -9466,6 +9531,8 @@ function applyEventData(d){
 }
 async function enterEvent(){
  showView('event');
+ if(typeof loadWeeklyEvent==='function'&&!S.weeklyEvent)
+  loadWeeklyEvent().then(()=>{if(S.route==='event')renderEvent()}).catch(()=>{});
  if(!S.user){renderEvent();return}
  if(!S.eventState){S.eventLoading=true;S.eventError=null;renderEvent()}
  try{applyEventData(await api('/api/events'))}
@@ -9537,6 +9604,7 @@ function renderEvent(){
   <h1>${t().evTitle}</h1>
   <p class="desc">${t().evSub}</p>
   ${guest?`<p class="note">${t().evGuestNote}</p>`:''}
+  ${S.weeklyEvent?`<p class="note" style="color:var(--accent-text)">✦ ${esc(S.lang==='ko'?'주간 이벤트':'Weekly event')} · <b>${esc(S.lang==='ko'?S.weeklyEvent.name_ko:S.weeklyEvent.name_en)}</b> — ${esc(S.lang==='ko'?S.weeklyEvent.desc_ko:S.weeklyEvent.desc_en)}${S.weeklyEvent.week_ends_at?` (${esc(S.lang==='ko'?'종료':'ends')} ${esc(dateText(S.weeklyEvent.week_ends_at))})`:''}</p>`:''}
   <div class="ev-status">
    <div><label>${curIcon('event_ticket')}${t().evTickets}</label>
     <output>${tickets==null?'—':fmtNum(tickets)}<small style="font-size:16px;color:var(--muted)"> ${S.lang==='ko'?'장':'tickets'}</small></output>
@@ -9985,6 +10053,17 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&$('helpBack')?.classList.contains('on'))closeHelp();
+ if(e.key!=='Tab')return;
+ const back=$('helpBack')?.classList.contains('on')?$('helpBack')
+  :$('authModal')?.classList.contains('on')?$('authModal'):null;
+ if(!back)return;
+ const f=[...back.querySelectorAll('button:not([disabled]),input,textarea,select,a[href],[tabindex]:not([tabindex="-1"])')]
+  .filter(el=>el.offsetParent!==null||el===document.activeElement);
+ if(!f.length)return;
+ const first=f[0],last=f[f.length-1];
+ if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+ else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+ else if(!back.contains(document.activeElement)){e.preventDefault();first.focus()}
 });
 /* ════════════════ 검색·필터 공통 ════════════════ */
 const FILTER_T={
@@ -10104,7 +10183,7 @@ const SETTINGS_T={
   captainNameGuest:'Sign in to set a nickname. It defaults to your Google name or email prefix.',
   sfxVol:'Effects volume',musicVol:'Music volume',captainNameSaved:'Nickname saved.',captainNameBad:'Nickname must be 2–24 characters.'}};
 const settingsT=()=>SETTINGS_T[S.lang]||SETTINGS_T.ko;
-function openSettings(){
+function openSettings(keepPlace=false){
  const h=settingsT(),back=ensureHelpModal(),st=S.settings;
  helpReturnFocus=document.activeElement;
  const group=(key,title,opts,render)=>`<div class="settings-group"><h3>${esc(title)}</h3>
@@ -10159,7 +10238,11 @@ function openSettings(){
   S.settings[key]=val;saveSettings();
   if(key==='music')setMusic(val);
   if(key==='sound'&&val)sfx('reward');
-  openSettings();
+  /* 재렌더로 스크롤이 맨 위로 튀고 포커스가 사라지지 않게 유지 */
+  const bodyEl=back.querySelector('.help-body'),scrollTop=bodyEl?bodyEl.scrollTop:0;
+  openSettings(true);
+  const body2=back.querySelector('.help-body');if(body2)body2.scrollTop=scrollTop;
+  back.querySelector(`[data-setting="${key}"][data-value="${b.dataset.value}"]`)?.focus({preventScroll:true});
  });
  back.querySelectorAll('[data-vol]').forEach(r=>r.addEventListener('input',()=>{
   const key=r.dataset.vol;S.settings[key]=Number(r.value);
@@ -10187,7 +10270,7 @@ function openSettings(){
  if(tourBtn)tourBtn.onclick=()=>{closeHelp();if(S.route!=='hunt')location.hash='#/hunt';setTimeout(()=>startTour(true),S.route==='hunt'?60:700)};
  const instBtn=back.querySelector('#settingsInstallBtn');
  if(instBtn)instBtn.onclick=()=>{closeHelp();promptInstall()};
- requestAnimationFrame(()=>back.querySelector('.help-close')?.focus());
+ if(!keepPlace)requestAnimationFrame(()=>back.querySelector('.help-close')?.focus({preventScroll:true}));
 }
 document.addEventListener('click',e=>{
  if(e.target.closest?.('[data-settings]')){e.preventDefault();openSettings()}
@@ -10434,7 +10517,7 @@ function renderBoard(){
  const empty=b.guest?'':`<div class="empty"><p>${esc(b.admin?rt.boardEmpty:rt.myEmpty)}</p></div>`;
  const koB=S.lang==='ko';
  const statN=(label,val)=>`<div class="b5-stat"><b>${val}</b>${label}</div>`;
- const boardGuide=b.rows.length?`<section class="b5-panel board-summary">
+ const boardGuide=b.rows.length?`<section class="b5-panel board-summary stat-summary">
    <h3>${koB?'신고 현황':'Report summary'}</h3>
    <div class="b5-grid">
     ${statN(koB?'전체 신고':'Total reports',(b.total??b.rows.length)+(koB?'건':''))}
@@ -10486,8 +10569,11 @@ function renderBoard(){
  const search=$('boardSearch');
  if(search){
   let timer=null;
-  search.oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{
-   b.q=search.value.trim();b.openId=null;loadBoard(false)},350)};
+  search.oninput=()=>{clearTimeout(timer);timer=setTimeout(async()=>{
+   b.q=search.value.trim();b.openId=null;await loadBoard(false);
+   /* 목록 재렌더로 검색창이 교체돼도 포커스·커서를 되돌려 계속 입력 가능하게 */
+   const n=$('boardSearch');if(n&&document.activeElement!==n){n.focus();
+    try{n.setSelectionRange(n.value.length,n.value.length)}catch(e){}}},350)};
  }
  el.querySelectorAll('[data-report-open]').forEach(x=>x.onclick=()=>{
   b.openId=b.openId===x.dataset.reportOpen?null:x.dataset.reportOpen;
@@ -10760,19 +10846,24 @@ function outpostHTML(n){
 }
 function bindOutpost(root){
  const act=async(kind,bodyId,theme)=>{
-  if(S.opBusy)return;S.opBusy=bodyId;renderMine();
+  if(S.opBusy)return;S.opBusy=bodyId;
+  if(S.route==='planet')renderPlanet();else renderMine();
   try{
    const d=await api(`/api/planets/${bodyId}/outpost/${kind}`,{method:'POST',
     body:JSON.stringify(theme?{theme}:{})});
    const item=S.mineCache?.claims.find(x=>x.id===bodyId);
    if(item&&d.outpost)item.outpost=d.outpost;
-   if(S.route==='planet'&&S.detail?.claim&&d.outpost){S.detail.claim.outpost=d.outpost;renderPlanet()}
+   if(S.route==='planet'&&S.detail?.claim&&d.outpost)S.detail.claim.outpost=d.outpost;
    if(d.wallet){S.wallet={...S.wallet,...d.wallet};updateHeader()}
    if(kind==='upgrade')notice(ownT().opDone(S.lang==='ko'?d.outpost.name_ko:d.outpost.name_en));
    if(kind==='collect'&&d.collected)notice(ownT().opCollected(fmtNum(d.collected.credits),fmtNum(d.collected.data_shards)));
    loadAchievements().then(()=>{if(S.route==='mine')renderMine()});
   }catch(e){notice(e.message)}
-  S.opBusy=null;if(S.route==='mine')renderMine();
+  /* opBusy를 먼저 풀고 다시 그려야 한다. 행성 화면에서 busy 상태로
+     렌더하면 업그레이드/수확 버튼이 비활성으로 굳어 버린다. */
+  S.opBusy=null;
+  if(S.route==='planet')renderPlanet();
+  else if(S.route==='mine')renderMine();
  };
  root.querySelectorAll('[data-op-upgrade]').forEach(b=>b.onclick=()=>act('upgrade',b.dataset.opUpgrade));
  root.querySelectorAll('[data-op-collect]').forEach(b=>b.onclick=()=>act('collect',b.dataset.opCollect));
@@ -11470,6 +11561,36 @@ function closeConfirm(v){
  const back=$('confirmBack');if(back){back.classList.remove('on');back.innerHTML=''}
  if(confirmResolve){confirmResolve(v);confirmResolve=null}
 }
+/* 숫자 입력 다이얼로그 (네이티브 prompt 대체) */
+function inputDialog(title,body,okLabel,defVal,min,max){
+ return new Promise(resolve=>{
+  let back=$('confirmBack');
+  if(!back){
+   back=document.createElement('div');back.id='confirmBack';back.className='confirm-back';
+   back.setAttribute('role','dialog');back.setAttribute('aria-modal','true');
+   document.body.appendChild(back);
+   back.addEventListener('click',e=>{if(e.target===back)closeConfirm(false)});
+  }
+  let inputVal=null;
+  confirmResolve=v=>resolve(v===true?inputVal:null);
+  back.innerHTML=`<div class="confirm-modal"><h2>${esc(title)}</h2><p>${esc(body)}</p>
+   <input id="confirmInput" type="number" inputmode="numeric" min="${min}" max="${max}" step="10"
+    value="${defVal}" aria-label="${esc(title)}"
+    style="width:100%;box-sizing:border-box;margin:6px 0 4px;padding:13px 16px;border-radius:14px;
+     border:1px solid rgba(var(--accent-rgb),.55);background:rgba(8,12,20,.92);color:var(--ink);font-size:16px">
+   <div class="confirm-actions">
+    <button type="button" class="btn" data-confirm-no>${esc(roadT().confirmCancel)}</button>
+    <button type="button" class="btn gold" data-confirm-yes>${esc(okLabel||roadT().confirmOk)}</button>
+   </div></div>`;
+  back.classList.add('on');
+  back.querySelector('[data-confirm-no]').onclick=()=>closeConfirm(false);
+  const inp=back.querySelector('#confirmInput');
+  back.querySelector('[data-confirm-yes]').onclick=()=>{inputVal=inp.value;closeConfirm(true)};
+  inp.focus();inp.select();
+  inp.onkeydown=e=>{if(e.key==='Enter'){inputVal=inp.value;closeConfirm(true)}
+   if(e.key==='Escape')closeConfirm(false)};
+ });
+}
 /* ── 탐사권 거래소 ── */
 S.pmFilter={q:'',rarity:'',origin:'',sort:'recent'};
 function normListing(l){
@@ -12084,6 +12205,10 @@ async function openNotif(id){
 $('notifBtn').onclick=toggleNotifPanel;
 document.addEventListener('click',e=>{
  if(!S.notifOpen)return;
+ /* 필터·읽음 클릭은 패널을 재렌더해 클릭된 요소가 DOM에서 떨어져 나간다.
+    closest만 보면 바깥 클릭으로 오인해 패널이 바로 닫히므로 경로로 판정한다 */
+ const path=e.composedPath?e.composedPath():[];
+ if(path.includes($('notifPanel'))||path.includes($('notifBtn')))return;
  if(e.target.closest?.('#notifPanel,#notifBtn'))return;
  closeNotifPanel();
 });
@@ -12524,6 +12649,7 @@ async function onGoogleCredential(resp){
 async function afterLogin(user,isSignup){
  if(user?.cosmetics_equipped)applyCosmetics(user.cosmetics_equipped);
  S.user={id:user.id,name:user.name||user.email?.split('@')[0]||'captain',email:user.email,is_admin:!!user.is_admin};
+ S.title=user.title||null;syncSettingsFromAccount();
  if(user.wallet){S.wallet=user.wallet;S.teleportCores=user.wallet.teleport_cores??0;if(user.wallet.energy)S.energy=user.wallet.energy}
  S.huntDirty=true;S.mineCache=null;S.enroute=[];S.summary=null;S.enrouteConfirmed=false;S.enrouteState='unknown';S.enrouteError=null;renderBanner();
  S.eventState=null;S.eventOdds=null;S.eventGradeOdds=null;S.eventPity=null;
@@ -12548,6 +12674,7 @@ $('authBtn').onclick=async()=>{
   S.eventHistory=[];S.eventError=null;S.daily=null;hideEventFx();
   S.rockets=[];S.rocketDefs=[];S.rocketId=null;S.rocketsLoaded=false;S.rocketsLoadError=null;S.listings=[];
   S.notifications=[];S.notifUnread=0;S.planetOffers=[];closeNotifPanel();updateNotifBadge();
+  S.title=null;S.board=null;S.guildData=null;S.stationData=null;S.myStation=null;S.notesData=null;
   S.huntDirty=true;updateAuthUI();renderBanner();
   location.hash='#/hunt';enterHunt(true);
   return;
@@ -12558,10 +12685,14 @@ $('authClose').onclick=()=>$('authModal').classList.remove('on');
 $('authModal').addEventListener('click',e=>{if(e.target.id==='authModal')$('authModal').classList.remove('on')});
 document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return;
+ /* 겹친 모달은 맨 위 것만 닫는다: 약관(도움말)이 로그인 위에 떠 있으면
+    Esc 한 번에 둘 다 닫히지 않게 한다 */
+ if($('helpBack')?.classList.contains('on'))return;
+ if($('confirmBack')?.classList.contains('on')||S.profile||S.notifOpen)return;
+ const db=$('detailBack');if(db&&db.classList.contains('on')){db.classList.remove('on');db.innerHTML='';return}
+ const rb2=$('regBack');if(rb2&&rb2.classList.contains('on')){rb2.classList.remove('on');rb2.innerHTML='';return}
  $('authModal').classList.remove('on');
- const db=$('detailBack');if(db&&db.classList.contains('on')){db.classList.remove('on');db.innerHTML=''}
- const rb2=$('regBack');if(rb2&&rb2.classList.contains('on')){rb2.classList.remove('on');rb2.innerHTML=''}
-});
+},{capture:true}); /* 캡처 단계에서 먼저 판단해야 도움말 Esc 핸들러가 먼저 닫아버린 뒤 로그인까지 닫히지 않는다 */
 $('authForm').onsubmit=e=>e.preventDefault();
 /* ════════════════ 라우팅 ════════════════ */
 function renderNav(){
@@ -12600,6 +12731,7 @@ function showView(route){
  if(prevRoute!==route){const v=$('view-'+route);if(v)v.scrollTop=0;
   const hp=document.querySelector('#view-hunt .hunt-panel');if(hp&&route==='hunt')hp.scrollTop=0}
  if(route!=='event')hideEventFx();
+ if(route!=='hunt'&&typeof syncStickyCapture==='function')syncStickyCapture(false,'');
  document.body.dataset.view=route;
  const titles={hunt:'탐사',planet:'행성',mine:'내 탐사',ranking:'랭킹',event:'이벤트',catalog:'도감',board:'게시판',shop:'상점',guild:'탐사단',station:'우주정거장',notes:'유리병 편지'};
  document.title=(titles[route]?titles[route]+' · ':'')+'FIRST LIGHT: GALAXY FRONTIER';
@@ -13195,7 +13327,7 @@ function inviteHTML(){
  }
  return`<div class="section-head"><h2>${esc(c.invite)}</h2></div>
   <p class="note" style="margin:0 0 4px">${esc(c.inviteSub)}
-   ${esc(c.inviteReward(fmtNum(inv.reward.inviter.credits),fmtNum(inv.reward.invitee.credits)))}.</p>
+   ${inv.reward?esc(c.inviteReward(fmtNum(inv.reward.inviter?.credits||0),fmtNum(inv.reward.invitee?.credits||0)))+'.':''}</p>
   <p class="note" style="margin:0 0 4px"><b style="color:#ffe9bb">${esc(c.inviteMine(inv.code,inv.invited_count))}</b></p>
   <div class="actions">
    <button class="btn gold" id="inviteCopyBtn">${esc(c.inviteCopy)}</button>
@@ -13250,9 +13382,10 @@ async function refreshShop(){
 async function buyCosmetic(id){
  if(S.shopBusy)return;
  const item0=S.shop?.cosmetics?.find(x=>x.id===id);
- if(item0&&!confirm(S.lang==='ko'
-   ?`${item0.name_ko}을(를) ${fmtNum(item0.price_credits||0)} 크레딧에 구매하시겠습니까? 외형만 바뀌고 환불은 되지 않습니다.`
-   :`Buy ${item0.name_en} for ${fmtNum(item0.price_credits||0)} credits? Cosmetic only, no refunds.`))return;
+ if(item0&&!await confirmDialog(S.lang==='ko'?'코스메틱 구매':'Buy cosmetic',S.lang==='ko'
+   ?`${item0.name_ko} — ${fmtNum(item0.price||0)} 크레딧에 구매하시겠습니까? 외형만 바뀌고 환불은 되지 않습니다.`
+   :`Buy ${item0.name_en} for ${fmtNum(item0.price||0)} credits? Cosmetic only, no refunds.`,
+   S.lang==='ko'?'구매':'Buy'))return;
  S.shopBusy=true;renderShop();
  try{
   const d=await api('/api/shop/buy',{method:'POST',body:JSON.stringify({cosmetic_id:id})});
@@ -13299,20 +13432,20 @@ const LEGAL_T={
   privacy:{title:'개인정보처리방침',body:`
   <h3>1. 수집하는 정보</h3><ul><li>Google 로그인 시: Google이 제공하는 이메일, 이름, 계정 식별자 (비밀번호는 수집·저장하지 않습니다)</li><li>게임 이용 기록: 발견·항행·거래·보상 기록</li><li>신고 시: 작성 내용과 화면·기기 정보(자동 첨부)</li></ul>
   <h3>2. 이용 목적</h3><p>계정 인증, 게임 진행 저장, 랭킹·연대기 표시, 부정 이용 방지, 문의 응대에만 사용합니다.</p>
-  <h3>3. 보관과 파기</h3><p>계정이 유지되는 동안 보관하며, 삭제 요청 시 지체 없이 파기합니다. 비밀번호는 복호화할 수 없는 해시로 저장합니다.</p>
+  <h3>3. 보관과 파기</h3><p>계정이 유지되는 동안 보관하며, 삭제 요청 시 지체 없이 파기합니다. 로그인은 Google 계정으로만 이뤄지며 비밀번호는 수집·저장하지 않습니다.</p>
   <h3>4. 제3자 제공</h3><p>법령에 따른 경우를 제외하고 개인정보를 제3자에게 제공하지 않습니다. 인프라는 Cloudflare와 Neon을 사용합니다.</p>
   <h3>5. 쿠키</h3><p>로그인 세션 유지용 쿠키(HttpOnly)를 사용합니다. 광고·추적 쿠키는 사용하지 않습니다.</p>
   <h3>6. 문의</h3><p>개인정보 관련 문의는 건의·버그 신고로 접수해 주세요.</p>`}},
  en:{terms:{title:'Terms of Service',body:`
   <h3>1. The Service</h3><p>FIRST LIGHT: GALAXY FRONTIER is a game where you discover planets from real astronomical data (NASA Exoplanet Archive, HYG Database) and secure in-service exploration claims through rocket races. Theoretical bodies are procedurally generated from observed distributions and are always labeled as such.</p>
   <h3>2. Nature of Claims</h3><p>Claims are in-service game rights only. They grant no legal ownership of real celestial bodies and cannot be exchanged for cash. First-discoverer records persist for the life of the service.</p>
-  <h3>3. Accounts</h3><p>You may sign up with email/password or a Google account. You are responsible for your credentials.</p>
+  <h3>3. Accounts</h3><p>Sign-in is with a Google account only; we never collect or store passwords. You are responsible for keeping your Google account secure.</p>
   <h3>4. Game Currency and Items</h3><p>Credits, data shards, and propellant have no cash value. Random-event odds are disclosed in-game. Speed, performance, and discovery odds are never sold.</p>
   <h3>5. Prohibited Conduct</h3><ul><li>Automation or macros for unfair play</li><li>Exploiting vulnerabilities or tampering with data</li><li>Abusive nicknames or guestbook messages</li><li>Infringing others' rights</li></ul>
   <h3>6. Changes</h3><p>We may adjust balance, add or change features, or pause the service for maintenance, with notice in-game for major changes.</p>
   <h3>7. Contact</h3><p>Use the feedback/bug report feature. Reports are visible only to the operator.</p>`},
   privacy:{title:'Privacy Policy',body:`
-  <h3>1. What We Collect</h3><ul><li>On signup: email, captain name, password hash (never the raw password)</li><li>Google sign-in: email and account identifier from Google</li><li>Gameplay records: discoveries, voyages, trades, rewards</li><li>Reports: your message plus attached screen/device info</li></ul>
+  <h3>1. What We Collect</h3><ul><li>Google sign-in: email, name, and account identifier from Google (passwords are never collected or stored)</li><li>Gameplay records: discoveries, voyages, trades, rewards</li><li>Reports: your message plus attached screen/device info</li></ul>
   <h3>2. Purpose</h3><p>Authentication, saving progress, rankings and chronicles, abuse prevention, and support only.</p>
   <h3>3. Retention</h3><p>Kept while your account exists and deleted on request. Passwords are stored as irreversible hashes.</p>
   <h3>4. Third Parties</h3><p>We do not sell or share personal data except as required by law. Infrastructure runs on Cloudflare and Neon.</p>
@@ -13584,8 +13717,10 @@ function bindRefine(root){
  const b=root.querySelector('#refineBtn');if(!b)return;
  b.onclick=async()=>{
   const ko=S.lang==='ko';
-  const raw=prompt(ko?'정제할 추진제 양을 입력하세요 (50~800, 크레딧 2 = 추진제 1, 하루 최대 800)'
-                     :'Propellant amount (50–800, 2 credits = 1 propellant, max 800/day)','200');
+  const raw=await inputDialog(ko?'추진제 정제':'Refine propellant',
+   ko?'정제할 추진제 양을 입력하세요 (50~800, 크레딧 2 = 추진제 1, 하루 최대 800)'
+     :'Propellant amount (50–800, 2 credits = 1 propellant, max 800/day)',
+   ko?'정제':'Refine',200,50,800);
   if(raw==null)return;
   const amount=Math.trunc(Number(raw));
   if(!Number.isInteger(amount)||amount<50||amount>800){notice(ko?'50 이상 800 이하로 입력해 주세요.':'Enter 50–800.');return}
@@ -13604,7 +13739,7 @@ function bindEnhance(root){
   b.onclick=async()=>{
    const lv=Number(b.dataset.enhanceLevel),tier=Number(b.dataset.enhanceTier);
    const cost=enhanceCostUI(lv,tier);if(!cost)return;
-   if(!confirm(advT().enhanceConfirm(b.dataset.enhanceName,lv,cost.rate,fmtNum(cost.credits),fmtNum(cost.data_shards))))return;
+   if(!await confirmDialog(advT().enhance,advT().enhanceConfirm(b.dataset.enhanceName,lv,cost.rate,fmtNum(cost.credits),fmtNum(cost.data_shards)),advT().enhance))return;
    S.enhanceBusy=b.dataset.enhance;renderMine();
    try{
     const key='enh-'+Date.now()+'-'+Math.random().toString(36).slice(2,10);
@@ -13743,7 +13878,7 @@ function renderNotes(){
     <div class="b5-stat"><b>${koN?'1 · 던지기':'1 · Toss'}</b>${koN?'140자 이내의 짧은 편지를 유리병에 담아 우주로 던집니다. 하루 최대 5통까지 보낼 수 있습니다.':'Toss a short note (up to 140 chars) into space, up to 5 bottles a day.'}</div>
     <div class="b5-stat"><b>${koN?'2 · 건지기':'2 · Fish'}</b>${koN?'다른 탐사대장이 던진 병을 건져 읽을 수 있습니다. 하루 최대 5통까지 건질 수 있습니다.':'Fish out bottles tossed by other captains, up to 5 a day.'}</div>
     <div class="b5-stat"><b>${koN?'3 · 답장':'3 · Reply'}</b>${koN?'마음에 드는 편지에는 답장을 보낼 수 있고, 불편한 편지는 신고하거나 작성자를 차단할 수 있습니다.':'Reply to notes you like, or report and block senders you do not.'}</div>
-    <div class="b5-stat"><b>${koN?'지금 우주에':'Drifting now'}</b>${esc(c.floating(d.floating||0))}</div>
+    <div class="b5-stat"><b>${koN?'지금 우주에':'Drifting now'}</b>${d.floating==null?(koN?'로그인하시면 떠다니는 유리병 수를 확인할 수 있습니다.':'Log in to see how many bottles are drifting.'):esc(c.floating(d.floating))}</div>
    </div>
   </section>`;
  }else{
@@ -13751,12 +13886,12 @@ function renderNotes(){
    <span class="note-bottle" aria-hidden="true">${curIcon('bottle')}</span>
    <p class="detail-sub" style="margin:10px 0 4px">${esc(c.floating(d.floating||0))}</p>
    <p class="note" style="margin:0 0 14px">${esc(c.quota(d.sent_today||0,d.daily_send||5,d.received_today||0,d.daily_receive||5))}</p>
-   <textarea class="note-compose" id="noteCompose" maxlength="140" placeholder="${esc(c.compose)}"></textarea>
+   <textarea class="note-compose" id="noteCompose" maxlength="140" placeholder="${esc(c.compose)}">${esc(S.noteDraft||'')}</textarea>
    <div class="actions" style="justify-content:flex-start;margin-top:12px">
     <button type="button" class="btn gold" id="noteThrow" ${S.noteBusy?'disabled':''}>${curIcon('bottle')} ${esc(c.throw)}</button>
     <button type="button" class="btn" id="notePull" ${S.noteBusy?'disabled':''}>${curIcon('bottle')} ${esc(c.pull)}</button>
    </div></div>
-  <section class="b5-panel board-summary">
+  <section class="b5-panel board-summary stat-summary">
    <div class="b5-grid">
     <div class="b5-stat"><b>${d.floating||0}${S.lang==='ko'?'개':''}</b>${S.lang==='ko'?'우주에 떠다니는 병':'Bottles drifting'}</div>
     <div class="b5-stat"><b>${(d.inbox||[]).length}${S.lang==='ko'?'통':''}</b>${esc(c.inbox)}</div>
@@ -13776,13 +13911,16 @@ function renderNotes(){
   <p class="note" style="margin:0 0 14px">${esc(c.sub)}</p>
   ${main}</div>`;
  const login=$('noteLogin');if(login)login.onclick=openAuth;
+ const composeEl=$('noteCompose');
+ if(composeEl)composeEl.oninput=()=>{S.noteDraft=composeEl.value};
  const throwBtn=$('noteThrow');
  if(throwBtn)throwBtn.onclick=async()=>{
   const body=$('noteCompose').value.trim();
   if(!body){$('noteCompose').focus();return}
-  S.noteBusy=true;renderNotes();
+  S.noteDraft=body;S.noteBusy=true;renderNotes();
   try{
    await api('/api/notes',{method:'POST',body:JSON.stringify({body})});
+   S.noteDraft='';
    bottleFlyAnim(throwBtn);sfx('launch');haptic([30,50,80]);
    notice(c.thrown);
    S.notesData=await api('/api/notes');
@@ -13825,13 +13963,18 @@ function renderNotes(){
   };
  });
  el.querySelectorAll('[data-note-report]').forEach(b=>b.onclick=async()=>{
+  if(b.disabled)return;b.disabled=true;
   try{await api(`/api/notes/${b.dataset.noteReport}/report`,{method:'POST',body:'{}'});
-   notice(c.reported)}catch(e){notice(e.message)}
+   b.textContent=c.reported;notice(c.reported)}
+  catch(e){notice(e.message);b.disabled=false}
  });
  el.querySelectorAll('[data-note-block]').forEach(b=>b.onclick=async()=>{
+  if(b.disabled)return;
+  if(!await confirmDialog(c.block,S.lang==='ko'?'이 탐사대장의 편지를 더 이상 받지 않습니다. 차단하시겠습니까?':'You will no longer receive notes from this captain. Block them?',c.block))return;
+  b.disabled=true;
   try{await api(`/api/notes/${b.dataset.noteBlock}/block`,{method:'POST',body:'{}'});
    notice(c.blocked);S.notesData=await api('/api/notes');renderNotes();
-  }catch(e){notice(e.message)}
+  }catch(e){notice(e.message);b.disabled=false}
  });
 }
 async function enterStation(){
@@ -13892,8 +14035,8 @@ function renderStation(){
    <p class="detail-sub">${esc(c.cost)}: ${esc(stationCostText(d.build_cost))}
     ${w?` · ${esc(c.have)}: ${fmtNum(w.credits)} / ${fmtNum(w.data_shards)} / ${fmtNum(w.propellant)}`:''}</p>
    <form id="stationBuildForm" style="display:grid;gap:10px;max-width:480px;margin-top:14px">
-    <input id="stationName" maxlength="20" placeholder="${esc(c.name)}" required>
-    <input id="stationMotto" maxlength="80" placeholder="${esc(c.motto)}">
+    <input id="stationName" maxlength="20" placeholder="${esc(c.name)}" required value="${esc(S.stationDraft?.name||'')}">
+    <input id="stationMotto" maxlength="80" placeholder="${esc(c.motto)}" value="${esc(S.stationDraft?.motto||'')}">
     <button type="submit" class="btn gold" ${S.stationBusy||!canAfford(d.build_cost)?'disabled':''}>${curIcon('station')} ${esc(c.build)}</button>
    </form></div>`;
  }else{
@@ -13904,7 +14047,7 @@ function renderStation(){
   const x=((Number(st.orbit_ra)||0)%360)/360*100;
   const y=50-(Number(st.orbit_dec)||0)/90*44;
   return`<button type="button" class="station-dot${st.is_mine?' mine':''}" data-station-tour="${st.id}"
-   style="left:${x}%;top:${Math.max(6,Math.min(94,y))}%" title="${esc(st.name)} · ${esc(st.owner_name||'')}">
+   style="left:${Math.max(13,Math.min(87,x))}%;top:${Math.max(10,Math.min(90,y))}%" title="${esc(st.name)} · ${esc(st.owner_name||'')}">
    ${curIcon('station')}${esc(st.name)}</button>`;
  }).join('');
  el.innerHTML=`<div class="list-page">
@@ -13932,18 +14075,24 @@ function renderStation(){
  </div>`;
  const login=$('stationLogin');if(login)login.onclick=openAuth;
  const form=$('stationBuildForm');
- if(form)form.onsubmit=async e=>{e.preventDefault();
-  if(S.stationBusy)return;S.stationBusy=true;renderStation();
+ if(form){
+  const saveDraft=()=>{S.stationDraft={name:$('stationName').value,motto:$('stationMotto').value}};
+  form.querySelectorAll('input').forEach(i=>i.oninput=saveDraft);
+  form.onsubmit=async e=>{e.preventDefault();
+  if(S.stationBusy)return;saveDraft();S.stationBusy=true;renderStation();
   try{
    await api('/api/stations',{method:'POST',body:JSON.stringify({
-    name:$('stationName').value,motto:$('stationMotto').value})});
+    name:S.stationDraft.name,motto:S.stationDraft.motto})});
+   S.stationDraft=null;
    sfx('reward');haptic([40,60,40,60,90]);notice(c.built);
    await loadStations(S.stationQ||'',S.stationSort||'level',S.stationLevel||'');refreshSummary?.().catch(()=>{});
   }catch(err){notice(err.message)}
   S.stationBusy=false;renderStation();
- };
+ };}
  const up=$('stationUpgrade');
- if(up)up.onclick=async()=>{if(S.stationBusy)return;S.stationBusy=true;renderStation();
+ if(up)up.onclick=async()=>{if(S.stationBusy)return;
+  if(!await confirmDialog(c.upgrade,`${c.level(mine.level+1)} · ${stationCostText(mine.next_cost)}`,c.upgrade))return;
+  S.stationBusy=true;renderStation();
   try{await api('/api/stations/upgrade',{method:'POST',body:'{}'});
    sfx('reward');notice(c.upgraded);
    await loadStations(S.stationQ||'',S.stationSort||'level',S.stationLevel||'');refreshSummary?.().catch(()=>{});
@@ -13989,7 +14138,7 @@ function renderStation(){
   b.onclick=()=>openStationTour(b.dataset.stationTour));
 }
 function openStationTour(id){
- const st=(S.stationData?.stations||[]).find(x=>x.id===id)||S.myStation;
+ const st=(S.stationData?.stations||[]).find(x=>x.id===id)||(S.myStation?.id===id?S.myStation:null);
  if(!st)return;
  const c=stationT();
  let back=$('detailBack');
@@ -14054,7 +14203,7 @@ function renderGuild(){
     <b>${esc(m.name)}</b>${m.role==='leader'?` <span class="badge ready">${esc(c.guildLeader)}</span>`:''}
     <div class="note">${esc(c.guildScore)} ${fmtNum(m.weekly_points)} ${esc(c.pts)}</div></article>`).join('')}</div>
   <form id="guildPostForm" style="display:flex;gap:8px;margin:14px 0;flex-wrap:wrap">
-   <input id="guildPostInput" maxlength="500" placeholder="${esc(c.guildPostPh)}"
+   <input id="guildPostInput" maxlength="500" placeholder="${esc(c.guildPostPh)}" value="${esc(S.guildPostDraft||'')}"
      class="adv-input" style="flex:1;min-width:200px">
    <button type="submit" class="btn" ${S.guildBusy?'disabled':''}>${esc(c.guildPost)}</button>
   </form>
@@ -14064,8 +14213,8 @@ function renderGuild(){
     <div style="margin-top:6px;white-space:pre-wrap">${esc(p.body)}</div></article>`).join('')}</div>`
   :S.user?`<div class="section-head"><h2>${esc(c.guildCreate)}</h2></div>
    <form id="guildCreateForm" class="gcard" style="padding:16px;display:grid;gap:10px">
-    <input id="guildNameInput" maxlength="16" required placeholder="${esc(c.guildName)}" class="adv-input">
-    <input id="guildMottoInput" maxlength="60" placeholder="${esc(c.guildMotto)}" class="adv-input">
+    <input id="guildNameInput" maxlength="16" required placeholder="${esc(c.guildName)}" class="adv-input" value="${esc(S.guildDraft?.name||'')}">
+    <input id="guildMottoInput" maxlength="60" placeholder="${esc(c.guildMotto)}" class="adv-input" value="${esc(S.guildDraft?.motto||'')}">
     <div style="display:flex;gap:6px;flex-wrap:wrap">${Object.entries(GUILD_EMBLEM_ICON).map(([k,v],i)=>
       `<label class="today-chip"><input type="radio" name="guildEmblem" value="${k}" ${i===0?'checked':''}> ${v}</label>`).join('')}</div>
     <button type="submit" class="btn" ${S.guildBusy?'disabled':''}>${esc(c.guildCreate)} · ${fmtNum(d.create_cost||1000)} ${esc(t().curCredits)}</button>
@@ -14097,24 +14246,32 @@ function renderGuild(){
    notice(c.guildJoined);S.guildData=await api('/api/guilds');
   }catch(e){notice(e.message)}S.guildBusy=false;renderGuild()}});
  const leave=el.querySelector('[data-guild-leave]');
- if(leave)leave.onclick=async()=>{if(!confirm(c.guildConfirmLeave))return;
+ if(leave)leave.onclick=async()=>{if(!await confirmDialog(c.guildLeave,c.guildConfirmLeave,c.guildLeave))return;
   S.guildBusy=true;renderGuild();
   try{await api('/api/guilds/leave',{method:'POST',body:'{}'});
    notice(c.guildLeft);S.guildData=await api('/api/guilds');
   }catch(e){notice(e.message)}S.guildBusy=false;renderGuild()};
  const cf=$('guildCreateForm');
- if(cf)cf.onsubmit=async e=>{e.preventDefault();S.guildBusy=true;renderGuild();
+ if(cf){
+  const saveDraft=()=>{S.guildDraft={name:$('guildNameInput').value,motto:$('guildMottoInput').value}};
+  cf.querySelectorAll('input[type="text"],input:not([type])').forEach(i=>i.oninput=saveDraft);
+  cf.onsubmit=async e=>{e.preventDefault();saveDraft();S.guildBusy=true;renderGuild();
   try{await api('/api/guilds',{method:'POST',body:JSON.stringify({
-    name:$('guildNameInput').value.trim(),motto:$('guildMottoInput').value.trim(),
+    name:S.guildDraft.name.trim(),motto:S.guildDraft.motto.trim(),
     emblem:cf.querySelector('input[name=guildEmblem]:checked')?.value||'star'})});
+   S.guildDraft=null;
    notice(c.guildCreated);S.guildData=await api('/api/guilds');await refreshSummary();
-  }catch(err){notice(err.message)}S.guildBusy=false;renderGuild()};
+  }catch(err){notice(err.message)}S.guildBusy=false;renderGuild()};}
  const pf=$('guildPostForm');
- if(pf)pf.onsubmit=async e=>{e.preventDefault();S.guildBusy=true;
+ if(pf){const pi=$('guildPostInput');if(pi)pi.oninput=()=>{S.guildPostDraft=pi.value};
+ pf.onsubmit=async e=>{e.preventDefault();
+  const postBody=$('guildPostInput').value.trim();
+  if(!postBody){$('guildPostInput').focus();return}
+  if(S.guildBusy)return;S.guildBusy=true;renderGuild();
   try{await api('/api/guilds/posts',{method:'POST',
-    body:JSON.stringify({body:$('guildPostInput').value.trim()})});
-   notice(c.guildPosted);S.guildData=await api('/api/guilds');
-  }catch(err){notice(err.message)}S.guildBusy=false;renderGuild()};
+    body:JSON.stringify({body:postBody})});
+   S.guildPostDraft='';notice(c.guildPosted);S.guildData=await api('/api/guilds');
+  }catch(err){notice(err.message)}S.guildBusy=false;renderGuild()};}
  el.querySelectorAll('[data-guild-post-del]').forEach(b=>{b.onclick=async()=>{
   try{await api(`/api/guilds/posts/${b.dataset.guildPostDel}`,{method:'DELETE'});
    S.guildData=await api('/api/guilds');renderGuild();
@@ -14282,13 +14439,26 @@ document.addEventListener('pointerdown',e=>{
 function b5EnergyPips(){
  const panel=document.querySelector('#view-hunt .hunt-panel');
  const host=panel?.querySelector('.hunt-energy-slot');
- if(!host||host.querySelector('.b5-energy'))return;
+ if(!host)return;
  /* 이전 버전이 패널 밖에 붙인 에너지 알약이 남아 있으면 제거 */
  document.querySelectorAll('#view-hunt > .b5-energy').forEach(el=>el.remove());
  const now=typeof curEnergy==='function'?Math.floor(curEnergy()):null;if(now==null)return;
  const max=S.energy?.energy_max||12;
+ const val=now+'/'+max;
+ const paint=div=>{
+  div.innerHTML=`<span class="b5-energy-label">${b5t('관측 에너지','Observation energy')}</span><span class="b5-energy-icon" aria-hidden="true">⚡</span><span class="b5-energy-pips" aria-hidden="true">${Array.from({length:max},(_,i)=>`<i class="${i<now?'on':''}"></i>`).join('')}</span> <b>${val}</b><span class="b5-energy-help" aria-hidden="true">?</span>`;
+  div.dataset.energyVal=val;
+ };
+ const existing=host.querySelector('.b5-energy');
+ if(existing){
+  /* 발견 시도로 에너지가 줄어도 칩이 옛 숫자로 남지 않게 갱신한다 */
+  if(existing.dataset.energyVal!==val)paint(existing);
+  if(!existing.dataset.energyBound){existing.dataset.energyBound='1';
+   existing.addEventListener('click',()=>{if(typeof openHelp==='function')openHelp('energy')});}
+  return;
+ }
  const div=document.createElement('button');div.type='button';div.className='b5-energy b5-chip';
- div.innerHTML=`<span class="b5-energy-label">${b5t('관측 에너지','Observation energy')}</span><span class="b5-energy-icon" aria-hidden="true">⚡</span><span class="b5-energy-pips" aria-hidden="true">${Array.from({length:max},(_,i)=>`<i class="${i<now?'on':''}"></i>`).join('')}</span> <b>${now}/${max}</b><span class="b5-energy-help" aria-hidden="true">?</span>`;
+ paint(div);
  div.title=b5t('발견 시도 1회당 1 소모 · 30분마다 1 재생 (게스트 데모 90초마다 1)','1 per discovery attempt · regenerates 1 per 30 min (guest demo: 90s)');
  div.setAttribute('aria-label',div.title);
  div.addEventListener('click',()=>{if(typeof openHelp==='function')openHelp('energy')});
@@ -14584,18 +14754,19 @@ function b5CatalogChips(){
  if(!view||view.querySelector('.b5-cat-chips'))return;
  const bar=document.createElement('div');bar.className='b5-cat-chips';bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:10px 0';
  const tab=view.querySelector('[data-cat-tab][aria-selected="true"]')?.dataset.catTab||'rockets';
- const base=[[b5t('전체','All'),()=>true],[b5t('전설','Legendary'),c=>/전설|legendary/i.test(c.textContent)],
-  [b5t('보유 중','Owned'),c=>/보유|owned/i.test(c.textContent)]];
- const extra=tab==='rockets'?[[b5t('고속 로켓','Fast rockets'),c=>{const m=c.textContent.match(/×\s*(1\.\d+)/);return m&&+m[1]>=1.3}]]
-  :tab==='telescopes'?[[b5t('고배율','High zoom'),c=>/×\s*(?:[2-9]|\d{2,})/.test(c.textContent)]]
-  :[[b5t('에픽 이상','Epic+'),c=>/에픽|전설|epic|legendary/i.test(c.textContent)]];
+ /* DOM 숨김이 아니라 실제 필터 상태를 바꾼다 — 표시 개수(48) 밖 항목도 걸린다 */
+ const apply=patch=>{Object.assign(S.catalog,{shown:48},patch);renderCatalog()};
+ const base=[[b5t('전체','All'),()=>apply({rarity:'',ownedOnly:false})],
+  [b5t('전설','Legendary'),()=>apply({rarity:'legendary',ownedOnly:false})],
+  [b5t('보유 중','Owned'),()=>apply({ownedOnly:true})]];
+ const extra=tab==='rockets'?[[b5t('고속 로켓','Fast rockets'),()=>apply({sort:'speed'})]]
+  :tab==='telescopes'?[[b5t('고배율','High zoom'),()=>apply({sort:'zoom'})]]
+  :[[b5t('에픽','Epic'),()=>apply({rarity:'epic',ownedOnly:false})]];
  const chips=[...base,...extra];
  const cap=document.createElement('span');cap.className='b5-cat-chips-label';
  cap.textContent=b5t('빠른 필터','Quick filter');bar.appendChild(cap);
  chips.forEach(([label,fn])=>{const b=document.createElement('button');b.className='btn';b.textContent=label;
-  b.onclick=()=>{view.querySelectorAll('.gcard,.tele-card').forEach(c=>c.style.display=fn(c)?'':'none');
-   notice(label+' · '+[...view.querySelectorAll('.gcard,.tele-card')].filter(c=>c.style.display!=='none').length+(b5ko()?'개 표시 중':' shown'))};
-  bar.appendChild(b)});
+  b.onclick=fn;bar.appendChild(b)});
  const anchor=view.querySelector('.filter-bar');
  if(anchor)anchor.before(bar);
  else (view.querySelector('.list-page')||view).prepend(bar);
