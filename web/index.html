@@ -3982,15 +3982,12 @@ html[lang="ko"] .title-chip{letter-spacing:0!important}
 .tier-chip{max-width:100%;white-space:normal;text-align:center;line-height:1.35;overflow:visible;text-overflow:clip}
 .stat-cell label{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}
 .stat-cell output{overflow:visible;text-overflow:clip;white-space:normal;line-height:1.3}
-/* 7 신호 카드-체크리스트 빈 공간 축소 */
-.b5-checklist{margin-top:10px}
 @media(max-width:760px){
  .capture-row{left:50%;max-width:calc(100% - 104px);padding:6px}
  .capture-help{display:none}
  .capture-btn{min-width:0;width:100%;padding:12px 14px;font-size:13.5px}
  .sig-card{padding-right:10px}
  .hunt-grid{min-height:0;padding-bottom:12px}
- #view-hunt .b5-checklist{margin:8px 14px calc(var(--tabbar-h,72px) + 20px)}
 }
 
 /* 11차: 로딩 화면 떨림 제거 — 행성 부유(translateY) 애니메이션과 큰 그림자 리페인트가 원인.
@@ -4162,30 +4159,7 @@ input[type="range"]{accent-color:var(--accent);background:transparent;border:non
  .hunt-panel .today-strip .today-chip{font-size:12.5px;padding:8px 6px}
 }
 
-/* 체크리스트 게임 UI + 망원경 카드 잘림 + 섹터 안내 한 줄 */
-.b5-checklist{padding:16px 18px}
-.b5-check-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.b5-check-head h3{margin:0;font-size:16px}
-.b5-check-count{font-family:var(--mono);font-size:13px;color:var(--accent-text);
- border:1px solid rgba(var(--accent-rgb),.45);border-radius:999px;padding:3px 10px}
-.b5-check-bar{height:6px;border-radius:999px;background:rgba(255,255,255,.08);
- overflow:hidden;margin:10px 0 6px}
-.b5-check-bar i{display:block;height:100%;width:100%;transform-origin:left center;
- background:linear-gradient(90deg,var(--accent),var(--accent-bright));
- transition:transform .35s ease}
-.b5-check-row{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 10px;
- border-radius:12px;cursor:pointer;box-sizing:border-box}
-.b5-check-row:hover{background:rgba(var(--accent-rgb),.07)}
-.b5-check-row input{position:absolute;opacity:0;width:1px;height:1px}
-.b5-check-box{flex:none;width:24px;height:24px;border-radius:8px;position:relative;
- border:1.5px solid rgba(200,216,238,.45);background:rgba(8,11,17,.7);box-sizing:border-box}
-.b5-check-row input:checked+.b5-check-box{background:linear-gradient(160deg,var(--accent-bright),var(--accent));
- border-color:var(--accent-bright)}
-.b5-check-row input:checked+.b5-check-box::after{content:"";position:absolute;left:7px;top:3px;
- width:6px;height:11px;border:solid #10131c;border-width:0 2.5px 2.5px 0;transform:rotate(42deg)}
-.b5-check-row input:focus-visible+.b5-check-box{outline:2px solid var(--accent-bright);outline-offset:2px}
-.b5-check-label{font-size:15px;line-height:1.4}
-.b5-check-row input:checked~.b5-check-label{color:var(--muted);text-decoration:line-through}
+/* 망원경 카드 잘림 + 섹터 안내 한 줄 */
 .hunt-panel{padding-bottom:30px;scroll-padding-bottom:30px;scrollbar-width:thin;
  scrollbar-color:rgba(var(--accent-rgb),.5) transparent}
 .hunt-panel::-webkit-scrollbar{display:block;width:6px}
@@ -4194,7 +4168,7 @@ input[type="range"]{accent-color:var(--accent);background:transparent;border:non
 .sector-nav .sector-hint{flex:1 1 100%;white-space:nowrap;overflow:hidden;
  text-overflow:ellipsis;line-height:1.45;margin-top:2px}
 
-/* 21차: 데스크톱 탐사 균형 배치 + 포착 바/체크리스트 정리 */
+/* 21차: 데스크톱 탐사 균형 배치 + 포착 바 정리 */
 /* 22차: 데스크톱 탐사 영역이 헤더·항행 배너 아래 뷰포트를 가득 채움 */
 @media(min-width:1025px){
  body[data-view="hunt"] main{padding-bottom:0}
@@ -4215,9 +4189,6 @@ input[type="range"]{accent-color:var(--accent);background:transparent;border:non
   letter-spacing:.08em;line-height:1.35}
  .capture-btn{width:100%;min-width:0}
  .scope-zoom{right:16px;bottom:142px}
- .hunt-panel .b5-checklist{margin:14px 0 4px;padding:14px 16px;
-  border:1px solid rgba(var(--accent-rgb),.28);border-radius:18px;
-  background:linear-gradient(160deg,rgba(var(--accent-rgb),.08),rgba(5,7,11,.55))}
 }
 
 /* 23차: 반복 애니메이션 떨림 전면 제거 — 장식용 무한 펄스/점멸/샤인/부유는 모두 정지.
@@ -4475,13 +4446,13 @@ body[data-view="guild"] .scrim,body[data-view="station"] .scrim,body[data-view="
 /* 설정 카드 높이(빈 하단 제거) + 네이티브 체크박스 교체 + 버튼 균등 너비 */
 .settings-grid{align-items:start}
 .settings-opt{min-height:56px}
-input[type="checkbox"]:not(.b5-check-row input){appearance:none;-webkit-appearance:none;
+input[type="checkbox"]{appearance:none;-webkit-appearance:none;
  width:24px;height:24px;min-height:24px;flex:none;position:relative;cursor:pointer;margin:0;
  border-radius:8px;background:linear-gradient(180deg,rgba(10,14,22,.95),rgba(4,6,10,.97));
  border:1px solid rgba(200,216,238,.5);box-shadow:inset 0 2px 6px rgba(0,0,0,.65)}
-input[type="checkbox"]:not(.b5-check-row input):checked{
+input[type="checkbox"]:checked{
  background:linear-gradient(180deg,var(--accent-hi),#c9a45c);border-color:rgba(255,240,205,.85)}
-input[type="checkbox"]:not(.b5-check-row input):checked::after{content:"✓";position:absolute;
+input[type="checkbox"]:checked::after{content:"✓";position:absolute;
  inset:0;display:flex;align-items:center;justify-content:center;color:#2a1d04;
  font-size:16px;font-weight:900}
 input[type="radio"]{appearance:none;-webkit-appearance:none;width:20px;height:20px;flex:none;
@@ -4791,9 +4762,6 @@ input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;c
  .guild-search-btn{flex:none;min-width:72px;white-space:nowrap}
  /* 재화 라벨이 숨겨지지 않게 */
  .wallet .cur label,.cur label{display:inline}
- /* 체크리스트 행 높이 균일 */
- .b5-check-row{min-height:52px}
- .b5-checklist{margin-bottom:calc(var(--tabbar-h) + 20px)}
 }
 @media(max-width:380px){
  .cos-grid{grid-template-columns:minmax(0,1fr)}
@@ -5056,11 +5024,9 @@ html,body{overscroll-behavior-x:none}
    - 궤적 캔버스(z15)가 행성 패널·별칭 버튼·행성 이름을 덮었다.
      행성 배경 위, 앱 패널 아래(z3)로 내려 패널 글자를 가리지 않는다.
    - 모바일 항행 배너 도착 메타가 오른쪽으로 잘렸다.
-   - 모바일 체크리스트·정거장 장식 궤도가 화면 폭을 넘었다.
+   - 모바일 정거장 장식 궤도가 화면 폭을 넘었다.
    - 모바일 포착 버튼 문구가 좁은 바에서 두 줄로 꺾였다. */
 #traj{z-index:3!important}
-.b5-checklist{max-width:calc(100vw - 28px);box-sizing:border-box}
-#view-hunt .b5-checklist{width:auto}
 @media(max-width:760px){
  .banner-row{flex-wrap:wrap;row-gap:2px;padding:9px 14px 11px}
  .banner-row .b-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -5765,14 +5731,12 @@ header #authBtn svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) 
  .scope-tele-stats{font-size:11.5px;gap:3px 7px}
  .hunt-panel .scope-chip #teleChangeBtn{min-width:58px;height:52px;margin-right:9px;padding:0 10px}
 }
-/* 탐사 하단 붕뜬 여백 제거: 고정 토글용 여백이 hunt-grid·체크리스트
-   margin·view padding 세 겹으로 쌓여 체크리스트 아래 큰 빈 공간이 생겼다.
-   여백은 view 한 곳에서만 고정 토글(58px)+간격만큼 확보한다. */
+/* 탐사 하단 붕뜬 여백 제거: 고정 토글용 여백은
+   view 한 곳에서만 고정 토글(58px)+간격만큼 확보한다. */
 @media(max-width:760px){
  /* main이 이미 탭바 높이를 예약하므로 여기서는 고정 토글(58px)+간격만 */
  #view-hunt{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))!important}
  #view-hunt .hunt-grid{padding-bottom:0}
- #view-hunt .b5-checklist{margin:14px 14px 0}
  body:has(#installBanner.on) #view-hunt{
   padding-bottom:calc(252px + env(safe-area-inset-bottom,0px))!important}
  body:has(#installBanner.on) #view-hunt .hunt-grid{padding-bottom:0}
@@ -7723,7 +7687,6 @@ function showDiscoveryReveal(planet,detail,grade,reward){
 async function attemptDiscoveryInner(index){
  const sig=S.signals[index];if(!sig){closeAttemptBox();scope.capturing=false;
   notice(S.lang==='ko'?'신호가 사라졌습니다. 다시 스캔해 주세요.':'Signal lost. Please scan again.');return}
- if(typeof b5CheckMark==='function')b5CheckMark('discover');
  try{
   if(S.user){
    /* 서버 오류 시 같은 attempt_key로 재시도해야 에너지 이중 차감 없이
@@ -7958,7 +7921,6 @@ function pickGuestSignals(){
  scopeInitWorld('guest:'+picked.map(p=>p.visual_seed).join(','));
 }
 async function loadSignals(rescan=false){
- if(typeof b5CheckMark==='function')b5CheckMark('scan');
  if(S.user){
   const d=await api('/api/scan',{method:'POST',body:JSON.stringify({sector_id:S.sector,rescan:!!rescan})});
   S.scanId=d.scan_id;if(d.energy)S.energy=d.energy;if(d.telescope)S.telescope=d.telescope;
@@ -14546,9 +14508,9 @@ function routeFromHash(){
  if(h==='catalog'){enterCatalog();return}
  if(h==='board'){enterBoard();return}
  if(h==='shop'){enterShop();return}
- if(h==='guild'){if(typeof b5CheckMark==='function')b5CheckMark('guild');enterGuild();return}
+ if(h==='guild'){enterGuild();return}
  if(h==='station'){enterStation();return}
- if(h==='notes'){if(typeof b5CheckMark==='function')b5CheckMark('note');enterNotes();return}
+ if(h==='notes'){enterNotes();return}
  enterHunt(false);
 }
 addEventListener('hashchange',routeFromHash);
@@ -16556,85 +16518,7 @@ function b5InjectTools(){
 }
 new MutationObserver(()=>{clearTimeout(window.__b5tools);window.__b5tools=setTimeout(b5InjectTools,300)})
  .observe(document.body,{childList:true,subtree:true});
-/* 일일 체크리스트 (로컬) — 실제 행동(스캔/발견 시도/편지·탐사단 방문)이 자동 반영된다 */
-function b5CheckState(){
- const d=new Date(),today=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
- let state={};try{state=JSON.parse(localStorage.getItem('fl-b5-check')||'{}')}catch(e){}
- if(state.date!==today)state={date:today,done:{}};
- return state;
-}
-function b5CheckMark(key){
- const state=b5CheckState();
- if(state.done[key])return;
- state.done[key]=true;
- try{localStorage.setItem('fl-b5-check',JSON.stringify(state))}catch(e){}
- const box=document.querySelector('.b5-checklist');
- if(box){
-  const input=box.querySelector('[data-b5check="'+key+'"]');
-  if(input)input.checked=true;
-  const items=['scan','discover'];
-  const dn=items.filter(k=>state.done[k]).length;
-  const count=box.querySelector('.b5-check-count');
-  if(count)count.textContent=b5t('완료','Done')+' '+dn+'/'+items.length;
-  const bar=box.querySelector('.b5-check-bar i');
-  if(bar)bar.style.transform='scaleX('+(dn/items.length)+')';
-  const barWrap=box.querySelector('.b5-check-bar');
-  if(barWrap){barWrap.setAttribute('aria-valuenow',String(dn));
-   barWrap.setAttribute('aria-valuetext',dn+' / '+items.length)}
- }
-}
-function b5DailyChecklist(){
- if(S.route!=='hunt')return;const view=$('view-hunt');
- if(!view)return;
- const panel=view.querySelector('.hunt-panel');
- const target=innerWidth>=1025&&panel?panel:view;
- const state=b5CheckState();
- const existing=view.querySelector('.b5-checklist');
- if(existing){
-  if(existing.parentElement!==target)target.appendChild(existing);
-  /* 다른 화면에서 자동 체크된 항목을 다시 들어왔을 때 반영 */
-  const items0=['scan','discover'];
-  existing.querySelectorAll('[data-b5check]').forEach(c=>{c.checked=!!state.done[c.dataset.b5check]});
-  const dn0=items0.filter(k=>state.done[k]).length;
-  const count0=existing.querySelector('.b5-check-count');
-  if(count0)count0.textContent=b5t('완료','Done')+' '+dn0+'/'+items0.length;
-  const bar0=existing.querySelector('.b5-check-bar i');
-  if(bar0)bar0.style.transform='scaleX('+(dn0/items0.length)+')';
-  const barWrap0=existing.querySelector('.b5-check-bar');
-  if(barWrap0){barWrap0.setAttribute('aria-valuenow',String(dn0));
-   barWrap0.setAttribute('aria-valuetext',dn0+' / '+items0.length)}
-  return;
- }
- const items=[['scan',b5t('신호 스캔','Scan signals')],['discover',b5t('행성 발견 시도','Attempt discovery')]];
- const box=document.createElement('section');box.className='b5-panel b5-checklist';
- const doneN=items.filter(([k])=>state.done[k]).length;
- box.innerHTML=`<div class="b5-check-head"><h3>${b5t('오늘의 탐사 체크리스트','Daily Explorer Checklist')}</h3><span class="b5-check-count">${b5t('완료','Done')} ${doneN}/${items.length}</span></div>
-  <div class="b5-check-bar" role="progressbar" aria-label="${b5t('체크리스트 진행률','Checklist progress')}" aria-valuenow="${doneN}" aria-valuemin="0" aria-valuemax="${items.length}" aria-valuetext="${doneN} / ${items.length}"><i style="transform:scaleX(${doneN/items.length})"></i></div>`+
-  items.map(([k,label])=>`<label class="b5-check-row">
-   <input type="checkbox" data-b5check="${k}" ${state.done[k]?'checked':''}>
-   <span class="b5-check-box" aria-hidden="true"></span><span class="b5-check-label">${label}</span></label>`).join('');
- target.appendChild(box);
- box.querySelectorAll('[data-b5check]').forEach(c=>c.onchange=()=>{
-  const fresh=b5CheckState();fresh.done[c.dataset.b5check]=c.checked;
-  state.done=fresh.done;localStorage.setItem('fl-b5-check',JSON.stringify(fresh));
-  const dn=items.filter(([k])=>state.done[k]).length;
-  box.querySelector('.b5-check-count').textContent=b5t('완료','Done')+' '+dn+'/'+items.length;
-  box.querySelector('.b5-check-bar i').style.transform='scaleX('+(dn/items.length)+')';
-  const bw=box.querySelector('.b5-check-bar');
-  if(bw){bw.setAttribute('aria-valuenow',String(dn));bw.setAttribute('aria-valuetext',dn+' / '+items.length)}
-  if(items.every(([k])=>state.done[k]))notice(b5t('오늘 체크리스트 완료!','Daily checklist complete!'));});
-}
-/* 판독값 등 상시 DOM 변경이 디바운스를 계속 리셋해 체크리스트가 안 뜨던 문제 방지:
-   예약 중이면 다시 예약하지 않는다 */
-new MutationObserver(()=>{
- if(window.__b5chkPending)return;
- if(S.route!=='hunt')return;
- window.__b5chkPending=true;
- setTimeout(()=>{window.__b5chkPending=false;b5DailyChecklist()},400);
-}).observe(document.body,{childList:true,subtree:true});
-addEventListener('resize',()=>{clearTimeout(window.__b5chkResize);
- window.__b5chkResize=setTimeout(b5DailyChecklist,200)});
-
+try{localStorage.removeItem('fl-b5-check')}catch(e){}
 /* BATCH5 session/visit/compare/export */
 (function(){
  const today=new Date().toISOString().slice(0,10);
