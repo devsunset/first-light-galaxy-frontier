@@ -264,10 +264,6 @@ header #authBtn{color:#ffeec4;border-color:rgba(var(--accent-rgb),.82);
 /* ══ 탐사 화면 정리 (2026-12-25) ══
    조준 화면(상단) → 망원경 → 섹터 선택 → 신호 목록.
    단계 번호 없이 제목만 두고, 섹터는 칩 한 줄 + 요약 한 줄로 압축한다. */
-.hunt-step-head{display:flex;align-items:center;gap:8px;min-height:20px}
-.hunt-step-title{font-size:13px;font-weight:850;letter-spacing:.03em;color:#f2f6fc}
-.hunt-step-now{margin-left:auto;font-size:11.5px;font-weight:750;color:var(--accent-text);
- white-space:nowrap}
 .sector-picker{padding:8px 10px;border-radius:14px;border:1px solid rgba(var(--accent-rgb),.35);
  background:linear-gradient(180deg,rgba(38,52,76,.78),rgba(9,14,24,.94));
  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 20px rgba(0,0,0,.32)}
@@ -294,7 +290,6 @@ header #authBtn{color:#ffeec4;border-color:rgba(var(--accent-rgb),.82);
  border:1px solid rgba(200,216,238,.25);background:rgba(8,12,20,.8)}
 .sector-next-bar i{display:block;height:100%;border-radius:inherit;
  background:linear-gradient(90deg,rgba(var(--accent-rgb),.75),#ffd68c)}
-.hunt-step-tele .scope-chip{margin-top:6px}
 /* 섹터/망원경 변경 전후 비교: 바뀐 체감을 수치로 바로 보여준다 */
 .hunt-panel-head .sector-badge{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hunt-energy-slot{flex:none;min-width:max-content}
@@ -315,7 +310,6 @@ header #authBtn{color:#ffeec4;border-color:rgba(var(--accent-rgb),.82);
 .obs-compare-grid b{display:block;margin-top:2px;font-size:11.5px;line-height:1.35;color:#fff3d6;white-space:nowrap}
 .obs-compare-grid b i{font-style:normal;color:var(--accent-text)}
 @media(max-width:760px){.obs-compare-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.hunt-step-signals{padding-top:2px}
 /* 신호 목록 그룹핑 패널 */
 .hunt-panel .clue-box,.hunt-panel .signal-panel{padding:10px;border-radius:16px;
  border:1px solid rgba(var(--accent-rgb),.32);
@@ -337,7 +331,6 @@ header #authBtn{color:#ffeec4;border-color:rgba(var(--accent-rgb),.82);
  #view-hunt .hunt-step-tele{order:6}
  #view-hunt .hunt-step-sector{order:7}
  #view-hunt .obs-compare{order:8}
- #view-hunt .hunt-step-signals{order:8}
  #view-hunt .hunt-panel>.mode-toggle{order:9}
  #view-hunt .hunt-panel>.clue-box,#view-hunt .hunt-panel>.signal-panel{order:10}
  #view-hunt .hunt-panel>.today-strip{order:11}
@@ -8522,8 +8515,6 @@ function modeToggleHTML(){
 function telescopeChipHTML(){
  const tele=curTelescope(),ko=S.lang==='ko',name=telescopeName(tele);
  return`<section class="hunt-step hunt-step-tele" aria-label="${ko?'망원경':'Telescope'}">
-  <div class="hunt-step-head">
-   <span class="hunt-step-title">${ko?'망원경':'Telescope'}</span></div>
   <div class="scope-chip">
   <div class="scope-tele-art">
    <img src="${telescopeArtSrc(tele)}" alt="${esc(name)}" loading="eager" decoding="async"
@@ -8560,9 +8551,6 @@ function huntShell(inner){
    ${telescopeChipHTML()}
    ${sectorNavHTML()}
    ${obsCompareHTML()}
-   <div class="hunt-step-head hunt-step-signals">
-    <span class="hunt-step-title">${S.lang==='ko'?'신호 목록':'Signals'}</span>
-    <span class="hunt-step-now">${S.lang==='ko'?'고정되면 포착':'Capture when locked'}</span></div>
    ${modeToggleHTML()}
    ${inner}
    ${huntHubHTML()}
