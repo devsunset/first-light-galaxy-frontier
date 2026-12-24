@@ -4838,6 +4838,9 @@ html,body{overscroll-behavior-x:none}
  body[data-view="hunt"] #banner:not(:empty){margin:8px 12px 0!important}
  body[data-view="hunt"] .voyage-chip{min-height:50px!important}
 }
+/* 40차: 항행 칩 무조건 표시 보장 — 어떤 레이어도 배너를 숨기지 못하게 한다 */
+#app>#banner:not(:empty){display:block!important;visibility:visible!important;opacity:1!important;height:auto!important;overflow:visible!important}
+#banner .voyage-chip{display:flex!important;visibility:visible!important;opacity:1!important;position:relative;z-index:49}
 </style>
 </head>
 <body data-view="hunt">
@@ -7295,8 +7298,8 @@ function attachMission(m){
 async function refreshRank(){
  try{
   const d=await api('/api/my/missions?status=enroute&limit=50');
-  const items=d.items||d.missions||[];
-  S.enroute=items;updateHeader();renderBanner();
+  const items=normalizeEnroute(d);
+  S.enroute=items;S.enrouteConfirmed=true;updateHeader();renderBanner();
   const mine=items.find(m=>(m.body_id||m.planet_id)===S.current?.id);
   if(mine&&S.transit){S.transit.rank=mine.rank??S.transit.rank;S.myMission={...S.myMission,...mine}}
  }catch(e){/* 구버전 폴백은 pollMissions에서 */}
@@ -8908,14 +8911,14 @@ async function enterMine(){
   /* 실패한 섹션은 이전 캐시를 유지해 보이던 내용이 사라지지 않게 한다 */
   const prevCache=S.mineCache;
   S.mineCache={
-   enroute:enroute?(enrouteD.items||enrouteD.missions||[]).map(normItem):(prevCache?.enroute||[]),
+   enroute:enroute?normalizeEnroute(enrouteD).map(normItem):(prevCache?.enroute||[]),
    claims:claims?(claimsD.items||[]).map(normItem):(prevCache?.claims||[]),
    discoveries:disc?(discD.items||[]).map(normItem):(prevCache?.discoveries||[]),
    cursors:{claims:claims?claimsD.next_cursor||null:prevCache?.cursors?.claims||null,
     discoveries:disc?discD.next_cursor||null:prevCache?.cursors?.discoveries||null,
     past:prevCache?.past?prevCache.cursors?.past||null:null},
    past:prevCache?.past||null};
-  if(enroute)S.enroute=(enrouteD.items||enrouteD.missions||[]);
+  if(enroute){S.enroute=normalizeEnroute(enrouteD);S.enrouteConfirmed=true}
   updateHeader();renderBanner();
   /* 늦게 도착한 응답이 다른 화면을 덮거나, 이미 떠난 내 행성 화면을
      다시 그려 사라진 것처럼 만들지 않게 한다. 캐시만 갱신한다. */
@@ -11873,7 +11876,7 @@ function applySummary(d){
 }
 async function refreshSummary(){
  if(!S.user)return;
- try{applySummary(await api('/api/my/summary'));updateHeader()}
+ try{applySummary(await api('/api/my/summary'));updateHeader();renderBanner()}
  catch(e){/* 신규 API 미배포 시 auth/me 지갑으로 유지 */}
 }
 function updateHeader(){
@@ -11901,12 +11904,40 @@ function updateHeader(){
  $('authBtn').textContent=S.user?t().logout:t().login;
  updateNotifBadge();
 }
+/* 항행 응답 형태 무관 정규화: {items}|{missions}|{data:{...}}|배열|{enroute} 모두 수용.
+   필드명 변형(body_id/planet_id, eta_at/eta/arrival_at 등)도 흡수해 칩이 사라지지 않게 한다. */
+function normalizeEnroute(d){
+ const arr=Array.isArray(d)?d
+  :Array.isArray(d?.items)?d.items
+  :Array.isArray(d?.missions)?d.missions
+  :Array.isArray(d?.enroute)?d.enroute
+  :Array.isArray(d?.data)?d.data
+  :Array.isArray(d?.data?.items)?d.data.items
+  :Array.isArray(d?.data?.missions)?d.data.missions
+  :Array.isArray(d?.results)?d.results
+  :Array.isArray(d?.rows)?d.rows:[];
+ const seen=new Set(),out=[];
+ for(const m of arr){
+  if(!m||typeof m!=='object')continue;
+  if(m.status&&m.status!=='enroute')continue;
+  const body_id=m.body_id||m.planet_id||m.celestial_body_id||m.body?.id||m.planet?.id||null;
+  const eta_at=m.eta_at||m.eta||m.arrival_at||m.arrives_at||m.eta_time||null;
+  const key=m.id||body_id||JSON.stringify(m).slice(0,80);
+  if(seen.has(key))continue;seen.add(key);
+  out.push({...m,id:m.id||key,body_id,
+   body_name:m.body_name||m.planet_name||m.name||m.body?.name||m.planet?.name||null,
+   launched_at:m.launched_at||m.departed_at||m.launch_at||null,
+   eta_at,status:'enroute'});
+ }
+ return out;
+}
 function saveEnrouteCache(){
  try{
   if(S.user&&S.enroute.length)localStorage.setItem('fl-enroute',JSON.stringify(S.enroute.slice(0,50).map(m=>({
    id:m.id,body_id:m.body_id,body_name:m.body_name,nickname:m.nickname||null,
    launched_at:m.launched_at,eta_at:m.eta_at,rank:m.rank??null,status:'enroute'}))));
-  else if(S.user)localStorage.removeItem('fl-enroute');
+  /* 서버가 빈 목록을 확정했을 때만 캐시 삭제 — 일시적 빈 상태로 칩 캐시를 지우지 않는다 */
+  else if(S.user&&S.enrouteConfirmed)localStorage.removeItem('fl-enroute');
  }catch(e){}
 }
 function restoreEnrouteCache(){
@@ -11917,11 +11948,34 @@ function restoreEnrouteCache(){
  }catch(e){}
 }
 function renderBanner(){
- const el=$('banner');
- const list=S.user?S.enroute:(S.myMission?.guest?[S.myMission]:[]);
+ const el=$('banner');if(!el)return;
+ let list=S.user?S.enroute:(S.myMission?.guest?[S.myMission]:[]);
+ /* 목록이 비어도 캐시에 살아 있는 항행이 있으면 복원해 칩을 유지한다 */
+ if(S.user&&!list.length){
+  try{
+   const cached=normalizeEnroute(JSON.parse(localStorage.getItem('fl-enroute')||'[]'))
+    .filter(m=>!m.eta_at||new Date(m.eta_at).getTime()>Date.now()-3600e3);
+   if(cached.length){S.enroute=cached;list=cached}
+  }catch(e){}
+ }
  if(S.user)saveEnrouteCache();
- if(!list.length){el.innerHTML='';return}
- const sorted=[...list].sort((a,b)=>new Date(a.eta_at)-new Date(b.eta_at));
+ if(!list.length){
+  /* 요약 개수가 항행 중이라고 하면 목록 조회 실패와 무관하게 칩을 무조건 표시 */
+  const n=S.user?(S.summary?.enroute||0):0;
+  if(n>0){
+   el.innerHTML=`<button class="voyage-chip" id="bannerToggle" aria-expanded="false">
+    <span class="vc-icon" aria-hidden="true">➤</span>
+    <span class="vc-count">${esc(t().voyageChip(n))}</span>
+    <span class="vc-fast">${esc(S.lang==='ko'?'목록을 불러오는 중입니다':'Loading voyage list')}</span>
+    <span class="vc-open">${esc(t().voyageList)} ▾</span></button>`;
+   const tg=$('bannerToggle');
+   if(tg)tg.onclick=async()=>{await pollMissions(true).catch(()=>{});
+    if(!S.enroute.length)location.hash='#/mine'};
+   return;
+  }
+  el.innerHTML='';return;
+ }
+ const sorted=[...list].sort((a,b)=>(new Date(a.eta_at).getTime()||Infinity)-(new Date(b.eta_at).getTime()||Infinity));
  const first=sorted[0],firstEta=new Date(first.eta_at).getTime();
  const rows=sorted.map(m=>{
   const eta=new Date(m.eta_at).getTime();
@@ -12002,12 +12056,12 @@ async function pollMissions(force){
   let items;
   try{
    const d=await api('/api/my/missions?status=enroute&limit=50');
-   items=d.items||d.missions||[];
+   items=normalizeEnroute(d);
   }catch(e){
    const d=await api('/api/missions');
-   items=(d.missions||[]).filter(m=>m.status==='enroute');
+   items=normalizeEnroute(d);
   }
-  S.enroute=items;
+  S.enroute=items;S.enrouteConfirmed=true;
   updateHeader();renderBanner();
   /* 사라진 항행 = 도착 판정 → 알림 + 행성 화면 갱신 */
   const gone=[...prevIds].filter(id=>!items.some(m=>m.id===id));
@@ -12509,12 +12563,23 @@ document.addEventListener('click',e=>{
 function registerServiceWorker(){
  if(!('serviceWorker' in navigator))return;
  if(location.protocol!=='https:'&&location.hostname!=='localhost')return;
- navigator.serviceWorker.register('/sw.js').then(reg=>{
+ const hadController=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  /* 새 서비스워커가 제어권을 잡으면 옛 화면을 붙잡지 않도록 한 번만 새로고침 */
+  if(!hadController)return;
+  try{
+   if(sessionStorage.getItem('fl-sw-reloaded'))return;
+   sessionStorage.setItem('fl-sw-reloaded','1');
+  }catch(e){}
+  location.reload();
+ });
+ navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(reg=>{
+  reg.update().catch(()=>{});
   reg.addEventListener('updatefound',()=>{
    const nw=reg.installing;if(!nw)return;
    nw.addEventListener('statechange',()=>{
     if(nw.state==='installed'&&navigator.serviceWorker.controller){
-     notice(S.lang==='ko'?'새 버전이 준비됐습니다. 새로고침하면 적용됩니다.':'A new version is ready. Refresh to apply.');
+     notice(S.lang==='ko'?'새 버전을 적용하는 중입니다.':'Applying the new version.');
     }
    });
   });
