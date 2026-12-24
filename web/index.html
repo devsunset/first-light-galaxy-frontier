@@ -4817,6 +4817,18 @@ html,body{overscroll-behavior-x:none}
  .scope-wrap .capture-row{width:min(94%,360px)!important;max-width:94%!important}
  .capture-row .btn,.capture-row button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}
 }
+
+/* 38차: 모바일 항행 칩 미표시 수정 — 행성 화면에서도 칩 유지,
+   flex 축소·헤더/탭바 덮음을 막아 모바일에서 항상 보이게 한다. */
+#banner{flex:none!important;position:relative;z-index:45;display:block}
+#banner:empty{display:none}
+.voyage-chip{display:flex!important;visibility:visible!important;opacity:1!important}
+@media(max-width:760px){
+ #banner{margin:8px 12px 0!important}
+ .voyage-chip{min-height:50px!important;width:100%!important}
+ .voyage-chip .vc-fast{display:none}
+ .voyage-panel{position:relative;z-index:46;max-height:56dvh;overflow-y:auto}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -11877,7 +11889,7 @@ function updateHeader(){
 function renderBanner(){
  const el=$('banner');
  const list=S.user?S.enroute:(S.myMission?.guest?[S.myMission]:[]);
- if(!list.length||S.route==='planet'){el.innerHTML='';return}
+ if(!list.length){el.innerHTML='';return}
  const sorted=[...list].sort((a,b)=>new Date(a.eta_at)-new Date(b.eta_at));
  const first=sorted[0],firstEta=new Date(first.eta_at).getTime();
  const rows=sorted.map(m=>{
