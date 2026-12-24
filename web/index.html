@@ -9803,7 +9803,9 @@ function openSettings(){
       <input id="captainNameInput" type="text" maxlength="24" autocomplete="nickname"
        value="${esc(S.user.name||'')}" placeholder="${esc(h.captainNamePh)}" aria-label="${esc(h.captainName)}">
       <button type="button" class="btn gold" id="captainNameSave">${esc(h.captainNameSave)}</button></div>
-     <p class="hint">${esc(h.captainNameHint)}</p><p class="msg" id="captainNameMsg" role="status"></p>`
+     <p class="hint">${esc(h.captainNameHint)}</p>
+     <p class="hint">${esc(S.lang==='ko'?'로그인 계정':'Signed in as')}: ${esc(S.user.email||'')}</p>
+     <p class="msg" id="captainNameMsg" role="status"></p>`
      :`<p class="hint">${esc(h.captainNameGuest)}</p>`}
    </div>
    ${group('theme',h.theme,h.themes,([v,n,sub])=>opt('theme',v,n,sub,`<span class="theme-dot ${v}" aria-hidden="true"></span>`))}
@@ -11954,18 +11956,23 @@ function normalizeEnroute(d){
  }
  return out;
 }
+function enrouteCacheKey(){return S.user?('fl-enroute:'+(S.user.id||S.user.email||'user')):null}
 function saveEnrouteCache(){
  try{
-  if(S.user&&S.enroute.length)localStorage.setItem('fl-enroute',JSON.stringify(S.enroute.slice(0,50).map(m=>({
+  localStorage.removeItem('fl-enroute'); /* 계정 구분 없는 옛 캐시는 다른 계정 항행을 보여줄 수 있어 폐기 */
+  const key=enrouteCacheKey();if(!key)return;
+  if(S.user&&S.enroute.length)localStorage.setItem(key,JSON.stringify(S.enroute.slice(0,50).map(m=>({
    id:m.id,body_id:m.body_id,body_name:m.body_name,nickname:m.nickname||null,
    launched_at:m.launched_at,eta_at:m.eta_at,rank:m.rank??null,status:'enroute'}))));
   /* 서버가 빈 목록을 확정했을 때만 캐시 삭제 — 일시적 빈 상태로 칩 캐시를 지우지 않는다 */
-  else if(S.user&&S.enrouteConfirmed)localStorage.removeItem('fl-enroute');
+  else if(S.user&&S.enrouteConfirmed)localStorage.removeItem(key);
  }catch(e){}
 }
 function restoreEnrouteCache(){
  try{
-  const items=JSON.parse(localStorage.getItem('fl-enroute')||'[]');
+  localStorage.removeItem('fl-enroute');
+  const key=enrouteCacheKey();if(!key)return;
+  const items=JSON.parse(localStorage.getItem(key)||'[]');
   const alive=(Array.isArray(items)?items:[]).filter(m=>m&&m.body_id&&new Date(m.eta_at).getTime()>Date.now());
   if(alive.length){S.enroute=alive;renderBanner()}
  }catch(e){}
@@ -11976,7 +11983,7 @@ function renderBanner(){
  /* 목록이 비어도 캐시에 살아 있는 항행이 있으면 복원해 칩을 유지한다 */
  if(S.user&&!list.length){
   try{
-   const cached=normalizeEnroute(JSON.parse(localStorage.getItem('fl-enroute')||'[]'))
+   const cached=normalizeEnroute(JSON.parse(localStorage.getItem(enrouteCacheKey()||'')||'[]'))
     .filter(m=>!m.eta_at||new Date(m.eta_at).getTime()>Date.now()-3600e3);
    if(cached.length){S.enroute=cached;list=cached}
   }catch(e){}
@@ -12170,7 +12177,7 @@ async function afterLogin(user,isSignup){
  if(user?.cosmetics_equipped)applyCosmetics(user.cosmetics_equipped);
  S.user={id:user.id,name:user.name||user.email?.split('@')[0]||'captain',email:user.email,is_admin:!!user.is_admin};
  if(user.wallet){S.wallet=user.wallet;S.teleportCores=user.wallet.teleport_cores??0;if(user.wallet.energy)S.energy=user.wallet.energy}
- S.huntDirty=true;S.mineCache=null;
+ S.huntDirty=true;S.mineCache=null;S.enroute=[];S.summary=null;S.enrouteConfirmed=false;renderBanner();
  S.eventState=null;S.eventOdds=null;S.eventGradeOdds=null;S.eventPity=null;
  S.eventHistory=[];S.eventError=null;S.daily=null;hideEventFx();
  updateAuthUI();
