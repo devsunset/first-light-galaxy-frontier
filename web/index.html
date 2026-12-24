@@ -3392,9 +3392,9 @@ body:has(#offlineBanner.on) #notice{top:calc(env(safe-area-inset-top,0px) + 172p
 .tier-chip{position:relative;z-index:3;flex:none;max-width:64%;overflow:hidden;text-overflow:ellipsis;
  letter-spacing:.06em;background:rgba(4,6,10,.86);box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .gc-top .badge{flex:none}
-/* 5 줌 버튼을 포착 바 위로, 포착 바는 줌 열만큼 좁히고 살짝 왼쪽으로 */
+/* 5 줌 버튼을 포착 바 위로, 포착 바는 조준경 중심축에 정렬 */
 .scope-zoom{bottom:calc(4% + 88px)}
-.capture-row{left:calc(50% - 30px);max-width:min(640px,calc(100% - 150px))}
+.capture-row{left:50%;max-width:min(640px,calc(100% - 150px))}
 .scope-full .capture-row{left:50%}
 #googleBtn{width:100%;max-width:100%;overflow:hidden;border-radius:999px}
 #googleBtn iframe{max-width:100%!important}
@@ -3411,7 +3411,7 @@ body:has(#installBanner.on) main{scroll-padding-bottom:230px}
  #offlineBanner{top:calc(env(safe-area-inset-top,0px) + 74px);max-width:calc(100vw - 20px)}
  body:has(#offlineBanner.on) #notice{top:calc(env(safe-area-inset-top,0px) + 150px)}
  .scope-zoom{bottom:calc(10px + 98px)!important}
- .capture-row{left:calc(50% - 26px);max-width:calc(100% - 112px)}
+ .capture-row{left:50%;max-width:calc(100% - 112px)}
  .help-table th,.help-table td{padding:7px 7px}
 }
 
@@ -3705,7 +3705,7 @@ html[lang="ko"] .today-banner .tb-kicker,html[lang="ko"] .title-chip{letter-spac
 /* 7 신호 카드-체크리스트 빈 공간 축소 */
 .b5-checklist{margin-top:10px}
 @media(max-width:760px){
- .capture-row{left:calc(50% - 26px);max-width:calc(100% - 104px);padding:6px}
+ .capture-row{left:50%;max-width:calc(100% - 104px);padding:6px}
  .capture-help{display:none}
  .capture-btn{min-width:0;width:100%;padding:12px 14px;font-size:13.5px}
  .sig-card{padding-right:10px}
@@ -4723,6 +4723,21 @@ body:has(#offlineBanner.on) #notice{top:calc(env(safe-area-inset-top,0px) + 150p
   max-width:calc(100vw - 24px)!important;font-size:13.5px!important;padding:10px 16px!important}
  body:has(#offlineBanner.on) #notice{top:calc(env(safe-area-inset-top,0px) + 140px)!important}
 }
+
+/* ═══ 34차: 포착 후 팬 이동 시 첫 화면으로 튕김 ═══
+   원인: 조준경 오버레이(포착 바·줌)와 행성 화면 팬이 메뉴 스와이프/
+   브라우저 뒤로가기 오버스크롤 제스처로 해석돼 화면이 전환됐다.
+   팬 영역은 브라우저 제스처에서 제외하고 가로 오버스크롤을 막는다.
+   행성 패널은 세로 스크롤(pan-y)만 브라우저에 맡겨 가로 팬은
+   행성 회전 드래그가 받는다. */
+html,body{overscroll-behavior-x:none}
+.scope-wrap,.scope-full,.capture-row,.scope-zoom,.scope-expand{touch-action:none}
+#view-planet .planet-scroll,#view-planet .planet-stage{touch-action:pan-y}
+/* 포착 바 중심 = 조준경 중심축 (데스크톱·모바일·전체화면 공통, 최종 레이어) */
+.scope-wrap .capture-row,.scope-full .scope-wrap .capture-row{
+ position:absolute!important;left:50%!important;right:auto!important;
+ margin-left:0!important;margin-right:0!important;
+ translate:none!important;transform:translateX(-50%)!important}
 </style>
 </head>
 <body data-view="hunt">
@@ -9994,7 +10009,10 @@ const SWIPE_TABS=['hunt','mine','event','catalog','ranking'];
 let swipeStart=null,swipeSuppressClickUntil=0;
 document.addEventListener('touchstart',e=>{
  const t=e.touches[0];if(!t||e.touches.length>1){swipeStart=null;return}
- if(e.target.closest?.('#scope,input,select,textarea,.help-back,.modal-back,#eventFx,.wallet,[data-no-swipe]')){swipeStart=null;return}
+ /* 포착 후 팬(조준경 전체·오버레이·행성 화면)은 화면 전환이 아니다.
+    행성 화면을 탐사 탭으로 간주해 스와이프 이동시키던 것도 제거한다. */
+ if(S.route==='planet'||scope.capturing||document.querySelector('#attemptBox.on')){swipeStart=null;return}
+ if(e.target.closest?.('#scope,.scope-wrap,.scope-full,.capture-row,.scope-zoom,#view-planet,.planet-stage,header,#tabbar,button,a,input,select,textarea,.help-back,.modal-back,.detail-back,.profile-back,.confirm-back,#attemptBox,#eventFx,.wallet,[data-no-swipe]')){swipeStart=null;return}
  swipeStart={x:t.clientX,y:t.clientY,at:Date.now(),horizontal:false};
 },{passive:true});
 document.addEventListener('touchmove',e=>{
@@ -10010,8 +10028,8 @@ document.addEventListener('touchend',e=>{
  if(!t||Date.now()-start.at>900)return;
  const dx=t.clientX-start.x,dy=t.clientY-start.y;
  if(Math.abs(dx)<56||Math.abs(dx)<Math.abs(dy)*1.5)return;
- const cur=S.route==='planet'?'hunt':S.route;
- const idx=SWIPE_TABS.indexOf(cur);if(idx<0)return;
+ if(S.route==='planet'||scope.capturing||document.querySelector('#attemptBox.on'))return;
+ const idx=SWIPE_TABS.indexOf(S.route);if(idx<0)return;
  const next=SWIPE_TABS[idx+(dx<0?1:-1)];if(!next)return;
  swipeSuppressClickUntil=Date.now()+450;
  const main=$('main');
@@ -11960,11 +11978,12 @@ function routeFromHash(){
 }
 addEventListener('hashchange',routeFromHash);
 /* 좌우 스와이프로 주요 탭 이동 (탐사 조준 화면 제외) */
-(()=>{let sx=0,sy=0;
- addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+(()=>{let sx=0,sy=0,panGesture=false;
+ addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;
+  panGesture=!!e.target.closest?.('.scope-wrap,.scope-full,#view-planet,.planet-stage,header,#tabbar,button,a,input,select,textarea,[data-no-swipe]')},{passive:true});
  addEventListener('touchend',e=>{
-  if(S.route==='hunt'||S.route==='planet')return;
-  if(document.querySelector('.modal-back.on,.help-back.on,#tourRoot.on'))return;
+  if(panGesture||S.route==='hunt'||S.route==='planet')return;
+  if(document.querySelector('.modal-back.on,.help-back.on,#attemptBox.on,#tourRoot.on'))return;
   const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
   if(Math.abs(dx)<90||Math.abs(dy)>60)return;
   const tabs=['hunt','mine','event','catalog','ranking','station'];
@@ -13575,11 +13594,15 @@ if(window.visualViewport){visualViewport.addEventListener('resize',()=>{
  const kb=Math.max(0,innerHeight-visualViewport.height);
  document.documentElement.style.setProperty('--b5-kb',kb+'px');
  document.body.classList.toggle('b5-kb-open',kb>120);});}
-/* 당겨서 새로고침 (목록 화면) */
+/* 당겨서 새로고침 (목록 화면만 — 탐사/행성 팬 이동은 제외) */
 let b5PullY=null;
-addEventListener('touchstart',e=>{if(scrollY<=0)b5PullY=e.touches[0].clientY},{passive:true});
+addEventListener('touchstart',e=>{
+ if(S.route==='hunt'||S.route==='planet'||scope.capturing
+  ||e.target.closest?.('.scope-wrap,.scope-full,#view-planet,.planet-stage,.modal-back,.help-back,#attemptBox')){b5PullY=null;return}
+ if(scrollY<=0)b5PullY=e.touches[0].clientY},{passive:true});
 addEventListener('touchend',e=>{if(b5PullY==null)return;
  const dy=e.changedTouches[0].clientY-b5PullY;b5PullY=null;
+ if(S.route==='hunt'||S.route==='planet')return;
  if(dy>110&&scrollY<=0){notice(b5t('새로고침 중…','Refreshing…'),{replace:true,ms:1600});
   try{routeFromHash&&routeFromHash()}finally{setTimeout(()=>{dismissNotice('새로고침');dismissNotice('Refreshing')},900)}}} ,{passive:true});
 /* 바텀시트 드래그 닫기 */
@@ -13665,12 +13688,23 @@ setInterval(()=>{if(!B5.compassVoice||S.route!=='hunt')return;
  try{const locked=scope.locked;announce(locked>=0?b5t('신호에 고정됐습니다','Signal locked')
   :b5t('신호를 탐색 중입니다','Searching for signals'))}catch(e){}},6000);
 /* 포착은 클릭 한 번으로 동작한다 (bindScopeInput) */
-/* 행성 드래그 회전 */
+/* 행성 드래그 회전: 팬이 끝나며 버튼/칩 클릭으로 전파돼
+   화면이 전환되지 않게 포인터를 잡고 드래그 뒤 클릭을 억제한다. */
+let planetPanSuppressClickUntil=0;
+document.addEventListener('click',e=>{
+ if(Date.now()<planetPanSuppressClickUntil){e.preventDefault();e.stopPropagation()}
+},true);
 document.addEventListener('pointerdown',e=>{
  const wrap=e.target.closest('.planet-wrap,.planet-stage,#planetCanvas');if(!wrap||S.route!=='planet')return;
- let lx=e.clientX;const mv=ev=>{if(window.S)S.planetRot=(S.planetRot||0)+(ev.clientX-lx)*.005;lx=ev.clientX};
- const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};
- addEventListener('pointermove',mv);addEventListener('pointerup',up);});
+ if(e.target.closest('input,select,textarea'))return;
+ let lx=e.clientX;const x0=e.clientX,y0=e.clientY;let moved=0;
+ const mv=ev=>{moved=Math.max(moved,Math.hypot(ev.clientX-x0,ev.clientY-y0));
+  if(window.S)S.planetRot=(S.planetRot||0)+(ev.clientX-lx)*.005;lx=ev.clientX};
+ const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);
+  removeEventListener('pointercancel',up);
+  if(moved>10)planetPanSuppressClickUntil=Date.now()+450};
+ addEventListener('pointermove',mv);addEventListener('pointerup',up);
+ addEventListener('pointercancel',up);});
 /* 발사 홀드 확인 (설정) */
 document.addEventListener('pointerdown',e=>{
  if(!B5.launchHold)return;const btn=e.target.closest('#confirmLaunchBtn');
