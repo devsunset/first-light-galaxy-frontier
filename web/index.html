@@ -8775,17 +8775,22 @@ function bindScopeInput(){
  /* +/- 버튼: 누르고 있으면 상한까지 계속 확대/축소 */
  for(const[id,f]of[['scopeZoomIn',1.045],['scopeZoomOut',1/1.045]]){
   const b=$(id);if(!b)continue;
-  let iv=null;
+  let iv=null,limitBuzzed=false;
   const step=()=>{scope.userAimed=true;const before=scope.zoomTarget;
    scope.zoomTarget=clamp(scope.zoomTarget*f,.5,scopeZoomMax());
-   if(scope.zoomTarget===before)haptic(12)};
+   /* 한계 진동은 한 번의 누름당 한 번만. 50ms 간격으로 반복하면
+      전체화면 이동 뒤 pointerup을 놓쳤을 때 계속 울린다. */
+   if(scope.zoomTarget===before&&!limitBuzzed){limitBuzzed=true;haptic(12);stop()}};
   const stop=()=>{if(iv){clearInterval(iv);iv=null}};
   /* 작은 화면에서 +/-를 누르면 먼저 전체화면으로 들어가고, 그 안에서 줌이 동작한다 */
   b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
+   limitBuzzed=false;
    const wrap=document.querySelector('.scope-wrap');
    if(wrap&&!wrap.classList.contains('in-full'))wrap._scopeOpen?.();
    step();stop();iv=setInterval(step,50)});
   b.addEventListener('pointerup',stop);b.addEventListener('pointerleave',stop);b.addEventListener('pointercancel',stop);
+  /* 전체화면으로 DOM이 이동하면 버튼의 pointerup을 놓칠 수 있어 창에서도 멈춘다 */
+  addEventListener('pointerup',stop);addEventListener('pointercancel',stop);addEventListener('blur',stop);
   b.addEventListener('click',e=>e.stopPropagation());
  }
  let lastX=0,lastY=0,lastT=0,pendX=0,pendY=0,lastMoveAt=0;
@@ -14879,8 +14884,11 @@ function sfx(name){
  if(!S.settings?.sound)return;
  try{SFX[name]?.()}catch(e){/* 사운드 실패는 게임에 영향 없음 */}
 }
+let _hapticAt=0;
 function haptic(pattern){
  if(S.settings?.haptics===false)return;
+ /* 어떤 경로로든 짧은 간격 반복 호출이 계속 울리지 않게 막는다 */
+ const now=performance.now();if(now-_hapticAt<300)return;_hapticAt=now;
  try{navigator.vibrate?.(pattern)}catch(e){}
 }
 /* 배경음: 지속음(주파수음처럼 들림) 대신, 천천히 바뀌는 코드와
