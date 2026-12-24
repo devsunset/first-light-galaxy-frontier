@@ -76,6 +76,40 @@ html{color-scheme:dark}
 .hunt-energy-slot .b5-energy-help{margin-left:auto}
 .hunt-panel h1{white-space:nowrap;font-size:clamp(23px,2.4vw,34px);padding-right:0}
 @media(max-width:640px){.hunt-panel h1{font-size:clamp(22px,6.4vw,30px)}}
+
+/* ═══ 항행 칩 + 목록 패널 ═══ */
+#banner{position:relative;z-index:40}
+.voyage-chip{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 18px;border-radius:16px;cursor:pointer;text-align:left;color:var(--ink);background:linear-gradient(100deg,rgba(16,34,52,.96),rgba(9,14,21,.94) 65%);border:1px solid rgba(var(--accent-rgb),.55);box-shadow:0 10px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)}
+.voyage-chip:hover{border-color:rgba(var(--accent-rgb),.9)}
+.voyage-chip .vc-icon{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(var(--accent-rgb),.16);border:1px solid rgba(var(--accent-rgb),.6);color:var(--accent-text);font-size:17px}
+.voyage-chip .vc-count{font-size:17px;font-weight:800;white-space:nowrap}
+.voyage-chip .vc-fast{flex:1;min-width:0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.voyage-chip .vc-fast b{color:#bdeefb;font-weight:700}
+.voyage-chip .vc-open{flex:none;color:var(--accent-text);font-size:13px;font-weight:700;white-space:nowrap}
+.voyage-panel{margin-top:8px;border-radius:18px;padding:14px;background:linear-gradient(180deg,#141e33,#0a0f18);border:1px solid rgba(var(--accent-rgb),.5);box-shadow:0 18px 44px rgba(0,0,0,.5)}
+.voyage-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+.voyage-panel-head h3{margin:0;font-size:17px;font-weight:800}
+.voyage-panel-head .vp-hint{color:var(--muted);font-size:12.5px}
+.voyage-close{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid rgba(var(--accent-rgb),.5);background:rgba(var(--accent-rgb),.1);color:var(--ink);cursor:pointer;font-size:17px}
+.voyage-list{display:flex;flex-direction:column;gap:8px;margin-top:10px;max-height:min(52dvh,520px);overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+.voyage-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;width:100%;padding:13px 16px 15px;border-radius:14px;cursor:pointer;text-align:left;color:var(--ink);background:linear-gradient(100deg,rgba(24,52,70,.55),rgba(9,14,21,.85) 70%);border:1px solid rgba(159,227,242,.22);position:relative;overflow:hidden}
+.voyage-row:hover{border-color:rgba(var(--accent-rgb),.85)}
+.voyage-row .vr-name{font-size:18px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.voyage-row .vr-nick{color:var(--accent-text);font-size:13px;font-weight:600;margin-left:8px}
+.voyage-row .vr-rank{justify-self:end;align-self:center;padding:4px 11px;border-radius:999px;border:1px solid rgba(var(--accent-rgb),.65);color:var(--accent-text);font-size:12.5px;font-weight:800;white-space:nowrap}
+.voyage-row .vr-meta{color:#bdeefb;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.voyage-row .vr-pct{justify-self:end;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.voyage-row .vr-track{grid-column:1/-1;height:5px;border-radius:99px;background:rgba(159,227,242,.16);overflow:hidden;margin-top:6px}
+.voyage-row .vr-progress{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--cyan),var(--accent-bright))}
+@media(max-width:760px){
+ .voyage-chip{gap:9px;padding:9px 13px;min-height:50px}
+ .voyage-chip .vc-count{font-size:15.5px}
+ .voyage-chip .vc-fast{font-size:12px}
+ .voyage-panel{padding:12px}
+ .voyage-row{padding:12px 13px 14px}
+ .voyage-row .vr-name{font-size:16px}
+ .voyage-row .vr-meta{font-size:12px}
+}
 </style>
 <script>try{var _s=JSON.parse(localStorage.getItem('fl-settings')||'{}');if(_s.theme)document.documentElement.dataset.theme=_s.theme;if(_s.font)document.documentElement.dataset.font=_s.font;document.documentElement.lang=localStorage.getItem('fl-lang')||'ko'}catch(e){}</script>
 <title>FIRST LIGHT: GALAXY FRONTIER</title>
@@ -4986,7 +5020,7 @@ walletLine:(c,p,s,tk)=>`크레딧 <b>${c}</b> · 추진제 <b>${p}</b> · 조각
 enrouteCount:n=>`항행 <span class="enroute-n">${n}건</span>`,
 attendance:(streak)=>`출석 보상 수령 — 추진제 +500 · 조각 +50 · 크레딧 +500 (연속 ${streak}일, 7·14·30일 보너스 별도)`,
 signupBonus:"가입 완료 — 크레딧 10,000 · 데이터 조각 800 · 추진제 8,000 · 이벤트 티켓 10장 지급, 1등급 로켓 준비 완료.",
-bannerLabel:"항행 중",bannerCount:n=>`항행 중 ${n}건`,bannerRank:r=>`현재 ${r}위`,bannerExpand:"펼치기",bannerCollapse:"접기",bannerMeta:(eta,at)=>`도착까지 ${eta} · ${at} 도착`,
+bannerLabel:"항행 중",bannerCount:n=>`항행 중 ${n}건`,bannerRank:r=>`현재 ${r}위`,bannerExpand:"펼치기",bannerCollapse:"접기",bannerMeta:(eta,at)=>`도착까지 ${eta} · ${at} 도착`,voyageChip:n=>`항행 중 ${n}대`,voyageFastest:"가장 빠른 도착",voyageList:"목록 보기",voyageTitle:n=>`항행 중인 로켓 ${n}대`,voyageClose:"닫기",voyageRank:r=>`현재 ${r}위`,voyageNoRank:"순위 집계 중",voyageProgress:p=>`진행률 ${p}%`,voyageHint:"로켓을 선택하면 행성 상세로 이동합니다",
 mineTitle:"내 행성",mineSub:"발견하고, 항행하고, 확보한 세계의 기록입니다.",
 summaryLine:(d,c,e)=>`<span class="unit">발견 <b>${d}</b></span> · <span class="unit">보유 <b>${c}</b></span> · <span class="unit">항행 중 <b>${e}</b></span>`,
 secEnroute:"항행 중",secClaims:"보유 중",secDiscoveries:"발견 기록",secPast:"지난 항행",
@@ -5172,7 +5206,7 @@ walletLine:(c,p,s,tk)=>`CREDITS <b>${c}</b> · PROPELLANT <b>${p}</b> · SHARDS 
 enrouteCount:n=>`<span class="enroute-n">${n} IN TRANSIT</span>`,
 attendance:(streak)=>`Attendance reward — propellant +500 · shards +50 · credits +500 (${streak}-day streak, milestone bonuses extra)`,
 signupBonus:"Welcome aboard — 10,000 credits · 800 data shards · 8,000 propellant · 10 event tickets granted, tier-1 rocket ready.",
-bannerLabel:"IN TRANSIT",bannerCount:n=>`${n} IN TRANSIT`,bannerRank:r=>`RANK ${r}`,bannerExpand:"EXPAND",bannerCollapse:"COLLAPSE",bannerMeta:(eta,at)=>`ETA ${eta} · arrives ${at}`,
+bannerLabel:"IN TRANSIT",bannerCount:n=>`${n} IN TRANSIT`,bannerRank:r=>`RANK ${r}`,bannerExpand:"EXPAND",bannerCollapse:"COLLAPSE",bannerMeta:(eta,at)=>`ETA ${eta} · arrives ${at}`,voyageChip:n=>`${n} IN TRANSIT`,voyageFastest:"Fastest arrival",voyageList:"View list",voyageTitle:n=>`${n} rockets in transit`,voyageClose:"Close",voyageRank:r=>`Rank ${r}`,voyageNoRank:"Rank pending",voyageProgress:p=>`${p}% complete`,voyageHint:"Select a rocket to open its planet",
 mineTitle:"My worlds",mineSub:"Every world you found, chased, and claimed.",
 summaryLine:(d,c,e)=>`<span class="unit">DISCOVERED <b>${d}</b></span> · <span class="unit">HELD <b>${c}</b></span> · <span class="unit">IN TRANSIT <b>${e}</b></span>`,
 secEnroute:"In transit",secClaims:"Held",secDiscoveries:"Discovery record",secPast:"Past voyages",
@@ -5250,7 +5284,7 @@ const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const S={lang:(()=>{try{const v=localStorage.getItem('fl-lang');
   if(v==='ko'||v==='en')return v}catch(e){}
   return (navigator.language||'ko').toLowerCase().startsWith('ko')?'ko':'en'})(),user:null,wallet:null,summary:null,enroute:[],clockOffset:0,
- route:'hunt',huntMode:'aim',telescope:null,telescopes:[],teleportCores:0,energy:{energy:12,energy_max:12},guestEnergy:{energy:12,at:Date.now()},huntDirty:true,signals:[],scanId:null,guestPool:[],sector:1,guestDiscoveries:0,bannerOpen:!matchMedia('(max-width:760px)').matches,bannerTouched:false,
+ route:'hunt',huntMode:'aim',telescope:null,telescopes:[],teleportCores:0,energy:{energy:12,energy_max:12},guestEnergy:{energy:12,at:Date.now()},huntDirty:true,signals:[],scanId:null,guestPool:[],sector:1,guestDiscoveries:0,bannerOpen:false,bannerTouched:false,
  current:null,detail:null,launchState:'idle',myMission:null,rivals:[],rivalsCount:0,
  rockets:[],rocketDefs:[],rocketId:null,guestRocketTier:6,craftBusy:null,
  rocketsLoaded:false,rocketsLoading:false,rocketsLoadError:null,
@@ -7233,7 +7267,7 @@ function attachMission(m){
 }
 async function refreshRank(){
  try{
-  const d=await api('/api/my/missions?status=enroute');
+  const d=await api('/api/my/missions?status=enroute&limit=50');
   const items=d.items||d.missions||[];
   S.enroute=items;updateHeader();renderBanner();
   const mine=items.find(m=>(m.body_id||m.planet_id)===S.current?.id);
@@ -8829,7 +8863,7 @@ async function enterMine(){
      실패한 섹션만 비우고 나머지는 그대로 표시한다. */
   const [summary,enroute,claims,disc,rocketData,marketData]=await Promise.all([
    api('/api/my/summary').catch(()=>null),
-   api('/api/my/missions?status=enroute').catch(()=>null),
+   api('/api/my/missions?status=enroute&limit=50').catch(()=>null),
    api('/api/my/claims').catch(()=>null),
    api('/api/my/discoveries').catch(()=>null),
    api('/api/rockets').catch(()=>null),
@@ -11841,31 +11875,40 @@ function updateHeader(){
  updateNotifBadge();
 }
 function renderBanner(){
- /* 모바일 기본 접힘: 사용자가 직접 펼치기 전에는 화면 폭 기준으로 판정 (회전/리사이즈 대응) */
- if(!S.bannerTouched)S.bannerOpen=!matchMedia('(max-width:760px)').matches;
  const el=$('banner');
  const list=S.user?S.enroute:(S.myMission?.guest?[S.myMission]:[]);
  if(!list.length||S.route==='planet'){el.innerHTML='';return}
  const sorted=[...list].sort((a,b)=>new Date(a.eta_at)-new Date(b.eta_at));
+ const first=sorted[0],firstEta=new Date(first.eta_at).getTime();
  const rows=sorted.map(m=>{
   const eta=new Date(m.eta_at).getTime();
   const launched=m.launched_at?new Date(m.launched_at).getTime():NaN;
   const pct=Number.isFinite(launched)&&eta>launched
    ?Math.min(100,Math.max(0,(nowMs()-launched)/(eta-launched)*100)):0;
-  return`<button class="banner-row" data-banner="${m.body_id}">
-   <span><span class="b-label">${t().bannerLabel}</span><span class="b-name">${esc(m.body_name||'—')}</span>${m.nickname?`<span class="b-nick">“${esc(m.nickname)}”</span>`:''}${m.rank?`<span class="b-rank">${esc(t().bannerRank(m.rank))}</span>`:''}</span>
-   <span class="b-meta" data-banner-meta="${eta}"></span>
-   <span class="b-track" aria-hidden="true"><span class="b-progress" data-banner-progress="${launched},${eta}" style="width:${pct.toFixed(2)}%"></span></span></button>`;
+  return`<button class="voyage-row" data-banner="${m.body_id}">
+   <span class="vr-name">${esc(m.body_name||'—')}${m.nickname?`<span class="vr-nick">“${esc(m.nickname)}”</span>`:''}</span>
+   <span class="vr-rank">${esc(m.rank?t().voyageRank(m.rank):t().voyageNoRank)}</span>
+   <span class="vr-meta" data-banner-meta="${eta}"></span>
+   <span class="vr-pct" data-voyage-pct="${launched},${eta}">${esc(t().voyageProgress(Math.floor(pct)))}</span>
+   <span class="vr-track" aria-hidden="true"><span class="vr-progress" data-banner-progress="${launched},${eta}" style="width:${pct.toFixed(2)}%"></span></span></button>`;
  }).join('');
- el.innerHTML=(sorted.length>1
-  ?`<button class="banner-head" id="bannerToggle" aria-expanded="${S.bannerOpen}">
-     <span>${esc(t().bannerCount(sorted.length))}</span>
-     <span class="b-toggle">${S.bannerOpen?t().bannerCollapse:t().bannerExpand}</span></button>`
-  :'')+(S.bannerOpen||sorted.length<=1?`<div class="banner-rows">${rows}</div>`:'');
+ el.innerHTML=`<button class="voyage-chip" id="bannerToggle" aria-expanded="${!!S.bannerOpen}">
+   <span class="vc-icon" aria-hidden="true">➤</span>
+   <span class="vc-count">${esc(t().voyageChip(sorted.length))}</span>
+   <span class="vc-fast">${esc(t().voyageFastest)} <b>${esc(first.body_name||'—')}</b> · <span data-banner-meta="${firstEta}"></span></span>
+   <span class="vc-open">${esc(S.bannerOpen?t().bannerCollapse:t().voyageList)} ${S.bannerOpen?'▴':'▾'}</span></button>`
+  +(S.bannerOpen?`<div class="voyage-panel" role="region" aria-label="${esc(t().voyageTitle(sorted.length))}">
+   <div class="voyage-panel-head"><div><h3>${esc(t().voyageTitle(sorted.length))}</h3>
+   <div class="vp-hint">${esc(t().voyageHint)}</div></div>
+   <button class="voyage-close" id="voyageClose" aria-label="${esc(t().voyageClose)}">×</button></div>
+   <div class="voyage-list">${rows}</div></div>`:'');
  const tg=$('bannerToggle');
  if(tg)tg.onclick=()=>{S.bannerTouched=true;S.bannerOpen=!S.bannerOpen;renderBanner()};
+ const vc=$('voyageClose');
+ if(vc)vc.onclick=()=>{S.bannerOpen=false;renderBanner()};
  el.querySelectorAll('[data-banner]').forEach(b=>{
   b.onclick=()=>{
+   S.bannerOpen=false;
    if(S.user)location.hash='#/planet/'+b.dataset.banner;
    else if(S.current){showView('planet');renderPlanet();
     if(S.myMission?.guest&&!S.transit)attachMission(S.myMission);
@@ -11902,6 +11945,11 @@ function tickCountdowns(){
   if(Number.isFinite(launched)&&eta>launched)
    el.style.width=Math.min(100,Math.max(0,(now-launched)/(eta-launched)*100)).toFixed(2)+'%';
  });
+ document.querySelectorAll('[data-voyage-pct]').forEach(el=>{
+  const [launched,eta]=el.dataset.voyagePct.split(',').map(Number);
+  if(Number.isFinite(launched)&&eta>launched)
+   el.textContent=t().voyageProgress(Math.floor(Math.min(100,Math.max(0,(now-launched)/(eta-launched)*100))));
+ });
 }
 async function pollMissions(force){
  if(!S.user)return;
@@ -11909,7 +11957,7 @@ async function pollMissions(force){
  try{
   let items;
   try{
-   const d=await api('/api/my/missions?status=enroute');
+   const d=await api('/api/my/missions?status=enroute&limit=50');
    items=d.items||d.missions||[];
   }catch(e){
    const d=await api('/api/missions');
