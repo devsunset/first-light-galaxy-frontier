@@ -5514,6 +5514,30 @@ body:not([data-view="planet"]) #traj{display:none!important}
  outline:2px solid var(--accent);outline-offset:2px;border-radius:12px}
 @media(max-width:760px){.voyage-chip .vc-main{gap:9px}
  .voyage-chip button.vc-open{padding:8px 11px;font-size:12.5px}}
+
+/* ══ RENEWAL 2026-12-24: 상용 톤 통일 + 탐사 루프 HUD ══ */
+.loop-hud{margin:12px 0 4px;padding:14px;border-radius:18px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02) 55%,rgba(0,0,0,.28));border:1px solid rgba(var(--accent-rgb,220,189,133),.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 34px rgba(0,0,0,.42)}
+.loop-steps{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 12px;padding:0;list-style:none}
+.loop-steps li{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;font-size:11px;line-height:1.25;color:var(--muted,#9aa7bd)}
+.loop-steps .dot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#0b0f18;background:linear-gradient(160deg,#5a6a86,#2a3448);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.loop-steps li.done{color:#ffe9b0}.loop-steps li.done .dot{background:linear-gradient(160deg,#ffe9b0,#c9a45c)}
+.loop-steps li.now{color:#fff}.loop-steps li.now .dot{background:linear-gradient(160deg,#bff3ff,#4db8d8);box-shadow:0 0 0 3px rgba(159,227,242,.22),inset 0 1px 0 rgba(255,255,255,.5)}
+.loop-next{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+.loop-next b{display:block;font-size:16px;line-height:1.35}
+.loop-next span{display:block;margin-top:3px;font-size:12.5px;line-height:1.45;color:var(--muted,#9aa7bd)}
+.loop-next .btn{min-height:52px;padding:0 20px;white-space:nowrap}
+.quick-dock{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.quick-dock button{min-height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02) 55%,rgba(0,0,0,.3));color:inherit;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.quick-dock button:active{transform:translateY(1px)}
+.dr-imagined{margin-top:6px;font-size:11.5px;color:rgba(255,255,255,.62);text-align:center}
+.dr-nick-suggest{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.dr-nick-chip{min-height:48px;border-radius:14px;border:1px solid rgba(255,215,106,.4);background:linear-gradient(160deg,rgba(255,215,106,.16),rgba(0,0,0,.3));color:#ffe9b0;font:inherit;font-weight:700;cursor:pointer}
+.dr-nick-chip:active{transform:translateY(1px)}
+.card,.gc,.sig-card,.cos-card{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 12px 30px rgba(0,0,0,.36)}
+.btn:active{transform:translateY(1px)}
+:focus-visible{outline:2px solid rgba(159,227,242,.9);outline-offset:2px}
+@media(max-width:760px){.loop-next{grid-template-columns:1fr}.loop-next .btn{width:100%}.quick-dock{grid-template-columns:repeat(2,1fr)}}
+@media(prefers-reduced-motion:reduce){.quick-dock button:active,.dr-nick-chip:active,.btn:active{transform:none}}
 </style>
 </head>
 <body data-view="hunt">
@@ -5600,7 +5624,7 @@ body:not([data-view="planet"]) #traj{display:none!important}
 </div>
 <nav id="tabbar" aria-label="Primary"></nav>
 <div class="sr-only" id="live" aria-live="polite"></div>
-<div id="eventFx" aria-hidden="true">
+<div id="eventFx">
   <div class="ev-fx-dark"></div>
   <div class="ev-beam"></div>
   <div class="ev-ring"></div><div class="ev-ring r2"></div>
@@ -7223,6 +7247,7 @@ function showDiscoveryReveal(planet,detail,grade,reward){
    <button type="button" class="dr-planet-btn" id="drPlanet"
     aria-label="${esc(planet.name||'')} ${ko?'행성 상세 보기':'view planet details'}">
     <canvas width="640" height="640" aria-hidden="true"></canvas></button></div>
+  <div class="dr-imagined">${ko?'데이터 기반 상상도 · 대륙·구름·고리는 추정입니다':'Data-based artist impression · continents, clouds and rings are estimated'}</div>
   <div class="dr-hint">${ko?'행성을 누르면 상세 화면으로 이동합니다':'Tap the planet to open its details'}</div>
   <div class="dr-name">${esc(planet.name||'—')}</div>
   <div class="dr-meta">
@@ -7237,6 +7262,7 @@ function showDiscoveryReveal(planet,detail,grade,reward){
     placeholder="${esc(t().nicknamePlaceholder)}" aria-label="${esc(t().nicknamePlaceholder)}" autocomplete="off">
    <button type="button" class="btn" id="drNickSave">${esc(t().nicknameSave)}</button>
   </div>
+  <div class="dr-nick-suggest" role="group" aria-label="${ko?'별명 추천':'Name suggestions'}">${nickSuggestions(planet).map(n=>`<button type="button" class="dr-nick-chip" data-nick="${esc(n)}">${esc(n)}</button>`).join('')}</div>
   <div class="dr-nick-status" id="drNickStatus" role="status">${S.user?(ko?'별명을 지으면 도감에 등록됩니다':'Name it to register it in your dex'):(ko?'게스트 별명은 이 기기에만 표시됩니다':'Guest names stay on this device')}</div>
   <div class="dr-actions">
    <button type="button" class="btn gold" id="drDetail">${ko?'행성 상세 · 로켓 발사':'Details · Launch rocket'}</button>
@@ -7328,6 +7354,7 @@ function showDiscoveryReveal(planet,detail,grade,reward){
    notice(ko?`발견에 성공했습니다: ${planet?.name||''}`:`Discovery succeeded: ${planet?.name||''}`);
    if(planet?.id)location.hash='#/planet/'+planet.id;}};
  back.querySelector('#drPlanet').onclick=goDetail;
+ back.querySelectorAll('.dr-nick-chip').forEach(ch=>{ch.onclick=()=>{const i=back.querySelector('#drNickInput');if(i){i.value=ch.dataset.nick;i.focus();i.removeAttribute('aria-invalid')}}});
  back.querySelector('#drDetail').onclick=goDetail;
  back.querySelector('#drNickSave').onclick=saveNickname;
  back.querySelector('#drNickInput').addEventListener('keydown',e=>{
@@ -7596,7 +7623,7 @@ function celebrateDiscovery(grade,planetName){
  if(!grade)return;
  if(grade<7){
   let box=$('celebration');
-  if(!box){box=document.createElement('div');box.id='celebration';box.setAttribute('aria-hidden','true');
+  if(!box){box=document.createElement('div');box.id='celebration';box.removeAttribute('aria-hidden');
    document.body.appendChild(box)}
   box.innerHTML=`<div class="celeb-banner" role="status"><button type="button" class="celeb-close" aria-label="${S.lang==='ko'?'닫기':'Close'}">×</button>
    <div class="celeb-kicker">${esc(t().celebKicker)}</div>
@@ -7612,7 +7639,7 @@ function celebrateDiscovery(grade,planetName){
   return;
  }
  let box=$('celebration');
- if(!box){box=document.createElement('div');box.id='celebration';box.setAttribute('aria-hidden','true');
+ if(!box){box=document.createElement('div');box.id='celebration';box.removeAttribute('aria-hidden');
   document.body.appendChild(box)}
  box.innerHTML=`<div class="celeb-flash"></div><canvas></canvas>
   <div class="celeb-banner" role="status"><button type="button" class="celeb-close" aria-label="${S.lang==='ko'?'닫기':'Close'}">×</button>
@@ -7792,6 +7819,54 @@ function bindSectorNav(){
  if(prev)prev.onclick=()=>{if(S.sector>1){S.sector--;S.huntDirty=true;enterHunt(true)}};
  if(next)next.onclick=()=>{S.sector++;S.huntDirty=true;enterHunt(true)};
 }
+
+function nickSuggestions(planet){
+ const base=(planet?.name||'').replace(/[^A-Za-z0-9 ]/g,'').trim().split(/\s+/)[0]||'Nova';
+ const ko=S.lang==='ko';
+ return ko?[base+'의 새벽','첫빛 '+base,base+' 정원']:[base+' Dawn','First Light '+base,base+' Garden'];
+}
+function loopHUDHTML(){
+ const ko=S.lang==='ko';
+ const enroute=(S.enroute||[]).length||(S.myMission?.guest?1:0);
+ const locked=typeof scope!=='undefined'&&scope.locked>=0&&S.signals?.[scope.locked];
+ const energy=typeof curEnergy==='function'?curEnergy():12;
+ const steps=ko?['신호 포착','발견','별명·도감','발사','도착']:['Capture','Discover','Name · Dex','Launch','Arrive'];
+ const now=enroute?4:locked?0:0;
+ const done=enroute?3:locked?0:-1;
+ let title,sub,btn,act;
+ if(enroute){title=ko?`로켓 ${enroute}대 항행 중입니다`:`${enroute} rocket(s) en route`;
+  sub=ko?'비행 화면에서 도착 카운트다운과 현재 순위를 확인하세요.':'Check the countdown and your rank on the flight screen.';
+  btn=ko?'비행 화면 보기':'View flight';act='flight';}
+ else if(energy<=0){title=ko?'관측 에너지가 없습니다':'Out of observation energy';
+  sub=ko?'에너지가 차는 동안 이벤트·도감·정거장을 둘러보세요.':'While energy recharges, browse events, the dex and stations.';
+  btn=ko?'이벤트 보기':'View events';act='event';}
+ else if(locked){const rate=Math.round(signalRate(S.signals[scope.locked])*100);
+  title=ko?`신호 고정 완료 · 발견 성공률 ${rate}%`:`Signal locked · ${rate}% discovery chance`;
+  sub=ko?'포착 버튼을 한 번 누르면 발견 판정이 시작됩니다.':'Tap capture once to start the discovery roll.';
+  btn=ko?'지금 포착하기':'Capture now';act='capture';}
+ else{title=ko?'마음에 드는 신호를 골라 보세요':'Pick a signal you like';
+  sub=ko?'신호 카드를 누르면 조준경이 자동으로 이동합니다. 등급이 높을수록 보상도 큽니다.':'Tap a signal card and the scope moves for you. Higher grades pay more.';
+  btn=ko?'신호 목록 보기':'View signals';act='list';}
+ return`<section class="loop-hud" aria-label="${ko?'탐사 진행 단계':'Exploration loop'}">
+  <ol class="loop-steps">${steps.map((n,i)=>`<li class="${i<=done?'done':i===now?'now':''}"><span class="dot" aria-hidden="true">${i<=done?'✓':i+1}</span><span>${n}</span></li>`).join('')}</ol>
+  <div class="loop-next"><div><b>${title}</b><span>${sub}</span></div>
+  <button type="button" class="btn gold" data-loop="${act}">${btn}</button></div>
+  <div class="quick-dock" role="group" aria-label="${ko?'빠른 이동':'Quick links'}">
+   <button type="button" data-quick="#/shop">${ko?'코스메틱 상점':'Shop'}</button>
+   <button type="button" data-quick="#/guild">${ko?'탐사단':'Guild'}</button>
+   <button type="button" data-quick="#/notes">${ko?'유리병 편지':'Bottle post'}</button>
+   <button type="button" data-quick="#/board">${ko?'건의·버그':'Feedback'}</button>
+  </div></section>`;
+}
+document.addEventListener('click',e=>{
+ const q=e.target.closest?.('[data-quick]');if(q){location.hash=q.dataset.quick;return}
+ const b=e.target.closest?.('[data-loop]');if(!b)return;
+ const act=b.dataset.loop;
+ if(act==='flight'){const m=(S.enroute||[])[0]||S.myMission;if(m&&typeof openFlightForMission==='function')openFlightForMission(m);else location.hash='#/mine'}
+ else if(act==='event')location.hash='#/event';
+ else if(act==='capture'){if(typeof captureNow==='function')captureNow()}
+ else if(act==='list'){if(S.huntMode!=='list'){S.huntMode='list';renderHunt()}}
+});
 function huntShell(inner){
  return`<div class="hunt-grid fade">
   <div class="hunt-panel">
@@ -7802,6 +7877,7 @@ function huntShell(inner){
    </div>
    <h1 aria-label="${S.lang==='ko'?'신호를 추적하세요':'Chase the signal'}">${t().huntTitle}</h1>
    <p class="desc">${esc(t().pick(Math.min(10,sectorPlan(S.sector).count+curTelescope().signal_bonus)))}</p>
+   ${loopHUDHTML()}
    ${todayBannerHTML()}
    ${todayStripHTML()}
    ${sectorNavHTML()}
