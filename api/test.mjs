@@ -417,7 +417,8 @@ check('이벤트 보너스 로켓: 확률 + 풀 선택 결정성', () => {
 
 // ── 무한 탐사: 이론상 천체 절차 생성 ──
 check('섹터 신호 계획: 1~3 혼합, 4+ 전부 이론, 후반까지 신호 수 증가', () => {
-  assert.deepEqual(sectorSignalPlan(1), { sector: 1, signalCount: 5, theoreticalCount: 1, observedCount: 4 });
+  assert.deepEqual(sectorSignalPlan(1), { sector: 1, signalCount: 6, theoreticalCount: 1, observedCount: 5 });
+  assert.deepEqual(sectorSignalPlan(2), { sector: 2, signalCount: 6, theoreticalCount: 2, observedCount: 4 });
   assert.deepEqual(sectorSignalPlan(3), { sector: 3, signalCount: 7, theoreticalCount: 3, observedCount: 4 });
   // 클라이언트 sectorPlan 미러: 4:8 · 8:9 · 16:10 · 32:11 · 64:12 · 99:12
   for (const [sec, count] of [[4, 8], [8, 9], [16, 10], [32, 11], [64, 12], [99, 12]]) {

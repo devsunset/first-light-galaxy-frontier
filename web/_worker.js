@@ -493,14 +493,14 @@ export const TELEPORT_PRICE = { credits: 30000, data_shards: 1500 };
 /**
  * 섹터별 신호 수/이론 신호 수. 섹터 4+는 먼 우주(이론 천체만).
  * 클라이언트 sectorPlan 미러: 신호 수는 섹터 4에서 멈추지 않고 후반까지
- * 천천히 늘어난다 (1:5 · 2:6 · 3:7 · 4:8 · 8:9 · 16:10 · 32:11 · 64:12 · 99:12).
+ * 천천히 늘어난다 (1:6 · 2:6 · 3:7 · 4:8 · 8:9 · 16:10 · 32:11 · 64:12 · 99:12).
  */
 export function sectorSignalPlan(sector) {
   const s = Math.max(1, Math.trunc(Number(sector)) || 1);
-  const base = Math.min(4 + s, 8);
+  const base = Math.max(6, Math.min(4 + s, 8));
   const late = s > 4 ? Math.min(4, Math.floor(Math.log2(s / 4))) : 0;
   const signalCount = base + late;
-  const theoreticalCount = s >= 4 ? signalCount : s; // 1→1/5, 2→2/6, 3→3/7
+  const theoreticalCount = s >= 4 ? signalCount : s; // 1→1/6, 2→2/6, 3→3/7
   return { sector: s, signalCount, theoreticalCount, observedCount: signalCount - theoreticalCount };
 }
 

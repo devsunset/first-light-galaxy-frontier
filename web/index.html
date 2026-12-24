@@ -7899,8 +7899,8 @@ const GRADE_COLORS=['#8fa3ba','#9db8cc','#8fd0d8','#7fe0c3','#8fd6a8','#c9d97a',
 function gradeColor(g){return GRADE_COLORS[clamp((g||1)-1,0,9)]}
 function sectorPlan(sec){
  /* 신호 수는 섹터 4에서 멈추지 않고 후반까지 천천히 늘어난다:
-    1:5 · 2:6 · 3:7 · 4:8 · 8:9 · 16:10 · 32:11 · 64:12 · 99:12 */
- const base=Math.min(4+sec,8);
+    1:6 · 2:6 · 3:7 · 4:8 · 8:9 · 16:10 · 32:11 · 64:12 · 99:12 */
+ const base=Math.max(6,Math.min(4+sec,8));
  const late=sec>4?Math.min(4,Math.floor(Math.log2(sec/4))):0;
  const n=base+late;
  return{count:n,theoretical:sec>=4?n:sec};
