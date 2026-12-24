@@ -5563,6 +5563,17 @@ header #authBtn svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) 
  header .header-actions{gap:6px}
  header .help-btn.lg,header #authBtn,header #langBtn{width:41px;height:41px;min-width:41px;min-height:41px;flex-basis:41px}
 }
+/* 로그인 모달 구글 버튼 잘림 재수정: 개인화 버튼(프로필·이메일·G 로고)은
+   내용 최소 폭이 커서 좁은 모달에서는 오른쪽 G 로고가 iframe 밖으로 밀린다.
+   모달을 화면 폭까지 넓히고 안쪽 여백을 줄여 버튼 폭을 확보하며,
+   iframe을 CSS max-width로 압축하지 않는다(압축하면 내부가 잘린다). */
+#authModal{padding-inline:8px!important}
+#authModal .modal{width:min(460px,calc(100vw - 16px))!important;padding-inline:16px!important}
+#googleAuthWrap{width:100%;min-width:0}
+#googleBtn{width:100%;min-width:0;overflow:visible!important;display:flex;justify-content:center}
+#googleBtn>div{flex:none;max-width:none!important;overflow:visible!important;margin-inline:auto}
+#googleBtn iframe{max-width:none!important;display:block;margin-inline:auto}
+@media(max-width:380px){#authModal .modal{padding-inline:12px!important}}
 </style>
 </head>
 <body data-view="hunt">
@@ -5626,7 +5637,7 @@ header #authBtn svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) 
       <button class="help-btn lg" type="button" id="reportBtn" aria-label="건의·버그 신고" title="건의·버그 신고"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><path d="M5 21V4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M5 4.5c3.2-1.7 6.3 1.6 9.5 0 1.6-.8 3.2-.7 4.5 0v8c-1.3-.7-2.9-.8-4.5 0-3.2 1.6-6.3-1.7-9.5 0" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>
       <button class="help-btn lg" type="button" data-settings aria-label="사용자 설정" title="사용자 설정"><svg viewBox="0 0 24 24" width="19" height="19" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <button class="help-btn lg" type="button" data-help="start" aria-label="도움말 · 용어 설명">?</button>
-      <button class="help-btn lg auth-btn" type="button" id="authBtn" aria-label="로그인" title="로그인"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="m10 17 5-5-5-5M15 12H3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="help-btn lg auth-btn" type="button" id="authBtn" aria-label="로그인" title="로그인"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.6" stroke="currentColor" stroke-width="1.9"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
       <button class="help-btn lg lang-code" type="button" id="langBtn" lang="en" aria-label="Switch to English" title="Switch to English">EN</button>
     </div>
   </header>
@@ -13524,9 +13535,7 @@ function updateHeaderControls(){
  const auth=$('authBtn'),lang=$('langBtn');
  if(auth){
   const label=S.user?t().logout:t().login;
-  auth.innerHTML=S.user
-   ?'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="m16 17 5-5-5-5M21 12H9" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-   :'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="m10 17 5-5-5-5M15 12H3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  auth.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.6" stroke="currentColor" stroke-width="1.9"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
   auth.setAttribute('aria-label',label);auth.title=label;
   auth.dataset.authState=S.user?'logout':'login';
  }
@@ -13802,24 +13811,27 @@ function updateAuthUI(){
  updateHeader();
 }
 function openAuth(){updateAuthUI();$('authMsg').textContent='';$('authModal').classList.add('on');
- /* 모달을 열면 포커스를 모달 안으로 옮긴다 (Tab 트랩·스크린리더 시작점) */
- requestAnimationFrame(()=>{initGoogleAuth();$('authClose')?.focus({preventScroll:true})})}
-let googleAuthInit=false,googleBtnWidth=0;
-function renderGoogleButton(){
- /* 개인화 버튼(이메일 표시)은 폭이 좁으면 오른쪽 G 로고가 잘린다.
-    모달 내용 폭 전체(최대 400px)를 써서 이메일과 로고가 다 들어가게 한다. */
- const form=$('authForm'),wrap=$('googleBtn');if(!form||!wrap||!window.google?.accounts?.id)return;
+ /* 모달을 열면 포커스를 모달 안으로 옮긴다 (Tab 트랩·스크린리더 시작점).
+    구글 버튼은 모달 레이아웃이 확정된 뒤(2프레임) 실제 폭으로 다시 그린다. */
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{initGoogleAuth(true);$('authClose')?.focus({preventScroll:true})}))}
+let googleAuthInit=false,googleBtnKey='';
+function renderGoogleButton(force){
+ /* 개인화 버튼(프로필·이메일·G 로고)은 내용 최소 폭이 커서, 폭이 좁으면
+    오른쪽 G 로고가 밀려 잘린다. 모달 안쪽 폭 전체를 쓰고, 좁은 화면에서는
+    medium 크기로 줄여 내용이 다 들어가게 한다. 언어·폭이 바뀌면 다시 그린다. */
+ const wrap=$('googleBtn');if(!wrap||!window.google?.accounts?.id)return;
  $('googleAuthWrap').hidden=false;
- const cs=getComputedStyle(form);
- const avail=Math.floor(form.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight));
- const width=Math.max(200,Math.min(400,avail||300));
- if(width===googleBtnWidth&&wrap.childElementCount)return;
- googleBtnWidth=width;wrap.innerHTML='';
+ const avail=Math.floor(wrap.clientWidth);
+ const width=Math.max(200,Math.min(400,(avail||300)-8)); /* 컨테이너에 눌려 줄어들며 잘리지 않게 8px 여유 */
+ const size=width<340?'medium':'large';
+ const key=width+'/'+size+'/'+S.lang;
+ if(!force&&key===googleBtnKey&&wrap.childElementCount)return;
+ googleBtnKey=key;wrap.innerHTML='';
  google.accounts.id.renderButton(wrap,
-  {theme:'filled_black',size:'large',shape:'pill',text:'continue_with',locale:S.lang==='ko'?'ko':'en',width});
+  {theme:'filled_black',size,shape:'pill',text:'continue_with',locale:S.lang==='ko'?'ko':'en',width});
 }
-async function initGoogleAuth(){
- if(googleAuthInit){renderGoogleButton();return}
+async function initGoogleAuth(force){
+ if(googleAuthInit){renderGoogleButton(force);return}
  googleAuthInit=true;
  try{
   const cfg=await api('/api/config').catch(()=>null);
