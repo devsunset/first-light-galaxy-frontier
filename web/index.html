@@ -4842,6 +4842,7 @@ html,body{overscroll-behavior-x:none}
 /* 40차: 항행 칩 무조건 표시 보장 — 어떤 레이어도 배너를 숨기지 못하게 한다 */
 #app>#banner:not(:empty){display:block!important;visibility:visible!important;opacity:1!important;height:auto!important;overflow:visible!important}
 #banner .voyage-chip{display:flex!important;visibility:visible!important;opacity:1!important;position:relative;z-index:49}
+#banner .voyage-chip-error{border-color:rgba(255,180,84,.75)!important;color:#ffd9a0}
 /* 41차: 로그인 모달 잘림 수정 — 하단 각진 모서리(24px 24px 0 0)와
    구글 개인화 버튼 폭 고정으로 G 로고가 잘리던 문제.
    모달은 사방 둥근 모서리, 버튼은 모달 내용 폭 전체를 쓴다. */
@@ -5489,7 +5490,7 @@ const $=id=>document.getElementById(id);
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const S={lang:(()=>{try{const v=localStorage.getItem('fl-lang');
   if(v==='ko'||v==='en')return v}catch(e){}
-  return (navigator.language||'ko').toLowerCase().startsWith('ko')?'ko':'en'})(),user:null,wallet:null,summary:null,enroute:[],clockOffset:0,
+  return (navigator.language||'ko').toLowerCase().startsWith('ko')?'ko':'en'})(),user:null,wallet:null,summary:null,enroute:[],enrouteConfirmed:false,enrouteState:'unknown',enrouteError:null,enrouteCheckedAt:0,clockOffset:0,
  route:'hunt',huntMode:'aim',telescope:null,telescopes:[],teleportCores:0,energy:{energy:12,energy_max:12},guestEnergy:{energy:12,at:Date.now()},huntDirty:true,signals:[],scanId:null,guestPool:[],sector:1,guestDiscoveries:0,bannerOpen:false,bannerTouched:false,
  current:null,detail:null,launchState:'idle',myMission:null,rivals:[],rivalsCount:0,
  rockets:[],rocketDefs:[],rocketId:null,guestRocketTier:6,craftBusy:null,
@@ -7640,7 +7641,7 @@ async function refreshRank(){
  try{
   const d=await api('/api/my/missions?status=enroute&limit=50');
   const items=normalizeEnroute(d);
-  S.enroute=items;S.enrouteConfirmed=true;updateHeader();renderBanner();
+  S.enroute=items;S.enrouteConfirmed=true;S.enrouteState='ok';S.enrouteError=null;S.enrouteCheckedAt=Date.now();updateHeader();renderBanner();
   const mine=items.find(m=>(m.body_id||m.planet_id)===S.current?.id);
   if(mine&&S.transit){S.transit.rank=mine.rank??S.transit.rank;S.myMission={...S.myMission,...mine}}
  }catch(e){/* 구버전 폴백은 pollMissions에서 */}
@@ -8574,7 +8575,7 @@ async function onTransitArrived(){
   return;
  }
  /* 서버 판정 확인 */
- await pollMissions(true);
+ await pollMissions(true).catch(()=>{});
  if(S.route==='planet'&&S.current)await refreshPlanetDetail(S.current.id);
 }
 /* ════════════════ 발견 공유 카드 ════════════════ */
@@ -9259,7 +9260,7 @@ async function enterMine(){
     discoveries:disc?discD.next_cursor||null:prevCache?.cursors?.discoveries||null,
     past:prevCache?.past?prevCache.cursors?.past||null:null},
    past:prevCache?.past||null};
-  if(enroute){S.enroute=normalizeEnroute(enrouteD);S.enrouteConfirmed=true}
+  if(enroute){S.enroute=normalizeEnroute(enrouteD);S.enrouteConfirmed=true;S.enrouteState='ok';S.enrouteError=null;S.enrouteCheckedAt=Date.now()}
   updateHeader();renderBanner();
   /* 늦게 도착한 응답이 다른 화면을 덮거나, 이미 떠난 내 행성 화면을
      다시 그려 사라진 것처럼 만들지 않게 한다. 캐시만 갱신한다. */
@@ -12220,7 +12221,10 @@ function applySummary(d){
 async function refreshSummary(){
  if(!S.user)return;
  try{applySummary(await api('/api/my/summary'));updateHeader();renderBanner()}
- catch(e){/* 신규 API 미배포 시 auth/me 지갑으로 유지 */}
+ catch(e){
+  /* 요약 조회 실패를 항행 없음으로 숨기지 않는다: 항행 목록까지 미확인이면 오류 칩 표시 */
+  if(!S.enrouteConfirmed&&!S.enroute.length){S.enrouteState='error';S.enrouteError=e;renderBanner()}
+ }
 }
 function updateHeader(){
  const w=$('wallet'),cap=$('captain');
@@ -12308,8 +12312,26 @@ function renderBanner(){
  }
  if(S.user)saveEnrouteCache();
  if(!list.length){
-  /* 요약 개수가 항행 중이라고 하면 목록 조회 실패와 무관하게 칩을 무조건 표시 */
   const n=S.user?(S.summary?.enroute||0):0;
+  /* 조회 실패·미확인 상태는 항행 없음과 다르다: 오류 칩으로 드러내고 재시도 제공 */
+  if(S.user&&S.enrouteState==='error'){
+   el.innerHTML=`<button class="voyage-chip voyage-chip-error" id="bannerRetry" aria-live="polite">
+    <span class="vc-icon" aria-hidden="true">⚠</span>
+    <span class="vc-count">${esc(S.lang==='ko'?'항행 확인 실패':'Voyage check failed')}</span>
+    <span class="vc-fast">${esc(S.lang==='ko'?'항행 중 로켓이 있는지 확인하지 못했습니다':'Could not check rockets in transit')}</span>
+    <span class="vc-open">${esc(S.lang==='ko'?'다시 확인':'Retry')} ↻</span></button>`;
+   const rt=$('bannerRetry');
+   if(rt)rt.onclick=async()=>{S.enrouteState='loading';renderBanner();
+    await Promise.allSettled([pollMissions(true),refreshSummary()])};
+   return;
+  }
+  if(S.user&&!S.enrouteConfirmed&&n===0&&S.enrouteState==='loading'){
+   el.innerHTML=`<div class="voyage-chip" role="status" aria-live="polite">
+    <span class="vc-icon" aria-hidden="true">➤</span>
+    <span class="vc-count">${esc(S.lang==='ko'?'항행 확인 중':'Checking voyages')}</span></div>`;
+   return;
+  }
+  /* 요약 개수가 항행 중이라고 하면 목록 조회 실패와 무관하게 칩을 무조건 표시 */
   if(n>0){
    el.innerHTML=`<button class="voyage-chip" id="bannerToggle" aria-expanded="false">
     <span class="vc-icon" aria-hidden="true">➤</span>
@@ -12317,8 +12339,8 @@ function renderBanner(){
     <span class="vc-fast">${esc(S.lang==='ko'?'목록을 불러오는 중입니다':'Loading voyage list')}</span>
     <span class="vc-open">${esc(t().voyageList)} ▾</span></button>`;
    const tg=$('bannerToggle');
-   if(tg)tg.onclick=async()=>{await pollMissions(true).catch(()=>{});
-    if(!S.enroute.length)location.hash='#/mine'};
+   if(tg)tg.onclick=async()=>{await Promise.allSettled([pollMissions(true),refreshSummary()]);
+    if(!S.enroute.length&&(S.summary?.enroute||0)===0)location.hash='#/mine'};
    return;
   }
   el.innerHTML='';return;
@@ -12341,6 +12363,7 @@ function renderBanner(){
    <span class="vc-icon" aria-hidden="true">➤</span>
    <span class="vc-count">${esc(t().voyageChip(sorted.length))}</span>
    <span class="vc-fast">${esc(t().voyageFastest)} <b>${esc(first.body_name||'—')}</b> · <span data-banner-meta="${firstEta}"></span></span>
+   ${S.enrouteState==='error'?`<span class="vc-fast">${esc(S.lang==='ko'?'갱신 실패 · 마지막 확인 기준':'Refresh failed · last known')}</span>`:''}
    <span class="vc-open">${esc(S.bannerOpen?t().bannerCollapse:t().voyageList)} ${S.bannerOpen?'▴':'▾'}</span></button>`
   +(S.bannerOpen?`<div class="voyage-panel" role="region" aria-label="${esc(t().voyageTitle(sorted.length))}">
    <div class="voyage-panel-head"><div><h3>${esc(t().voyageTitle(sorted.length))}</h3>
@@ -12399,6 +12422,7 @@ function tickCountdowns(){
 async function pollMissions(force){
  if(!S.user)return;
  S.lastMissionPoll=Date.now();
+ if(!S.enroute.length&&!S.enrouteConfirmed){S.enrouteState='loading';renderBanner()}
  const prevIds=new Set(S.enroute.map(m=>m.id));
  try{
   let items;
@@ -12409,8 +12433,10 @@ async function pollMissions(force){
    const d=await api('/api/missions');
    items=normalizeEnroute(d);
   }
-  S.enroute=items;S.enrouteConfirmed=true;
+  S.enroute=items;S.enrouteConfirmed=true;S.enrouteState='ok';S.enrouteError=null;S.enrouteCheckedAt=Date.now();
   updateHeader();renderBanner();
+  /* 목록은 비었는데 요약이 항행 중이면 불일치: 요약 재조회로 칩 근거를 확정 */
+  if(!items.length&&(S.summary?.enroute||0)>0)refreshSummary();
   /* 사라진 항행 = 도착 판정 → 알림 + 행성 화면 갱신 */
   const gone=[...prevIds].filter(id=>!items.some(m=>m.id===id));
   if(gone.length||force){
@@ -12430,11 +12456,15 @@ async function pollMissions(force){
   /* 현재 행성 순위 갱신 */
   const mine=items.find(m=>m.body_id===S.current?.id);
   if(mine&&S.transit)S.transit.rank=mine.rank??S.transit.rank;
- }catch(e){/* 다음 폴링에서 재시도 */}
+ }catch(e){
+  /* 조회 실패를 항행 없음으로 숨기지 않는다. 기존 목록이 있으면 유지하고 오류를 병기한다. */
+  S.enrouteState='error';S.enrouteError=e;renderBanner();
+  throw e;
+ }
 }
 function startPolling(){
  clearInterval(S.pollTimer);
- S.pollTimer=setInterval(()=>{if(S.user&&!document.hidden)pollMissions()},25000);
+ S.pollTimer=setInterval(()=>{if(S.user&&!document.hidden)pollMissions().catch(()=>{})},25000);
  clearInterval(S.notifTimer);
  S.notifTimer=setInterval(()=>{if(S.user)loadNotifications(true)},60000);
 }
@@ -12495,7 +12525,7 @@ async function afterLogin(user,isSignup){
  if(user?.cosmetics_equipped)applyCosmetics(user.cosmetics_equipped);
  S.user={id:user.id,name:user.name||user.email?.split('@')[0]||'captain',email:user.email,is_admin:!!user.is_admin};
  if(user.wallet){S.wallet=user.wallet;S.teleportCores=user.wallet.teleport_cores??0;if(user.wallet.energy)S.energy=user.wallet.energy}
- S.huntDirty=true;S.mineCache=null;S.enroute=[];S.summary=null;S.enrouteConfirmed=false;renderBanner();
+ S.huntDirty=true;S.mineCache=null;S.enroute=[];S.summary=null;S.enrouteConfirmed=false;S.enrouteState='unknown';S.enrouteError=null;renderBanner();
  S.eventState=null;S.eventOdds=null;S.eventGradeOdds=null;S.eventPity=null;
  S.eventHistory=[];S.eventError=null;S.daily=null;hideEventFx();
  updateAuthUI();
@@ -12504,7 +12534,7 @@ async function afterLogin(user,isSignup){
   const a=await api('/api/attendance',{method:'POST',body:'{}'});
   if(a.claimed)notice(t().attendance(a.streak??1));
  }catch(e){}
- await Promise.all([refreshSummary(),pollMissions(),loadTelescopes(),loadNotifications(true)]);
+ await Promise.allSettled([refreshSummary(),pollMissions(),loadTelescopes(),loadNotifications(true)]);
  if(isSignup)notice(t().signupBonus);
  startPolling();
  routeFromHash(true);
@@ -14167,7 +14197,7 @@ function setBootProgress(p){const i=document.querySelector('#bootSkeleton .boot-
    }catch(e){}
    S.teleportCores=me.wallet?.teleport_cores??0;if(me.wallet?.energy)S.energy=me.wallet.energy;
    restoreEnrouteCache();
-   await Promise.all([refreshSummary(),pollMissions(),loadTelescopes(),loadNotifications(true)]);
+   await Promise.allSettled([refreshSummary(),pollMissions(),loadTelescopes(),loadNotifications(true)]);
    startPolling();
   }
  }catch(e){/* 게스트 */}
