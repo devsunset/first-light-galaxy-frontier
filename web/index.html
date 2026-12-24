@@ -548,17 +548,6 @@ body.scope-full-open{overflow:hidden}
 .capture-btn.gold{border-color:var(--accent);color:var(--accent-text);background:rgba(var(--accent-rgb),.24);
  box-shadow:0 0 26px rgba(var(--accent-rgb),.4),inset 0 1px 0 rgba(255,255,255,.25)}
 .capture-btn:disabled{opacity:.62;color:#d7e0ec}
-/* 하단 고정 포착 바: 모바일에서 신호 카드를 눌러 조준이 고정돼도
-   조준경(화면 상단)이 보이지 않으면 바로 포착할 수 있게 탭바 위에 고정 */
-#stickyCapture{position:fixed;left:14px;right:14px;z-index:24;display:none;
- bottom:calc(74px + env(safe-area-inset-bottom));
- padding:10px;border-radius:20px;background:rgba(3,5,9,.86);
- border:1px solid rgba(var(--accent-rgb),.65);backdrop-filter:blur(10px);
- box-shadow:0 18px 48px rgba(0,0,0,.72),0 0 26px rgba(var(--accent-rgb),.28)}
-#stickyCapture.on{display:block}
-#stickyCapture button{width:100%;min-width:0}
-@media (min-width:761px){#stickyCapture{display:none!important}}
-body.sticky-capture-on .b5-fab{bottom:calc(172px + env(safe-area-inset-bottom))}
 .capture-btn .arc{position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none}
 .capture-btn .arc circle{fill:none;stroke:var(--cyan);stroke-width:2.5;stroke-dasharray:176;stroke-dashoffset:176}
 .capture-help{font-family:var(--mono);font-size:12.5px;letter-spacing:.12em;color:#e2eaf5;text-transform:uppercase;white-space:nowrap}
@@ -3972,6 +3961,7 @@ html[lang="ko"] .title-chip{letter-spacing:0!important}
 .sig-stats{padding-right:2px}
 /* 3 포착 버튼: 라벨 넘침·흐림 해소 */
 .capture-row{box-sizing:border-box}
+.capture-row[hidden]{display:none!important}
 .capture-btn{flex:1 1 auto;min-width:min(260px,100%);font-weight:800;color:#fff}
 .capture-btn:disabled{opacity:.88;color:#eef3fa}
 .capture-btn .cap-label{display:block;white-space:normal;overflow:visible;text-overflow:clip;
@@ -6969,7 +6959,7 @@ const SKY_FIELDS=[
  {ra:130,dec:20,name:'Gemini'},{ra:200,dec:-55,name:'Centaurus'}];
 const scope={cx:0,cy:0,zoom:1,zoomTarget:1,vx:0,vy:0,dragging:false,pointers:new Map(),pinchD:0,
  nearest:-1,nearestD:1e9,locked:-1,snr:2,stage:0,startedAt:0,hinted:false,
- captureHold:0,capturing:false,keys:new Set(),noise:[],stars:[],fly:null,field:SKY_FIELDS[0],full:false};
+ captureHold:0,capturing:false,keys:new Set(),noise:[],stars:[],fly:null,field:SKY_FIELDS[0],full:false,userAimed:false};
 const scopeMobile=()=>innerWidth<760;
 const scopeMobileFull=()=>scope.full&&scopeMobile();
 function wrapDeg(d){return((d+540)%360)-180}
@@ -6993,7 +6983,7 @@ function scopeInitWorld(seedStr){
   return{ra:r()*360,dec,s:.4+m*1.7,a:.25+m*.75,ph:r()*7,mag:6-m*5,cosDec:Math.cos(dec*Math.PI/180),
    col:starCols[Math.floor(r()*starCols.length)]}});
  scope.cx=0;scope.cy=0;scope.zoom=1;scope.zoomTarget=1;scope.vx=scope.vy=0;scope.locked=-1;scope.nearest=-1;
- scope.startedAt=performance.now();scope.hinted=false;scope.captureHold=0;scope.fly=null;
+ scope.startedAt=performance.now();scope.hinted=false;scope.captureHold=0;scope.fly=null;scope.userAimed=false;
 }
 function chartCoords(seedStr,count=5){
  /* 결정적 차트 좌표 생성 + 최소 이격 15° 보장 (서버 chart_x/y 없을 때 폴백) */
@@ -7074,7 +7064,7 @@ function scopeStep(dt){
  if(scope.locked>=0){
   /* 포착 홀드 중에는 표류로 고정이 풀려 홀드가 취소되지 않게 유지 */
   if(S.signals[scope.locked]._d>lockOut&&!scope.capturing)scope.locked=-1;
- }else if(bestD<=lockIn)scope.locked=best;
+ }else if(scope.userAimed&&bestD<=lockIn)scope.locked=best;
  if(scope.locked!==prevLocked)onLockChange();
  scope.stage=scope.locked>=0?3:bestD<=150?2:bestD<=300?1:0;
  if(scope.stage>=1&&scope.stage<3&&!document.hidden){
@@ -7086,7 +7076,7 @@ function scopeStep(dt){
  const target=2.1+40*Math.exp(-bestD/170);
  scope.snr+=(target-scope.snr)*Math.min(1,dt*7);
  /* 자석 보조: 드래그/키 입력이 없을 때 96px 안쪽에서 중심 쪽으로 부드럽게 */
- if(!scope.dragging&&scope.keys.size===0&&best>=0&&bestD<96&&bestD>2&&Math.abs(scope.vx)+Math.abs(scope.vy)<2){
+ if(scope.userAimed&&!scope.dragging&&scope.keys.size===0&&best>=0&&bestD<96&&bestD>2&&Math.abs(scope.vx)+Math.abs(scope.vy)<2){
   const sig=S.signals[best],pull=dt*1.5*(1-bestD/96);
   const sp=sigPos(sig);
   scope.magnet=1-bestD/96;
@@ -7532,28 +7522,8 @@ function onLockChange(){
  if(scope.locked>=0){announce(t().locked+' — '+t().signal+' '+sigLabel(scope.locked));sfx('lock');haptic(18)}
 }
 let _capBtn=null;
-/* 모바일: 조준이 고정됐는데 조준경이 화면 밖에 있어도 바로 포착할 수
-   있게 탭바 위에 포착 버튼을 고정한다. 조준경이 보이는 동안에도
-   같은 버튼이 하단에 있어 스크롤 없이 누를 수 있다. */
-let _stickyCap=null,_stickyCapState='';
-function syncStickyCapture(locked,label){
- const show=locked&&S.route==='hunt'&&!scope.full
-  &&!scope.capturing&&!$('attemptBox')?.classList.contains('on')
-  &&!$('discoverReveal')?.classList.contains('on')
-  &&innerWidth<=760;
- const state=show?label:'';
- if(state===_stickyCapState)return;_stickyCapState=state;
- if(!_stickyCap||!_stickyCap.isConnected){
-  _stickyCap=document.createElement('div');_stickyCap.id='stickyCapture';
-  _stickyCap.innerHTML='<button type="button" class="btn capture-btn gold"></button>';
-  _stickyCap.querySelector('button').onclick=()=>captureNow();
-  document.body.appendChild(_stickyCap);
-  if(typeof applySettings==='function')applySettings();
- }
- _stickyCap.classList.toggle('on',show);
- document.body.classList.toggle('sticky-capture-on',show);
- if(show)_stickyCap.querySelector('button').textContent=label;
-}
+/* 포착 버튼은 조준경 안의 것 하나만 쓴다. 하단 고정 복제 버튼을
+   두면 같은 버튼이 두 개로 보이므로 만들지 않는다. */
 function updateCaptureBtn(){
  /* 에너지 칩은 MutationObserver 디바운스에 맡기면 판독값 갱신이 계속
     리셋해 옛 숫자로 남는다. 포착 버튼 갱신 주기에 맞춰 직접 동기화한다. */
@@ -7572,10 +7542,10 @@ function updateCaptureBtn(){
  btn.disabled=false;
  btn.setAttribute('aria-disabled',String(!locked||scope.capturing));
  btn.classList.toggle('is-waiting',!locked);
+ const row=btn.closest('.capture-row');if(row)row.hidden=!locked;
  btn.classList.toggle('gold',locked);
  const arc=btn.querySelector('.arc circle');
  if(arc)arc.style.strokeDashoffset=String(176*(1-clamp(scope.captureHold,0,1)));
- syncStickyCapture(locked,label);
  updateClueBox();
  if(scopeMobileFull())return; /* 카드 목록은 전체화면 뒤에 가려져 있다 */
  const nowC=performance.now();
@@ -8493,10 +8463,7 @@ function loopHUDHTML(){
  else if(energy<=0){title=ko?'관측 에너지가 없습니다':'Out of observation energy';
   sub=ko?'에너지가 차는 동안 이벤트·탐사 장비·정거장을 둘러보세요.':'While energy recharges, browse events, exploration gear and stations.';
   btn=ko?'이벤트 보기':'View events';act='event';}
- else if(locked){const rate=Math.round(signalRate(S.signals[scope.locked])*100);
-  title=ko?`신호 고정 완료 · 발견 성공률 ${rate}%`:`Signal locked · ${rate}% discovery chance`;
-  sub=ko?'포착 버튼을 한 번 누르면 발견 판정이 시작됩니다.':'Tap capture once to start the discovery roll.';
-  btn=ko?'지금 포착하기':'Capture now';act='capture';}
+ /* 고정 시 포착 버튼은 조준경 안의 하나만 쓴다. 여기에 또 만들지 않는다. */
  else{title='';sub='';btn='';act=''}
  if(!title)return'';
  return`<section class="loop-hud" aria-label="${ko?'탐사 진행 단계':'Exploration loop'}">
@@ -8705,7 +8672,7 @@ function renderScopeSide(){
     <button type="button" id="scopeZoomOut" aria-label="${S.lang==='ko'?'축소':'Zoom out'}">−</button>
    </div>
    <div class="readout" id="readout" aria-hidden="true"></div>
-   <div class="capture-row">
+   <div class="capture-row" hidden>
     <span class="capture-help">${t().captureHelp}</span>
     <button type="button" class="btn capture-btn" id="captureBtn">
      <svg class="arc" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"></circle></svg>
@@ -8742,7 +8709,7 @@ function renderHunt(){
  $('clueBox').addEventListener('click',e=>{
   const card=e.target.closest('.sig-card');if(!card)return;
   const sg=S.signals[+card.dataset.sig];if(!sg||scope.capturing)return;
-  scope.fly=sigPos(sg);scope.vx=scope.vy=0;
+  scope.userAimed=true;scope.fly=sigPos(sg);scope.vx=scope.vy=0;
   /* 모바일은 조준경이 화면 상단, 신호 카드는 그 아래에 있어 카드를
      누르면 조준이 화면 밖에서 진행된다. 조준경으로 자동 스크롤해
      비행·고정 과정을 바로 볼 수 있게 한다. */
@@ -8809,7 +8776,7 @@ function bindScopeInput(){
  for(const[id,f]of[['scopeZoomIn',1.045],['scopeZoomOut',1/1.045]]){
   const b=$(id);if(!b)continue;
   let iv=null;
-  const step=()=>{const before=scope.zoomTarget;
+  const step=()=>{scope.userAimed=true;const before=scope.zoomTarget;
    scope.zoomTarget=clamp(scope.zoomTarget*f,.5,scopeZoomMax());
    if(scope.zoomTarget===before)haptic(12)};
   const stop=()=>{if(iv){clearInterval(iv);iv=null}};
@@ -8835,9 +8802,11 @@ function bindScopeInput(){
   if(scope.pointers.size===2){
    const pts=[...scope.pointers.values()];
    const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+   scope.userAimed=true;
    if(scope.pinchD>0)scope.zoom=scope.zoomTarget=clamp(scope.zoom*d/scope.pinchD,.5,scopeZoomMax());
    scope.pinchD=d;return;
   }
+  if(Math.hypot(e.clientX-lastX,e.clientY-lastY)>2)scope.userAimed=true;
   pendX+=e.clientX-lastX;pendY+=e.clientY-lastY;
   lastX=e.clientX;lastY=e.clientY;
   const now=performance.now();
@@ -8870,13 +8839,14 @@ function bindScopeInput(){
  c.addEventListener('wheel',e=>{
   e.preventDefault();
   /* 델타 크기에 비례하는 연속 줌: 계속 굴리면 상한까지 계속 확대된다 */
+  scope.userAimed=true;
   const dy=e.deltaMode===1?e.deltaY*33:e.deltaY;
   scope.zoomTarget=clamp(scope.zoomTarget*Math.exp(-dy*.0016),.5,scopeZoomMax());
  },{passive:false});
  c.addEventListener('keydown',e=>{
-  if(e.key.startsWith('Arrow')){e.preventDefault();scope.keys.add(e.key);scope.vx=scope.vy=0}
-  else if(e.key==='+'||e.key==='='){e.preventDefault();scope.zoomTarget=clamp(scope.zoomTarget*1.3,.5,scopeZoomMax())}
-  else if(e.key==='-'||e.key==='_'){e.preventDefault();scope.zoomTarget=clamp(scope.zoomTarget/1.3,.5,scopeZoomMax())}
+  if(e.key.startsWith('Arrow')){e.preventDefault();scope.userAimed=true;scope.keys.add(e.key);scope.vx=scope.vy=0}
+  else if(e.key==='+'||e.key==='='){e.preventDefault();scope.userAimed=true;scope.zoomTarget=clamp(scope.zoomTarget*1.3,.5,scopeZoomMax())}
+  else if(e.key==='-'||e.key==='_'){e.preventDefault();scope.userAimed=true;scope.zoomTarget=clamp(scope.zoomTarget/1.3,.5,scopeZoomMax())}
   else if(e.key===' '){e.preventDefault();if(!e.repeat)captureNow()}
  });
  c.addEventListener('keyup',e=>{
@@ -11926,8 +11896,8 @@ function applySettings(){
   el.style.zoom=scale===1?'':String(scale);
   el.style.width=scale===1?'':`calc(100vw / ${scale})`;
   el.style.height=scale===1?'':`calc(100dvh / ${scale})`});
- /* 하단 고정 포착 바·설치 배너도 글자 배율을 따라간다 (위치 기준이라 크기 보정 없음) */
- document.querySelectorAll('#stickyCapture,#installBanner').forEach(el=>{
+ /* 설치 배너도 글자 배율을 따라간다 (위치 기준이라 크기 보정 없음) */
+ document.querySelectorAll('#installBanner').forEach(el=>{
   el.style.zoom=scale===1?'':String(scale)});
  const tb=$('tabbar');if(tb){tb.style.zoom=scale===1?'':String(scale);
   tb.style.width=scale===1?'':`calc(100% / ${scale})`}
@@ -14684,7 +14654,6 @@ function showView(route){
   }
  }
  if(route!=='event')hideEventFx();
- if(route!=='hunt'&&typeof syncStickyCapture==='function')syncStickyCapture(false,'');
  document.body.dataset.view=route;
  const titles=S.lang==='ko'
   ?{hunt:'탐사',planet:'행성',mine:'내 행성',ranking:'랭킹',event:'이벤트',catalog:'탐사 장비',board:'게시판',shop:'상점',guild:'탐사단',station:'우주정거장',notes:'유리병 편지'}
