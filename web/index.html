@@ -4829,6 +4829,15 @@ html,body{overscroll-behavior-x:none}
  .voyage-chip .vc-fast{display:none}
  .voyage-panel{position:relative;z-index:46;max-height:56dvh;overflow-y:auto}
 }
+/* 39차: 모바일 탐사 항행 칩 보장 — 헤더 바로 아래 흐름 배치로
+   조준경이 덮을 수 없고, 칩이 있으면 그만큼 본문이 아래로 밀린다. */
+#app>#banner{order:2;flex:0 0 auto;position:relative;z-index:48}
+#app>main{order:3;flex:1 1 auto;min-height:0}
+#banner:not(:empty){min-height:50px}
+@media(max-width:760px){
+ body[data-view="hunt"] #banner:not(:empty){margin:8px 12px 0!important}
+ body[data-view="hunt"] .voyage-chip{min-height:50px!important}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -6593,6 +6602,12 @@ async function loadSignals(rescan=false){
 let huntLoading=null;
 async function enterHunt(force,rescan=false){
  showView('hunt');
+ /* 탐사 진입마다 항행 칩 보장: 캐시 먼저 표시, 오래됐으면 재조회.
+    부팅 조회가 한 번 실패하면 칩이 영영 안 나오던 문제 방지. */
+ if(S.user){
+  if(!S.enroute.length)restoreEnrouteCache();else renderBanner();
+  if(Date.now()-(S.lastMissionPoll||0)>8000)pollMissions().catch(()=>{});
+ }
  if(!force&&!S.huntDirty&&S.signals.length){renderHunt();return}
  if(huntLoading)return huntLoading;
  renderHuntLoading();
@@ -11886,9 +11901,25 @@ function updateHeader(){
  $('authBtn').textContent=S.user?t().logout:t().login;
  updateNotifBadge();
 }
+function saveEnrouteCache(){
+ try{
+  if(S.user&&S.enroute.length)localStorage.setItem('fl-enroute',JSON.stringify(S.enroute.slice(0,50).map(m=>({
+   id:m.id,body_id:m.body_id,body_name:m.body_name,nickname:m.nickname||null,
+   launched_at:m.launched_at,eta_at:m.eta_at,rank:m.rank??null,status:'enroute'}))));
+  else if(S.user)localStorage.removeItem('fl-enroute');
+ }catch(e){}
+}
+function restoreEnrouteCache(){
+ try{
+  const items=JSON.parse(localStorage.getItem('fl-enroute')||'[]');
+  const alive=(Array.isArray(items)?items:[]).filter(m=>m&&m.body_id&&new Date(m.eta_at).getTime()>Date.now());
+  if(alive.length){S.enroute=alive;renderBanner()}
+ }catch(e){}
+}
 function renderBanner(){
  const el=$('banner');
  const list=S.user?S.enroute:(S.myMission?.guest?[S.myMission]:[]);
+ if(S.user)saveEnrouteCache();
  if(!list.length){el.innerHTML='';return}
  const sorted=[...list].sort((a,b)=>new Date(a.eta_at)-new Date(b.eta_at));
  const first=sorted[0],firstEta=new Date(first.eta_at).getTime();
@@ -11965,6 +11996,7 @@ function tickCountdowns(){
 }
 async function pollMissions(force){
  if(!S.user)return;
+ S.lastMissionPoll=Date.now();
  const prevIds=new Set(S.enroute.map(m=>m.id));
  try{
   let items;
@@ -12000,7 +12032,7 @@ async function pollMissions(force){
 }
 function startPolling(){
  clearInterval(S.pollTimer);
- S.pollTimer=setInterval(()=>{if(S.user&&S.enroute.length)pollMissions()},25000);
+ S.pollTimer=setInterval(()=>{if(S.user&&!document.hidden)pollMissions()},25000);
  clearInterval(S.notifTimer);
  S.notifTimer=setInterval(()=>{if(S.user)loadNotifications(true)},60000);
 }
@@ -12063,7 +12095,7 @@ async function afterLogin(user,isSignup){
 $('authBtn').onclick=async()=>{
  if(S.user){
   try{await fetch('/api/auth/logout',{method:'POST'})}catch(e){}
-  S.user=null;S.wallet=null;S.summary=null;S.enroute=[];S.mineCache=null;
+  S.user=null;S.wallet=null;S.summary=null;S.enroute=[];S.mineCache=null;try{localStorage.removeItem('fl-enroute')}catch(e){}
   S.eventState=null;S.eventOdds=null;S.eventGradeOdds=null;S.eventPity=null;
   S.eventHistory=[];S.eventError=null;S.daily=null;hideEventFx();
   S.rockets=[];S.rocketDefs=[];S.rocketId=null;S.rocketsLoaded=false;S.rocketsLoadError=null;S.listings=[];
@@ -13705,6 +13737,7 @@ function setBootProgress(p){const i=document.querySelector('#bootSkeleton .boot-
     if(a.claimed)notice(t().attendance(a.streak??1));
    }catch(e){}
    S.teleportCores=me.wallet?.teleport_cores??0;if(me.wallet?.energy)S.energy=me.wallet.energy;
+   restoreEnrouteCache();
    await Promise.all([refreshSummary(),pollMissions(),loadTelescopes(),loadNotifications(true)]);
    startPolling();
   }
