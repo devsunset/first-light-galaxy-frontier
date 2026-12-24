@@ -4758,6 +4758,31 @@ html,body{overscroll-behavior-x:none}
  #view-planet .planet-scroll{padding-top:14px}
  #view-planet .planet-stage{margin-top:0;padding-top:20px}
 }
+
+/* ═══ 36차: 내 행성 화면이 나왔다 사라짐 ═══
+   로딩 자리표시는 높이를 확보해 본문 교체 시 화면이 튀지 않게 하고,
+   주입 패널은 본문 열 안에만 들어가 전체폭으로 붙지 않게 한다. */
+#view-mine .list-page[data-loading]{min-height:60dvh}
+#view-mine .list-page>.b5-panel{width:auto;max-width:100%;box-sizing:border-box}
+.view>.b5-panel{width:min(1240px,100%);margin-inline:auto;box-sizing:border-box}
+
+/* ═══ 37차: 로그인 상태 전 화면 캡쳐 검수 수정 ═══
+   - 궤적 캔버스(z15)가 행성 패널·별칭 버튼·행성 이름을 덮었다.
+     행성 배경 위, 앱 패널 아래(z3)로 내려 패널 글자를 가리지 않는다.
+   - 모바일 항행 배너 도착 메타가 오른쪽으로 잘렸다.
+   - 모바일 체크리스트·정거장 장식 궤도가 화면 폭을 넘었다.
+   - 모바일 포착 버튼 문구가 좁은 바에서 두 줄로 꺾였다. */
+#traj{z-index:3!important}
+.b5-checklist{max-width:calc(100vw - 28px);box-sizing:border-box}
+#view-hunt .b5-checklist{width:auto}
+@media(max-width:760px){
+ .banner-row{flex-wrap:wrap;row-gap:2px;padding:9px 14px 11px}
+ .banner-row .b-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+ .banner-row .b-meta{flex:1 1 100%;white-space:normal;text-align:left;font-size:11.5px}
+ .station-orbit{right:8px;top:-16px;width:170px;height:170px}
+ .scope-wrap .capture-row{width:min(94%,360px)!important;max-width:94%!important}
+ .capture-row .btn,.capture-row button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -6181,14 +6206,15 @@ function updateReadout(){
 }
 let lastClueKey='';
 const SIG_COLORS=[['#9fe3f2','159,227,242'],['#dcbd85','220,189,133'],['#b3a1d6','179,161,214'],['#8fd6a8','143,214,168'],['#e8a2b8','232,162,184'],['#a8c8ec','168,200,236'],['#e6c98f','230,201,143']];
+function sigLabel(i){return i<26?String.fromCharCode(65+i):String(i+1)}
 function signalCardHTML(sg,i,revealed,status){
  const[sc,rgb]=SIG_COLORS[i%SIG_COLORS.length];
  const stat=(label,val)=>`<span class="sig-stat"><label>${label}</label><b title="${esc(val)}">${esc(val)}</b></span>`;
  const cls='sig-card'+(scope.locked===i?' locked':scope.nearest===i&&S.huntMode==='aim'?' nearest':'');
  return`<button type="button" class="${cls}" data-sig="${i}" style="--sc:${sc};--sc-rgb:${rgb}"
-   aria-label="${t().signal} ${'ABCDEFG'[i]}">
-  <span class="sig-orb" aria-hidden="true">${'ABCDEFG'[i]}</span>
-  <span class="sig-top"><span class="sig-name">${t().signal} ${'ABCDEFG'[i]}</span>
+   aria-label="${t().signal} ${sigLabel(i)}">
+  <span class="sig-orb" aria-hidden="true">${sigLabel(i)}</span>
+  <span class="sig-top"><span class="sig-name">${t().signal} ${sigLabel(i)}</span>
    <span class="sig-grade" style="--gc:${gradeColor(sg.grade)}" title="${esc(t().gradeLabel(sg.grade||1))}">${S.lang==='ko'?'등급':'Grade'} ${sg.grade||1}<span class="dots" aria-hidden="true">${'●'.repeat(Math.ceil((sg.grade||1)/2))}</span></span>
    <span class="sig-rate" style="color:${gradeColor(sg.grade)}">${esc(t().successRateLabel(Math.round(signalRate(sg)*100)))}</span></span>
   <span class="sig-stats">
@@ -6230,7 +6256,7 @@ function hintText(){
 }
 function onLockChange(){
  updateClueBox(true);
- if(scope.locked>=0){announce(t().locked+' — '+t().signal+' '+'ABCDEFG'[scope.locked]);sfx('lock');haptic(18)}
+ if(scope.locked>=0){announce(t().locked+' — '+t().signal+' '+sigLabel(scope.locked));sfx('lock');haptic(18)}
 }
 let _capBtn=null;
 function updateCaptureBtn(){
@@ -7124,7 +7150,7 @@ function drawTraj(now){
  /* 흔들림·펄스를 넣으면 로켓이 궤적선에서 벗어나 항적이 꼬리와
     어긋나 보이므로 궤적 접선 위에 고정한다. */
  const bx=px,by=py;
- const size=mobile?72:96;
+ const size=mobile?54:72;
  drawShip(x,bx,by,ang,size,tr.tier||1,1,now,true);
  drawLabel(x,bx,by-size*.62,t().myRocket(tr.rank??1),true);
 }
@@ -8776,17 +8802,32 @@ async function enterMine(){
  showView('mine');
  const el=$('view-mine');
  if(!S.user){renderGuestMine();return}
- el.innerHTML=`<div class="list-page fade"><div class="kicker">FIRST LIGHT</div>
-  <h1>${t().mineTitle}</h1><p class="desc">${t().loading}</p></div>`;
+ /* 이미 불러오는 중이면 화면을 로딩으로 되돌리지 않는다.
+    중복 진입(탭 재클릭·온라인 복귀·당겨서 새로고침)이 겹치면
+    화면이 나왔다 사라지는 것처럼 깜빡인다. */
+ if(S.mineLoading){S.mineRefreshPending=true;return}
+ const seq=S.mineEnterSeq=(S.mineEnterSeq||0)+1;
+ S.mineLoading=true;
+ /* 캐시가 있으면 먼저 그대로 보여주고 뒤에서 갱신한다 (로딩 깜빡임 방지) */
+ if(S.mineCache){S.mineResetScroll=true;S.mineCacheRenderedOnce=true;renderMine()}
+ else{
+  el.innerHTML=`<div class="list-page fade" data-loading="1"><div class="kicker">FIRST LIGHT</div>
+   <h1>${t().mineTitle}</h1><p class="desc">${t().loading}</p></div>`;
+  el.scrollTop=0;
+ }
  try{
+  /* 일부 API가 실패해도 화면 전체를 오류로 교체하지 않는다.
+     실패한 섹션만 비우고 나머지는 그대로 표시한다. */
   const [summary,enroute,claims,disc,rocketData,marketData]=await Promise.all([
    api('/api/my/summary').catch(()=>null),
-   api('/api/my/missions?status=enroute'),
-   api('/api/my/claims'),
-   api('/api/my/discoveries'),
+   api('/api/my/missions?status=enroute').catch(()=>null),
+   api('/api/my/claims').catch(()=>null),
+   api('/api/my/discoveries').catch(()=>null),
    api('/api/rockets').catch(()=>null),
    api('/api/market/rockets').catch(()=>null),loadTelescopes(),loadDaily(),loadAchievements(),loadAttendanceCalendar(),loadPlanetMarketData(),loadOnboarding(),
    api('/api/inventory').then(d=>{S.inventory=d.inventory||[];S.equipment=d.equipment||null}).catch(()=>{S.inventory=[]})]);
+  if(!enroute&&!claims&&!disc&&!summary)throw new Error(t().loadFail);
+  const enrouteD=enroute||{},claimsD=claims||{},discD=disc||{};
   if(summary)applySummary(summary);
   if(rocketData){
    S.rockets=rocketData.rockets||[];S.rocketsLoaded=true;ensureRocketSelection();
@@ -8794,14 +8835,24 @@ async function enterMine(){
    if(rocketData.wallet)S.wallet=rocketData.wallet;
   }
   if(marketData)S.listings=marketData.listings||[];
+  /* 실패한 섹션은 이전 캐시를 유지해 보이던 내용이 사라지지 않게 한다 */
+  const prevCache=S.mineCache;
   S.mineCache={
-   enroute:(enroute.items||enroute.missions||[]).map(normItem),
-   claims:(claims.items||[]).map(normItem),
-   discoveries:(disc.items||[]).map(normItem),
-   cursors:{claims:claims.next_cursor||null,discoveries:disc.next_cursor||null,past:null}};
-  S.enroute=(enroute.items||enroute.missions||[]);
+   enroute:enroute?(enrouteD.items||enrouteD.missions||[]).map(normItem):(prevCache?.enroute||[]),
+   claims:claims?(claimsD.items||[]).map(normItem):(prevCache?.claims||[]),
+   discoveries:disc?(discD.items||[]).map(normItem):(prevCache?.discoveries||[]),
+   cursors:{claims:claims?claimsD.next_cursor||null:prevCache?.cursors?.claims||null,
+    discoveries:disc?discD.next_cursor||null:prevCache?.cursors?.discoveries||null,
+    past:prevCache?.past?prevCache.cursors?.past||null:null},
+   past:prevCache?.past||null};
+  if(enroute)S.enroute=(enrouteD.items||enrouteD.missions||[]);
   updateHeader();renderBanner();
-  renderMine();
+  /* 늦게 도착한 응답이 다른 화면을 덮거나, 이미 떠난 내 행성 화면을
+     다시 그려 사라진 것처럼 만들지 않게 한다. 캐시만 갱신한다. */
+  if(seq===S.mineEnterSeq&&S.route==='mine'){
+   if(!S.mineCacheRenderedOnce){S.mineResetScroll=true;S.mineCacheRenderedOnce=true}
+   renderMine();
+  }
   /* 지난 항행은 있으면 덧붙인다 (실패해도 무시) */
   api('/api/my/missions?status=arrived').then(d=>{
    const past=(d.items||d.missions||[]).map(normItem)
@@ -8813,10 +8864,20 @@ async function enterMine(){
    }
   }).catch(()=>{});
  }catch(e){
-  el.innerHTML=`<div class="list-page fade"><div class="kicker">FIRST LIGHT</div>
-   <h1>${t().mineTitle}</h1><p class="desc">${esc(e.message||t().loadFail)}</p>
-   <div class="actions"><button class="btn" id="mineRetry">${t().retry}</button></div></div>`;
-  $('mineRetry').onclick=enterMine;
+  /* 캐시로 이미 보여준 화면은 오류로 교체하지 않는다 */
+  if(seq===S.mineEnterSeq&&S.route==='mine'&&!S.mineCache){
+   el.innerHTML=`<div class="list-page fade"><div class="kicker">FIRST LIGHT</div>
+    <h1>${t().mineTitle}</h1><p class="desc">${esc(e.message||t().loadFail)}</p>
+    <div class="actions"><button class="btn" id="mineRetry">${t().retry}</button></div></div>`;
+   el.scrollTop=0;
+   $('mineRetry').onclick=enterMine;
+  }
+ }finally{
+  if(seq===S.mineEnterSeq){
+   S.mineLoading=false;
+   if(S.mineRefreshPending){S.mineRefreshPending=false;
+    if(S.route==='mine')enterMine()}
+  }
  }
 }
 function mineFilterCounts(){
@@ -8834,7 +8895,20 @@ function mineFilterCounts(){
 }
 function renderMine(){
  const el=$('view-mine'),c=S.mineCache;if(!c)return;
+ /* 내 행성 화면인데 뷰가 꺼져 있으면 다시 켠다 (화면 사라짐 방지) */
+ if(S.route==='mine'&&!el.classList.contains('on')){
+  el.classList.add('on');document.body.dataset.view='mine';
+ }
  const sum=S.summary;
+ /* 재렌더 때 스크롤 위치를 유지한다. 내용 교체 중 브라우저 스크롤
+    앵커링이 위치를 옮기면 화면이 사라진 것처럼 보인다. */
+ const prevScroll=S.mineResetScroll?0:el.scrollTop;
+ S.mineResetScroll=false;
+ /* 한 섹션이 깨져도 화면 전체가 비워지지 않게 섹션별로 격리한다 */
+ const safe=fn=>{try{return fn()}catch(e){return''}};
+ const headSections=S.mineFilter.kind==='all'
+  ?safe(onboardingSectionHTML)+safe(dailySectionHTML)+safe(attendanceSectionHTML)
+   +safe(achievementSectionHTML)+safe(collectionSectionHTML)+safe(eventSectionHTML):'';
  el.innerHTML=`<div class="list-page fade">
   <div class="kicker">FIRST LIGHT</div>
   <h1>${t().mineTitle}</h1>
@@ -8844,20 +8918,19 @@ function renderMine(){
    ${curChip('flag',t().secClaims,fmtNum(sum.claims))}
    ${curChip('rocket',t().secEnroute,fmtNum(sum.enroute),sum.enroute>0)}
   </div>`:''}
-  ${mineFilterBarHTML(mineFilterCounts())}
-  ${S.mineFilter.kind==='all'?onboardingSectionHTML()+dailySectionHTML()+attendanceSectionHTML()
-    +achievementSectionHTML()+collectionSectionHTML()+eventSectionHTML():''}
-  ${mineKindVisible('telescopes')?telescopeSectionHTML(false):''}
-  ${mineKindVisible('rockets')?hangarHTML(false):''}
-  ${mineKindVisible('items')?inventorySectionHTML():''}
-  ${mineKindVisible('market')?marketHTML():''}
-  ${mineKindVisible('planetMarket')?planetMarketHTML():''}
-  ${mineKindVisible('enroute')?sectionHTML(t().secEnroute,filterPlanets(c.enroute),'enroute',t().emptyEnroute):''}
-  ${mineKindVisible('claims')?sectionHTML(t().secClaims,filterPlanets(c.claims),'claims',t().emptyClaims,c.cursors.claims,sum?.claims):''}
-  ${mineKindVisible('discoveries')?sectionHTML(t().secDiscoveries,filterPlanets(c.discoveries),'discoveries',t().emptyDiscoveries,c.cursors.discoveries,sum?.discoveries):''}
-  ${mineKindVisible('past')&&c.past?.length?sectionHTML(t().secPast,filterPlanets(c.past),'past','',c.cursors.past):''}
+  ${safe(()=>mineFilterBarHTML(mineFilterCounts()))}
+  ${headSections}
+  ${mineKindVisible('telescopes')?safe(()=>telescopeSectionHTML(false)):''}
+  ${mineKindVisible('rockets')?safe(()=>hangarHTML(false)):''}
+  ${mineKindVisible('items')?safe(inventorySectionHTML):''}
+  ${mineKindVisible('market')?safe(marketHTML):''}
+  ${mineKindVisible('planetMarket')?safe(planetMarketHTML):''}
+  ${mineKindVisible('enroute')?safe(()=>sectionHTML(t().secEnroute,filterPlanets(c.enroute),'enroute',t().emptyEnroute)):''}
+  ${mineKindVisible('claims')?safe(()=>sectionHTML(t().secClaims,filterPlanets(c.claims),'claims',t().emptyClaims,c.cursors.claims,sum?.claims)):''}
+  ${mineKindVisible('discoveries')?safe(()=>sectionHTML(t().secDiscoveries,filterPlanets(c.discoveries),'discoveries',t().emptyDiscoveries,c.cursors.discoveries,sum?.discoveries)):''}
+  ${mineKindVisible('past')&&c.past?.length?safe(()=>sectionHTML(t().secPast,filterPlanets(c.past),'past','',c.cursors.past)):''}
  </div>`;
- paintThumbs(el,[...c.enroute,...c.claims,...c.discoveries,...(c.past||[])]);
+ try{paintThumbs(el,[...c.enroute,...c.claims,...c.discoveries,...(c.past||[])])}catch(e){}
  el.querySelectorAll('[data-open]').forEach(b=>{
   b.onclick=()=>{location.hash='#/planet/'+b.dataset.open};
  });
@@ -8877,8 +8950,12 @@ function renderMine(){
  if(mm)mm.onclick=()=>{S.marketShown=(S.marketShown||12)+12;renderMine()};
  const listForm=$('listForm');
  if(listForm)listForm.onsubmit=e=>{e.preventDefault();marketAction('list')};
- bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindTeleport(el);bindDaily(el);
- bindMineFilter(el);bindAchievements(el);bindOutpost(el);bindItems(el);bindPlanetMarket(el);bindOnboarding(el);bindEnhance(el);bindRefine(el);tickCountdowns();
+ /* 바인딩 중 오류가 나도 이미 그린 화면을 오류 화면으로 교체하지 않는다 */
+ try{
+  bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindTeleport(el);bindDaily(el);
+  bindMineFilter(el);bindAchievements(el);bindOutpost(el);bindItems(el);bindPlanetMarket(el);bindOnboarding(el);bindEnhance(el);bindRefine(el);tickCountdowns();
+ }catch(e){}
+ el.scrollTop=prevScroll;
 }
 async function loadMoreMine(kind,btn){
  const cursor=S.mineCache.cursors[kind];if(!cursor)return;
@@ -13659,9 +13736,14 @@ function b5EnergyPips(){
 /* 시즌 디비전 / 탐사단 목표 / 수집 세트 패널 */
 async function b5Panel(viewId,path,render){
  const view=$(viewId);if(!view||view.querySelector('[data-b5panel="'+path+'"]'))return;
+ /* 로딩 자리표시 화면에는 주입하지 않는다. 로딩이 본문으로 교체될 때
+    패널이 함께 사라졌다가 맨 아래에 다시 붙어 화면이 튀어 보인다.
+    본문 열(.list-page)이 준비된 뒤에만 그 안에 붙인다. */
+ const page=view.querySelector('.list-page');
+ if(!page||page.dataset.loading)return;
  const box=document.createElement('section');box.className='b5-panel b5-fadein';box.dataset.b5panel=path;
  box.innerHTML=`<h3>${b5t('불러오는 중…','Loading…')}</h3>`;
- (view.querySelector('.list-page')||view).appendChild(box);
+ page.appendChild(box);
  try{const d=await api(path);box.innerHTML=render(d)}catch(e){box.innerHTML=`<h3>${b5t('준비 중입니다','Coming soon')}</h3><p>${b5t('이 패널은 아직 서버에서 불러오지 못했습니다. 잠시 후 다시 확인해 주세요.','This panel could not be loaded yet. Please check again soon.')}</p>`}
 }
 function b5DivisionHTML(d){const v=d.division||{};
@@ -13819,8 +13901,10 @@ function b5BindTools(box){
 function b5InjectTools(){
  if(S.route!=='catalog'&&S.route!=='mine')return;
  const view=$('view-'+S.route);if(!view||view.querySelector('.b5-tools'))return;
+ const page=view.querySelector('.list-page');
+ if(!page||page.dataset.loading)return;
  const box=document.createElement('section');box.className='b5-panel b5-tools';box.innerHTML=b5ToolsHTML();
- (view.querySelector('.list-page')||view).appendChild(box);b5BindTools(box);
+ page.appendChild(box);b5BindTools(box);
 }
 new MutationObserver(()=>{clearTimeout(window.__b5tools);window.__b5tools=setTimeout(b5InjectTools,300)})
  .observe(document.body,{childList:true,subtree:true});
@@ -13921,8 +14005,10 @@ function b5SessionHTML(){
 function b5InjectSession(){
  if(S.route!=='mine')return;const view=$('view-mine');
  if(!view||view.querySelector('.b5-session'))return;
+ const page=view.querySelector('.list-page');
+ if(!page||page.dataset.loading)return;
  const box=document.createElement('section');box.className='b5-panel b5-session';box.innerHTML=b5SessionHTML();
- (view.querySelector('.list-page')||view).appendChild(box);
+ page.appendChild(box);
  box.querySelector('#b5Export').onclick=()=>{
   const data={exported_at:new Date().toISOString(),prefs:B5,log:localStorage.getItem('fl-b5-log')||'',
    visit:window.__b5Visit,session:{clicks:b5Clicks,routes:[...b5Routes]}};
@@ -13987,12 +14073,14 @@ setInterval(()=>{if(S.route==='planet'&&S.current?.name){
 function b5RecentInject(){
  if(S.route!=='mine')return;const view=$('view-mine');
  if(!view||view.querySelector('.b5-recent'))return;
+ const page=view.querySelector('.list-page');
+ if(!page||page.dataset.loading)return;
  let rec=[];try{rec=JSON.parse(localStorage.getItem('fl-b5-recent')||'[]')}catch(e){}
  if(!rec.length)return;
  const box=document.createElement('section');box.className='b5-panel b5-recent';
  box.innerHTML=`<h3>🕘 ${b5t('최근 본 행성','Recently Viewed')}</h3>`+
   rec.map(n=>`<span class="b5-chip">${esc(n)}</span>`).join(' ');
- (view.querySelector('.list-page')||view).appendChild(box);
+ page.appendChild(box);
 }
 new MutationObserver(()=>{clearTimeout(window.__b5rec);window.__b5rec=setTimeout(b5RecentInject,450)})
  .observe(document.body,{childList:true,subtree:true});
