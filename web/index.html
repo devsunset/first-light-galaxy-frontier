@@ -5528,7 +5528,7 @@ body:not([data-view="planet"]) #traj{display:none!important}
 .loop-next b{display:block;font-size:16px;line-height:1.35}
 .loop-next span{display:block;margin-top:3px;font-size:12.5px;line-height:1.45;color:var(--muted,#9aa7bd)}
 .loop-next .btn{min-height:52px;padding:0 20px;white-space:nowrap}
-.quick-dock{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.quick-dock{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
 .quick-dock button{min-height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02) 55%,rgba(0,0,0,.3));color:inherit;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
 .quick-dock button:active{transform:translateY(1px)}
 .dr-imagined{margin-top:6px;font-size:11.5px;color:rgba(255,255,255,.62);text-align:center}
@@ -5538,7 +5538,7 @@ body:not([data-view="planet"]) #traj{display:none!important}
 .card,.gc,.sig-card,.cos-card{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 12px 30px rgba(0,0,0,.36)}
 .btn:active{transform:translateY(1px)}
 :focus-visible{outline:2px solid rgba(159,227,242,.9);outline-offset:2px}
-@media(max-width:760px){.loop-next{grid-template-columns:1fr}.loop-next .btn{width:100%}.quick-dock{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px){.loop-next{grid-template-columns:1fr}.loop-next .btn{width:100%}.quick-dock{grid-template-columns:repeat(2,1fr)}}
 @media(prefers-reduced-motion:reduce){.quick-dock button:active,.dr-nick-chip:active,.btn:active{transform:none}}
 /* 메뉴 정보구조: 내 행성=행성 기록, 보유 장비/거래소/성장 분리, 도감=탐사 장비 */
 .mine-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0 8px;padding:6px;border-radius:20px;border:1px solid rgba(200,216,238,.24);background:linear-gradient(160deg,rgba(34,47,68,.72),rgba(7,11,18,.92));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 38px rgba(0,0,0,.42)}
@@ -5646,6 +5646,7 @@ header #authBtn svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) 
       <div class="wallet" id="wallet" hidden></div>
       <span class="captain" id="captain" hidden></span>
       <span class="bell-wrap"><button class="help-btn lg" type="button" id="notifBtn" aria-label="알림" title="알림" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M6 16v-5.5a6 6 0 1 1 12 0V16l1.6 3.2H4.4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 21a2.2 2.2 0 0 0 4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><span class="bell-badge" id="notifBadge" hidden>0</span></span>
+      <button class="help-btn lg" type="button" id="reportBtn" aria-label="건의·버그 신고" title="건의·버그 신고"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><path d="M5 21V4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M5 4.5c3.2-1.8 6.2 1.6 9.5.2 1.6-.7 3.2-.6 4.5.1v8.4c-1.3-.7-2.9-.8-4.5-.1C11.2 14.5 8.2 11.1 5 12.9" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>
       <button class="help-btn lg" type="button" data-help="start" aria-label="도움말 · 용어 설명">?</button>
       <button class="help-btn lg" type="button" data-settings aria-label="사용자 설정" title="사용자 설정"><svg viewBox="0 0 24 24" width="19" height="19" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <button class="help-btn lg auth-btn" type="button" id="authBtn" aria-label="로그인" title="로그인"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.6" stroke="currentColor" stroke-width="1.9"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
@@ -7901,7 +7902,6 @@ function loopHUDHTML(){
   <div class="quick-dock" role="group" aria-label="${ko?'빠른 이동':'Quick links'}">
    <button type="button" data-quick="#/guild">${ko?'탐사단':'Guild'}</button>
    <button type="button" data-quick="#/notes">${ko?'유리병 편지':'Bottle post'}</button>
-   <button type="button" data-quick="#/board">${ko?'건의·버그':'Feedback'}</button>
   </div></section>`;
 }
 document.addEventListener('click',e=>{
@@ -9838,8 +9838,6 @@ function bindMineTabs(root,rerender){
   S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',sort:'recent'};
   S.mineResetScroll=true;rerender();
  });
- const gearDex=root.querySelector('[data-goto-catalog]');
- if(gearDex)gearDex.onclick=()=>{location.hash='#/catalog'};
 }
 function mineFilterActive(){
  const f=S.mineFilter;
@@ -10475,7 +10473,7 @@ function renderMine(){
    ${curChip('rocket',t().secEnroute,fmtNum(sum.enroute),sum.enroute>0)}
   </div>`:''}
   ${mineTabsHTML()}
-  <div class="mine-ia-note"><span>${tabNote}</span>${tab==='gear'?`<button type="button" class="btn" data-goto-catalog>${ko?'탐사 장비 보기':'Open Exploration Gear'}</button>`:''}</div>
+  <div class="mine-ia-note"><span>${tabNote}</span></div>
   ${tab==='growth'?'':safe(()=>mineFilterBarHTML(mineFilterCounts()))}
   ${tabBody}
  </div>`;
@@ -10501,7 +10499,7 @@ function renderMine(){
  if(listForm)listForm.onsubmit=e=>{e.preventDefault();marketAction('list')};
  /* 바인딩 중 오류가 나도 이미 그린 화면을 오류 화면으로 교체하지 않는다 */
  try{
-  bindMineTabs(el,renderMine);bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindTeleport(el);bindDaily(el);
+  bindMineTabs(el,renderMine);bindGotoHunt(el);bindTelescopes(el);bindTeleport(el);bindDaily(el);
   bindMineFilter(el);bindAchievements(el);bindOutpost(el);bindItems(el);bindPlanetMarket(el);bindOnboarding(el);bindEnhance(el);bindRefine(el);tickCountdowns();
  }catch(e){}
  el.scrollTop=prevScroll;
@@ -10731,14 +10729,8 @@ function eventSectionHTML(){
     <p class="gc-note" style="margin-top:5px">${t().evMineSub}</p>
     ${chips.length?`<div class="currency-bar" style="margin-top:13px">${chips.join('')}</div>`:''}
    </div>
-   <button class="btn gold" data-goto-event style="border-radius:10px">${t().evGo}</button>
   </div>
  </article>`;
-}
-function bindGotoEvent(root){
- root.querySelectorAll('[data-goto-event]').forEach(b=>{
-  b.onclick=()=>{location.hash='#/event'};
- });
 }
 /* 게스트 데모 추첨 — 서버와 같은 확률·확정 보장 규칙 */
 function guestDraw(source){
@@ -11324,15 +11316,9 @@ function openSettings(keepPlace=false){
    ${REDUCED?`<p class="settings-note">${esc(S.lang==='ko'
      ?'기기 접근성 설정(움직임 줄이기)이 켜져 있어, 선택과 관계없이 연출이 줄어든 상태로 적용됩니다.'
      :'Your device reduce-motion setting is on, so effects stay reduced regardless of this choice.')}</p>`:''}
-   ${group('lang',h.lang,[['ko','한국어','Korean'],['en','English','영어']],([v,n,sub])=>`<button type="button" class="settings-opt" data-setting="lang" data-value="${v}" aria-pressed="${S.lang===v}"><span>${esc(n)}<small>${esc(sub)}</small></span></button>`)}
   </div><p class="settings-note">${esc(h.note)}</p>
    <div class="actions settings-actions">
-    <button type="button" class="btn" id="settingsTourBtn">${esc(commT().replayTour)}</button>
     <button type="button" class="btn" id="settingsInstallBtn">${esc(commT().installApp)}</button>
-   </div>
-   <div class="legal-links">
-    <button type="button" data-legal="terms">${esc(commT().legalTerms)}</button>
-    <button type="button" data-legal="privacy">${esc(commT().legalPrivacy)}</button>
    </div></div></div>`;
  back.classList.add('on');syncHelpLayer(back);
  back.querySelector('.help-close').onclick=closeHelp;
@@ -11374,8 +11360,6 @@ function openSettings(keepPlace=false){
  };
  const nameInput=back.querySelector('#captainNameInput');
  if(nameInput)nameInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nameSave?.click()}});
- const tourBtn=back.querySelector('#settingsTourBtn');
- if(tourBtn)tourBtn.onclick=()=>{closeHelp();if(S.route!=='hunt')location.hash='#/hunt';setTimeout(()=>startTour(true),S.route==='hunt'?60:700)};
  const instBtn=back.querySelector('#settingsInstallBtn');
  if(instBtn)instBtn.onclick=()=>{closeHelp();promptInstall()};
  if(!keepPlace)requestAnimationFrame(()=>back.querySelector('.help-close')?.focus({preventScroll:true}));
@@ -13109,13 +13093,13 @@ function renderGuestMine(){
   <div class="actions"><button class="btn gold" id="mineLogin">${t().login}</button>
   <button class="btn" data-goto-hunt>${t().emptyCta}</button></div>
   ${mineTabsHTML()}
-  <div class="mine-ia-note"><span>${tabNote}</span>${tab==='gear'?`<button type="button" class="btn" data-goto-catalog>${ko?'탐사 장비 보기':'Open Exploration Gear'}</button>`:''}</div>
+  <div class="mine-ia-note"><span>${tabNote}</span></div>
   ${tabBody}</div>`;
  $('mineLogin').onclick=openAuth;
  bindMineTabs(el,renderGuestMine);
  bindFilterSearch('mineSearch',v=>{S.mineFilter.q=v;renderGuestMine()});
  const gr=$('mineReset');if(gr)gr.onclick=()=>{S.mineFilter.q='';renderGuestMine()};
- bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindPlanetMarket(el);
+ bindGotoHunt(el);bindTelescopes(el);bindPlanetMarket(el);
  scrollMineSection(el);
  if(!S.pmLoaded&&!S.pmLoading)
   loadPlanetMarketData().then(()=>{if(S.route==='mine'&&!S.user)renderGuestMine()});
@@ -13542,7 +13526,6 @@ function seasonRewardHTML(rk){
   <p>${esc(ownT().seasonSub(dateTimeText(new Date(rk.season.week_ends_at).getTime())))}${seasonRangeLabel(rk.season)?` · ${esc(seasonRangeLabel(rk.season))}`:''}</p>${myLine}
   <div class="season-count"><span class="sc-dot"></span>${esc(commT().todaySeason)}
    <span data-countdown="${new Date(rk.season.week_ends_at).getTime()}"></span></div>
-  <div class="actions" style="margin-top:12px"><button type="button" class="btn gold" data-goto-shop="1">${esc(commT().pass)} · ${esc(commT().shop)}</button></div>
   <h3 class="road-subhead" style="margin-top:16px">${esc(rt.seasonRewards)}</h3>
   <table class="season-table"><thead><tr>
    <th>${esc(rt.seasonPlaceCol)}</th><th>${esc(rt.seasonCreditsCol)}</th><th>${esc(rt.seasonShardsCol)}</th>
@@ -14449,11 +14432,7 @@ function todayStripHTML(){
  if(!S.user){
   return`<div class="today-strip">
    <button type="button" class="today-chip gold" data-today="signup">★ ${esc(c.todaySignup)}</button>
-   <button type="button" class="today-chip" data-today="event">✦ ${esc(c.todayEvent)}</button>
    ${weeklyEventChipHTML()}
-   <button type="button" class="today-chip" data-today="guild">⚑ ${esc(advT().guild)}</button>
-   <button type="button" class="today-chip" data-today="station">${curIcon('station')} ${S.lang==='ko'?'우주정거장':'Station'}</button>
-  <button type="button" class="today-chip" onclick="location.hash='#/notes'">${curIcon('bottle')} ${S.lang==='ko'?'유리병 편지':'Bottle post'}</button>
    ${(()=>{try{return localStorage.getItem('fl-sound-hint')?''
      :`<button type="button" class="today-chip" id="soundHint">♪ ${S.lang==='ko'?'소리 켜고 탐사하기':'Turn sound on'}</button>`}catch(e){return''}})()}
    ${resetChip}
@@ -14465,13 +14444,8 @@ function todayStripHTML(){
  const dailyLabel=quests.length?`${c.todayDaily} <b>${done}/${quests.length}</b>${claimable?' · 보상 대기':''}`:c.todayDaily;
  return`<div class="today-strip">
   <button type="button" class="today-chip${claimable?' gold':''}" data-today="daily">◈ ${dailyLabel}</button>
-  <button type="button" class="today-chip" data-today="event">✦ ${esc(c.todayEvent)}</button>
-  <button type="button" class="today-chip" data-today="season">♛ ${esc(c.todaySeason)} <b data-countdown="${seasonEndsAtMs()}"></b></button>
   <button type="button" class="today-chip" data-today="invite">✉ ${esc(c.todayInvite)}</button>
   ${weeklyEventChipHTML()}
-  <button type="button" class="today-chip" data-today="guild">⚑ ${esc(advT().guild)}</button>
-   <button type="button" class="today-chip" data-today="station">${curIcon('station')} ${S.lang==='ko'?'우주정거장':'Station'}</button>
-  <button type="button" class="today-chip" onclick="location.hash='#/notes'">${curIcon('bottle')} ${S.lang==='ko'?'유리병 편지':'Bottle post'}</button>
   ${(()=>{const soon=(S.enroute||[]).filter(m=>m.eta_at&&new Date(m.eta_at).getTime()-Date.now()<600e3
       &&new Date(m.eta_at).getTime()>Date.now())[0];
     return soon?`<button type="button" class="today-chip gold" onclick="location.hash='#/mine'">▲ ${S.lang==='ko'?'곧 도착':'Arriving soon'} · ${esc(soon.body_name||'')}</button>`:''})()}
@@ -14489,13 +14463,9 @@ document.addEventListener('click',e=>{
  const b=e.target.closest?.('[data-today]');if(!b)return;
  const go=b.dataset.today;
  if(go==='signup')openAuth();
- else if(go==='event')location.hash='#/event';
  else if(go==='daily')gotoMineSection('daily');
- else if(go==='season')location.hash='#/ranking';
  else if(go==='shop')location.hash='#/shop';
  else if(go==='invite')location.hash='#/shop';
- else if(go==='guild')location.hash='#/guild';
- else if(go==='station')location.hash='#/station';
  else if(go==='weekly')location.hash='#/guild';
 });
 
