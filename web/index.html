@@ -702,7 +702,7 @@ body.sticky-capture-on .b5-fab{bottom:calc(172px + env(safe-area-inset-bottom))}
 .modal-switch:hover{color:var(--ink)}
 .modal-close{position:absolute;top:8px;right:10px;background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;padding:10px;line-height:1;min-width:44px;min-height:44px}
 
-/* ── 심우주 이벤트 ── */
+/* ── 우주 이벤트 ── */
 .grade-common{--evc:var(--muted)}.grade-rare{--evc:var(--cyan)}
 .grade-epic{--evc:var(--epic)}.grade-legendary{--evc:var(--gold)}
 .ev-status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 26px;margin-top:36px;border-top:1px solid var(--line)}
@@ -5548,7 +5548,7 @@ body:not([data-view="planet"]) #traj{display:none!important}
 .mine-ia-note b{color:var(--accent-text)}
 .mine-ia-note .btn{flex:none;min-height:44px;padding:10px 14px}
 @media(max-width:760px){.mine-tabs{gap:6px;padding:5px}.mine-tabs button{min-height:54px;font-size:12.5px}.mine-ia-note{align-items:stretch;flex-direction:column}.mine-ia-note .btn{width:100%}}
-/* 메뉴 순서 탐사→내 행성→탐사 장비→정거장→이벤트→랭킹: 버튼 간격·높이 균일 */
+/* 메뉴 순서 탐사→내 행성→정거장→탐사 장비→이벤트→랭킹: 버튼 간격·높이 균일 */
 nav.main-nav{gap:4px;align-items:stretch}
 nav.main-nav button{height:44px;min-height:44px;padding:0 clamp(8px,1vw,14px);display:inline-flex;align-items:center;justify-content:center}
 #tabbar{gap:4px}
@@ -5689,7 +5689,7 @@ header #authBtn svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) 
 /* ════════════════ FIRST LIGHT — 조준 탐사 · 발사 상태 기계 · 내 행성 ════════════════ */
 const I18N={
 ko:{nav:{hunt:"탐사",mine:"내 행성",event:"이벤트",catalog:"탐사 장비",ranking:"랭킹",station:"정거장"},sector:"섹터 01",huntTitle:"신호를 추적하세요",
-pick:n=>`신호 ${n}개 발견 · 마음에 드는 신호를 중심에 맞춰 보세요.`,gradeLabel:g=>`신호 등급 ${g}/10 — 높을수록 발견 보상 증가`,sectorName:n=>`섹터 ${String(n).padStart(2,"0")}${n>=4?" · 심우주":""}`,sectorPrev:"이전 섹터",sectorNext:"다음 섹터",sectorLocked:(n,req,cur)=>`섹터 ${n}까지 발견 ${req-cur}회 더`,sectorDeep:"심우주 — 이론상 천체만 포착됩니다",sectorMix:"실측+이론 신호",badgeTheoretical:"이론상 천체",badgeObserved:"실측",descTheoretical:p=>`${p.host_name}를 도는 이론상 천체입니다. 실제 관측 목록 너머의 세계를, 외계행성 관측 분포를 따라 만들어 냈습니다.`,impressionTheoretical:"이론 모델 기반 상상도",
+pick:n=>`신호 ${n}개 발견 · 마음에 드는 신호를 중심에 맞춰 보세요.`,gradeLabel:g=>`신호 등급 ${g}/10 — 높을수록 발견 보상 증가`,sectorName:n=>`섹터 ${String(n).padStart(2,"0")}${n>=4?" · 먼 우주":""}`,sectorPrev:"이전 섹터",sectorNext:"다음 섹터",sectorLocked:(n,req,cur)=>`섹터 ${n}까지 발견 ${req-cur}회 더`,sectorDeep:"먼 우주 — 이론상 천체만 포착됩니다",sectorMix:"실측+이론 신호",badgeTheoretical:"이론상 천체",badgeObserved:"실측",descTheoretical:p=>`${p.host_name}를 도는 이론상 천체입니다. 실제 관측 목록 너머의 세계를, 외계행성 관측 분포를 따라 만들어 냈습니다.`,impressionTheoretical:"이론 모델 기반 상상도",
 aim:"조준",list:"목록",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
 clueHead:"신호 단서",clueWait:"거리·온도·발견 방식 단서는 처음부터 공개됩니다. 단서를 보고 신호를 골라 조준하세요. 화면을 드래그해 이동하고, 휠이나 두 손가락으로 확대할 수 있습니다.",
 clueNear:"신호가 강해지고 있습니다…",locked:"조준 고정 완료 — 지금 포착할 수 있습니다",sigSearch:"탐색 중",sigNear:"접근 중",sigLocked:"조준 고정",sigTapAim:"카드를 누르면 그 신호로 조준이 이동합니다.",
@@ -5822,8 +5822,8 @@ rankChampion:"챔피언",rankPlace:n=>`${n}위`,rankPodium:"상위 탐사대장"
 rankOpenSeat:"빈 자리",rankOpenSeatSub:"다음 탐사대장의 이름이 이곳에 새겨집니다.",
 loadFail:"불러오지 못했습니다.",retry:"다시 시도",loading:"불러오는 중…",
 scopeLabel:"망원경 조준경입니다. 방향키로 이동하고, +/- 키로 확대하세요. 신호를 중심에 맞춘 뒤 Space 키를 한 번 눌러 포착합니다.",
-evKicker:"DEEP SPACE EVENT",evTitle:"심우주 이벤트",
-evSub:"깊은 우주에서 닿은 신호를 관측해 보상을 얻습니다. 현금 뽑기가 아니라, 탐사로 얻은 기회만 사용합니다.",
+evKicker:"SPACE EVENT",evTitle:"우주 이벤트",
+evSub:"우주에서 닿은 신호를 관측해 보상을 얻습니다. 현금 뽑기가 아니라, 탐사로 얻은 기회만 사용합니다.",
 evTickets:"이벤트 티켓",evTicketCount:n=>`티켓 <b>${n}</b>장`,evFreeToday:"오늘의 무료 기회",
 evFreeAvail:"관측 가능",evFreeUsed:"사용 완료",evFreeSub:"하루 1회 무료 관측",
 evPity:"확정 보장 진행",evUntilEpic:n=>`에픽 이상 확정 보장까지 ${n}회`,evUntilLegendary:n=>`전설 확정 보장까지 ${n}회`,
@@ -5843,7 +5843,7 @@ evHistory:"최근 당첨 이력",evHistoryEmpty:"아직 관측 기록이 없습�
 evSourceFree:"무료 기회",evSourceTicket:"티켓",evPityTag:"확정 보장",evPityGuaranteed:"확정 보장으로 얻은 결과입니다.",
 evReward:"보상",evConfirm:"확인",evDuplicate:"이미 처리된 관측 결과입니다.",
 evCredits:"크레딧",evShards:"데이터 조각",evPropellant:"추진제",
-evGo:"이벤트 관측하기",evMineSub:"탐사로 얻은 티켓으로 심우주 신호를 관측합니다.",
+evGo:"이벤트 관측하기",evMineSub:"탐사로 얻은 티켓으로 우주 신호를 관측합니다.",
 arrivedNotice:n=>`${n} 도착 — 탐사권 확보!`,lostNotice:n=>`${n} 항행 종료 — 다른 탐사대가 먼저 도착했습니다.`,
 statSpeed:"속도",statLaunches:"발사",statWins:"선착",statWinRate:"승률",statHull:"내구도",
 statTotalDist:"총 항행",statRadius:"반지름",statTemp:"평형 온도",statDist:"거리",
@@ -5856,7 +5856,7 @@ trainingBoost:"첫 항행 훈련 부스트",
 trainingBoostNote:"첫 항행 훈련 부스트 적용 — 계정 첫 발사는 항행 시간이 최대 30분으로 압축됩니다.",
 trainingBoostApplied:"첫 항행 훈련 부스트 적용 — 최대 30분 안에 도착합니다.",
 dailyTitle:"일일 관측 과제",dailySub:"오늘의 탐사 행동으로 완료하는 과제입니다. 매일 오전 9시(한국 시간)에 초기화되며, 보상은 하루 한 번씩 수령할 수 있습니다.",
-dailyQuests:{discover_planet:["행성 발견 1회","신호를 포착해 행성을 발견하세요."],observe_event:["심우주 이벤트 관측 1회","무료 기회나 티켓으로 이벤트를 관측하세요."],launch_rocket:["로켓 발사 1회","발견한 행성으로 로켓을 발사하세요."]},
+dailyQuests:{discover_planet:["행성 발견 1회","신호를 포착해 행성을 발견하세요."],observe_event:["우주 이벤트 관측 1회","무료 기회나 티켓으로 이벤트를 관측하세요."],launch_rocket:["로켓 발사 1회","발견한 행성으로 로켓을 발사하세요."]},
 dailyClaim:"보상 수령",dailyClaimed:"수령 완료",dailyProgress:(p,t)=>`${p} / ${t}`,
 dailyGuest:"일일 관측 과제는 로그인한 탐사대장에게 매일 주어집니다. 발견·이벤트 관측·발사로 크레딧을 모으세요.",
 dailyDone:r=>`일일 과제 보상 수령 — ${r}`,dailyFail:"과제 보상 수령에 실패했습니다",
@@ -5875,7 +5875,7 @@ actualDiscovery:(y,m)=>`실제 발견 ${y} · ${m}`,
 rankScore:"점수",curEnergy:"에너지",
 discoveryReward:(c,sh)=>`발견 보상 — 크레딧 +${c} · 데이터 조각 +${sh}`},
 en:{nav:{hunt:"HUNT",mine:"MY WORLDS",event:"EVENT",catalog:"GEAR",ranking:"RANKING",station:"STATION"},sector:"SECTOR 01",huntTitle:"Chase the signal",
-pick:n=>`${n} signals found · center one you like.`,gradeLabel:g=>`Signal grade ${g}/10 — higher grade, bigger discovery reward`,sectorName:n=>`SECTOR ${String(n).padStart(2,"0")}${n>=4?" · DEEP SPACE":""}`,sectorPrev:"Previous sector",sectorNext:"Next sector",sectorLocked:(n,req,cur)=>`${req-cur} more discoveries to sector ${n}`,sectorDeep:"Deep space — theoretical bodies only",sectorMix:"Observed + theoretical",badgeTheoretical:"THEORETICAL",badgeObserved:"OBSERVED",descTheoretical:p=>`A theoretical world around ${p.host_name} — procedurally generated beyond the observed catalog, following real exoplanet distributions.`,impressionTheoretical:"Artist's impression from theory",
+pick:n=>`${n} signals found · center one you like.`,gradeLabel:g=>`Signal grade ${g}/10 — higher grade, bigger discovery reward`,sectorName:n=>`SECTOR ${String(n).padStart(2,"0")}${n>=4?" · OUTER SPACE":""}`,sectorPrev:"Previous sector",sectorNext:"Next sector",sectorLocked:(n,req,cur)=>`${req-cur} more discoveries to sector ${n}`,sectorDeep:"Outer space — theoretical bodies only",sectorMix:"Observed + theoretical",badgeTheoretical:"THEORETICAL",badgeObserved:"OBSERVED",descTheoretical:p=>`A theoretical world around ${p.host_name} — procedurally generated beyond the observed catalog, following real exoplanet distributions.`,impressionTheoretical:"Artist's impression from theory",
 aim:"AIM",list:"LIST",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
 clueHead:"SIGNAL CLUES",clueWait:"Science clues (distance band, temperature band, method) are open from the start. Compare and aim. Drag to pan, wheel or pinch to zoom.",
 clueNear:"The signal is strengthening…",locked:"LOCKED ON — ready to capture",sigSearch:"SEARCHING",sigNear:"CLOSING IN",sigLocked:"LOCKED",sigTapAim:"Tap a card to swing the telescope to that signal.",
@@ -6008,8 +6008,8 @@ rankChampion:"CHAMPION",rankPlace:n=>`NO. ${n}`,rankPodium:"TOP CAPTAINS",rankRe
 rankOpenSeat:"OPEN SEAT",rankOpenSeatSub:"The next captain's name will be carved here.",
 loadFail:"Could not load.",retry:"RETRY",loading:"Loading…",
 scopeLabel:"Telescope scope. Arrow keys to pan, +/- to zoom, press Space once to capture when locked on.",
-evKicker:"DEEP SPACE EVENT",evTitle:"Deep Space Event",
-evSub:"Observe signals from deep space and claim their rewards. This is not a cash draw — only chances earned by exploring are used.",
+evKicker:"SPACE EVENT",evTitle:"Space Event",
+evSub:"Observe signals from space and claim their rewards. This is not a cash draw — only chances earned by exploring are used.",
 evTickets:"EVENT TICKETS",evTicketCount:n=>`TICKETS <b>${n}</b>`,evFreeToday:"TODAY'S FREE CHANCE",
 evFreeAvail:"AVAILABLE",evFreeUsed:"USED",evFreeSub:"One free observation a day",
 evPity:"GUARANTEE PROGRESS",evUntilEpic:n=>`Epic or better guaranteed within ${n}`,evUntilLegendary:n=>`Legendary guaranteed within ${n}`,
@@ -6029,7 +6029,7 @@ evHistory:"Recent results",evHistoryEmpty:"No observations yet. Open your first 
 evSourceFree:"FREE CHANCE",evSourceTicket:"TICKET",evPityTag:"GUARANTEED",evPityGuaranteed:"Guaranteed by the pity rule.",
 evReward:"REWARD",evConfirm:"CONFIRM",evDuplicate:"This observation was already processed.",
 evCredits:"credits",evShards:"data shards",evPropellant:"propellant",
-evGo:"OBSERVE THE EVENT",evMineSub:"Observe deep-space signals with tickets earned by exploring.",
+evGo:"OBSERVE THE EVENT",evMineSub:"Observe space signals with tickets earned by exploring.",
 arrivedNotice:n=>`Arrived at ${n} — claim secured!`,lostNotice:n=>`Voyage to ${n} ended — a rival arrived first.`,
 statSpeed:"SPEED",statLaunches:"LAUNCHES",statWins:"FIRST",statWinRate:"WIN RATE",statHull:"HULL",
 statTotalDist:"TOTAL",statRadius:"RADIUS",statTemp:"EQ. TEMP",statDist:"DISTANCE",
@@ -6042,7 +6042,7 @@ trainingBoost:"First-voyage training boost",
 trainingBoostNote:"First-voyage training boost active — your account's first launch is compressed to at most 30 minutes.",
 trainingBoostApplied:"First-voyage training boost applied — arrival within 30 minutes.",
 dailyTitle:"Daily observation quests",dailySub:"Quests completed by today's (UTC) exploration. Each reward can be claimed once a day.",
-dailyQuests:{discover_planet:["Discover 1 planet","Capture a signal and discover a planet."],observe_event:["Observe 1 deep-space event","Use the free chance or a ticket to observe an event."],launch_rocket:["Launch 1 rocket","Launch a rocket to a discovered planet."]},
+dailyQuests:{discover_planet:["Discover 1 planet","Capture a signal and discover a planet."],observe_event:["Observe 1 space event","Use the free chance or a ticket to observe an event."],launch_rocket:["Launch 1 rocket","Launch a rocket to a discovered planet."]},
 dailyClaim:"CLAIM REWARD",dailyClaimed:"CLAIMED",dailyProgress:(p,t)=>`${p} / ${t}`,
 dailyGuest:"Daily observation quests are given to signed-in captains every day. Earn credits by discovering, observing events, and launching.",
 dailyDone:r=>`Daily quest reward claimed — ${r}`,dailyFail:"Failed to claim the quest reward",
@@ -6207,7 +6207,7 @@ function rollVoyageEvent(r=Math.random()){
  if(r<.25)return{id:'solar_tailwind',mul:.5,label_ko:'태양풍 순풍',label_en:'Solar tailwind'};
  if(r<.75)return{id:'calm',mul:1,label_ko:'잔잔한 항로',label_en:'Calm route'};
  if(r<.95)return{id:'headwind',mul:1.6,label_ko:'성간 역풍',label_en:'Interstellar headwind'};
- return{id:'deep_turbulence',mul:2.3,label_ko:'심우주 난류',label_en:'Deep-space turbulence'};
+ return{id:'deep_turbulence',mul:2.3,label_ko:'우주 난류',label_en:'Space turbulence'};
 }
 const voyageClamp=sec=>Math.round(Math.min(VOYAGE_MAX_SEC,Math.max(VOYAGE_MIN_SEC,sec)));
 const propellantCost=r=>({common:100,rare:200,epic:400,legendary:800}[r]??100);
@@ -6697,7 +6697,7 @@ function drawVectorStar(x,px,py,r,col,alpha,spikeLen){
 function drawDeepLayers(x,CX,CY,W,H,ppd,cRa,cDec,viewDeg,now){
  const zoom=scope.zoom;
  viewDeg=Math.max(viewDeg,(W/2)/ppd,(H/2)/ppd)+2;
- /* 심우주 천체: 성운/은하 — 확대할수록 드러나고 크기도 함께 커진다 */
+ /* 우주 천체: 성운/은하 — 확대할수록 드러나고 크기도 함께 커진다 */
  if(zoom>1.6&&!scopeMobileFull()&&!(innerWidth<760&&scope.dragging)){
   const fade=smooth01((zoom-1.6)/2.4),cell=3.2;
   const i0=Math.floor((cRa-viewDeg-2)/cell),i1=Math.floor((cRa+viewDeg+2)/cell);
@@ -6789,7 +6789,7 @@ function drawScope(now){
   x.fillStyle=g}
  x.fillRect(-bw/2,-bh,bw,bh*2);
  x.restore();
- /* 심우주 천체 + 심층 별 레이어 (확대할수록 새로 드러남) */
+ /* 우주 천체 + 심층 별 레이어 (확대할수록 새로 드러남) */
  drawDeepLayers(x,CX,CY,W,H,ppd,cRa,cDec,viewDeg,now);
  /* 실제 별 전체 하늘: 시야 안만 컬링해 벡터로 렌더링 (RA wrap 투영) */
  const starGrow=.72+.34*Math.sqrt(scope.zoom); /* 확대해도 코어는 완만하게 성장 */
@@ -7482,7 +7482,7 @@ function normalizeGuestSignals(planets){
   method:p.discovery_method,grade:signalGrade(p.rarity_score)}));
 }
 
-/* 섹터 구조 (서버 미러): 1~3 실측+이론 혼합, 4+ 심우주 이론 천체만. 무한 생성. */
+/* 섹터 구조 (서버 미러): 1~3 실측+이론 혼합, 4+ 먼 우주 이론 천체만. 무한 생성. */
 /* 신호 등급 1~10 (서버 signalGrade 미러): 희귀도 점수 구간 환산 */
 function signalGrade(score){const bands=[15,22,28,34,40,46,52,60,70];let g=1;
  for(const b of bands){if((Number(score)||0)>=b)g++;else break}return Math.min(10,g)}
@@ -7618,7 +7618,7 @@ const GUEST_TELESCOPES=[
  {...GUEST_TELESCOPE,maker_ko:'뉴턴 헤리티지',maker_en:'Newton Heritage',craft_credits:2500,craft_shards:300,owned:true,equipped:true},
  {id:'scope_radio',tier:4,name_ko:'전파망원경 12m',name_en:'Radio Telescope 12m',maker_ko:'헤르츠 어레이',maker_en:'Hertz Array',max_sector:4,signal_bonus:1,grade_bias:3,zoom_max:32,clue_level:3,craft_credits:7000,craft_shards:800,owned:false,equipped:false},
  {id:'scope_space',tier:5,name_ko:'우주망원경 허블급',name_en:'Space Telescope Hubble-class',maker_ko:'오비탈 옵틱스',maker_en:'Orbital Optics',max_sector:6,signal_bonus:2,grade_bias:3.5,zoom_max:42,clue_level:3,craft_credits:16000,craft_shards:1800,owned:false,equipped:false},
- {id:'scope_interfero',tier:6,name_ko:'광학 간섭계 배열',name_en:'Optical Interferometer Array',maker_ko:'퍼스트라이트 심우주',maker_en:'First Light Deep Space',max_sector:99,signal_bonus:3,grade_bias:4,zoom_max:50,clue_level:3,craft_credits:40000,craft_shards:4000,owned:false,equipped:false}];
+ {id:'scope_interfero',tier:6,name_ko:'광학 간섭계 배열',name_en:'Optical Interferometer Array',maker_ko:'퍼스트라이트 우주',maker_en:'First Light Space',max_sector:99,signal_bonus:3,grade_bias:4,zoom_max:50,clue_level:3,craft_credits:40000,craft_shards:4000,owned:false,equipped:false}];
 function curTelescope(){return S.user?(S.telescope||GUEST_TELESCOPES[0]):GUEST_TELESCOPE}
 function telescopeName(x){return S.lang==='ko'?x.name_ko:x.name_en}
 /* 등급별 최소 줌 상한: 구 DB 값(×2~7.5)이 남아 있어도 고배율이 보장된다 */
@@ -9064,7 +9064,7 @@ function updateFlightScreen(now=nowMs()){
  const rivals=tr.rivalsCount??flightMission?.rivals_enroute??(tr.rivals||[]).length;
  const phase=remain<=0?(ko?'도착 판정 중':'Arrival check')
   :actual<.12?(ko?'대기권 이탈':'Leaving atmosphere')
-  :actual<.55?(ko?'심우주 항행 중':'Deep-space cruise')
+  :actual<.55?(ko?'우주 항행 중':'Space cruise')
   :actual<.88?(ko?'목표 행성 접근 중':'Approaching target')
   :(ko?'감속 · 도착 준비':'Decelerating');
  $('flightKicker').textContent=flightFromChip?(ko?'항행 중 · 로켓 비행':'IN TRANSIT · ROCKET FLIGHT'):(ko?'발사 완료 · 항행 시작':'LAUNCHED · VOYAGE BEGUN');
@@ -9238,7 +9238,7 @@ function tickPlanetStatus(){
  const rank=tr.rank??1;
  const rivalsN=S.rivalsCount??(tr.rivals||[]).length;
  const phase=tr.progress<.12?(ko?'대기권 이탈':'Leaving atmosphere')
-  :tr.progress<.55?(ko?'심우주 항행':'Deep-space cruise')
+  :tr.progress<.55?(ko?'우주 항행':'Space cruise')
   :tr.progress<.88?(ko?'목표 접근':'Approaching target')
   :(ko?'감속 개시':'Decelerating');
  const urgent=remain<=60;
@@ -9352,7 +9352,7 @@ function openDetail(kind,o){
   stats.push([ko?'티어':'Tier',rocketTierLabel(o.tier)]);
   if(o.rarity)stats.push([ko?'희귀도':'Rarity',rarityText(o.rarity)]);
   if(o.owned_count!=null)stats.push([ko?'보유 수량':'Owned',o.owned_count+(ko?'대':'')]);
-  stats.push([ko?'획득 방식':'How to get',o.obtain==='event'?(ko?'심우주 이벤트 보상':'Deep-space event reward'):o.obtain==='craft_event'?(ko?'제작 · 이벤트':'Craft · event'):(ko?'제작':'Craft')]);
+  stats.push([ko?'획득 방식':'How to get',o.obtain==='event'?(ko?'우주 이벤트 보상':'Space event reward'):o.obtain==='craft_event'?(ko?'제작 · 이벤트':'Craft · event'):(ko?'제작':'Craft')]);
  }else if(kind==='telescope'){
   stats.push([ko?'최대 섹터':'Max sector',o.max_sector>=99?(ko?'전체':'All'):o.max_sector]);
   stats.push([ko?'신호 보너스':'Signal bonus','+'+o.signal_bonus]);
@@ -10488,7 +10488,7 @@ function bindGotoHunt(root){
   b.onclick=()=>{location.hash='#/hunt'};
  });
 }
-/* ════════════════ 심우주 이벤트 ════════════════ */
+/* ════════════════ 우주 이벤트 ════════════════ */
 const EVENT_GRADES=['common','rare','epic','legendary'];
 const EVENT_GRADE_ODDS={common:55,rare:30,epic:12,legendary:3};
 const EVENT_PITY={epic_guarantee:15,legendary_guarantee:40};
@@ -10639,7 +10639,7 @@ function renderEvent(){
   <div class="ev-status">
    <div><label>${curIcon('event_ticket')}${t().evTickets}</label>
     <output>${tickets==null?'—':fmtNum(tickets)}<small style="font-size:16px;color:var(--muted)"> ${S.lang==='ko'?'장':'tickets'}</small></output>
-    <div class="sub">${t().evMineSub}<br>${S.lang==='ko'?'티켓 1장으로 심우주 신호를 1회 관측합니다. 등급별 확률과 보상은 아래에 공개돼 있습니다.':'One ticket observes one deep-space signal. Odds and rewards by grade are published below.'}</div></div>
+    <div class="sub">${t().evMineSub}<br>${S.lang==='ko'?'티켓 1장으로 우주 신호를 1회 관측합니다. 등급별 확률과 보상은 아래에 공개돼 있습니다.':'One ticket observes one space signal. Odds and rewards by grade are published below.'}</div></div>
    <div><label>${curIcon('flag')}${t().evFreeToday}</label>
     <output class="word">${st.free_available==null?'—':freeAvail?t().evFreeAvail:t().evFreeUsed}</output>
     <div class="sub">${t().evFreeSub}<br>${S.lang==='ko'?'무료 기회는 한국시간 오전 9시에 초기화되며, 티켓 관측과 같은 확률·확정 보장이 적용됩니다.':'The free chance resets at 09:00 KST, with the same odds and guarantees as ticket draws.'}</div></div>
@@ -10873,7 +10873,7 @@ ko:{title:'탐사 안내 · 용어 사전',sub:'등급과 조건이 무슨 뜻�
  {id:'sector',title:'섹터 — 더 먼 우주로 나가는 단계',body:`<p><b>섹터</b>는 관측 구역입니다. 섹터가 깊을수록 먼 행성과 고등급 신호가 나옵니다.</p>
   <ul><li>해금 조건: 누적 발견 <b>(섹터−1)×3회</b> + 그 섹터를 볼 수 있는 <b>망원경 등급</b>.</li>
   <li>섹터 1~3: 실제 관측된 행성(실측) 신호에 이론상 천체 신호가 섞입니다.</li>
-  <li>섹터 4 이상(심우주): 이론상 천체만 포착됩니다. 거리는 최대 12만 광년까지 뻗습니다.</li></ul>`},
+  <li>섹터 4 이상(먼 우주): 이론상 천체만 포착됩니다. 거리는 최대 12만 광년까지 뻗습니다.</li></ul>`},
  {id:'energy',title:'관측 에너지와 발견 성공률',body:`<p><b>관측 에너지</b>는 발견 시도의 비용입니다. 한 사람이 무한정 발견하지 못하게 막는 장치입니다.</p>
   <ul><li>최대 12개, 시도 1회당 1개 소모, <b>30분마다 1개</b> 재생됩니다. (게스트 데모는 90초마다 1개)</li>
   <li>성공률은 신호 등급이 높을수록 낮고, 망원경이 좋을수록, 실패가 쌓일수록 높아집니다.</li>
@@ -10899,7 +10899,7 @@ ko:{title:'탐사 안내 · 용어 사전',sub:'등급과 조건이 무슨 뜻�
  {id:'rarity',title:'희귀도 — 일반 · 희귀 · 에픽 · 전설',body:`<p>행성·로켓·아이템·이벤트에 공통으로 쓰는 등급입니다. 카드 테두리 색으로 구분됩니다.</p>
   <ul><li><b>일반</b> — 가장 흔합니다.</li><li><b>희귀</b> — 눈에 띄는 세계와 장비.</li>
   <li><b>에픽</b> — 드뭅니다. 발견자 우선 발사 기간도 길어집니다.</li>
-  <li><b>전설</b> — 극히 드뭅니다. 전설 로켓은 심우주 이벤트 보상으로만 얻을 수 있습니다.</li></ul>
+  <li><b>전설</b> — 극히 드뭅니다. 전설 로켓은 우주 이벤트 보상으로만 얻을 수 있습니다.</li></ul>
   <p>신호 등급(1~10)이 발견의 난이도와 보상을, 희귀도가 세계와 장비의 격을 나타냅니다.</p>`},
  {id:'origin',title:'실측 vs 이론상 천체',body:`<p><b>실측</b> 행성은 NASA 외계행성 카탈로그에 실제로 관측·등록된 행성입니다. 이름·거리·반지름·온도 등은 관측 데이터이며, 측정되지 않은 값은 "미측정"으로 표시합니다. 배경 별도 실제 별 카탈로그(HYG) 기준입니다.</p>
   <p><b>이론상 천체</b>는 실측 카탈로그 너머를 무한히 탐사할 수 있게, 실제 외계행성 분포를 따라 절차 생성한 세계입니다. 보라색 배지로 구분되며 실측인 척하지 않습니다. 발견·소유·거래는 실측과 똑같이 동작합니다.</p>
@@ -10919,11 +10919,11 @@ ko:{title:'탐사 안내 · 용어 사전',sub:'등급과 조건이 무슨 뜻�
   <li><b>크레딧</b> — 제작과 거래의 기본 화폐. 발견·일일 과제·출석·거래로 법니다.</li>
   <li><b>데이터 조각</b> — 로켓·망원경 제작 재료. 발견 보상이 주 수입원입니다.</li>
   <li><b>추진제</b> — 발사 비용. 출석과 이벤트로 보충합니다.</li>
-  <li><b>이벤트 티켓</b> — 심우주 이벤트 관측 기회. 발견(하루 최대 3장)·도착(하루 최대 2장)·출석으로 얻습니다.</li>
+  <li><b>이벤트 티켓</b> — 우주 이벤트 관측 기회. 발견(하루 최대 3장)·도착(하루 최대 2장)·출석으로 얻습니다.</li>
   <li><b>전초기지 유지비</b> — 개발한 행성은 단계·보유 곳수·행성 등급에 비례한 유지비가 수령 시 생산량에서 차감됩니다. 지갑에서 직접 빠지지는 않습니다.</li>
   <li><b>관측 에너지</b> — 발견 시도 비용. 시간으로 재생됩니다.</li></ul>
   <p>성능 장비와 재화는 현금으로 팔지 않습니다.</p>`},
- {id:'event',title:'심우주 이벤트와 확정 보장',body:`<p>탐사로 얻은 티켓이나 하루 1회 무료 기회로 관측합니다. 현금 뽑기가 아닙니다.</p>
+ {id:'event',title:'우주 이벤트와 확정 보장',body:`<p>탐사로 얻은 티켓이나 하루 1회 무료 기회로 관측합니다. 현금 뽑기가 아닙니다.</p>
   <ul><li>등급 확률: 일반 55% · 희귀 30% · 에픽 12% · 전설 3% (전부 공개).</li>
   <li><b>확정 보장</b> — 15회 안에 에픽 이상, 40회 안에 전설이 확정 보장됩니다.</li>
   <li>에픽·전설 결과에는 보너스 로켓이 함께 올 수 있습니다.</li></ul>`},
@@ -10952,10 +10952,10 @@ en:{title:'Expedition Guide · Glossary',sub:'What every grade and condition mea
   <tr><td>7–8</td><td>~55–48%</td><td>Rare — rivals will come</td></tr>
   <tr><td>9–10</td><td>~42–35%</td><td>Legendary class — very scarce</td></tr></table>
   <p>* With a T1 telescope. Each telescope tier adds +4%, each failure +12% (analysis), capped at 98%.</p>`},
- {id:'sector',title:'Sectors — steps into deeper space',body:`<p>A <b>sector</b> is an observation region. Deeper sectors hold farther planets and higher-grade signals.</p>
+ {id:'sector',title:'Sectors — steps into farther space',body:`<p>A <b>sector</b> is an observation region. Farther sectors hold more distant planets and higher-grade signals.</p>
   <ul><li>Unlock: <b>(sector−1)×3</b> total discoveries plus a <b>telescope tier</b> that can see that sector.</li>
   <li>Sectors 1–3 mix observed planets with theoretical signals.</li>
-  <li>Sector 4+ (deep space) is theoretical bodies only, out to 120,000 ly.</li></ul>`},
+  <li>Sector 4+ (outer space) is theoretical bodies only, out to 120,000 ly.</li></ul>`},
  {id:'energy',title:'Observation energy and discovery chance',body:`<p><b>Observation energy</b> is the cost of a discovery attempt — it stops one captain from discovering everything by clicking forever.</p>
   <ul><li>Max 12, one attempt costs 1, regenerates <b>1 per 30 minutes</b> (guest demo: 1 per 90 seconds).</li>
   <li>Chance falls with signal grade and rises with telescope tier and accumulated failures.</li>
@@ -10981,7 +10981,7 @@ en:{title:'Expedition Guide · Glossary',sub:'What every grade and condition mea
  {id:'rarity',title:'Rarity — Common · Rare · Epic · Legendary',body:`<p>The shared grade for planets, rockets, items, and events, shown by card frame color.</p>
   <ul><li><b>Common</b> — the most frequent.</li><li><b>Rare</b> — notable worlds and gear.</li>
   <li><b>Epic</b> — scarce, with a longer discoverer window.</li>
-  <li><b>Legendary</b> — extremely scarce. Legendary rockets come only from deep-space event rewards.</li></ul>
+  <li><b>Legendary</b> — extremely scarce. Legendary rockets come only from space event rewards.</li></ul>
   <p>Signal grade (1–10) sets discovery difficulty and reward; rarity sets the class of the world or gear.</p>`},
  {id:'origin',title:'Observed vs theoretical bodies',body:`<p><b>Observed</b> planets are real entries in the NASA Exoplanet Archive. Names, distances, radii, and temperatures are measured data; unmeasured values are shown as unmeasured. Background stars come from the real HYG catalog.</p>
   <p><b>Theoretical bodies</b> are procedurally generated beyond the observed catalog, following real exoplanet distributions, so exploration never runs out. They carry a violet badge and never pretend to be observed. Discovery, claims, and trading work the same.</p>
@@ -11001,10 +11001,10 @@ en:{title:'Expedition Guide · Glossary',sub:'What every grade and condition mea
   <li><b>Credits</b> — basic currency for crafting and trading, earned by discovery, daily quests, attendance, and trades.</li>
   <li><b>Data shards</b> — crafting material for rockets and telescopes, mainly from discovery rewards.</li>
   <li><b>Propellant</b> — launch fuel, refilled by attendance and events.</li>
-  <li><b>Event tickets</b> — deep-space observation chances from discovery, attendance, and arrival.</li>
+  <li><b>Event tickets</b> — space-event observation chances from discovery, attendance, and arrival.</li>
   <li><b>Observation energy</b> — discovery attempt cost, regenerated over time.</li></ul>
   <p>Performance gear and currencies are never sold for cash.</p>`},
- {id:'event',title:'Deep-space events and guarantees (pity)',body:`<p>Observe with tickets earned by exploring, or one free chance a day. This is not a cash draw.</p>
+ {id:'event',title:'Space events and guarantees (pity)',body:`<p>Observe with tickets earned by exploring, or one free chance a day. This is not a cash draw.</p>
   <ul><li>Grade odds: common 55% · rare 30% · epic 12% · legendary 3% — all published.</li>
   <li><b>Guarantee</b> — epic or better within 15 observations, legendary within 40.</li>
   <li>Epic and legendary results can include a bonus rocket.</li></ul>`},
@@ -11219,7 +11219,7 @@ async function syncSettingsFromAccount(){
 const SETTINGS_T={
  ko:{title:'사용자 설정',sub:'테마와 폰트, 글자 크기를 취향대로 바꾸세요. 로그인하면 계정에도 저장됩니다.',
   theme:'색상 테마',font:'제목 폰트',fontScale:'글자 크기',sound:'축하 사운드',effects:'연출 강도',lang:'언어',
-  themes:[['deep','딥 스페이스','기본 금빛 관측소'],['nebula','네뷸라 바이올렛','보라 성운'],
+  themes:[['deep','우주','기본 금빛 관측소'],['nebula','네뷸라 바이올렛','보라 성운'],
           ['solar','솔라 골드','태양의 주황빛'],['ocean','오션 시안','심해의 청록빛']],
   fonts:[['display','게임 디스플레이','굵고 강렬한 제목'],['serif','천문 세리프','고전 관측 기록 느낌'],
          ['sans','깔끔한 고딕','본문과 같은 서체']],
@@ -11234,7 +11234,7 @@ const SETTINGS_T={
   sfxVol:'효과음 볼륨',musicVol:'배경음 볼륨',captainNameSaved:'별명이 저장됐습니다.',captainNameBad:'별명은 2자 이상 24자 이하로 입력해 주세요.'},
  en:{title:'Settings',sub:'Tune theme, fonts, and text size. Signed-in settings also save to your account.',
   theme:'Color theme',font:'Title font',fontScale:'Text size',sound:'Celebration sound',effects:'Effects',lang:'Language',
-  themes:[['deep','Deep Space','Default golden observatory'],['nebula','Nebula Violet','Violet nebula'],
+  themes:[['deep','Space','Default golden observatory'],['nebula','Nebula Violet','Violet nebula'],
           ['solar','Solar Gold','Solar orange'],['ocean','Ocean Cyan','Deep-sea teal']],
   fonts:[['display','Game display','Bold, striking titles'],['serif','Astronomy serif','Classic observation log'],
          ['sans','Clean sans','Same face as body text']],
@@ -11698,7 +11698,7 @@ function renderBoard(){
 /* 메뉴 스와이프: 화면 본문을 좌우로 스와이프하면 탭 이동.
    조준경 패닝·입력·모달·가로 스크롤 영역에서는 제외하고,
    세로 스크롤과 충돌하지 않게 방향을 판정한다. */
-const SWIPE_TABS=['hunt','mine','catalog','station','event','ranking'];
+const SWIPE_TABS=['hunt','mine','station','catalog','event','ranking'];
 let swipeStart=null,swipeSuppressClickUntil=0;
 document.addEventListener('touchstart',e=>{
  const t=e.touches[0];if(!t||e.touches.length>1){swipeStart=null;return}
@@ -11745,7 +11745,7 @@ const OWN_T={
   streak:n=>`연속 ${n}일`,totalDays:n=>`누적 ${n}일`,nextReward:'다음 출석 보상',
   milestone:d=>`연속 ${d}일 보상`,dow:['일','월','화','수','목','금','토'],
   inventory:'보유 아이템',inventorySub:'이벤트와 탐사로 얻은 아이템입니다.',
-  inventoryEmpty:'아직 보유 아이템이 없습니다. 심우주 이벤트에서 얻어보세요.',
+  inventoryEmpty:'아직 보유 아이템이 없습니다. 우주 이벤트에서 얻어보세요.',
   qty:n=>`보유 ${n}개`,itemEquip:'장착',itemEquipped:'장착 중 · 해제',itemUse:'사용',
   itemOpen:'상자 개봉',itemDismantle:'분해해 조각 얻기',itemBlueprint:'설계도 적용',
   itemPassive:'보유 보너스 적용 중',itemTeleport:'항행 중 행성 화면에서 사용',
@@ -11780,7 +11780,7 @@ const OWN_T={
   streak:n=>`${n}-day streak`,totalDays:n=>`${n} days total`,nextReward:'Next check-in reward',
   milestone:d=>`${d}-day streak reward`,dow:['S','M','T','W','T','F','S'],
   inventory:'Owned items',inventorySub:'Items earned from events and exploration.',
-  inventoryEmpty:'No items yet. Earn them in deep-space events.',
+  inventoryEmpty:'No items yet. Earn them in space events.',
   qty:n=>`${n} held`,itemEquip:'Equip',itemEquipped:'Equipped · remove',itemUse:'Use',
   itemOpen:'Open box',itemDismantle:'Dismantle for shards',itemBlueprint:'Apply blueprint',
   itemPassive:'Passive bonus active',itemTeleport:'Use from a planet screen in transit',
@@ -12094,7 +12094,7 @@ function rocketTraits(r){
 function telescopeTraits(x){
  const ko=S.lang==='ko',pros=[],cons=[];
  const zoom=effectiveZoom(x);
- if(zoom>=40)pros.push(ko?`최대 ×${zoom} 확대 — 심우주까지 선명`:`×${zoom} zoom, deep-space clarity`);
+ if(zoom>=40)pros.push(ko?`최대 ×${zoom} 확대 — 먼 우주까지 선명`:`×${zoom} zoom, clarity across distant space`);
  else if(zoom>=20)pros.push(ko?`×${zoom} 확대`:`×${zoom} zoom`);
  if(x.signal_bonus>=2)pros.push(ko?`스캔 신호 +${x.signal_bonus}개`:`+${x.signal_bonus} signals per scan`);
  if(x.grade_bias>=3.5)pros.push(ko?'고등급 신호가 잘 잡힘':'Attracts high-grade signals');
@@ -13910,8 +13910,8 @@ document.addEventListener('keydown',e=>{
 $('authForm').onsubmit=e=>e.preventDefault();
 /* ════════════════ 라우팅 ════════════════ */
 function renderNav(){
- /* 메뉴 순서: 탐사 → 내 행성 → 탐사 장비 → 정거장 → 이벤트 → 랭킹 (모바일/데스크톱 동일) */
- const items=['hunt','mine','catalog','station','event','ranking'];
+ /* 메뉴 순서: 탐사 → 내 행성 → 정거장 → 탐사 장비 → 이벤트 → 랭킹 (모바일/데스크톱 동일) */
+ const items=['hunt','mine','station','catalog','event','ranking'];
  const html=items.map(r=>`<button data-nav="${r}" aria-current="${S.route===r||(r==='hunt'&&S.route==='planet')?'page':'false'}">${t().nav[r]}</button>`).join('');
  $('mainNav').innerHTML=html;$('tabbar').innerHTML=html;
  document.querySelectorAll('[data-nav]').forEach(b=>{
@@ -13928,7 +13928,7 @@ document.addEventListener('keydown',e=>{
  const tag=(e.target?.tagName||'').toLowerCase();
  if(['input','textarea','select'].includes(tag)||e.target?.isContentEditable)return;
  if(document.querySelector('.help-back.on,.modal-back.on,.profile-back.on,.confirm-back.on,#tourRoot.on,#authModal.on'))return;
- const routes=['hunt','mine','catalog','station','event','ranking','notes','board'];
+ const routes=['hunt','mine','station','catalog','event','ranking','notes','board'];
  if(e.key>='1'&&e.key<='8'){location.hash='#/'+routes[Number(e.key)-1]}
  else if(e.key==='?'){e.preventDefault();openHelp()}
  else if(e.key===','){e.preventDefault();openSettings()}
@@ -14005,7 +14005,7 @@ addEventListener('hashchange',routeFromHash);
   if(document.querySelector('.modal-back.on,.help-back.on,#attemptBox.on,#tourRoot.on'))return;
   const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
   if(Math.abs(dx)<90||Math.abs(dy)>60)return;
-  const tabs=['hunt','mine','catalog','station','event','ranking'];
+  const tabs=['hunt','mine','station','catalog','event','ranking'];
   const i=tabs.indexOf(S.route);if(i<0)return;
   const next=tabs[i+(dx<0?1:-1)];
   if(next)location.hash='#/'+next;
@@ -14078,7 +14078,7 @@ const COMM_T={
    {title:'망원경으로 조준하세요',body:'화면을 드래그해 하늘을 둘러보고, 신호를 조준경 중심에 맞추면 조준이 고정됩니다. 휠이나 두 손가락으로 확대할 수도 있습니다.'},
    {title:'포착은 발견이 아닙니다',body:'조준이 고정되면 포착 버튼을 클릭하세요. 그다음 발견 시도를 선택해야 최초 발견자로 기록됩니다. 성공 확률과 에너지 비용이 먼저 표시됩니다.'},
    {title:'발사해서 선착하세요',body:'발견한 행성은 로켓이 먼저 도착한 탐사대가 탐사권을 가집니다. 발견자에게는 먼저 발사할 수 있는 우선 기간이 주어집니다.'},
-   {title:'매일 돌아올 이유',body:'출석·일일 과제·주간 리그·심우주 이벤트로 크레딧과 부품을 모아 더 좋은 망원경과 로켓을 만드세요. 도움말(?)에서 언제든 이 안내를 다시 볼 수 있습니다.'}],
+   {title:'매일 돌아올 이유',body:'출석·일일 과제·주간 리그·우주 이벤트로 크레딧과 부품을 모아 더 좋은 망원경과 로켓을 만드세요. 도움말(?)에서 언제든 이 안내를 다시 볼 수 있습니다.'}],
   legalTerms:'이용약관',legalPrivacy:'개인정보처리방침',
   installTitle:'홈 화면에 FIRST LIGHT 설치',installDesc:'앱처럼 빠르게 열고, 오프라인에서도 탐사할 수 있습니다.',
   installYes:'설치',installLater:'나중에',
@@ -14116,7 +14116,7 @@ const COMM_T={
    {title:'Aim the telescope',body:'Drag to sweep the sky and center a signal to lock on. Scroll or pinch to zoom.'},
    {title:'Capture is not discovery',body:'Once locked, click the capture button. Then choose to attempt discovery to be recorded as first discoverer. Odds and energy cost are shown first.'},
    {title:'Launch and arrive first',body:'The claim goes to the first rocket to arrive. As discoverer, you get a priority launch window.'},
-   {title:'Reasons to return daily',body:'Attendance, daily quests, the weekly league, and deep-space events fund better telescopes and rockets. Replay this guide anytime from Help (?).'}],
+   {title:'Reasons to return daily',body:'Attendance, daily quests, the weekly league, and space events fund better telescopes and rockets. Replay this guide anytime from Help (?).'}],
   legalTerms:'Terms of Service',legalPrivacy:'Privacy Policy',
   installTitle:'Install FIRST LIGHT',installDesc:'Open it like an app and explore even offline.',
   installYes:'Install',installLater:'Later',
@@ -16219,7 +16219,7 @@ function b5GlossaryInject(){
  w.innerHTML=`<b>🌌 ${b5t('우주 날씨 분포','Space Weather Odds')}</b>`+
   [[b5t('워프 창','Warp window'),5,'×0.05'],[b5t('태양풍 순풍','Tailwind'),20,'×0.5'],
    [b5t('잔잔한 항로','Calm'),50,'×1'],[b5t('성간 역풍','Headwind'),20,'×1.6'],
-   [b5t('심우주 난류','Turbulence'),5,'×2.3']]
+   [b5t('우주 난류','Space turbulence'),5,'×2.3']]
   .map(([n,p,m])=>`<p>${n} ${m} · ${p}%</p>${b5Bar(p,`${n} ${b5t('확률','odds')}`)}`).join('');
  tools.appendChild(w);
 }

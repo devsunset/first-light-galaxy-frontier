@@ -57,7 +57,7 @@ export function rollVoyageEvent(rand = Math.random()) {
   if (rand < 0.25) return { id: 'solar_tailwind', mul: 0.5, label_ko: '태양풍 순풍', label_en: 'Solar tailwind' };
   if (rand < 0.75) return { id: 'calm', mul: 1, label_ko: '잔잔한 항로', label_en: 'Calm route' };
   if (rand < 0.95) return { id: 'headwind', mul: 1.6, label_ko: '성간 역풍', label_en: 'Interstellar headwind' };
-  return { id: 'deep_turbulence', mul: 2.3, label_ko: '심우주 난류', label_en: 'Deep-space turbulence' };
+  return { id: 'deep_turbulence', mul: 2.3, label_ko: '우주 난류', label_en: 'Space turbulence' };
 }
 export function voyageDurationSec(distanceLy, rarityTier, speedFactor, rand = Math.random()) {
   const factor = Math.max(0.1, Number(speedFactor) || 1);
@@ -255,7 +255,7 @@ export function rewardFor({ rank, rarityTier, isDiscoverer, photoFinish, propell
   };
 }
 
-// ───────────────────────── 심우주 이벤트 (랜덤 당첨, 순수 로직) ─────────────────────────
+// ───────────────────────── 우주 이벤트 (랜덤 당첨, 순수 로직) ─────────────────────────
 //
 // 원칙: 현금 유료 뽑기 금지. 티켓은 탐사 활동(가입/발견/출석/도착)으로만 얻고,
 // 하루 1회 무료 기회가 있다. 확률은 아래 표가 단일 출처이며 UI에 전부 공개한다.
@@ -273,8 +273,8 @@ export const EVENT_TABLE = [
     reward: { credits: 0, data_shards: 0, propellant: 300, items: {} } },
   { id: 'signal_amplify', grade: 'common', probability: 25,
     name_ko: '신호 증폭', name_en: 'Signal Amplification',
-    desc_ko: '심우주 신호가 증폭되어 관측 데이터가 쏟아졌다.',
-    desc_en: 'A deep-space signal amplified, flooding in observation data.',
+    desc_ko: '우주 신호가 증폭되어 관측 데이터가 쏟아졌다.',
+    desc_en: 'A space signal was amplified, flooding in observation data.',
     reward: { credits: 0, data_shards: 60, propellant: 0, items: {} } },
   { id: 'supply_capsule', grade: 'rare', probability: 18,
     name_ko: '보급 캡슐', name_en: 'Supply Capsule',
@@ -481,7 +481,7 @@ export function skyChartCoords(signals, seed = '', { range = CHART_RANGE_DEG, mi
 //  - 행성 반지름: 슈퍼지구·서브넵튠 봉우리 + 가스거인 꼬리 (관측 반지름 분포)
 //  - 질량: 반지름 구간별 질량-반지름 관계 + 산포
 //  - 공전주기 → 케플러 제3법칙으로 궤도반경, 모항성 광도로 평형온도 계산
-// 섹터 구조: 1~3은 실측 중심 + 이론 신호 혼합, 4+ 심우주는 전부 이론 천체.
+// 섹터 구조: 1~3은 실측 중심 + 이론 신호 혼합, 4+ 먼 우주는 전부 이론 천체.
 // 실측이 소진돼도 이론 신호로 채워 스캔은 절대 마르지 않는다.
 export const THEORETICAL_SOURCE = 'FIRST LIGHT Theoretical Survey (procedural)';
 export const THEORETICAL_GEN_VERSION = 1;
@@ -490,7 +490,7 @@ export const THEORETICAL_GEN_VERSION = 1;
 export const TELEPORT_ITEM_ID = 'teleport_core';
 export const TELEPORT_PRICE = { credits: 30000, data_shards: 1500 };
 
-/** 섹터별 신호 수/이론 신호 수. 섹터 4+는 심우주(이론 천체만). */
+/** 섹터별 신호 수/이론 신호 수. 섹터 4+는 먼 우주(이론 천체만). */
 export function sectorSignalPlan(sector) {
   const s = Math.max(1, Math.trunc(Number(sector)) || 1);
   const signalCount = Math.min(4 + s, 8);
@@ -524,7 +524,7 @@ export function generateTheoreticalBody(seedKey, sector) {
   const s = Math.max(1, Math.trunc(Number(sector)) || 1);
   const rng = mulberry32(seedHash(`theoretical:v${THEORETICAL_GEN_VERSION}:${s}:${String(seedKey)}`));
 
-  // 거리: 섹터별 구간에서 로그균일. 심우주는 섹터마다 멀어지되 은하 규모(12만 광년)에서 캡.
+  // 거리: 섹터별 구간에서 로그균일. 먼 우주는 섹터마다 멀어지되 은하 규모(12만 광년)에서 캡.
   const [dLo, dHi] = s === 1 ? [5, 100] : s === 2 ? [100, 1000] : s === 3 ? [1000, 8000]
     : [Math.min(8000 * Math.pow(1.8, s - 4), 60000), Math.min(24000 * Math.pow(1.8, s - 4), 120000)];
   const distanceLy = logUniform(rng, dLo, dHi);
@@ -593,7 +593,7 @@ export function generateTheoreticalBody(seedKey, sector) {
     eq_temp_k: Math.round(eqTempK * 10) / 10,
     discovery_year: null, // 실측이 아니므로 발견 연도 없음 (UI에서 이론 표기)
     discovery_method: method,
-    discovery_facility: 'FIRST LIGHT 심우주 관측망',
+    discovery_facility: 'FIRST LIGHT 우주 관측망',
     system_star_count: rng() < 0.3 ? 2 : 1,
     system_planet_count: 1 + Math.floor(rng() * 5),
     host_teff_k: Math.round(hostTeff),
@@ -709,7 +709,7 @@ export function dailyQuestState(counts = {}, claimedIds = []) {
 // 즉 기본 망원경은 G7+ 2.5% · G9+ 0.4% · G10 0.15%(신호 5개 스캔 기준
 // G10 약 130회 스캔에 1회), 최고 망원경(grade_bias 5)은 G7+ 10.8% ·
 // G10 0.6%로 오른다. 중간 망원경은 grade_bias(1~5)에 비례해 보간한다.
-// 섹터가 깊어질수록 G7+ 가중치에 최대 ×1.5 보너스가 붙는다(심우주 보상).
+// 섹터가 깊어질수록 G7+ 가중치에 최대 ×1.5 보너스가 붙는다(먼 우주 보상).
 // 굴린 등급 후보가 풀에 없으면 가까운 하위 등급으로 내려간다(희소성 유지).
 // 하위도 없을 때만(카탈로그 소진 말기) 남은 후보 중 가장 낮은 등급을 쓴다.
 const SIGNAL_GRADE_WEIGHTS_BASE = [31, 25, 18, 12, 7.5, 4, 1.5, 0.6, 0.25, 0.15];
@@ -1860,7 +1860,7 @@ async function reconcileGrants(env, limit = 50) {
   return rows.length;
 }
 
-// ───────────────────────── 심우주 이벤트 (티켓/추첨) ─────────────────────────
+// ───────────────────────── 우주 이벤트 (티켓/추첨) ─────────────────────────
 
 /**
  * 티켓 일일 캡 (경제 수술 2차): 발견·도착 티켓은 하루 상한까지만 지급한다.
@@ -2546,7 +2546,7 @@ async function handleScan(request, env) {
   }
   const sector = body.sector_id ?? 1;
 
-  // 섹터 해금: 누적 발견 수 기준 (심우주는 계속 깊어진다)
+  // 섹터 해금: 누적 발견 수 기준 (먼 우주로 계속 나아간다)
   const required = sectorUnlockRequirement(sector);
   if (required > 0) {
     const dc = await sql(env,
@@ -3087,7 +3087,7 @@ async function handleCraftRocket(request, env) {
     variant = vrows[0];
     if (variant.obtain === 'event') {
       throw new HttpError(403, 'event_only_variant',
-        '이 변형은 심우주 이벤트 보상으로만 얻을 수 있습니다.');
+        '이 변형은 우주 이벤트 보상으로만 얻을 수 있습니다.');
     }
   }
   const tier = variant ? int(variant.tier)
@@ -4605,8 +4605,8 @@ export const ACHIEVEMENTS = [
   { id:'discover_10', kind:'discoveries', target:10, name_ko:'신호 사냥꾼', name_en:'Signal Hunter',
     desc_ko:'행성 10개 발견', desc_en:'Discover 10 planets', title_ko:'신호 사냥꾼', title_en:'Signal Hunter',
     reward:{ credits:400, data_shards:60 } },
-  { id:'discover_50', kind:'discoveries', target:50, name_ko:'심우주 개척자', name_en:'Deep-Space Pioneer',
-    desc_ko:'행성 50개 발견', desc_en:'Discover 50 planets', title_ko:'심우주 개척자', title_en:'Deep-Space Pioneer',
+  { id:'discover_50', kind:'discoveries', target:50, name_ko:'우주 개척자', name_en:'Space Pioneer',
+    desc_ko:'행성 50개 발견', desc_en:'Discover 50 planets', title_ko:'우주 개척자', title_en:'Space Pioneer',
     reward:{ credits:1500, data_shards:250 } },
   { id:'first_claim', kind:'claims', target:1, name_ko:'첫 발자국', name_en:'First Step',
     desc_ko:'탐사권 1개 확보', desc_en:'Hold 1 claim', title_ko:'첫 발자국의 주인공', title_en:'First to Arrive',
@@ -6453,7 +6453,7 @@ export const COSMETICS = [
     desc_ko: '전초기지를 일식의 금빛으로 물들입니다.', desc_en: 'Bathes your outpost in eclipse gold.' },
   { id: 'theme_void', kind: 'planet_theme', rarity: 'epic', price: 2400,
     name_ko: '보이드 바이올렛 테마', name_en: 'Void Violet Theme',
-    desc_ko: '심우주의 보랏빛 조명입니다.', desc_en: 'Deep-space violet lighting.' },
+    desc_ko: '우주의 보랏빛 조명입니다.', desc_en: 'Violet space lighting.' },
   { id: 'theme_reef', kind: 'planet_theme', rarity: 'rare', price: 1200,
     name_ko: '산호초 테마', name_en: 'Coral Reef Theme',
     desc_ko: '따뜻한 산호빛 전초기지입니다.', desc_en: 'A warm coral-lit outpost.' },
@@ -6466,7 +6466,7 @@ export const COSMETICS = [
     desc_ko: '로켓 전체를 붉은 도장으로 바꿉니다.', desc_en: 'Repaints your rockets crimson.' },
   { id: 'skin_void', kind: 'rocket_skin', rarity: 'epic', price: 3000,
     name_ko: '보이드 도장', name_en: 'Void Livery',
-    desc_ko: '보랏빛 심우주 도장입니다.', desc_en: 'Violet deep-space livery.' },
+    desc_ko: '보랏빛 우주 도장입니다.', desc_en: 'Violet space livery.' },
   { id: 'skin_aurora', kind: 'rocket_skin', rarity: 'epic', price: 3000,
     name_ko: '오로라 도장', name_en: 'Aurora Livery',
     desc_ko: '청록 오로라빛 도장입니다.', desc_en: 'Teal aurora livery.' },
