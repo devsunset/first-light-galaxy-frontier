@@ -5048,6 +5048,56 @@ html,body{overscroll-behavior-x:none}
  .station-hero .actions #stationUpgrade{flex:1 1 100%;order:3}
  .board-summary.stat-summary .b5-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+/* ═══ 피클 QA 2026-12-24 (FL-01~16) ═══ */
+/* FL-01: ≥1025px 행성 패널 내부 스크롤 + 발사 영역 자연 높이 */
+@media(min-width:1025px){
+ .planet-stage{overflow-y:auto!important;overflow-x:hidden;scrollbar-width:thin;
+  scrollbar-color:rgba(var(--accent-rgb),.55) transparent;scroll-padding-bottom:20px}
+ #launchZone{flex:0 0 auto!important}
+ .launch-picker .rocket-list{flex:none;max-height:300px;overflow-y:auto;scrollbar-width:thin}
+ .confirm{overflow:visible}
+ /* FL-07: 헤더 내비 중앙 */
+ header{grid-template-columns:1fr auto 1fr}
+ header .brand{justify-self:start}
+ header .main-nav{justify-self:center}
+ header .header-actions{justify-self:end}
+ /* FL-10/13: 패널 카드 잘림 완화 + 목록 모드 2열 */
+ .hunt-panel{scrollbar-width:thin!important}
+ .signals{gap:7px}
+ .sig-card{padding:7px 10px}
+ body[data-hunt-mode="list"] .signals{grid-template-columns:repeat(2,minmax(0,1fr))}
+ /* FL-12: 등급 배지 한 줄 */
+ .gc-art .gc-top,.tele-art .gc-top{flex-wrap:nowrap!important}
+ .gc-top .tier-chip{white-space:nowrap!important;overflow:hidden!important;
+  text-overflow:ellipsis!important;min-width:0;max-width:72%}
+}
+/* FL-02: 신호 강도 전체 폭(2열) */
+.sig-strength-wrap{grid-column:2;min-width:0}
+.sig-strength-label{white-space:nowrap;gap:6px}
+.sig-strength-label b{flex:none}
+/* FL-04: 도감 드롭다운이 카드 위에 */
+.filter-bar{position:relative;z-index:5}
+.filter-bar:has(.csel.open){z-index:60}
+.csel.open{z-index:70}
+/* FL-05: 영문 잘림 */
+.sig-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px}
+.sig-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.today-chip{min-width:0}
+.hunt-panel .today-strip .today-chip{height:auto;min-height:44px;white-space:normal;
+ overflow-wrap:break-word;line-height:1.3}
+/* FL-08: 상점 배지 슬롯 예약 */
+.cos-badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:30px;margin-top:8px}
+.cos-badges .tier-chip,.cos-badges .badge{white-space:nowrap;max-width:100%;
+ overflow:hidden;text-overflow:ellipsis}
+.cos-name{margin-top:6px!important}
+/* FL-16: 랭킹 지표 3칸 통일 */
+.podium-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+/* FL-14: 모바일 추천 칩 */
+@media(max-width:760px){
+ .hunt-panel .today-strip .today-chip{font-size:12px;padding:8px 6px;min-height:42px}
+ .today-chip{font-size:12.5px;padding-inline:10px}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -6478,7 +6528,7 @@ function signalCardHTML(sg,i,revealed,status){
  return`<button type="button" class="${cls}" data-sig="${i}" style="--sc:${sc};--sc-rgb:${rgb}"
    aria-label="${t().signal} ${sigLabel(i)}">
   <span class="sig-orb" aria-hidden="true">${sigLabel(i)}</span>
-  <span class="sig-top"><span class="sig-name">${t().signal} ${sigLabel(i)}</span>
+  <span class="sig-top"><span class="sig-name" title="${t().signal} ${sigLabel(i)}">${t().signal} ${sigLabel(i)}</span>
    <span class="sig-grade" style="--gc:${gradeColor(sg.grade)}" title="${esc(t().gradeLabel(sg.grade||1))}">${S.lang==='ko'?'등급':'Grade'} ${sg.grade||1}<span class="dots" aria-hidden="true">${'●'.repeat(Math.ceil((sg.grade||1)/2))}</span></span>
    <span class="sig-rate" style="color:${gradeColor(sg.grade)}">${esc(t().successRateLabel(Math.round(signalRate(sg)*100)))}</span></span>
   <span class="sig-stats">
@@ -7295,7 +7345,7 @@ function bindModeToggle(){
  const tc=$('teleChangeBtn');if(tc)tc.onclick=()=>{location.hash='#/mine'};
  const a=$('modeAim'),l=$('modeList');
  if(a)a.onclick=()=>{if(S.huntMode!=='aim'){S.huntMode='aim';renderHunt()}};
- if(l)l.onclick=()=>{if(S.huntMode!=='list'){S.huntMode='list';renderHunt()}};
+ if(l)l.onclick=()=>{if(S.huntMode!=='list'){S.huntMode='list';renderHunt();requestAnimationFrame(()=>{const p=document.querySelector('.hunt-panel');const sg=document.querySelector('.signals');if(p&&sg)p.scrollTop=Math.max(0,sg.offsetTop-70)})}};
  const rs=$('rescanBtn');if(rs)rs.onclick=()=>{S.huntDirty=true;enterHunt(true,true)};
 }
 function renderHuntLoading(){
@@ -10129,7 +10179,7 @@ function applySettings(){
  root.dataset.theme=st.theme;root.dataset.font=st.font;root.dataset.effects=st.effects;
  const tc=document.querySelector('meta[name="theme-color"]');
  if(tc)tc.content={deep:'#040508',nebula:'#120826',solar:'#1c0e02',ocean:'#02181c'}[st.theme]||'#040508';
- const app=$('app');if(app)app.style.zoom=st.fontScale===1?'':String(st.fontScale);
+ const app=$('app');if(app){app.style.zoom=st.fontScale===1?'':String(st.fontScale);app.style.height=st.fontScale===1?'':`calc(100dvh / ${st.fontScale})`}
  try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(st));
      localStorage.setItem('fl-sound',st.sound?'1':'0')}catch(e){}
 }
@@ -11280,7 +11330,8 @@ function podiumCardHTML(r,place){
    <div class="podium-avatar" aria-hidden="true">?</div>
    <div class="podium-name">${esc(t().rankOpenSeat)}</div>
    <p class="podium-open">${esc(t().rankOpenSeatSub)}</p>
-   <div class="podium-stats">${rankStatsHTML(null)}</div>
+   <div class="podium-score"><span>${esc(t().rankScore)}</span><b>0</b></div>
+   <div class="podium-stats">${rankStatsHTML(null,true)}</div>
   </article>`;
  }
  return`<article class="podium-card top${place}${me?' me':''}" aria-label="${esc(t().rankPlace(r.rank??place))} · ${esc(r.name)}">
@@ -13194,6 +13245,13 @@ function todayStripHTML(){
  </div>`;
 }
 document.addEventListener('click',e=>{
+ if(e.target.closest?.('#soundHint')){
+  S.settings.sound=true;applySettings();saveSettings();
+  try{localStorage.setItem('fl-sound-hint','1')}catch(err){}
+  sfx('reward');notice(S.lang==='ko'?'소리를 켰습니다. 설정에서 볼륨을 조절할 수 있습니다.':'Sound on. Adjust volume in settings.');
+  if(S.route==='hunt')renderHunt();
+  return;
+ }
  const b=e.target.closest?.('[data-today]');if(!b)return;
  const go=b.dataset.today;
  if(go==='signup')openAuth();
@@ -13205,12 +13263,6 @@ document.addEventListener('click',e=>{
  else if(go==='guild')location.hash='#/guild';
  else if(go==='station')location.hash='#/station';
  else if(go==='weekly')location.hash='#/guild';
- if(e.target.closest?.('#soundHint')){
-  S.settings.sound=true;applySettings();saveSettings();
-  try{localStorage.setItem('fl-sound-hint','1')}catch(err){}
-  sfx('reward');notice(S.lang==='ko'?'소리를 켰습니다. 설정에서 볼륨을 조절할 수 있습니다.':'Sound on. Adjust volume in settings.');
-  if(S.route==='hunt')renderHunt();
- }
 });
 
 /* ── 코스메틱 상점 · 시즌패스 · 초대 ── */
@@ -13283,8 +13335,8 @@ function cosCardHTML(item){
    :`<button class="btn gold" data-cos-buy="${item.id}" ${S.shopBusy?'disabled':''}>${esc(c.buy)}</button>`;
  return`<article class="cos-card${equipped?' equipped':''}">
   <div class="cos-preview" style="background:${COS_PREVIEW[item.id]||'rgba(255,255,255,.05)'}">${preview}</div>
-  <span class="tier-chip">${esc(rarityText(item.rarity))}</span>${item.season_slot!=null?`<span class="badge${item.available?' owned':''}">${esc(item.available?c.seasonNow:c.seasonLater)}</span>`:''}
-  ${equipped?`<span class="badge owned">${esc(c.equipped)}</span>`:owned?`<span class="badge">${esc(c.owned)}</span>`:''}
+  <div class="cos-badges"><span class="tier-chip">${esc(rarityText(item.rarity))}</span>${item.season_slot!=null?`<span class="badge${item.available?' owned':''}">${esc(item.available?c.seasonNow:c.seasonLater)}</span>`:''}
+  ${equipped?`<span class="badge owned">${esc(c.equipped)}</span>`:owned?`<span class="badge">${esc(c.owned)}</span>`:''}</div>
   <div class="cos-name" style="margin-top:8px">${esc(name)}</div>
   <p class="cos-desc">${esc(desc)}</p>
   <div class="cos-foot"><span class="cos-price">${curIcon('credits')} ${fmtNum(item.price)} <small>${esc(c.credits)}</small></span>${btn}</div>
@@ -13497,6 +13549,7 @@ function startTour(force=false){
 }
 function endTour(completed=true){
  tourStep=-1;
+ const panel=document.querySelector('.hunt-panel');if(panel)panel.scrollTop=0;
  const root=$('tourRoot');root.classList.remove('on');root.innerHTML='';
  try{
   if(completed){localStorage.setItem('fl-tour-done','1');localStorage.removeItem('fl-tour-skipped-at')}
@@ -13549,7 +13602,7 @@ function positionTour(){
  if(el){
   const r0=el.getBoundingClientRect();
   if(r0.bottom<70||r0.top>innerHeight-70){
-   el.scrollIntoView({block:'center',behavior:REDUCED?'auto':'smooth'});
+   el.scrollIntoView({block:'nearest',behavior:REDUCED?'auto':'smooth'});
    setTimeout(positionTour,420);return;
   }
  }
@@ -14755,12 +14808,12 @@ function b5CatalogChips(){
  const bar=document.createElement('div');bar.className='b5-cat-chips';bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:10px 0';
  const tab=view.querySelector('[data-cat-tab][aria-selected="true"]')?.dataset.catTab||'rockets';
  /* DOM 숨김이 아니라 실제 필터 상태를 바꾼다 — 표시 개수(48) 밖 항목도 걸린다 */
- const apply=patch=>{Object.assign(S.catalog,{shown:48},patch);renderCatalog()};
+ const apply=patch=>{Object.assign(S.catalog,{shown:48,q:'',tier:'',category:'',rarity:'',ownedOnly:false},patch);renderCatalog()};
  const base=[[b5t('전체','All'),()=>apply({rarity:'',ownedOnly:false})],
   [b5t('전설','Legendary'),()=>apply({rarity:'legendary',ownedOnly:false})],
   [b5t('보유 중','Owned'),()=>apply({ownedOnly:true})]];
- const extra=tab==='rockets'?[[b5t('고속 로켓','Fast rockets'),()=>apply({sort:'speed'})]]
-  :tab==='telescopes'?[[b5t('고배율','High zoom'),()=>apply({sort:'zoom'})]]
+ const extra=tab==='rockets'?[[b5t('고속 로켓','Fast rockets'),()=>apply({sort:'speed',shown:100})]]
+  :tab==='telescopes'?[[b5t('고배율','High zoom'),()=>apply({sort:'zoom',shown:100})]]
   :[[b5t('에픽','Epic'),()=>apply({rarity:'epic',ownedOnly:false})]];
  const chips=[...base,...extra];
  const cap=document.createElement('span');cap.className='b5-cat-chips-label';
