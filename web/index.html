@@ -4984,8 +4984,8 @@ authPending:"서버 연결을 준비 중입니다. 지금은 게스트 탐사로
 authWorking:"연결 중…",captainSuffix:" 탐사대장",guest:"게스트",
 walletLine:(c,p,s,tk)=>`크레딧 <b>${c}</b> · 추진제 <b>${p}</b> · 조각 <b>${s}</b>${tk!=null?` · 티켓 <b>${tk}</b>`:''}`,
 enrouteCount:n=>`항행 <span class="enroute-n">${n}건</span>`,
-attendance:(streak)=>`출석 보상 수령 — 추진제 +150 · 조각 +10 · 크레딧 +100 (연속 ${streak}일)`,
-signupBonus:"가입 완료 — 추진제 1,000 · 크레딧 500 지급, 1등급 로켓 준비 완료.",
+attendance:(streak)=>`출석 보상 수령 — 추진제 +500 · 조각 +50 · 크레딧 +500 (연속 ${streak}일, 7·14·30일 보너스 별도)`,
+signupBonus:"가입 완료 — 크레딧 10,000 · 데이터 조각 800 · 추진제 8,000 · 이벤트 티켓 10장 지급, 1등급 로켓 준비 완료.",
 bannerLabel:"항행 중",bannerCount:n=>`항행 중 ${n}건`,bannerRank:r=>`현재 ${r}위`,bannerExpand:"펼치기",bannerCollapse:"접기",bannerMeta:(eta,at)=>`도착까지 ${eta} · ${at} 도착`,
 mineTitle:"내 행성",mineSub:"발견하고, 항행하고, 확보한 세계의 기록입니다.",
 summaryLine:(d,c,e)=>`<span class="unit">발견 <b>${d}</b></span> · <span class="unit">보유 <b>${c}</b></span> · <span class="unit">항행 중 <b>${e}</b></span>`,
@@ -5170,8 +5170,8 @@ authPending:"Backend connection is being prepared. You can keep exploring as a g
 authWorking:"Connecting…",captainSuffix:" · Captain",guest:"GUEST",
 walletLine:(c,p,s,tk)=>`CREDITS <b>${c}</b> · PROPELLANT <b>${p}</b> · SHARDS <b>${s}</b>${tk!=null?` · TICKETS <b>${tk}</b>`:''}`,
 enrouteCount:n=>`<span class="enroute-n">${n} IN TRANSIT</span>`,
-attendance:(streak)=>`Attendance reward — propellant +150 · shards +10 · credits +100 (${streak}-day streak)`,
-signupBonus:"Welcome aboard — propellant 1,000 · credits 500 granted, tier-1 rocket ready.",
+attendance:(streak)=>`Attendance reward — propellant +500 · shards +50 · credits +500 (${streak}-day streak, milestone bonuses extra)`,
+signupBonus:"Welcome aboard — 10,000 credits · 800 data shards · 8,000 propellant · 10 event tickets granted, tier-1 rocket ready.",
 bannerLabel:"IN TRANSIT",bannerCount:n=>`${n} IN TRANSIT`,bannerRank:r=>`RANK ${r}`,bannerExpand:"EXPAND",bannerCollapse:"COLLAPSE",bannerMeta:(eta,at)=>`ETA ${eta} · arrives ${at}`,
 mineTitle:"My worlds",mineSub:"Every world you found, chased, and claimed.",
 summaryLine:(d,c,e)=>`<span class="unit">DISCOVERED <b>${d}</b></span> · <span class="unit">HELD <b>${c}</b></span> · <span class="unit">IN TRANSIT <b>${e}</b></span>`,
@@ -8262,9 +8262,9 @@ function bindShareCard(){
 
 /* ════════════════ 일일 관측 과제 ════════════════ */
 const DAILY_FALLBACK=[
- {id:'discover_planet',target:1,progress:0,completed:false,claimed:false,reward:{credits:150,data_shards:10}},
- {id:'observe_event',target:1,progress:0,completed:false,claimed:false,reward:{credits:100,propellant:100}},
- {id:'launch_rocket',target:1,progress:0,completed:false,claimed:false,reward:{credits:150,propellant:50}}];
+ {id:'discover_planet',target:1,progress:0,completed:false,claimed:false,reward:{credits:500,data_shards:50}},
+ {id:'observe_event',target:1,progress:0,completed:false,claimed:false,reward:{credits:500,data_shards:30,propellant:300}},
+ {id:'launch_rocket',target:1,progress:0,completed:false,claimed:false,reward:{credits:500,data_shards:30,propellant:300}}];
 async function loadDaily(){
  if(!S.user)return;
  try{const d=await api('/api/daily');S.daily=d.quests||null}
@@ -8997,28 +8997,28 @@ const ITEM_NAMES={part_box:['부품 상자','Part Box'],part_box_rare:['희귀 �
 const EVENT_TABLE=[
  {id:'meteor_shower',grade:'common',probability:30,name_ko:'유성우',name_en:'Meteor Shower',
   desc_ko:'유성우가 망원경 시야를 가로지릅니다. 추진제를 회수했습니다.',
-  desc_en:'A meteor shower crosses the scope. Propellant recovered.',reward:{propellant:100}},
+  desc_en:'A meteor shower crosses the scope. Propellant recovered.',reward:{propellant:300}},
  {id:'signal_amplify',grade:'common',probability:25,name_ko:'신호 증폭',name_en:'Signal Amplification',
   desc_ko:'약한 신호를 증폭해 데이터 조각을 건졌습니다.',
-  desc_en:'A faint signal, amplified, yields data shards.',reward:{data_shards:20}},
+  desc_en:'A faint signal, amplified, yields data shards.',reward:{data_shards:60}},
  {id:'supply_capsule',grade:'rare',probability:18,name_ko:'보급 캡슐',name_en:'Supply Capsule',
   desc_ko:'표류하던 보급 캡슐을 인양했습니다.',
-  desc_en:'A drifting supply capsule, salvaged.',reward:{credits:200}},
+  desc_en:'A drifting supply capsule, salvaged.',reward:{credits:600}},
  {id:'comet_tail',grade:'rare',probability:12,name_ko:'혜성 꼬리',name_en:'Comet Tail',
   desc_ko:'혜성 꼬리의 얼음과 먼지에서 자원을 거뒀습니다.',
-  desc_en:'Resources gathered from a comet\u2019s tail of ice and dust.',reward:{propellant:220,data_shards:12}},
+  desc_en:'Resources gathered from a comet\u2019s tail of ice and dust.',reward:{propellant:600,data_shards:40}},
  {id:'derelict_probe',grade:'epic',probability:8,name_ko:'표류 탐사선',name_en:'Derelict Probe',
   desc_ko:'오래된 탐사선의 잔해를 회수했습니다.',
-  desc_en:'The remains of an old probe, recovered.',reward:{credits:250,items:{part_box_rare:1}}},
+  desc_en:'The remains of an old probe, recovered.',reward:{credits:800,items:{part_box_rare:1}}},
  {id:'drive_blueprint',grade:'epic',probability:4,name_ko:'추진 설계도 발견',name_en:'Drive Blueprint Found',
   desc_ko:'잊힌 추진 설계도가 신호 속에 남아 있었습니다.',
-  desc_en:'A forgotten drive blueprint lingered in the signal.',reward:{data_shards:60,items:{blueprint_drive:1}}},
+  desc_en:'A forgotten drive blueprint lingered in the signal.',reward:{data_shards:150,items:{blueprint_drive:1}}},
  {id:'nova_burst',grade:'legendary',probability:2,name_ko:'노바 폭발',name_en:'Nova Burst',
   desc_ko:'먼 별의 폭발이 관측망 전체를 밝혔습니다.',
-  desc_en:'A distant star\u2019s outburst lights the whole array.',reward:{credits:1200,data_shards:120}},
+  desc_en:'A distant star\u2019s outburst lights the whole array.',reward:{credits:3000,data_shards:300}},
  {id:'first_light_echo',grade:'legendary',probability:1,name_ko:'퍼스트 라이트의 메아리',name_en:'Echo of First Light',
   desc_ko:'최초의 빛이 남긴 메아리가 닿았습니다.',
-  desc_en:'The echo left by the first light reaches you.',reward:{credits:800,propellant:500,items:{nova_core:1}}}];
+  desc_en:'The echo left by the first light reaches you.',reward:{credits:2000,propellant:1200,items:{nova_core:1}}}];
 function eventOdds(){return S.user&&S.eventOdds?.length?S.eventOdds:EVENT_TABLE}
 function eventGradeOdds(){return S.user&&S.eventGradeOdds?S.eventGradeOdds:EVENT_GRADE_ODDS}
 function eventPityCfg(){return S.user&&S.eventPity?S.eventPity:EVENT_PITY}

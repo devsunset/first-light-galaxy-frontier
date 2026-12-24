@@ -133,12 +133,11 @@ export function propellantCost(rarityTier) {
 /**
  * 로켓 제작 비용 (크레딧 + 데이터 조각). 성능 장비 현금 판매 금지 원칙에 따라
  * 게임 내 재화로만 제작한다. 가격은 현재 수입 구조 기준:
- *  - 가입 보상 500크레딧, 출석 100크레딧+10조각/일, 발견 30조각,
- *    도착 승리(common) 200크레딧+50조각, 패배(2~3위) 40조각.
- *  - 2등급(600/60): 가입 500 + 출석 1일(100) = 600크레딧,
- *    발견 2회(60조각) 또는 발견 1회+출석 3일 → 신규 유저 며칠 내 도달.
- *  - 이후 등급은 대략 2.3~2.5배씩 증가해, 활발한 탐사(일 수 회 발견/항행)
- *    기준으로 3등급 ~1주, 4등급 ~2~3주, 5등급 ~1~2개월, 6등급은 시즌 목표.
+ *  - 초반 재화 상향(2026-12-24 사용자 지시): 가입 10,000크레딧+800조각
+ *    +추진제 8,000+티켓 10장으로 시작해 돈 걱정 없이 이것저것 해보게 한다.
+ *    로켓 2~4등급, 망원경 중급, 정거장 건설, 길드 창설을 초반에 시도할 수
+ *    있지만 5·6등급(8,000/18,000), 정거장 업그레이드, 텔레포트(30,000)는
+ *    여전히 중장기 목표라 밸런스가 무너지지 않는다.
  *  - 제작 조건: 직전 등급 보유 (순차 성장, 건너뛰기 방지).
  *    같은 등급 추가 제작(함대 확장, 동시 항행용)도 허용한다.
  */
@@ -241,16 +240,16 @@ export function decideArrivals(dueMissions, ownerId, priorArrivedCount = 0) {
 
 /** 순위별 보상. 패배해도 추진제를 전부 잃지 않는다 (REVIEW-30 합의). */
 export function rewardFor({ rank, rarityTier, isDiscoverer, photoFinish, propellantCost: cost }) {
-  const winCredits = { common: 200, rare: 500, epic: 1200, legendary: 3000 }[rarityTier] ?? 200;
+  const winCredits = { common: 800, rare: 1500, epic: 3500, legendary: 8000 }[rarityTier] ?? 800;
   if (rank === 1) {
-    return { credits: winCredits, data_shards: 50, propellant: 0, items: { arrival_stamp: 1 } };
+    return { credits: winCredits, data_shards: 150, propellant: Math.round((cost || 0) * 0.5), items: { arrival_stamp: 1 } };
   }
   const refundRate = isDiscoverer ? 1 : rank <= 3 ? 0.7 : 0.5;
   const items = { arrival_stamp: 1 };
   if (rank <= 3) { items.part_box = 1; items.priority_offer = 1; }
   return {
     credits: 0,
-    data_shards: (rank <= 3 ? 40 : 20) + (photoFinish ? 60 : 0),
+    data_shards: (rank <= 3 ? 100 : 50) + (photoFinish ? 150 : 0),
     propellant: Math.round((cost || 0) * refundRate),
     items,
   };
@@ -271,42 +270,42 @@ export const EVENT_TABLE = [
     name_ko: '유성우', name_en: 'Meteor Shower',
     desc_ko: '유성우가 탐사선 궤도를 스쳤다. 추진제를 회수했다.',
     desc_en: 'A meteor shower grazed your orbit. Propellant recovered.',
-    reward: { credits: 0, data_shards: 0, propellant: 100, items: {} } },
+    reward: { credits: 0, data_shards: 0, propellant: 300, items: {} } },
   { id: 'signal_amplify', grade: 'common', probability: 25,
     name_ko: '신호 증폭', name_en: 'Signal Amplification',
     desc_ko: '심우주 신호가 증폭되어 관측 데이터가 쏟아졌다.',
     desc_en: 'A deep-space signal amplified, flooding in observation data.',
-    reward: { credits: 0, data_shards: 20, propellant: 0, items: {} } },
+    reward: { credits: 0, data_shards: 60, propellant: 0, items: {} } },
   { id: 'supply_capsule', grade: 'rare', probability: 18,
     name_ko: '보급 캡슐', name_en: 'Supply Capsule',
     desc_ko: '표류하던 보급 캡슐을 회수했다.',
     desc_en: 'You recovered a drifting supply capsule.',
-    reward: { credits: 200, data_shards: 0, propellant: 0, items: {} } },
+    reward: { credits: 600, data_shards: 0, propellant: 0, items: {} } },
   { id: 'comet_tail', grade: 'rare', probability: 12,
     name_ko: '혜성 꼬리', name_en: 'Comet Tail',
     desc_ko: '혜성 꼬리를 통과하며 휘발성 물질을 채집했다.',
     desc_en: 'Passing through a comet tail, you harvested volatiles.',
-    reward: { credits: 0, data_shards: 12, propellant: 220, items: {} } },
+    reward: { credits: 0, data_shards: 40, propellant: 600, items: {} } },
   { id: 'derelict_probe', grade: 'epic', probability: 8,
     name_ko: '표류 탐사선', name_en: 'Derelict Probe',
     desc_ko: '오래된 탐사선을 발견했다. 희귀 부품이 남아 있다.',
     desc_en: 'An old probe, still carrying rare parts.',
-    reward: { credits: 250, data_shards: 0, propellant: 0, items: { part_box_rare: 1 } } },
+    reward: { credits: 800, data_shards: 0, propellant: 0, items: { part_box_rare: 1 } } },
   { id: 'drive_blueprint', grade: 'epic', probability: 4,
     name_ko: '추진 설계도 발견', name_en: 'Drive Blueprint Found',
     desc_ko: '잊힌 추진 설계도가 데이터 아카이브에서 복원됐다.',
     desc_en: 'A forgotten drive blueprint was restored from the archive.',
-    reward: { credits: 0, data_shards: 60, propellant: 0, items: { blueprint_drive: 1 } } },
+    reward: { credits: 0, data_shards: 150, propellant: 0, items: { blueprint_drive: 1 } } },
   { id: 'nova_burst', grade: 'legendary', probability: 2,
     name_ko: '노바 폭발', name_en: 'Nova Burst',
     desc_ko: '노바 폭발의 빛이 망원경을 가득 채웠다. 관측 데이터가 폭증했다.',
     desc_en: 'A nova burst filled your telescope. Observation data surged.',
-    reward: { credits: 1200, data_shards: 120, propellant: 0, items: {} } },
+    reward: { credits: 3000, data_shards: 300, propellant: 0, items: {} } },
   { id: 'first_light_echo', grade: 'legendary', probability: 1,
     name_ko: '퍼스트 라이트의 메아리', name_en: 'Echo of First Light',
     desc_ko: '첫빛의 메아리가 닿았다. 노바 코어를 확보했다.',
     desc_en: 'The echo of first light reached you. A Nova Core secured.',
-    reward: { credits: 800, data_shards: 0, propellant: 500, items: { nova_core: 1 } } },
+    reward: { credits: 2000, data_shards: 0, propellant: 1200, items: { nova_core: 1 } } },
 ];
 
 /** 등급별 확률 합 (공개용). {common:55, rare:30, epic:12, legendary:3} */
@@ -624,22 +623,21 @@ export function signalGrade(rarityScore) {
   return Math.min(10, grade);
 }
 /**
- * 발견 보상 데이터 조각: 1등급 23개 → 10등급 95개.
- * 경제 수술 2차(2026-12-23): 20+10g → 15+8g 로 약 22% 하향.
- * 발견이 티켓·조각의 무한 공급원이 되지 않도록, 고등급 우대는 유지하되
- * 저등급 반복 파밍의 시간당 수입을 낮춘다. (docs/ECONOMY.md)
+ * 발견 보상 데이터 조각: 1등급 45개 → 10등급 180개.
+ * 초반 재화 상향(2026-12-24): 15+8g → 30+15g. 에너지 상한이 반복
+ * 파밍을 막으므로 초반 흥미를 위해 넉넉히 준다.
  */
 export function discoveryShardReward(grade) {
-  return 15 + Math.min(10, Math.max(1, Math.trunc(Number(grade)) || 1)) * 8;
+  return 30 + Math.min(10, Math.max(1, Math.trunc(Number(grade)) || 1)) * 15;
 }
 /**
- * 발견 보상 크레딧 (플레이테스트 20인 회의: 발견 크레딧 0 → 경제 병목).
- * 등급 제곱 비례라 고등급이 확실히 크다: G1 12 · G3 60 · G5 140 · G7 252 · G10 480.
- * 경제 수술 2차: 10g+5g² → 8g+4g² 로 약 20% 하향 (볼록한 곡선은 유지).
+ * 발견 보상 크레딧. 등급 제곱 비례라 고등급이 확실히 크다:
+ * G1 45 · G3 225 · G5 525 · G7 945 · G10 1,800.
+ * 초반 재화 상향(2026-12-24): 8g+4g² → 30g+15g².
  */
 export function discoveryCreditReward(grade) {
   const g = Math.min(10, Math.max(1, Math.trunc(Number(grade)) || 1));
-  return 8 * g + 4 * g * g;
+  return 30 * g + 15 * g * g;
 }
 
 /**
@@ -678,9 +676,9 @@ const PLANET_SCORE_SQL = `(CASE WHEN b.origin = 'theoretical'
 // 집계하고, 수령은 reward_grants 멱등키(daily:{user}:{date}:{quest})로
 // 중복 수령을 막는다. 별도 테이블 없이 스키마 변경 없이 동작한다.
 export const DAILY_QUESTS = [
-  { id: 'discover_planet', target: 1, reward: { credits: 150, data_shards: 10, propellant: 0 } },
-  { id: 'observe_event', target: 1, reward: { credits: 100, data_shards: 0, propellant: 100 } },
-  { id: 'launch_rocket', target: 1, reward: { credits: 150, data_shards: 0, propellant: 50 } },
+  { id: 'discover_planet', target: 1, reward: { credits: 500, data_shards: 50, propellant: 0 } },
+  { id: 'observe_event', target: 1, reward: { credits: 500, data_shards: 30, propellant: 300 } },
+  { id: 'launch_rocket', target: 1, reward: { credits: 500, data_shards: 30, propellant: 300 } },
 ];
 export function dailyQuestDef(questId) {
   return DAILY_QUESTS.find(q => q.id === questId) || null;
@@ -1303,7 +1301,72 @@ export function sanitizeCaptainName(raw, email = '', env = {}) {
    초대 링크(?ref=코드)로 가입하면 초대자·피초대자 모두 보상을 받는다.
    보상은 게임 재화(크레딧·이벤트 티켓)뿐이며 현금 가치는 없다.
    지급은 applyGrant 멱등 키 + invite_rewards PK로 1회만 보장한다. */
-export const INVITE_REWARD = { inviter: { credits: 800, tickets: 2 }, invitee: { credits: 500, tickets: 1 } };
+export const INVITE_REWARD = { inviter: { credits: 2000, tickets: 5 }, invitee: { credits: 1500, tickets: 3 } };
+
+/**
+ * 신규 가입 초기 지급 (2026-12-24 사용자 지시로 대폭 상향).
+ * 기존 500크레딧·조각 0·추진제 1,000·티켓 3장은 로켓 2등급(600/60)조차
+ * 바로 못 만드는 수준이라 초반 흥미가 떨어졌다. 이제 로켓·망원경·정거장·
+ * 길드를 초반에 시도할 수 있게 넉넉히 주되, 5·6등급 로켓과 정거장
+ * 업그레이드·텔레포트는 중장기 목표로 남긴다.
+ */
+export const SIGNUP_BONUS = { credits: 10000, data_shards: 800, propellant: 8000, tickets: 10 };
+/** 구 가입 보상을 받은 기존 사용자에게 새 초기 지급과의 차액을 1회 보전한다. */
+export function starterTopup(oldBonus = {}) {
+  const old = {
+    credits: Number(oldBonus.credits) || 0,
+    data_shards: Number(oldBonus.data_shards) || 0,
+    propellant: Number(oldBonus.propellant) || 0,
+    // 구 가입 티켓은 3장, 새 가입 티켓은 10장 (payload에 남지 않아 크레딧으로 구분)
+    tickets: oldBonus.tickets == null
+      ? ((Number(oldBonus.credits) || 0) >= SIGNUP_BONUS.credits ? SIGNUP_BONUS.tickets : 3)
+      : (Number(oldBonus.tickets) || 0),
+  };
+  return {
+    credits: Math.max(0, SIGNUP_BONUS.credits - old.credits),
+    data_shards: Math.max(0, SIGNUP_BONUS.data_shards - old.data_shards),
+    propellant: Math.max(0, SIGNUP_BONUS.propellant - old.propellant),
+    tickets: Math.max(0, SIGNUP_BONUS.tickets - old.tickets),
+  };
+}
+const starterTopupDone = new Set();
+async function ensureStarterTopup(env, userId) {
+  if (starterTopupDone.has(userId)) return;
+  const rows = await sql(env,
+    `SELECT idempotency_key, payload FROM reward_grants
+      WHERE idempotency_key IN ($1, $2)`,
+    [`signup:${userId}`, `starter-topup-v2:${userId}`]);
+  if (rows.some(r => r.idempotency_key === `starter-topup-v2:${userId}`)) {
+    starterTopupDone.add(userId);
+    return;
+  }
+  const signup = rows.find(r => r.idempotency_key === `signup:${userId}`);
+  // 가입 보상 기록이 없으면(가입 중단 등) 전액을, 구 보상이면 차액을 준다.
+  const topup = signup ? starterTopup(parseJsonObject(signup.payload))
+    : { ...SIGNUP_BONUS };
+  if (topup.credits || topup.data_shards || topup.propellant) {
+    await applyGrant(env, {
+      userId, source: 'starter_topup',
+      payload: { credits: topup.credits, data_shards: topup.data_shards,
+                 propellant: topup.propellant, items: {} },
+      key: `starter-topup-v2:${userId}`,
+    });
+  } else {
+    // 차액이 없어도 기록을 남겨 매 조회마다 다시 계산하지 않는다.
+    await applyGrant(env, {
+      userId, source: 'starter_topup',
+      payload: { credits: 0, data_shards: 0, propellant: 0, items: {} },
+      key: `starter-topup-v2:${userId}`,
+    });
+  }
+  if (topup.tickets > 0) {
+    await grantEventTickets(env, {
+      userId, amount: topup.tickets, source: 'starter_topup',
+      key: `event-ticket:starter-topup-v2:${userId}`,
+    });
+  }
+  starterTopupDone.add(userId);
+}
 const INVITE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export function makeInviteCode(rand = Math.random) {
   let code = 'FL-';
@@ -1402,11 +1465,12 @@ async function handleSignup(request, env) {
   const profile = rows[0][0];
   await applyGrant(env, {
     userId: profile.id, source: 'signup_bonus',
-    payload: { credits: 500, data_shards: 0, propellant: 1000, items: {} },
+    payload: { credits: SIGNUP_BONUS.credits, data_shards: SIGNUP_BONUS.data_shards,
+               propellant: SIGNUP_BONUS.propellant, items: {} },
     key: `signup:${profile.id}`,
   });
   await grantEventTickets(env, {
-    userId: profile.id, amount: 3, source: 'signup',
+    userId: profile.id, amount: SIGNUP_BONUS.tickets, source: 'signup',
     key: `event-ticket:signup:${profile.id}`,
   });
   const inviteCode = await ensureInviteCode(env, profile.id).catch(() => null);
@@ -1526,11 +1590,12 @@ async function handleGoogleAuth(request, env) {
       profile = rows[0];
       await applyGrant(env, {
         userId: profile.id, source: 'signup_bonus',
-        payload: { credits: 500, data_shards: 0, propellant: 1000, items: {} },
+        payload: { credits: SIGNUP_BONUS.credits, data_shards: SIGNUP_BONUS.data_shards,
+               propellant: SIGNUP_BONUS.propellant, items: {} },
         key: `signup:${profile.id}`,
       });
       await grantEventTickets(env, {
-        userId: profile.id, amount: 3, source: 'signup',
+        userId: profile.id, amount: SIGNUP_BONUS.tickets, source: 'signup',
         key: `event-ticket:signup:${profile.id}`,
       });
       await ensureInviteCode(env, profile.id).catch(() => null);
@@ -1558,11 +1623,12 @@ async function handleLogin(request, env) {
   // 가입 직후 중단으로 가입 보상이 빠졌어도 멱등키로 복구한다 (이미 받았으면 무효)
   await applyGrant(env, {
     userId: profile.id, source: 'signup_bonus',
-    payload: { credits: 500, data_shards: 0, propellant: 1000, items: {} },
+    payload: { credits: SIGNUP_BONUS.credits, data_shards: SIGNUP_BONUS.data_shards,
+               propellant: SIGNUP_BONUS.propellant, items: {} },
     key: `signup:${profile.id}`,
   }).catch(() => {});
   await grantEventTickets(env, {
-    userId: profile.id, amount: 3, source: 'signup',
+    userId: profile.id, amount: SIGNUP_BONUS.tickets, source: 'signup',
     key: `event-ticket:signup:${profile.id}`,
   }).catch(() => {});
   // 초대 보상 지급이 가입 직후 중단됐어도 멱등키로 복구한다
@@ -1683,6 +1749,9 @@ async function handleChangePassword(request, env) {
 
 async function handleMe(request, env) {
   const user = await requireUser(request, env);
+  // 기존 사용자에게 새 초기 지급 차액을 1회 보전 (지갑 조회 전에 반영)
+  await ensureStarterTopup(env, user.id).catch(e =>
+    console.error('starter topup failed', e.message));
   // 지난 주 시즌 보상 lazy 정산: 지갑 조회 전에 돌려 보상이 바로 보이게 한다
   const seasonPaid = await settlePreviousSeason(env);
   const [profiles, wallets, eventStates] = await sqlBatch(env, [
@@ -4016,13 +4085,13 @@ export function enhanceSpeedFactor(baseFactor, level) {
  * 7일차에는 이벤트 티켓까지 줘서 두 번째 주 루프(뽑기·시즌)로 연결한다.
  */
 export const ONBOARDING_DAYS = [
-  { day: 1, credits: 300, data_shards: 30, propellant: 300, tickets: 1 },
-  { day: 2, credits: 300, data_shards: 40, propellant: 300, tickets: 0 },
-  { day: 3, credits: 500, data_shards: 60, propellant: 400, tickets: 1 },
-  { day: 4, credits: 500, data_shards: 80, propellant: 400, tickets: 0 },
-  { day: 5, credits: 800, data_shards: 100, propellant: 600, tickets: 1 },
-  { day: 6, credits: 800, data_shards: 120, propellant: 600, tickets: 0 },
-  { day: 7, credits: 1500, data_shards: 200, propellant: 1000, tickets: 3 },
+  { day: 1, credits: 1000, data_shards: 100, propellant: 1000, tickets: 2 },
+  { day: 2, credits: 1000, data_shards: 120, propellant: 1000, tickets: 1 },
+  { day: 3, credits: 1500, data_shards: 180, propellant: 1200, tickets: 2 },
+  { day: 4, credits: 1500, data_shards: 220, propellant: 1200, tickets: 1 },
+  { day: 5, credits: 2000, data_shards: 300, propellant: 1500, tickets: 2 },
+  { day: 6, credits: 2000, data_shards: 360, propellant: 1500, tickets: 1 },
+  { day: 7, credits: 4000, data_shards: 600, propellant: 2500, tickets: 5 },
 ];
 export function onboardingState(attendanceDays, claimedDays = []) {
   const claimed = new Set(claimedDays);
@@ -4033,7 +4102,7 @@ export function onboardingState(attendanceDays, claimedDays = []) {
   }));
 }
 /** 복귀 보상: 마지막 활동 후 7일 이상 지났으면 1회 (복귀일 기준 멱등). */
-export const COMEBACK_REWARD = { credits: 1000, data_shards: 100, propellant: 800, tickets: 2 };
+export const COMEBACK_REWARD = { credits: 3000, data_shards: 300, propellant: 2000, tickets: 5 };
 export function comebackEligible(lastActiveMs, nowMs = Date.now()) {
   if (!Number.isFinite(lastActiveMs)) return false;
   return nowMs - lastActiveMs >= 7 * 86400_000;
@@ -4340,7 +4409,7 @@ async function handleDailyClaim(request, env) {
   // 올클리어 보너스: 오늘 과제를 전부 수령하면 추가 보상 (멱등)
   let allClearBonus = null;
   if (after.quests.length && after.quests.every(q => q.claimed)) {
-    allClearBonus = { credits: 300, data_shards: 30, propellant: 200 };
+    allClearBonus = { credits: 1000, data_shards: 100, propellant: 500 };
     await applyGrant(env, {
       userId: user.id, source: 'daily_all_clear',
       payload: { ...allClearBonus, items: {} },
@@ -4951,10 +5020,12 @@ async function handleOutpostTheme(request, env, bodyId) {
 // ───────────────────────── 출석 달력 ─────────────────────────
 export function attendanceReward(streak) {
   // 기본 보상 + 연속 출석 마일스톤 보너스 (7/14/30일 "그날만" — 영구 연금 방지, 기획 토론)
-  const bonus = streak === 30 ? { credits: 700, data_shards: 70 }
-    : streak === 14 ? { credits: 350, data_shards: 35 }
-    : streak === 7 ? { credits: 150, data_shards: 15 } : { credits: 0, data_shards: 0 };
-  return { credits: 100 + bonus.credits, data_shards: 10 + bonus.data_shards, propellant: 150 };
+  const bonus = streak === 30 ? { credits: 2000, data_shards: 200, propellant: 500 }
+    : streak === 14 ? { credits: 1000, data_shards: 100, propellant: 500 }
+    : streak === 7 ? { credits: 500, data_shards: 50, propellant: 500 }
+    : { credits: 0, data_shards: 0, propellant: 0 };
+  return { credits: 500 + bonus.credits, data_shards: 50 + bonus.data_shards,
+           propellant: 500 + bonus.propellant };
 }
 async function handleAttendanceCalendar(request, env) {
   const user = await requireUser(request, env);

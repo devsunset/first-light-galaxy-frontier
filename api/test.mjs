@@ -30,7 +30,7 @@ import {
   validateReportInput, validateReportUpdate, sanitizeReportContext,
   COSMETICS, COSMETIC_KINDS, cosmeticDef, cosmeticAvailable, PASS_TIERS, passTierForPoints,
   TICKET_DAILY_CAPS, ticketDailyCap,
-  INVITE_REWARD, makeInviteCode, normalizeInviteCode,
+  INVITE_REWARD, SIGNUP_BONUS, starterTopup, makeInviteCode, normalizeInviteCode,
   normalizeJsonBody, parseJsonObject, validIdempotencyKey,
   validateCredentials, pbkdf2Iterations, sanitizeCaptainName,
   COSMETIC_THEME_MAP,
@@ -111,7 +111,9 @@ check('사진 판정 (차이 1% 이내)', () => {
 // 보상
 check('승자 보상', () => {
   const r = rewardFor({ rank: 1, rarityTier: 'legendary', isDiscoverer: false, photoFinish: false, propellantCost: 800 });
-  assert.equal(r.credits, 3000);
+  assert.equal(r.credits, 8000);
+  assert.equal(r.data_shards, 150);
+  assert.equal(r.propellant, 400); // 승리 시 추진제 50% 환급
 });
 check('패배 환급률: 2위 70%, 4위 50%, 발견자 100%', () => {
   assert.equal(rewardFor({ rank: 2, rarityTier: 'common', isDiscoverer: false, photoFinish: false, propellantCost: 100 }).propellant, 70);
@@ -121,7 +123,7 @@ check('패배 환급률: 2위 70%, 4위 50%, 발견자 100%', () => {
 check('사진 판정 추가 보상', () => {
   const base = rewardFor({ rank: 2, rarityTier: 'common', isDiscoverer: false, photoFinish: false, propellantCost: 100 });
   const photo = rewardFor({ rank: 2, rarityTier: 'common', isDiscoverer: false, photoFinish: true, propellantCost: 100 });
-  assert.equal(photo.data_shards - base.data_shards, 60);
+  assert.equal(photo.data_shards - base.data_shards, 150);
 });
 
 // 암호
@@ -224,10 +226,16 @@ check('제작 비용: 1~6등급 전부 정의, 등급 오를수록 비싸짐', (
   assert.equal(craftCost(7), null);
   assert.equal(Object.keys(ROCKET_CRAFT_COSTS).length, 6);
 });
-check('2등급은 신규 유저 며칠 내 도달 가능 (가입500+출석1일=600, 발견2회=60조각)', () => {
+check('초기 지급으로 로켓·정거장·길드를 초반에 시도 가능', () => {
+  assert.deepEqual(SIGNUP_BONUS, { credits: 10000, data_shards: 800, propellant: 8000, tickets: 10 });
+  // 로켓 2+3+4등급 누적(600+1500+3500 / 60+180+400)은 초기 지급 안
+  assert.ok(craftCost(2).credits + craftCost(3).credits + craftCost(4).credits <= SIGNUP_BONUS.credits);
+  assert.ok(craftCost(2).data_shards + craftCost(3).data_shards + craftCost(4).data_shards <= SIGNUP_BONUS.data_shards);
+  // 정거장 건설(3000/300/200)과 길드 창설(1000)도 시도 가능
+  assert.ok(stationCost(1).credits + GUILD_CREATE_COST <= SIGNUP_BONUS.credits);
+  // 5·6등급은 여전히 중장기 목표
+  assert.ok(craftCost(5).credits + craftCost(6).credits > SIGNUP_BONUS.credits);
   const c = craftCost(2);
-  assert.ok(c.credits <= 500 + 100, '가입 보상 + 출석 1일 이내');
-  assert.ok(c.data_shards <= 30 * 2, '발견 2회 이내');
   const r = canCraft({ tier: 2, ownedTiers: [1], wallet: { credits: 600, data_shards: 60 } });
   assert.equal(r.ok, true);
 });
@@ -475,8 +483,8 @@ check('신호 등급 1~10 구간 + 보상 비례', () => {
   assert.equal(signalGrade(55), 8);
   assert.equal(signalGrade(83), 10);
   assert.equal(signalGrade(null), 1);
-  assert.equal(discoveryShardReward(1), 23);   // 경제 수술 2차: 15+8g
-  assert.equal(discoveryShardReward(10), 95);
+  assert.equal(discoveryShardReward(1), 45);   // 초반 상향: 30+15g
+  assert.equal(discoveryShardReward(10), 180);
 });
 
 check('신호 등급 발생 확률: 고등급 희소, 망원경 높을수록 상승', () => {
@@ -569,10 +577,10 @@ check('임시 비밀번호: 16자, 혼동 문자 제외, 매번 다름', () => {
 
 // ── 플레이테스트 20인 회의 개선 ──
 check('발견 크레딧 보상: 등급 제곱 비례, 고등급이 확실히 큼', () => {
-  assert.equal(discoveryCreditReward(1), 12);   // 경제 수술 2차: 8g+4g²
-  assert.equal(discoveryCreditReward(3), 60);
-  assert.equal(discoveryCreditReward(5), 140);
-  assert.equal(discoveryCreditReward(10), 480);
+  assert.equal(discoveryCreditReward(1), 45);   // 초반 상향: 30g+15g²
+  assert.equal(discoveryCreditReward(3), 225);
+  assert.equal(discoveryCreditReward(5), 525);
+  assert.equal(discoveryCreditReward(10), 1800);
   for (let g = 1; g < 10; g++) {
     assert.ok(discoveryCreditReward(g + 1) > discoveryCreditReward(g));
     // 볼록: 등급이 오를수록 증가폭도 커진다 (저등급 파밍 역전 해소)
@@ -581,8 +589,8 @@ check('발견 크레딧 보상: 등급 제곱 비례, 고등급이 확실히 큼
         > discoveryCreditReward(g) - discoveryCreditReward(g - 1));
     }
   }
-  assert.equal(discoveryCreditReward(0), 12);   // 하한 clamp
-  assert.equal(discoveryCreditReward(99), 480); // 상한 clamp
+  assert.equal(discoveryCreditReward(0), 45);   // 하한 clamp
+  assert.equal(discoveryCreditReward(99), 1800); // 상한 clamp
 });
 
 check('첫 항행 훈련 부스트: 첫 발사만 최대 5분으로 압축 (첫 세션 소유)', () => {
@@ -699,20 +707,20 @@ check('티켓 캡 쿼리: sum(amount) bigint와 $2 int 타입 충돌 방지 캐�
   assert.ok(worker.includes('SELECT $1,$2::int,$3,$4'));
   assert.ok(!worker.includes('COALESCE(sum(amount),0) FROM event_ticket_grants'));
 });
-check('이벤트 뽑기 기댓값: 수술 후 크레딧 EV 100 이하', () => {
+check('이벤트 뽑기 기댓값: 초반 상향 후에도 유한', () => {
   const evCr = EVENT_TABLE.reduce((a, e) => a + e.probability * (e.reward.credits || 0), 0) / 100;
   const evSh = EVENT_TABLE.reduce((a, e) => a + e.probability * (e.reward.data_shards || 0), 0) / 100;
-  assert.ok(evCr <= 100 && evCr >= 70, `draw EV credits ${evCr}`);
-  assert.ok(evSh <= 13, `draw EV shards ${evSh}`);
+  assert.ok(evCr <= 350 && evCr >= 200, `draw EV credits ${evCr}`);
+  assert.ok(evSh <= 40 && evSh >= 20, `draw EV shards ${evSh}`);
 });
 check('출석 보상: 연속 마일스톤 보너스', () => {
-  assert.deepEqual(attendanceReward(1), { credits: 100, data_shards: 10, propellant: 150 });
-  assert.equal(attendanceReward(7).credits, 250);
-  assert.equal(attendanceReward(14).credits, 450);
-  assert.equal(attendanceReward(30).credits, 800);
+  assert.deepEqual(attendanceReward(1), { credits: 500, data_shards: 50, propellant: 500 });
+  assert.equal(attendanceReward(7).credits, 1000);
+  assert.equal(attendanceReward(14).credits, 1500);
+  assert.equal(attendanceReward(30).credits, 2500);
   assert.ok(attendanceReward(30).data_shards > attendanceReward(7).data_shards);
-  assert.equal(attendanceReward(31).credits, 100); // 마일스톤은 그날만 (영구 연금 방지)
-  assert.equal(attendanceReward(8).credits, 100);
+  assert.equal(attendanceReward(31).credits, 500); // 마일스톤은 그날만 (영구 연금 방지)
+  assert.equal(attendanceReward(8).credits, 500);
 });
 check('시즌 정보: 주 시작은 월요일, 종료는 7일 뒤', () => {
   const info = seasonInfo(Date.UTC(2026, 11, 23, 12)); // 2026-12-23 수요일
@@ -1275,13 +1283,21 @@ check('7일 정착 패키지: 출석 해금·수령 상태', () => {
   assert.equal(st[1].claimable, true);
   assert.equal(st[3].unlocked, false);
   assert.ok(ONBOARDING_DAYS[6].tickets >= 3);
+  assert.equal(ONBOARDING_DAYS.reduce((a, d) => a + d.credits, 0), 13000);
+  assert.equal(ONBOARDING_DAYS.reduce((a, d) => a + d.tickets, 0), 14);
 });
 check('복귀 보상: 7일 이상 미접속만', () => {
   const now = Date.UTC(2026, 0, 20);
   assert.equal(comebackEligible(now - 7 * 86400e3, now), true);
   assert.equal(comebackEligible(now - 6 * 86400e3, now), false);
   assert.equal(comebackEligible(NaN, now), false);
-  assert.ok(COMEBACK_REWARD.credits > 0);
+  assert.deepEqual(COMEBACK_REWARD, { credits: 3000, data_shards: 300, propellant: 2000, tickets: 5 });
+  // 기존 사용자 보전: 구 가입 보상(500/0/1000/티켓3)과의 차액
+  assert.deepEqual(starterTopup({ credits: 500, data_shards: 0, propellant: 1000 }),
+    { credits: 9500, data_shards: 800, propellant: 7000, tickets: 7 });
+  // 새 가입 보상을 받은 사용자는 차액 0 (이중 지급 방지)
+  assert.deepEqual(starterTopup({ credits: 10000, data_shards: 800, propellant: 8000 }),
+    { credits: 0, data_shards: 0, propellant: 0, tickets: 0 });
 });
 check('탐사단 입력 검증', () => {
   assert.equal(validateGuildInput({ name: '별빛 탐사단', emblem: 'nova' }).ok, true);
