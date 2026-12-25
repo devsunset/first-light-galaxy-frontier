@@ -6091,6 +6091,58 @@ button.hub-tile:active{transform:translateY(1px)}
  .flight-stat{min-height:104px;padding:12px}
 }
 
+/* ══ 내 행성 탐사 기준 재정리 (2026-12-25) ══
+   칩/탭 전체 폭 균등 · 검색 한 줄 · 설명/? 중복 제거 · 항목별 아코디언 */
+#view-mine .mine-stat-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin:0}
+#view-mine .mine-stat-chips .cur{width:100%;min-width:0;min-height:48px;box-sizing:border-box;
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font:inherit;
+ white-space:nowrap;overflow:hidden}
+#view-mine .mine-stat-chips .cur label{overflow:hidden;text-overflow:ellipsis}
+.mine-tabs{margin:0;width:100%;box-sizing:border-box}
+.mine-tabs button{min-height:48px;display:flex;align-items:center;justify-content:center}
+.mine-tabs button small{display:none}
+.filter-bar{padding:8px;margin-top:0}
+.filter-row{gap:8px;align-items:center}
+.filter-field.grow label{display:none}
+.filter-expand{min-height:48px;margin:0!important;align-self:center}
+.filter-row{min-height:48px}
+.filter-meta{display:none!important}
+.mine-acc{border:1px solid rgba(200,216,238,.22);border-radius:18px;overflow:hidden;
+ background:linear-gradient(160deg,rgba(34,47,68,.55),rgba(7,11,18,.92));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 34px rgba(0,0,0,.38)}
+.mine-acc-head{width:100%;min-height:54px;display:flex;align-items:center;gap:10px;
+ padding:10px 14px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;text-align:left}
+.mine-acc-head h2{font-size:19px;font-weight:800;margin:0;padding-left:11px;
+ border-left:3px solid var(--gold);line-height:1.2;white-space:nowrap}
+.mine-acc-head .count{margin-left:auto;flex:none;font-family:var(--mono);font-size:12px;font-weight:700;
+ color:var(--ink);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);
+ border-radius:999px;padding:4px 11px;letter-spacing:.04em;white-space:nowrap}
+.mine-acc-head .chev{flex:none;width:10px;height:10px;border-right:2px solid var(--accent-text);
+ border-bottom:2px solid var(--accent-text);transform:rotate(45deg);transition:transform .2s ease;margin-right:2px}
+.mine-acc.open .mine-acc-head .chev{transform:rotate(225deg)}
+.mine-acc-body{padding:0 12px 12px;display:flex;flex-direction:column;gap:12px}
+.mine-acc-body>*{margin-top:0!important;margin-bottom:0!important}
+.mine-acc-body .collection-panel{margin:0;border:0;background:transparent;box-shadow:none;padding:2px 0 0}
+.mine-acc-body .collection-panel::before{display:none}
+.mine-acc-body .currency-bar{margin:0}
+.mine-acc-body .today-strip{margin:0!important}
+@media(max-width:760px){.collection-grades{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#view-catalog .cat-tabs,#view-shop .cat-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+ width:100%;box-sizing:border-box;margin:0}
+#view-catalog .cat-tabs button,#view-shop .cat-tabs button{min-width:0;white-space:nowrap;
+ overflow:hidden;text-overflow:ellipsis;padding-inline:4px}
+.b5-cat-chips{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px!important;margin:0!important}
+.b5-cat-chips .btn{min-width:0;padding-inline:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b5-cat-chips-label{display:none}
+.rank-tabs{width:100%;box-sizing:border-box}
+.rank-tabs button{flex:1 1 0;min-width:0}
+#view-station .filter-row{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px;gap:8px}
+#view-station .filter-row #stationSearch{width:100%;min-width:0;grid-column:auto!important}
+#view-station .filter-row select{width:100%;min-width:0;min-height:48px;font-size:13px;padding-inline:8px}
+.shop-wallet{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;width:100%}
+.shop-wallet .today-chip{width:100%;min-width:0;justify-content:center;box-sizing:border-box}
+.section-head .help-btn,.filter-bar .help-btn{display:none}
+
 </style>
 </head>
 <body data-view="hunt">
@@ -8422,9 +8474,10 @@ function telescopeSectionHTML(guest=false){
     ${!guest&&!x.owned&&(shortC||shortS)?`<span style="color:#ffb27a">−${fmtNum(shortC)} · −${fmtNum(shortS)}</span>`:'<span></span>'}
    </div>${action}</article>`;
  }).join('');
- return`<div class="section-head" data-mine-section="telescopes"><h2>${esc(t().secTelescope)}</h2><span class="count">${S.lang==='ko'?'보유':'Owned'} ${list.filter(x=>x.owned).length} / ${S.lang==='ko'?'전체':'of'} ${list.length}</span>${helpBtn('telescope-tier',t().secTelescope)}</div>
- ${guest?`<p class="note" style="margin:0 0 10px">${esc(t().teleGuest)}</p>`:''}
- ${cards?`<div class="tele-grid">${cards}</div>`:`<div class="empty"><p>${esc(filterT().noMatch)}</p></div>`}`;
+ return mineAccordion('telescopes',esc(t().secTelescope),
+  `${S.lang==='ko'?'보유':'Owned'} ${list.filter(x=>x.owned).length} / ${list.length}`,
+  `${guest?`<p class="note">${esc(t().teleGuest)}</p>`:''}
+   ${cards?`<div class="tele-grid">${cards}</div>`:`<div class="empty"><p>${esc(filterT().noMatch)}</p></div>`}`,true);
 }
 function bindTelescopes(root){
  (root||document).querySelectorAll('[data-tele-equip]').forEach(b=>{
@@ -10456,8 +10509,7 @@ function dailySectionHTML(){
    ${rewardChips(q.reward)}</div>${btn}</article>`;
  }).join('');
  const allClear=quests.length&&quests.every(q=>q.claimed);
- return`<div class="section-head" data-mine-section="daily"><h2>${esc(t().dailyTitle)}</h2>${helpBtn('currency',t().dailyTitle)}</div>
-  <p class="note" style="margin:0 0 4px">${esc(S.user?t().dailySub:t().dailyGuest)}</p>
+ return`<div class="section-head" data-mine-section="daily"><h2>${esc(t().dailyTitle)}</h2></div>
   <p class="note" style="margin:0 0 4px">${esc(S.lang==='ko'
    ?`3개 과제를 모두 수령하면 올클리어 보너스 크레딧 1,000 · 데이터 조각 100 · 추진제 500을 추가로 받습니다.${allClear?' (오늘 수령 완료)':''}`
    :`Claim all 3 quests for an all-clear bonus: 1,000 credits · 100 data shards · 500 propellant.${allClear?' (claimed today)':''}`)}</p>
@@ -10482,6 +10534,32 @@ async function claimDaily(questId){
  if(S.route==='mine')renderMine();
 }
 
+/* ════════════════ 내 행성 아코디언 ════════════════
+   도감·항행·보유·발견 등 항목별 접기/펼치기. 검색 중에는 결과 섹션을 펼친다. */
+S.mineOpen={};
+function mineAccOpen(id,fallback){
+ if(id in S.mineOpen)return !!S.mineOpen[id];
+ const f=S.mineFilter;
+ if(f&&(f.q.trim()||f.rarity||f.origin||f.kind===id))return true;
+ return !!fallback;
+}
+function mineAccordion(id,title,count,body,fallback=false){
+ const open=mineAccOpen(id,fallback);
+ return`<section class="mine-acc${open?' open':''}" data-mine-section="${id}">
+  <button type="button" class="mine-acc-head" data-mine-acc="${id}" aria-expanded="${open}">
+   <h2>${title}</h2>${count?`<span class="count">${count}</span>`:''}<span class="chev" aria-hidden="true"></span></button>
+  ${open?`<div class="mine-acc-body" data-mine-acc-body="${id}">${body}</div>`:''}</section>`;
+}
+function bindMineAccordions(root,rerender){
+ root.querySelectorAll('[data-mine-acc]').forEach(b=>b.onclick=()=>{
+  S.mineOpen[b.dataset.mineAcc]=b.getAttribute('aria-expanded')!=='true';rerender();});
+ root.querySelectorAll('[data-mine-jump]').forEach(b=>b.onclick=()=>{
+  const id=b.dataset.mineJump;S.mineOpen[id]=true;rerender();
+  requestAnimationFrame(()=>{const t=root.querySelector(`[data-mine-section="${id}"]`);
+   if(t){const top=Math.max(0,root.scrollTop+t.getBoundingClientRect().top-root.getBoundingClientRect().top-12);
+    root.scrollTo({top,behavior:fxReduced()?'auto':'smooth'});}});});
+}
+
 /* ════════════════ 행성 수집률 ════════════════ */
 function collectionSectionHTML(){
  const c=S.summary?.collection;
@@ -10489,17 +10567,14 @@ function collectionSectionHTML(){
  const grades=(c.by_grade||[]).map(g=>`<div class="collection-grade">
   <label>${esc(t().collectionGrade(g.grade))}</label><b>${fmtNum(g.discovered)}</b>
   <span>/ ${fmtNum(g.catalog)} · ${esc(t().rankHeld)} ${fmtNum(g.held)}</span></div>`).join('');
- return`<div class="section-head"><h2>${esc(t().collectionTitle)}</h2>${helpBtn('origin',t().collectionTitle)}</div>
-  <p class="note" style="margin:0 0 4px">${esc(t().collectionSub)}</p>
-  <div class="collection-panel">
-   <div class="collection-head">
-    <b>${esc(t().collectionLine(fmtNum(c.discovered),fmtNum(c.catalog_total),c.discovered_pct))}</b>
-    <span>${esc(t().collectionHeld(fmtNum(c.held),c.held_pct))}</span>
-   </div>
+ return mineAccordion('collection',S.lang==='ko'?'도감 · 수집률':'Dex · Collection',
+  `${fmtNum(c.discovered)} / ${fmtNum(c.catalog_total)} (${c.discovered_pct}%)`,
+  `<div class="collection-panel">
    <div class="collection-bar" role="progressbar" aria-label="${S.lang==='ko'?'수집 완성도':'Collection progress'}" aria-valuenow="${Math.round(clamp(c.discovered_pct||0,0,100))}" aria-valuemin="0" aria-valuemax="100" aria-valuetext="${Math.round(clamp(c.discovered_pct||0,0,100))}%">
     <i style="width:${Math.min(100,Math.max(0,c.discovered_pct))}%"></i></div>
    <div class="collection-grades">${grades}</div>
-  </div>`;
+   <div class="collection-head" style="margin:10px 0 0"><span>${esc(t().collectionHeld(fmtNum(c.held),c.held_pct))}</span></div>
+  </div>`,false);
 }
 
 /* ════════════════ 내 행성 ════════════════ */
@@ -10597,7 +10672,14 @@ function sectionHTML(title,items,kind,emptyText,cursor,total,helpTopic='claim'){
   :filtered?`<div class="empty"><p>${esc(filterT().noMatch)}</p></div>`
   :`<div class="empty"><p>${emptyText}</p>
      <div class="actions"><button class="btn" data-goto-hunt>${t().emptyCta}</button></div></div>`;
- return`<div class="section-head"><h2>${title}</h2><span class="count">${S.lang==='ko'?'표시':'Showing'} ${total!=null&&total>items.length?items.length+" / "+total:items.length}${S.lang==='ko'?'개':''}</span>${helpBtn(helpTopic,title)}</div>${body}`;
+ const cache=S.mineCache||{};
+ const fallback=kind==='enroute'?items.length>0
+  :kind==='claims'?!cache.enroute?.length&&items.length>0
+  :kind==='discoveries'?!cache.enroute?.length&&!cache.claims?.length
+  :false;
+ return mineAccordion(kind,title,
+  `${total!=null&&total>items.length?items.length+' / '+total:items.length}${S.lang==='ko'?'개':''}`,
+  body,fallback);
 }
 /* 보유 항목 검색·필터 상태와 적용 규칙 (도감과 같은 UX) */
 S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',sort:'recent'};
@@ -10619,7 +10701,7 @@ function mineTabsHTML(){
   ['market',ko?'거래소':'Market',ko?'로켓·탐사권':'Rockets · claims'],
   ['growth',ko?'성장·보상':'Growth',ko?'과제·업적':'Quests · rewards']];
  return`<div class="mine-tabs" role="tablist" aria-label="${ko?'내 행성 메뉴 구분':'My Worlds sections'}">${tabs.map(([id,label,sub])=>
-  `<button type="button" role="tab" data-mine-tab="${id}" aria-selected="${active===id}">${esc(label)}<small>${esc(sub)}</small></button>`).join('')}</div>`;
+  `<button type="button" role="tab" data-mine-tab="${id}" aria-selected="${active===id}" title="${esc(sub)}">${esc(label)}</button>`).join('')}</div>`;
 }
 function bindMineTabs(root,rerender){
  root.querySelectorAll('[data-mine-tab]').forEach(b=>b.onclick=()=>{
@@ -10726,13 +10808,11 @@ function mineFilterBarHTML(counts){
    <button type="button" class="btn filter-reset" id="mineReset">${esc(ft.reset)}</button>
    </div>
   </div>
-  <div class="filter-meta"><span>${ft.result(fmtNum(counts.shown),fmtNum(counts.total))}</span>
-   <span>${esc(ownT().loadedOnly)}</span>${helpBtn('filter',ft.search)}</div>
  </div>`;
 }
 function bindMineFilter(root){
  const f=S.mineFilter;
- bindFilterSearch('mineSearch',v=>{f.q=v;renderMine()});
+ bindFilterSearch('mineSearch',v=>{f.q=v;S.mineOpen={};renderMine()});
  const bind=(id,key)=>{const n=$(id);if(n)n.onchange=()=>{f[key]=n.value;
   if(key==='kind'){
    /* 적용 불가 필터는 비활성 표시만 하고 값은 보존한다 (다른 종류로 돌아오면 그대로 적용) */
@@ -10775,15 +10855,14 @@ function inventorySectionHTML(){
  }).join('');
  const body=list.length?`<div class="card-grid">${cards}</div>`
   :`<div class="empty"><p>${esc((mineQueryFor('items')||S.mineFilter.rarity||catF!=='all')?filterT().noMatch:ownT().inventoryEmpty)}</p></div>`;
- return`<div class="section-head"><h2>${esc(ownT().inventory)}</h2>
-  <span class="count">${S.lang==='ko'?'표시':'Showing'} ${list.length} / ${S.lang==='ko'?'전체':'of'} ${all.length}${S.lang==='ko'?'종':''}</span>${helpBtn('rarity',ownT().inventory)}</div>
-  <p class="note" style="margin:0 0 4px">${esc(ownT().inventorySub)}</p>
-  <div class="today-strip" style="margin:0 0 10px">${[['all',S.lang==='ko'?'전체':'All'],
+ return mineAccordion('items',esc(ownT().inventory),
+  `${list.length} / ${all.length}${S.lang==='ko'?'종':''}`,
+  `<div class="today-strip">${[['all',S.lang==='ko'?'전체':'All'],
     ...Object.keys(catT().category).filter(c=>all.some(it=>it.category===c))
       .map(c=>[c,catT().category[c]]),
     ['equipped',S.lang==='ko'?'장착 중':'Equipped']]
     .map(([v,l])=>`<button type="button" class="today-chip${(S.invCat||'all')===v?' gold':''}" data-inv-cat="${v}">${esc(l)}</button>`).join('')}</div>
-  ${equipmentSummaryHTML()}${body}`;
+  ${equipmentSummaryHTML()}${body}`,false);
 }
 const EQUIP_CATS=['lens','sensor','filter','mount','analyzer','antenna'];
 function itemActionHTML(it){
@@ -10932,16 +11011,16 @@ function hangarHTML(guest=false){
   </article>`;
  }).join('');
  const tickets=S.eventState?.tickets??S.summary?.event_tickets??w.event_tickets??null;
- return`<div class="section-head"><h2>${t().hangar}</h2>${guest?'':`<span class="count">${S.lang==='ko'?'보유 로켓':'Rockets owned'} ${S.rockets.length}${S.lang==='ko'?'대':''}</span>`}${helpBtn('rocket-tier',t().hangar)}</div>
-  <p class="note" style="margin:0 0 8px">${t().hangarSub}</p>
-  ${guest?'':`<div class="currency-bar">
+ return mineAccordion('rockets',t().hangar,
+  guest?'':`${S.rockets.length}${S.lang==='ko'?'대':''}`,
+  `${guest?'':`<div class="currency-bar">
    ${curChip('credits',t().curCredits,fmtNum(w.credits||0))}
    ${curChip('data_shards',t().curShards,fmtNum(w.data_shards||0))}
    ${curChip('propellant',t().curPropellant,fmtNum(w.propellant||0))}
    ${tickets!=null?curChip('event_ticket',t().curTickets,fmtNum(tickets)):''}
    <button type="button" class="today-chip" id="refineBtn" title="${S.lang==='ko'?'크레딧 2 = 추진제 1, 하루 최대 800':'2 credits = 1 propellant, max 800/day'}">⛽ ${S.lang==='ko'?'추진제 정제':'Refine propellant'}</button>
   </div>`}
-  ${cards?`<div class="card-grid">${cards}</div>`:`<div class="empty"><p>${esc(filterT().noMatch)}</p></div>`}`;
+  ${cards?`<div class="card-grid">${cards}</div>`:`<div class="empty"><p>${esc(filterT().noMatch)}</p></div>`}`,false);
 }
 async function craftRocket(tier){
  if(S.craftBusy)return;
@@ -11021,13 +11100,13 @@ function marketHTML(){
     <input id="listPrice" type="number" inputmode="decimal" min="10" max="10000000" step="10" value="1000" required></div>
    <button class="btn gold" type="submit" ${S.marketBusy==='list'?'disabled':''}>${S.marketBusy==='list'?t().listing:t().listBtn}</button>
   </form>`:`<p class="note">${t().noListable}</p>`;
- return`<div class="section-head"><h2>${t().market}</h2><span class="count">${S.lang==='ko'?'표시 매물':'Listings shown'} ${listings.length} / ${S.lang==='ko'?'전체':'of'} ${S.listings.length}</span>${helpBtn('currency',t().market)}</div>
-  <p class="note" style="margin:0 0 8px">${t().marketSub}</p>
-  <div class="currency-bar">${curChip('credits',t().curCredits,fmtNum(w.credits||0))}</div>
+ return mineAccordion('market',t().market,
+  `${listings.length} / ${S.listings.length}`,
+  `<div class="currency-bar">${curChip('credits',t().curCredits,fmtNum(w.credits||0))}</div>
   ${listings.length?`<div class="card-grid">${cards}</div>`+
     (listings.length>shown?`<div class="actions"><button class="btn" data-market-more>${t().more} (${shown} / ${listings.length})</button></div>`:'')
     :`<div class="empty"><p>${(mineQueryFor('market')||S.mineFilter.tier)?esc(filterT().noMatch):t().marketEmpty}</p></div>`}
-  ${form}`;
+  ${form}`,true);
 }
 async function refreshMarketData(){
  const [rd,md]=await Promise.all([
@@ -11169,6 +11248,7 @@ async function enterMine(){
 function gotoMineSection(name){
  S.mineScrollTarget=name;S.mineScrollUntil=Date.now()+2500;
  S.mineTab=name==='telescopes'?'gear':name==='daily'?'growth':mineTabForKind(name);
+ if(S.mineOpen)S.mineOpen[name]=true;
  /* 섹션이 검색·필터에 가려지지 않게 초기화한다 (정렬은 유지) */
  if(S.mineFilter)S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',
   sort:S.mineFilter.sort||'recent'};
@@ -11256,16 +11336,14 @@ function renderMine(){
   growth:ko?`<b>성장·보상</b>입니다. 과제·출석·업적 보상을 여기서 챙깁니다.`:`<b>Growth & rewards</b>: quests, attendance and achievements.`}[tab];
  const tabBody={planets:planetSections,gear:gearSections,market:marketSections,growth:growthSections}[tab];
  el.innerHTML=`<div class="list-page fade">
-  <div class="kicker">FIRST LIGHT</div>
   <h1>${t().mineTitle}</h1>
-  <p class="desc">${t().mineSub}</p>
-  ${sum&&tab==='planets'?`<div class="currency-bar">
-   ${curChip('planet',t().secDiscoveries,fmtNum(sum.discoveries))}
-   ${curChip('flag',t().secClaims,fmtNum(sum.claims))}
-   ${curChip('rocket',t().secEnroute,fmtNum(sum.enroute),sum.enroute>0)}
+  ${sum&&tab==='planets'?`<div class="currency-bar mine-stat-chips">
+   ${[['discoveries','planet',t().secDiscoveries,sum.discoveries,false],
+      ['claims','flag',t().secClaims,sum.claims,false],
+      ['enroute','rocket',t().secEnroute,sum.enroute,sum.enroute>0]]
+     .map(([id,icon,label,val,hot])=>`<button type="button" class="cur${hot?' hot':''}" data-mine-jump="${id}" aria-label="${esc(label)} ${esc(fmtNum(val))}">${curIcon(icon)}<label>${esc(label)}</label><b>${fmtNum(val)}</b></button>`).join('')}
   </div>`:''}
   ${mineTabsHTML()}
-  <div class="mine-ia-note"><span>${tabNote}</span>${tab==='gear'?`<button type="button" class="btn" data-goto-catalog>${ko?'탐사 장비 보기':'Open Exploration Gear'}</button>`:''}</div>
   ${tab==='growth'?'':safe(()=>mineFilterBarHTML(mineFilterCounts()))}
   ${tabBody}
  </div>`;
@@ -11291,7 +11369,7 @@ function renderMine(){
  if(listForm)listForm.onsubmit=e=>{e.preventDefault();marketAction('list')};
  /* 바인딩 중 오류가 나도 이미 그린 화면을 오류 화면으로 교체하지 않는다 */
  try{
-  bindMineTabs(el,renderMine);bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindTeleport(el);bindDaily(el);
+  bindMineTabs(el,renderMine);bindMineAccordions(el,renderMine);bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindTeleport(el);bindDaily(el);
   bindMineFilter(el);bindAchievements(el);bindOutpost(el);bindItems(el);bindPlanetMarket(el);bindOnboarding(el);bindEnhance(el);bindRefine(el);tickCountdowns();
  }catch(e){}
  el.scrollTop=prevScroll;
@@ -11462,7 +11540,6 @@ function renderEvent(){
  el.innerHTML=`<div class="list-page fade">
   <div class="kicker">${t().evKicker}</div>
   <h1>${t().evTitle}</h1>
-  <p class="desc">${t().evSub}</p>
   ${guest?`<p class="note">${t().evGuestNote}</p>`:''}
   ${S.weeklyEvent?`<p class="note" style="color:var(--accent-text)">✦ ${esc(S.lang==='ko'?'주간 이벤트':'Weekly event')} · <b>${esc(S.lang==='ko'?S.weeklyEvent.name_ko:S.weeklyEvent.name_en)}</b> — ${esc(S.lang==='ko'?S.weeklyEvent.desc_ko:S.weeklyEvent.desc_en)}${S.weeklyEvent.week_ends_at?` (${esc(S.lang==='ko'?'종료':'ends')} ${esc(dateText(S.weeklyEvent.week_ends_at))})`:''}</p>`:''}
   <div class="ev-status">
@@ -11489,8 +11566,7 @@ function renderEvent(){
     :(st.draws_until_epic_guarantee!=null&&st.draws_until_epic_guarantee<=3)
     ?`<p class="note" style="color:var(--accent-text)">★ ${S.lang==='ko'?`에픽 확정까지 ${st.draws_until_epic_guarantee}회`:`Epic guaranteed within ${st.draws_until_epic_guarantee} draws`}</p>`:''}
   ${!freeAvail?`<p class="note">${S.lang==='ko'?'무료 기회는 한국시간 오전 9시에 초기화됩니다':'Free chance resets at 09:00 KST'} · <span data-countdown="${dailyResetMs()}"></span></p>`:''}
-  <div class="section-head"><h2>${t().evOdds}</h2>${helpBtn('event',t().evOdds)}</div>
-  <p class="note" style="margin:0 0 8px">${t().evOddsSub}</p>
+  <div class="section-head"><h2>${t().evOdds}</h2></div>
   <div class="clue-head" style="margin-top:22px">${t().evGradeOdds}</div>
   <div class="grade-grid">${gradeRows}</div>
   <div class="clue-head" style="margin-top:32px">${t().evEventOdds}</div>
@@ -12672,8 +12748,7 @@ function achievementSectionHTML(){
  }).join('');
  return`<div class="section-head"><h2>${esc(ownT().achievements)}</h2>
   ${data.claimable?`<span class="count">${esc(ownT().achClaimable(data.claimable))}</span>`:''}
-  ${helpBtn('claim',ownT().achievements)}</div>
-  <p class="note" style="margin:0 0 4px">${esc(ownT().achSub)}</p>
+  </div>
   <div class="ach-grid">${cards}</div>`;
 }
 function bindAchievements(root){
@@ -12718,13 +12793,11 @@ function attendanceSectionHTML(){
  }
  const miles=(cal.milestones||[]).map(m=>`<div class="attend-mile${cal.streak>=m.days?' reached':''}">
   <b>${esc(ownT().milestone(m.days))}</b><br>${esc(rewardLine(m.reward))}</div>`).join('');
- return`<div class="section-head"><h2>${esc(ownT().attendance)}</h2>${helpBtn('currency',ownT().attendance)}</div>
-  <p class="note" style="margin:0 0 4px">${esc(ownT().attendSub)}</p>
+ return`<div class="section-head"><h2>${esc(ownT().attendance)}</h2></div>
   <div class="attend-panel">
    <div class="attend-head"><b>${esc(ownT().streak(cal.streak||0))}</b>
     <span>${esc(ownT().totalDays(cal.total||0))}</span>
     <span>${esc(ownT().nextReward)} · <b>${esc(rewardLine(cal.next_reward))} · 🎟 ×1</b></span></div>
-   <p class="note" style="margin:0 0 8px">${esc(S.lang==='ko'?'마일스톤 금액은 그날 받는 총액(기본 보상+보너스)이며, 이벤트 티켓 1장이 매일 함께 지급됩니다.':'Milestone amounts are that day\u2019s total (base + bonus), plus 1 event ticket every day.')}</p>
    <div class="attend-grid">${cells.join('')}</div>
    <div class="attend-miles">${miles}</div>
   </div>`;
@@ -13038,11 +13111,10 @@ function renderCatalog(){
    :['default','rarity','name','effect'].includes(v))
   .map(([v,label])=>`<option value="${v}" ${c.sort===v?'selected':''}>${esc(label)}</option>`).join('');
  el.innerHTML=`<div class="list-page">
-  <div class="section-head" style="margin-top:8px"><h2>${esc(catT().title)}</h2></div>
-  <p class="note" style="margin:0 0 8px">${esc(catT().sub(c.rockets?.length??'—',S.telescopes.length||GUEST_TELESCOPES.length,c.items?.length??'—'))}</p>
+  <div class="section-head"><h2>${esc(catT().title)}</h2><span class="count">${fmtNum(shown.length)} / ${fmtNum(total)}${S.lang==='ko'?'종':''}</span></div>
   ${c.fallback?`<p class="note" style="color:#ffb27a">${S.lang==='ko'?'서버 연결이 불안정해 보유 정보 없이 표시 중입니다.':'Showing exploration gear without ownership info (connection issue).'}
    <button type="button" class="today-chip" id="catRetry">${S.lang==='ko'?'다시 시도':'Retry'}</button></p>`:''}
-  <div class="today-strip catalog-rarity-chips" style="margin:0 0 12px">
+  <div class="today-strip catalog-rarity-chips">
    ${(()=>{const all=c.tab==='rockets'?c.rockets:c.tab==='items'?c.items:[];
      if(!all?.length)return'';
      return ['common','rare','epic','legendary'].map(r=>{
@@ -13056,7 +13128,7 @@ function renderCatalog(){
      if(!all?.length)return'';
      const own=all.filter(x=>(x.owned_count??(x.owned?1:0))>0).length;
      const pct=Math.round(own/all.length*100);
-     return`<div style="margin:0 0 12px"><div class="note" style="margin:0 0 6px">
+     return`<div><div class="note" style="margin:0 0 6px">
        ${S.lang==='ko'?`${c.tab==='rockets'?'로켓':c.tab==='items'?'아이템':'망원경'} 수집 완성도 — 보유 ${own}종 / 전체 ${all.length}종 (${pct}%)`:`${c.tab} collection — owned ${own} of ${all.length} types (${pct}%)`}</div>
       <div role="progressbar" aria-label="${S.lang==='ko'?'수집 완성도':'Collection progress'}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" style="height:10px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden">
        <div style="height:100%;width:${pct}%;border-radius:999px;background:linear-gradient(90deg,var(--accent-lo),var(--accent-hi))"></div>
@@ -13082,8 +13154,6 @@ function renderCatalog(){
     <button type="button" class="btn filter-reset" id="catReset">${esc(filterT().reset)}</button>
     </div>
    </div>
-   <div class="filter-meta"><span>${esc(catT().count(fmtNum(shown.length),fmtNum(list.length),fmtNum(total)))}</span>
-    ${helpBtn('filter',filterT().search)}</div>
   </div>
   ${c.loading?`<p class="desc" style="margin-top:28px">${esc(catT().loading)}</p>`
    :c.error?`<p class="desc" style="margin-top:28px">${esc(catT().loadFail)}</p>`
@@ -13708,10 +13778,10 @@ function planetMarketHTML(){
    :`<h3 class="road-subhead">${esc(rt.pmListTitle)}</h3><p class="note">${esc(rt.pmNoListable)}</p>`;
  }else listForm='';
  const offersHTML=S.user?offerSectionHTML('received')+offerSectionHTML('sent'):'';
- return`<div class="section-head"><h2>${esc(rt.pmTitle)}</h2><span class="count">${S.lang==='ko'?'표시 매물':'Listings shown'} ${list.length} / ${S.lang==='ko'?'전체':'of'} ${S.pmTotal??S.planetListings.length}</span>${helpBtn('currency',rt.pmTitle)}</div>
-  <p class="note" style="margin:0 0 8px">${esc(rt.pmSub)}</p>
-  ${S.user?`<div class="currency-bar">${curChip('credits',t().curCredits,fmtNum(w.credits||0))}</div>`:''}
-  ${filterBar}${body}${listForm}${offersHTML}`;
+ return mineAccordion('planetMarket',esc(rt.pmTitle),
+  `${list.length} / ${S.pmTotal??S.planetListings.length}`,
+  `${S.user?`<div class="currency-bar">${curChip('credits',t().curCredits,fmtNum(w.credits||0))}</div>`:''}
+  ${filterBar}${body}${listForm}${offersHTML}`,false);
 }
 function offerSectionHTML(dir){
  const rt=roadT();
@@ -13870,21 +13940,19 @@ function renderGuestMine(){
    ${filterField('mineSearch',filterT().search,
      `<input id="mineSearch" type="search" placeholder="${ko?'망원경·로켓 이름 검색':'Search telescopes · rockets'}" value="${esc(S.mineFilter.q)}">`,'grow')}
    ${S.mineFilter.q?`<button type="button" class="btn filter-reset" id="mineReset">${esc(filterT().reset)}</button>`:''}
-  </div><div class="filter-meta"><span>${ko?'아래 망원경·격납고 목록이 검색어로 좁혀집니다.':'Filters the telescope and hangar lists below.'}</span></div></div>`:'';
+  </div></div>`:'';
  const tabBody={planets:`<div class="empty"><p>${esc(t().guestMine)}</p></div>`,
   gear:gearSearch+telescopeSectionHTML(true)+hangarHTML(true),
   market:planetMarketHTML(),
   growth:dailySectionHTML()+eventSectionHTML()}[tab];
  el.innerHTML=`<div class="list-page fade">
-  <div class="kicker">FIRST LIGHT</div><h1>${t().mineTitle}</h1>
-  <p class="desc">${t().mineSub}</p>
+  <h1>${t().mineTitle}</h1>
   <div class="actions"><button class="btn gold" id="mineLogin">${t().login}</button>
   <button class="btn" data-goto-hunt>${t().emptyCta}</button></div>
   ${mineTabsHTML()}
-  <div class="mine-ia-note"><span>${tabNote}</span>${tab==='gear'?`<button type="button" class="btn" data-goto-catalog>${ko?'탐사 장비 보기':'Open Exploration Gear'}</button>`:''}</div>
   ${tabBody}</div>`;
  $('mineLogin').onclick=openAuth;
- bindMineTabs(el,renderGuestMine);
+ bindMineTabs(el,renderGuestMine);bindMineAccordions(el,renderGuestMine);
  bindFilterSearch('mineSearch',v=>{S.mineFilter.q=v;renderGuestMine()});
  const gr=$('mineReset');if(gr)gr.onclick=()=>{S.mineFilter.q='';renderGuestMine()};
  bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindPlanetMarket(el);
@@ -15421,7 +15489,7 @@ function renderShop(){
    <button data-shop-cat="items" aria-selected="false">${esc(catT().items)}</button>
    <button aria-selected="true">${esc(c.shop)}</button>
   </div>
-  <div class="shop-hero"><p>${esc(c.shopSub)}</p>
+  <div class="shop-hero">
    <div class="shop-wallet">
     ${wallet?`<span class="today-chip gold">${curIcon('credits')} ${fmtNum(wallet.credits)} ${esc(c.credits)}</span>
     <span class="today-chip">${curIcon('data_shards')} ${fmtNum(wallet.data_shards)} ${esc(t().evShards)}</span>`:''}
@@ -15867,7 +15935,7 @@ const stationT=()=>S.lang==='ko'?{
  mine:'내 정거장',list:'공개 정거장',map:'궤도 지도',build:'정거장 건설',upgrade:'업그레이드',
  level:n=>n+'단계',owner:'소유자',launches:'정거장 발사',cut:p=>`항행 시간 −${p}%`,
  name:'정거장 이름 (2~20자)',motto:'한 줄 소개 (선택)',guest:'건설은 로그인 후 가능합니다. 공개 정거장은 누구나 둘러볼 수 있습니다.',
- empty:'아직 정거장이 없습니다. 첫 정거장을 건설해 보세요.',search:'정거장 이름·소개 검색',noResult:'조건에 맞는 정거장이 없습니다. 검색어나 단계 필터를 바꿔 보세요.',
+ empty:'아직 정거장이 없습니다. 첫 정거장을 건설해 보세요.',search:'정거장 검색',noResult:'조건에 맞는 정거장이 없습니다. 검색어나 단계 필터를 바꿔 보세요.',
  sortLevel:'단계순',sortRecent:'최신순',sortLaunches:'발사 많은 순',allLevels:'전체 단계',tour:'둘러보기',close:'닫기',rename:'이름 변경',
  max:'최고 단계',cost:'비용',have:'보유',built:'정거장 건설 완료!',upgraded:'정거장 업그레이드 완료!',
  benefit:'베네핏',pending:'정거장 시스템 준비 중입니다. 잠시 후 다시 확인해 주세요.',
@@ -15882,7 +15950,7 @@ const stationT=()=>S.lang==='ko'?{
  mine:'My station',list:'Public stations',map:'Orbit map',build:'Build station',upgrade:'Upgrade',
  level:n=>'Level '+n,owner:'Owner',launches:'Station launches',cut:p=>`Voyage −${p}%`,
  name:'Station name (2–20 chars)',motto:'One-line motto (optional)',guest:'Log in to build. Anyone can browse public stations.',
- empty:'No stations yet. Build the first one.',search:'Search name or motto',noResult:'No stations match. Try another keyword or level filter.',
+ empty:'No stations yet. Build the first one.',search:'Search stations',noResult:'No stations match. Try another keyword or level filter.',
  sortLevel:'By level',sortRecent:'Recent',sortLaunches:'Most launches',allLevels:'All levels',tour:'Tour',close:'Close',rename:'Rename',
  max:'Max level',cost:'Cost',have:'Have',built:'Station built!',upgraded:'Station upgraded!',
  benefit:'Benefit',pending:'Station system is being prepared. Please check again soon.',
@@ -16160,8 +16228,7 @@ function renderStation(){
  el.innerHTML=`<div class="list-page">
   <div class="section-head" style="margin-top:8px"><h2>${curIcon('station')} ${esc(c.title)}</h2>
    <span class="count">${S.lang==='ko'?'공개 정거장':'Public stations'} ${(d.stations||[]).length}${S.lang==='ko'?'곳':''}</span></div>
-  <p class="note" style="margin:0 0 10px">${esc(c.sub)}</p>
-  <div class="today-strip station-stage-chips" style="margin:0 0 14px">${levels}</div>
+  <div class="today-strip station-stage-chips">${levels}</div>
   ${mineHTML}
   <div class="section-head"><h2>${esc(c.map)}</h2></div>
   <div class="station-map">${dots||`<p class="note" style="position:absolute;inset:auto 0 12px;text-align:center">${esc(c.empty)}</p>`}</div>
@@ -16348,7 +16415,6 @@ function renderGuild(){
  el.innerHTML=`<div class="list-page fade">
   <div class="kicker">FIRST LIGHT · GUILD</div>
   <h1>${esc(c.guild)}</h1>
-  <p class="desc">${esc(c.guildSub)}</p>
   ${ev?`<p class="note">✦ ${esc(c.weekly)} · <b>${esc((S.lang==='ko'?ev.name_ko:ev.name_en)||ev.name_en||ev.name_ko||'')}</b>${(S.lang==='ko'?ev.desc_ko:ev.desc_en)||ev.desc_en||ev.desc_ko?' — '+esc((S.lang==='ko'?ev.desc_ko:ev.desc_en)||ev.desc_en||ev.desc_ko):''}${ev.next_event&&(ev.next_event.name_ko||ev.next_event.name_en)?`<br>${esc(c.nextWeek)}: ${esc((S.lang==='ko'?ev.next_event.name_ko:ev.next_event.name_en)||ev.next_event.name_en||ev.next_event.name_ko)}`:''}</p>`:''}
   <form id="guildSearchForm" style="display:flex;gap:8px;margin:12px 0">
    <input id="guildSearchInput" maxlength="40" placeholder="${esc(c.guildSearch)}" aria-label="${esc(c.guildSearch)}"
@@ -16885,8 +16951,6 @@ function b5CatalogChips(){
   :tab==='telescopes'?[[b5t('고배율','High zoom'),()=>apply({sort:'zoom',shown:100})]]
   :[[b5t('에픽','Epic'),()=>apply({rarity:'epic',ownedOnly:false})]];
  const chips=[...base,...extra];
- const cap=document.createElement('span');cap.className='b5-cat-chips-label';
- cap.textContent=b5t('빠른 필터','Quick filter');bar.appendChild(cap);
  chips.forEach(([label,fn])=>{const b=document.createElement('button');b.className='btn';b.textContent=label;
   b.onclick=fn;bar.appendChild(b)});
  const anchor=view.querySelector('.filter-bar');
