@@ -6649,6 +6649,33 @@ header #langBtn{--gem1:#5450a8;--gem2:#302b73;--gem3:#19163f;--glow-rgb:129,140,
 @media(min-width:761px){
  .gc-art.event-art .gc-top{top:14px;left:16px;right:16px}
 }
+
+/* 코스메틱 장착 상태: 보유/장착 중을 카드에서 바로 읽을 수 있게 */
+.cos-status{display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 11px;border-radius:12px;
+ font-size:13px;font-weight:800;line-height:1.35;border:1px solid rgba(159,227,242,.35);
+ background:linear-gradient(180deg,rgba(46,84,110,.42),rgba(12,28,44,.72));color:#dff4ff}
+.cos-status .cos-status-dot{flex:none;width:9px;height:9px;border-radius:50%;background:#9fe3f2;
+ box-shadow:0 0 10px rgba(159,227,242,.9)}
+.cos-status.equipped{border-color:rgba(var(--accent-bright-rgb),.75);color:var(--accent-text);
+ background:linear-gradient(180deg,rgba(var(--accent-rgb),.38),rgba(54,38,12,.78))}
+.cos-status.equipped .cos-status-dot{background:var(--accent-bright);box-shadow:0 0 12px rgba(var(--accent-bright-rgb),.95)}
+.cos-card.owned{border-color:rgba(159,227,242,.48)}
+.cos-card.just-bought{outline:2px solid rgba(var(--accent-bright-rgb),.95);outline-offset:2px;
+ box-shadow:0 0 0 5px rgba(var(--accent-rgb),.18),0 18px 44px rgba(0,0,0,.5),0 0 34px rgba(var(--accent-bright-rgb),.38)}
+.cos-foot.owned-foot{display:grid!important;grid-template-columns:minmax(0,1fr);gap:9px}
+.cos-foot.owned-foot .btn{width:100%;min-height:52px;font-size:15px;font-weight:900}
+.cos-foot.equipped-foot{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cos-equipped-btn{cursor:default!important;opacity:1!important}
+.cos-foot.equipped-foot .btn{min-height:52px;padding:8px 4px;font-size:13px;letter-spacing:0;white-space:nowrap!important;word-break:keep-all}
+.cos-equipped-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.cos-equipped-summary>div{min-width:0;padding:10px 11px;border-radius:13px;border:1px solid rgba(200,216,238,.22);
+ background:rgba(6,10,18,.55)}
+.cos-equipped-summary span{display:block;font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cos-equipped-summary b{display:block;margin-top:3px;font-size:13.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cos-equipped-summary .is-on{border-color:rgba(var(--accent-bright-rgb),.65)}
+.cos-equipped-summary .is-on b{color:var(--accent-text)}
+@media(max-width:640px){.cos-equipped-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .cos-equipped-summary>div{padding:9px 8px}.cos-equipped-summary b{font-size:12.5px}}
 </style>
 </head>
 <body data-view="hunt">
@@ -15716,10 +15743,10 @@ const COMM_T={
  ko:{shop:'코스메틱 상점',shopSub:'행성 테마·로켓 스킨·칭호 프레임으로 탐사대를 꾸미세요. 외형만 바뀌고, 속도·성능·발견 확률은 어떤 경우에도 판매하지 않습니다.',
   shopGuest:'게스트도 상품을 둘러볼 수 있습니다. 구매와 장착은 로그인 후 가능합니다.',
   kinds:{planet_theme:'행성 테마',rocket_skin:'로켓 스킨',title_frame:'칭호 프레임'},
-  buy:'구매',owned:'보유 중',equip:'장착',equipped:'장착 중',unequip:'해제',loginToBuy:'로그인하고 구매',
+  buy:'구매',owned:'보유 중',equip:'지금 장착하기',equipped:'장착 중',unequip:'해제',loginToBuy:'로그인하고 구매',ownedNotEquipped:'보유 중 · 미장착',equippedNow:'장착 중 · 적용 중',noneEquipped:'장착 안 함',myEquipped:'내 장착',
   seasonNow:'시즌 한정 · 이번 주 판매',seasonLater:'시즌 한정 · 다음 로테이션에 판매',seasonWait:'다음 로테이션 대기',
   credits:'크레딧',novaSoon:'프리미엄 재화 노바 · 결제 준비 중',
-  bought:n=>`${n}을(를) 구매했습니다. 장착해 보세요.`,equipDone:'장착했습니다.',unequipDone:'해제했습니다.',
+  bought:n=>`${n}을(를) 구매했습니다. 카드의 ‘지금 장착하기’를 눌러 주세요.`,equipDone:'장착했습니다.',unequipDone:'해제했습니다.',
   pass:'시즌패스',passSub:s=>`${s} · 이번 주 활동 점수로 무료 보상을 받으세요. 발견 1회 10점 · 선착 1회 25점 · 확보 행성 등급 점수 합산.`,
   passFree:'무료',passPremium:'프리미엄 · 준비 중',passClaim:'보상 받기',passClaimed:'수령 완료',
   passLocked:p=>`${p}점 도달 시 열립니다`,passPoints:(p,n)=>`활동 점수 ${p}점${n?` · 다음 단계까지 ${n}점`:''}`,
@@ -15754,10 +15781,10 @@ const COMM_T={
  en:{shop:'Cosmetic Shop',shopSub:'Dress up your expedition with planet themes, rocket skins, and title frames. Looks only — speed, performance, and discovery odds are never sold.',
   shopGuest:'Guests can browse. Log in to buy and equip.',
   kinds:{planet_theme:'Planet Themes',rocket_skin:'Rocket Skins',title_frame:'Title Frames'},
-  buy:'Buy',owned:'Owned',equip:'Equip',equipped:'Equipped',unequip:'Remove',loginToBuy:'Log in to buy',
+  buy:'Buy',owned:'Owned',equip:'Equip now',equipped:'Equipped',unequip:'Remove',loginToBuy:'Log in to buy',ownedNotEquipped:'Owned · not equipped',equippedNow:'Equipped · active',noneEquipped:'Not equipped',myEquipped:'Currently equipped',
   seasonNow:'Seasonal · on sale this week',seasonLater:'Seasonal · returns in rotation',seasonWait:'Awaiting rotation',
   credits:'credits',novaSoon:'Premium currency Nova · payments coming soon',
-  bought:n=>`Purchased ${n}. Try equipping it.`,equipDone:'Equipped.',unequipDone:'Removed.',
+  bought:n=>`Purchased ${n}. Tap “Equip now” on its card.`,equipDone:'Equipped.',unequipDone:'Removed.',
   pass:'Season Pass',passSub:s=>`${s} · earn free rewards with this week's activity points. Discovery 10 pts · first arrival 25 pts · plus claim grade score.`,
   passFree:'Free',passPremium:'Premium · coming soon',passClaim:'Claim',passClaimed:'Claimed',
   passLocked:p=>`Unlocks at ${p} pts`,passPoints:(p,n)=>`${p} activity points${n?` · ${n} to next tier`:''}`,
@@ -16117,7 +16144,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ── 코스메틱 상점 · 시즌패스 · 초대 ── */
-S.shop=null;S.shopBusy=false;
+S.shop=null;S.shopBusy=false;S.shopFocusId=null;S.shopScrollFocus=false;
 const COS_PREVIEW={
  theme_eclipse:'radial-gradient(circle at 50% 0%,rgba(255,215,106,.5),rgba(60,44,14,.9) 70%)',
  theme_void:'radial-gradient(circle at 50% 0%,rgba(179,161,255,.5),rgba(34,22,70,.92) 70%)',
@@ -16187,7 +16214,7 @@ function cosCardHTML(item){
  const ko=S.lang==='ko';
  const btn=!S.user
   ?`<button class="btn gold" data-cos-login="1">${esc(c.loginToBuy)}</button>`
-  :equipped?`<button class="btn" data-cos-equip="${item.id}" data-cos-kind="${item.kind}" data-cos-off="1" ${S.shopBusy?'disabled':''} aria-busy="${S.shopBusy}">${esc(c.unequip)}</button>`
+  :equipped?`<button class="btn gold cos-equipped-btn" disabled aria-current="true">✓ ${esc(c.equipped)}</button><button class="btn" data-cos-equip="${item.id}" data-cos-kind="${item.kind}" data-cos-off="1" ${S.shopBusy?'disabled':''} aria-busy="${S.shopBusy}">${esc(c.unequip)}</button>`
   :owned?`<button class="btn gold" data-cos-equip="${item.id}" data-cos-kind="${item.kind}" ${S.shopBusy?'disabled':''} aria-busy="${S.shopBusy}">${esc(c.equip)}</button>`
   :seasonOff
    ?`<button class="btn" disabled title="${esc(ko?'시즌 한정 상품이라 이번 주에는 구매할 수 없습니다. 4주 로테이션으로 돌아옵니다.':'Seasonal item — not on sale this week. It returns in the 4-week rotation.')}">${esc(c.seasonWait)}</button>`
@@ -16199,14 +16226,17 @@ function cosCardHTML(item){
   :shortBy>0?`<div class="gc-note warn">${esc(ko?`보유 ${fmtNum(balance)} 크레딧 · ${fmtNum(shortBy)} 크레딧 더 모으면 구매할 수 있습니다`:`You have ${fmtNum(balance)} credits · earn ${fmtNum(shortBy)} more to buy`)}</div>`
   :balance!=null?`<div class="gc-note">${esc(ko?`보유 ${fmtNum(balance)} 크레딧 · 구매 후 ${fmtNum(balance-price)} 크레딧`:`You have ${fmtNum(balance)} credits · ${fmtNum(balance-price)} left after buying`)}</div>`:'';
 
- return`<article class="cos-card${equipped?' equipped':''}">
+ const status=equipped?`<div class="cos-status equipped" role="status"><span class="cos-status-dot"></span>${esc(c.equippedNow)}</div>`
+  :owned?`<div class="cos-status" role="status"><span class="cos-status-dot"></span>${esc(c.ownedNotEquipped)}</div>`:'';
+ return`<article class="cos-card${equipped?' equipped':''}${owned?' owned':''}${S.shopFocusId===item.id?' just-bought':''}" data-cos-card="${item.id}">
   <div class="cos-preview" style="background:${COS_PREVIEW[item.id]||'rgba(255,255,255,.05)'}">${preview}</div>
   <div class="cos-badges"><span class="tier-chip">${esc(rarityText(item.rarity))}</span>${item.season_slot!=null?`<span class="badge${item.available?' owned':''}">${esc(item.available?c.seasonNow:c.seasonLater)}</span>`:''}
   ${equipped?`<span class="badge owned">${esc(c.equipped)}</span>`:owned?`<span class="badge">${esc(c.owned)}</span>`:''}</div>
   <div class="cos-name" style="margin-top:8px">${esc(name)}</div>
   <p class="cos-desc">${esc(desc)}</p>
+  ${status}
   ${buyNote}
-  <div class="cos-foot"><span class="cos-price">${curIcon('credits')} ${fmtNum(item.price)} <small>${esc(c.credits)}</small></span>${btn}</div>
+  <div class="cos-foot${owned?' owned-foot':''}${equipped?' equipped-foot':''}">${owned?'':`<span class="cos-price">${curIcon('credits')} ${fmtNum(item.price)} <small>${esc(c.credits)}</small></span>`}${btn}</div>
  </article>`;
 }
 function passHTML(){
@@ -16257,9 +16287,15 @@ function renderShop(){
  const el=$('view-shop'),c=commT(),shop=S.shop;
  if(!el||!shop)return;
  const scroll=el.scrollTop;
+ const openKinds=new Set([...el.querySelectorAll('details.fold-sec[open] .section-head[data-cos-kind]')].map(h=>h.dataset.cosKind));
+ const focusItem=S.shopFocusId?shop.cosmetics.find(x=>x.id===S.shopFocusId):null;
+ if(focusItem)openKinds.add(focusItem.kind);
  const wallet=shop.wallet;
+ const equippedSummary=S.user?`<div class="cos-equipped-summary" aria-label="${esc(c.myEquipped)}">${Object.keys(c.kinds).map(kind=>{
+   const it=shop.cosmetics.find(x=>x.id===shop.equipped?.[kind]);
+   return`<div class="${it?'is-on':''}"><span>${esc(c.kinds[kind])}</span><b>${esc(it?(S.lang==='ko'?it.name_ko:it.name_en):c.noneEquipped)}</b></div>`}).join('')}</div>`:'';
  const sections=Object.keys(c.kinds).map(kind=>`
-  <div class="section-head"><h2>${esc(c.kinds[kind])}</h2></div>
+  <div class="section-head" data-cos-kind="${kind}"><h2>${esc(c.kinds[kind])}</h2></div>
   <div class="cos-grid">${shop.cosmetics.filter(x=>x.kind===kind).map(cosCardHTML).join('')}</div>`).join('');
  el.innerHTML=`<div class="list-page fade">
   <div class="kicker">FIRST LIGHT · ${esc(catT().title)}</div>
@@ -16276,6 +16312,7 @@ function renderShop(){
     <span class="today-chip">${curIcon('data_shards')} ${fmtNum(wallet.data_shards)} ${esc(t().evShards)}</span>`:''}
     <span class="today-chip">${esc(c.novaSoon)}</span>
    </div>
+   ${equippedSummary}
    ${S.user?'':`<p style="margin-top:10px">${esc(c.shopGuest)}</p>`}
   </div>
   ${sections}
@@ -16309,6 +16346,18 @@ function renderShop(){
    el.scrollTo({top,behavior:fxReduced()?'auto':'smooth'});S.inviteScrollUntil=0;}
  }
  foldSections('view-shop');
+ if(openKinds.size)el.querySelectorAll('details.fold-sec').forEach(d=>{
+  const h=d.querySelector('.section-head[data-cos-kind]');
+  if(h&&openKinds.has(h.dataset.cosKind))d.open=true;
+ });
+ if(S.shopFocusId){
+  const card=el.querySelector(`[data-cos-card="${CSS.escape(S.shopFocusId)}"]`);
+  if(card&&S.shopScrollFocus&&!S.shopBusy){
+   S.shopScrollFocus=false;
+   requestAnimationFrame(()=>{card.scrollIntoView({block:'center',behavior:fxReduced()?'auto':'smooth'});
+    card.querySelector('[data-cos-equip]:not([data-cos-off])')?.focus({preventScroll:true});});
+  }
+ }
 }
 function gotoInvite(){document.querySelectorAll('#view-shop details.fold-sec').forEach(d=>{if(d.querySelector('[data-invite],.invite-box,#inviteBox'))d.open=true});
  S.inviteScrollUntil=Date.now()+4000;
@@ -16327,14 +16376,15 @@ async function buyCosmetic(id){
   notice(S.lang==='ko'?`크레딧이 ${fmtNum((Number(item0.price)||0)-bal)} 부족합니다. (보유 ${fmtNum(bal)} / 가격 ${fmtNum(item0.price||0)})`
    :`Short ${fmtNum((Number(item0.price)||0)-bal)} credits. (have ${fmtNum(bal)} / price ${fmtNum(item0.price||0)})`);return}
  if(item0&&!await confirmDialog(S.lang==='ko'?'코스메틱 구매':'Buy cosmetic',S.lang==='ko'
-   ?`${item0.name_ko} — ${fmtNum(item0.price||0)} 크레딧에 구매하시겠습니까?${bal!=null?` 구매 후 ${fmtNum(bal-(Number(item0.price)||0))} 크레딧이 남습니다.`:''} 외형만 바뀌고 환불은 되지 않습니다.`
-   :`Buy ${item0.name_en} for ${fmtNum(item0.price||0)} credits? Cosmetic only, no refunds.`,
+   ?`${item0.name_ko} — ${fmtNum(item0.price||0)} 크레딧에 구매하시겠습니까?${bal!=null?` 구매 후 ${fmtNum(bal-(Number(item0.price)||0))} 크레딧이 남습니다.`:''} 외형만 바뀌고 환불은 되지 않습니다. 구매 후 카드에서 바로 장착할 수 있습니다.`
+   :`Buy ${item0.name_en} for ${fmtNum(item0.price||0)} credits? Cosmetic only, no refunds. You can equip it right on its card after buying.`,
    S.lang==='ko'?'구매':'Buy'))return;
  S.shopBusy=true;renderShop();
  try{
   const d=await api('/api/shop/buy',{method:'POST',body:JSON.stringify({cosmetic_id:id})});
   const item=S.shop.cosmetics.find(x=>x.id===id);
   sfx('reward');haptic([30,40,30]);
+  S.shopFocusId=id;S.shopScrollFocus=true;
   notice(commT().bought(S.lang==='ko'?item?.name_ko:item?.name_en));
   if(S.wallet&&d.credits!=null){S.wallet.credits=d.credits;updateHeader()}
   await refreshShop();
@@ -16348,6 +16398,7 @@ async function equipCosmetic(id,kind){
    body:JSON.stringify({cosmetic_id:id,kind})});
   applyCosmetics(d.equipped);
   if(S.shop)S.shop.equipped=d.equipped;
+  S.shopFocusId=id;
   sfx('click');notice(id?commT().equipDone:commT().unequipDone);
  }catch(e){sfx('error');notice(e.message)}
  finally{S.shopBusy=false;if(S.route==='shop')renderShop()}
