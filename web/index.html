@@ -248,6 +248,8 @@ header #authBtn{color:#ffeec4;border-color:rgba(var(--accent-rgb),.82);
 .card-grid .btn,.grade-grid .btn,.tele-grid .btn,.daily-grid .btn{margin-top:auto}
 .actions,.ev-actions,.confirm-actions,.settings-actions,.share-actions,
 .detail-nav,.reg-actions,.note-actions{align-items:stretch}
+.note-grid{grid-template-columns:1fr!important}@media(min-width:761px){.note-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.note-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.note-actions .btn{min-width:0;padding-left:6px;padding-right:6px;white-space:nowrap}
 .actions>.btn,.ev-actions>.btn,.confirm-actions>.btn,.share-actions>.btn,
 .detail-nav>.btn,.reg-actions>.btn{height:auto;align-self:stretch}
 @media(max-width:760px){
@@ -7555,6 +7557,7 @@ main .view:has(>.list-page){padding-top:0!important}
 #notice,#toast,.toast{z-index:240!important}
 .dr-meta{grid-template-columns:repeat(3,minmax(0,1fr))}
 .dr-meta span{white-space:normal;text-align:center;overflow-wrap:anywhere}
+.note-grid{grid-template-columns:1fr!important}@media(min-width:761px){.note-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 .note-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .note-actions .btn{min-width:0;padding-inline:4px;font-size:12.5px}
 .mine-acc:has(.csel.open){overflow:visible;position:relative;z-index:30}
@@ -7769,7 +7772,7 @@ teleEquippedMsg:name=>`${name} 장착 완료. 신호·확대·단서가 바뀌�
 desc:(p,y)=>y?`${p.host_name||'모항성'}를 도는 실제 행성입니다. ${y}에 이 세계를 출발한 빛이 지금 망원경에 닿았습니다.`:`${p.host_name||'모항성'}를 도는 실제 행성입니다.`,
 discoveredByName:(n,d)=>`탐사대 최초 포착 — ${n} 탐사대장${d?" — "+d:""}`,
 discoveredByGuest:"탐사대 최초 포착 — 당신 (게스트 탐사)",
-ownerName:n=>`탐사권 보유 — ${n}`,arrived:"ARRIVED — 탐사권 확보",
+ownerName:n=>`탐사권 보유 — ${n}`,arrived:"도착 완료 — 탐사권 확보",
 launch:"로켓 발사",launchEta:d=>`로켓 발사 — 예상 항행 ${d}`,
 launchEtaRocket:(n,d,a)=>`로켓 발사 — ${n} · ${d} · ${a} 도착`,again:"다른 신호 탐사하기",toMine:"보관함 보기",
 confirmTitle:"발사 확인",confirmSub:"항로를 고르고 도착 시각을 확인해 주세요.",
@@ -8110,7 +8113,7 @@ const S={lang:(()=>{try{const v=localStorage.getItem('fl-lang');
  mineCache:null,authMode:'login',
  eventState:null,eventOdds:null,eventGradeOdds:null,eventPity:null,eventHistory:[],daily:null,dailyBusy:null,
  eventLoading:false,eventError:null,eventBusy:false,eventBusySource:null,
- eventGuest:{tickets:3,free_available:true,pity_count:0,legendary_pity:0,total_draws:0,history:[]}};
+ eventGuest:{tickets:0,free_available:false,pity_count:0,legendary_pity:0,total_draws:0,history:[]}};
 /* 연출 강도 설정이 CSS뿐 아니라 캔버스·시네마틱·폭죽에도 실제로 먹게 하는 판정 */
 const fxLevel=()=>S.settings?.effects||'full';
 const fxReduced=()=>REDUCED||fxLevel()!=='full'; /* 연출 강도 설정 하나만 본다 (별도 체크박스와 모순 방지) */
@@ -9755,12 +9758,12 @@ function showDiscoveryReveal(planet,detail,grade,reward,codeName){
    <span>${isTheoretical(planet)?(ko?'이론상 천체':'Theoretical'):(ko?'실측 천체':'Observed')}</span>
   </div>
   ${reward?`<div class="dr-reward">${esc(t().discoveryReward(fmtNum(reward.credits||0),fmtNum(reward.data_shards||0)))}</div>`:''}
-  <div class="dr-nick">
+  ${testMode?'':`<div class="dr-nick">
    <input id="drNickInput" type="text" maxlength="24" value="${esc(detail?.claim?.nickname||planet.nickname||'')}"
     placeholder="${esc(t().nicknamePlaceholder)}" aria-label="${esc(t().nicknamePlaceholder)}" autocomplete="off">
    <button type="button" class="btn" id="drNickSave">${esc(t().nicknameSave)}</button>
   </div>
-  <div class="dr-nick-suggest" role="group" aria-label="${ko?'별명 추천':'Name suggestions'}">${nickSuggestions(planet).map(n=>`<button type="button" class="dr-nick-chip" data-nick="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+  <div class="dr-nick-suggest" role="group" aria-label="${ko?'별명 추천':'Name suggestions'}">${nickSuggestions(planet).map(n=>`<button type="button" class="dr-nick-chip" data-nick="${esc(n)}">${esc(n)}</button>`).join('')}</div>`}
   <div class="dr-nick-status" id="drNickStatus" role="status">${testMode?(ko?'테스트 계정은 기능 체험 전용이라 발견·소유가 기록되지 않습니다.':'Test accounts are trial-only: discovery and ownership are not recorded.'):S.user?(ko?'별명을 지으면 행성 도감에 등록됩니다':'Name it to register it in your Vault dex'):(ko?'게스트 별명은 이 기기에만 표시됩니다':'Guest names stay on this device')}</div>
   <div class="dr-actions">
    <button type="button" class="btn gold" id="drDetail">${ko?'행성 상세 · 로켓 발사':'Details · Launch rocket'}</button>
@@ -9807,6 +9810,7 @@ function showDiscoveryReveal(planet,detail,grade,reward,codeName){
   }finally{registering=false}
  };
  const saveNickname=async()=>{
+  if(testMode)return true;
   const input=back.querySelector('#drNickInput'),btn=back.querySelector('#drNickSave'),
    status=back.querySelector('#drNickStatus');
   if(!input||btn?.disabled)return false;
@@ -10235,7 +10239,7 @@ async function loadTelescopes(){
    const stat=await fetch('data/telescopes.json').then(r=>r.json());
    const byId=new Map(apiList.map(x=>[x.id,x]));
    const serverKnown=apiList.length>0;
-   apiList=(stat.telescopes||[]).map(x=>({...x,...(byId.get(x.id)||{}),
+   apiList=(stat.telescopes||[]).map(x=>({owned:false,equipped:false,...x,...(byId.get(x.id)||{}),
     /* 서버 시드 미적용 상태의 유령 항목은 제작 버튼을 막는다 */
     ghost:serverKnown&&!byId.has(x.id)}));
   }catch(e){/* 정적 파일 실패 시 서버 목록 유지 */}
@@ -10411,10 +10415,11 @@ function telescopeSectionHTML(guest=false){
  if(S.mineFilter.sort==='name')list=[...list].sort((a,b)=>telescopeName(a).localeCompare(telescopeName(b)));
  else if(S.mineFilter.sort==='priceLow')list=[...list].sort((a,b)=>(a.craft_credits||0)-(b.craft_credits||0));
  else if(S.mineFilter.sort==='priceHigh')list=[...list].sort((a,b)=>(b.craft_credits||0)-(a.craft_credits||0));
- else list=[...list].sort((a,b)=>(b.equipped-a.equipped)||(b.owned-a.owned)
+ else list=[...list].sort((a,b)=>((b.equipped?1:0)-(a.equipped?1:0))||((b.owned?1:0)-(a.owned?1:0))
    ||a.tier-b.tier||(a.grade_bias||0)-(b.grade_bias||0));
- const totalCount=list.length;
- if(!mineFilterActive())list=list.slice(0,24);
+ const totalCount=list.length,ownedCount=list.filter(x=>x.owned).length;
+ if(!mineFilterActive()&&!S.teleShowAll)list=list.slice(0,Math.max(24,ownedCount));
+ const teleMore=totalCount>list.length?`<button type="button" class="btn" data-tele-more="1" style="width:100%;margin-top:12px">${S.lang==='ko'?`망원경 ${totalCount-list.length}종 더보기`:`Show ${totalCount-list.length} more telescopes`}</button>`:'';
  const cards=list.map(x=>{
   const dc=discountedCostUI(x.craft_credits,x.craft_shards);
   const shortC=Math.max(0,dc.credits-(w.credits||0));
@@ -10439,10 +10444,12 @@ function telescopeSectionHTML(guest=false){
    </div>${telescopeCompareHTML(x)}${action}</article>`;
  }).join('');
  return mineAccordion('telescopes',esc(t().secTelescope),
-  `${S.lang==='ko'?'보유':'Owned'} ${list.filter(x=>x.owned).length} / ${totalCount}`,
-  `   ${cards?`<div class="tele-grid">${cards}</div>`:`<div class="empty"><p>${esc(filterT().noMatch)}</p></div>`}`,true);
+  `${S.lang==='ko'?'보유':'Owned'} ${ownedCount} / ${totalCount}`,
+  `   ${cards?`<div class="tele-grid">${cards}</div>${teleMore}`:`<div class="empty"><p>${esc(filterT().noMatch)}</p></div>`}`,true);
 }
 function bindTelescopes(root){
+ (root||document).querySelectorAll('[data-tele-more]').forEach(b=>b.onclick=()=>{S.teleShowAll=true;
+  if(S.route==='mine')renderMine();else if(S.route==='catalog')renderCatalog()});
  (root||document).querySelectorAll('[data-tele-equip]').forEach(b=>{
   b.onclick=async()=>{
    if(!S.user){openAuth();return}
@@ -13108,7 +13115,7 @@ function mineFilterBarHTML(counts){
  const originOpts=[['',ft.all+' · '+ft.origin],['observed',ft.originObserved],
   ['theoretical',ft.originTheoretical]]
   .map(([v,label])=>`<option value="${v}">${esc(label)}</option>`).join('');
- const sortSets={all:['recent','dist','grade','name','priceLow','priceHigh','qty'],
+ const sortSets={all:mineTab()==='planets'?['recent','dist','grade','name']:mineTab()==='gear'?['recent','name','priceLow','priceHigh','qty']:['recent','dist','grade','name','priceLow','priceHigh','qty'],
   claims:['recent','dist','grade','name'],discoveries:['recent','dist','grade','name'],
   enroute:['recent','dist','grade','name'],past:['recent','dist','grade','name'],
   rockets:['recent','name','priceLow','priceHigh'],telescopes:['recent','name','priceLow','priceHigh'],
@@ -13398,7 +13405,7 @@ function bindItems(root){
   const r=d.result||{};
   {const ko=S.lang==='ko',cells=[];
    if(r.propellant)cells.push([ko?'추진제':'Propellant','+'+fmtNum(r.propellant),fmtNum(S.wallet?.propellant??0)]);
-   if(r.energy_gained)cells.push([ko?'에너지':'Energy','+'+r.energy_gained,(S.energy?.current??'—')+' / '+(S.energy?.max??'—')]);
+   if(r.energy_gained)cells.push([ko?'에너지':'Energy','+'+r.energy_gained,(S.energy?.energy??'—')+' / '+(S.energy?.energy_max??12)]);
    if(r.data_shards)cells.push([ko?'데이터 조각':'Data shards','+'+fmtNum(r.data_shards),fmtNum(S.wallet?.data_shards??0)]);
    if(r.craft_discount_pct!=null)cells.push([ko?'제작 할인':'Craft discount','—',r.craft_discount_pct+'%']);
    if(cells.length)S.fxApplied={title:ko?'사용 완료 — 바로 적용됐습니다':'Used — applied instantly',
@@ -14143,10 +14150,8 @@ function eventOdds(){return S.user&&S.eventOdds?.length?S.eventOdds:EVENT_TABLE}
 function eventGradeOdds(){return S.user&&S.eventGradeOdds?S.eventGradeOdds:EVENT_GRADE_ODDS}
 function eventPityCfg(){return S.user&&S.eventPity?S.eventPity:EVENT_PITY}
 function eventViewState(){
- if(!S.user){const g=S.eventGuest;
-  return{...g,
-   draws_until_epic_guarantee:Math.max(1,EVENT_PITY.epic_guarantee-g.pity_count),
-   draws_until_legendary_guarantee:Math.max(1,EVENT_PITY.legendary_guarantee-g.legendary_pity)}}
+ if(!S.user)return{tickets:0,free_available:false,pity_count:null,legendary_pity:null,
+   total_draws:0,draws_until_epic_guarantee:null,draws_until_legendary_guarantee:null}
  if(S.eventState)return S.eventState;
  return{tickets:S.summary?.event_tickets??S.wallet?.event_tickets??null,
   free_available:S.summary?.event_free_available??null,
@@ -14290,7 +14295,9 @@ function renderEvent(){
    </div>
   </div>
   ${appliedNowHTML()}
-  <div class="actions ev-actions">
+  ${guest?`<p class="note">${S.lang==='ko'?'로그인하면 무료 관측과 티켓 관측을 이용할 수 있습니다.':'Log in to use the free draw and ticket draws.'}</p>
+  <div class="actions ev-actions"><button class="btn gold" id="evLogin">${S.lang==='ko'?'로그인하고 관측하기':'Log in to observe'}</button></div>`:''}
+  <div class="actions ev-actions" ${guest?'hidden':''}>
    <button class="btn ${freeAvail?'gold':''}" id="evFree" ${busy||!freeAvail?'disabled':''} aria-busy="${busy&&S.eventBusySource==='free'}">${busy&&S.eventBusySource==='free'?t().evObserving:t().evDrawFree}</button>
    <button class="btn ${tickets>0?'gold':''}" id="evTicket" ${busy||!(tickets>0)?'disabled':''} aria-busy="${busy&&S.eventBusySource==='ticket'}">${busy&&S.eventBusySource==='ticket'?t().evObserving:t().evDrawTicket}</button>
    ${!guest?`<button class="btn" id="evTicket5" ${busy||!(tickets>=5)?'disabled':''} aria-busy="${busy&&S.eventBusySource==='ticket5'}">${busy&&S.eventBusySource==='ticket5'?t().evObserving:(S.lang==='ko'?`5장 연속 관측${tickets>=5?'':' (5장 필요)'}`:`5-ticket streak${tickets>=5?'':' (needs 5)'}`)}</button>`:''}
@@ -14306,7 +14313,7 @@ function renderEvent(){
     ?`<p class="note" style="color:var(--accent-text)">★ ${S.lang==='ko'?`전설 확정까지 ${st.draws_until_legendary_guarantee}회 — 다음 관측이 기회입니다`:`Legendary guaranteed within ${st.draws_until_legendary_guarantee} draws`}</p>`
     :(st.draws_until_epic_guarantee!=null&&st.draws_until_epic_guarantee<=3)
     ?`<p class="note" style="color:var(--accent-text)">★ ${S.lang==='ko'?`에픽 확정까지 ${st.draws_until_epic_guarantee}회`:`Epic guaranteed within ${st.draws_until_epic_guarantee} draws`}</p>`:''}
-  ${!freeAvail?`<p class="note">${S.lang==='ko'?'무료 기회는 한국시간 오전 9시에 초기화됩니다':'Free chance resets at 09:00 KST'} · <span data-countdown="${dailyResetMs()}"></span></p>`:''}
+  ${!guest&&!freeAvail?`<p class="note">${S.lang==='ko'?'무료 기회는 한국시간 오전 9시에 초기화됩니다':'Free chance resets at 09:00 KST'} · <span data-countdown="${dailyResetMs()}"></span></p>`:''}
   <div class="section-head"><h2>${t().evOdds}</h2></div>
   <div class="clue-head" style="margin-top:22px">${t().evGradeOdds}</div>
   <div class="grade-grid">${gradeRows}</div>
@@ -14326,6 +14333,7 @@ function renderEvent(){
   </div>
   ${histShown.length?`<div class="card-grid small">${histRows}</div>`:histRows}
  </div>`;
+ const evLogin=$('evLogin');if(evLogin)evLogin.onclick=()=>requireLogin();
  $('evFree').onclick=()=>drawEvent('free');
  $('evTicket').onclick=()=>drawEvent('ticket');
  const ev5=$('evTicket5');if(ev5)ev5.onclick=()=>drawEventMulti(5);
@@ -15343,7 +15351,7 @@ function renderBoard(){
   </div>`;
  }
  const boardFiltered=b.admin&&!!(b.q||b.status||b.category);
- const empty=b.guest?'':`<div class="empty"><p>${esc(b.admin?(boardFiltered?rt.boardEmpty:rt.boardEmptyNone):rt.myEmpty)}</p>${boardFiltered?`<div class="actions"><button type="button" class="btn" id="boardClearFilters">${esc(rt.clearFilters)}</button></div>`:''}</div>`;
+ const empty=b.guest?`<div class="empty"><p>${esc(S.lang==='ko'?'로그인하면 본인이 접수한 신고의 처리 상태와 운영자 답변을 확인할 수 있습니다. 게스트 신고는 접수만 가능합니다.':'Log in to track your reports and operator replies. Guests can only submit.')}</p></div>`:`<div class="empty"><p>${esc(b.admin?(boardFiltered?rt.boardEmpty:rt.boardEmptyNone):rt.myEmpty)}</p>${boardFiltered?`<div class="actions"><button type="button" class="btn" id="boardClearFilters">${esc(rt.clearFilters)}</button></div>`:''}</div>`;
  const koB=S.lang==='ko';
  const statN=(label,val)=>`<div class="b5-stat"><b>${val}</b>${label}</div>`;
  /* 요약 수치의 기준을 하나로 맞춘다: 조건에 맞는 전부를 불러왔으면 현재 조건 기준,
@@ -15677,9 +15685,11 @@ function outpostHTML(n){
  const canCollect=op.level>0&&(accrued.credits>0||accrued.data_shards>0);
  const next=op.next_level;
  const short=next&&next.upgrade&&(w.credits<next.upgrade.credits||w.data_shards<next.upgrade.data_shards);
+ const themeNames=S.lang==='ko'?{aurora:'오로라 조명',solar:'태양 조명',nebula:'성운 조명',crimson:'진홍 조명'}
+  :{aurora:'Aurora lighting',solar:'Solar lighting',nebula:'Nebula lighting',crimson:'Crimson lighting'};
  const themes=['aurora','solar','nebula','crimson'].map(th=>
   `<button type="button" class="op-theme" data-theme="${th}" data-op-theme="${th}" data-body="${n.id}"
-    aria-pressed="${op.theme===th}" aria-label="${th}"></button>`).join('');
+    aria-pressed="${op.theme===th}" aria-label="${themeNames[th]}" title="${themeNames[th]}"></button>`).join('');
  return`<div class="outpost" data-theme="${esc(op.theme||'aurora')}">
   <div class="op-head"><span class="op-name">${esc(ownT().outpost)} · ${esc(name)}</span>
    <span class="op-level">LV ${op.level}</span><span class="op-pips" aria-hidden="true">${pips}</span></div>
@@ -16449,7 +16459,7 @@ function renderRanking(){
    ${rq?`<div class="filter-meta" style="margin-top:8px"><span>${S.lang==='ko'?`검색 결과 ${filtered.length}명 / 불러온 ${rows.length}명${rk.hasMore?' · 더 보기를 누르면 검색 범위가 넓어집니다':''}`
        :`${filtered.length} of ${rows.length} loaded captains${rk.hasMore?' · load more to widen the search':''}`}</span></div>`:''}
    ${(()=>{if((rk.sort||S.rankSort||'score')!=='score'||!rk.me||!rows.length)return'';
-     const above=rows.filter(r=>r.rank<rk.me.rank).sort((a,b)=>b.rank-a.rank)[0];
+     const above=rows.find(r=>r.rank===rk.me.rank-1);
      if(!above)return'';
      const gap=Math.max(0,(above.score||0)-(rk.me.score||0)+1);
      return`<div class="rank-rival"><span class="rank-rival-mark" aria-hidden="true">⚔</span><span>${S.lang==='ko'?`바로 위 <b>${esc(above.name)}</b> 탐사대장까지 <b>${fmtNum(gap)}점</b> 남았습니다.`
@@ -16524,7 +16534,7 @@ const ROAD_T={
    rival:'경쟁',rival_launch:'경쟁',competition:'경쟁',race:'경쟁',trade:'거래',market:'거래',
    planet_sold:'탐사권 판매',planet_bought:'탐사권 구매',planet_royalty:'로열티',planet_offer:'가격 제안',
    planet_offer_accepted:'제안 수락',offer:'가격 제안',item_sold:'아이템 판매',item_bought:'아이템 구매',season:'시즌',season_reward:'시즌 보상',
-   guestbook:'방명록',follow:'팔로우',discovery:'발견',report_status:'신고 처리',system:'안내'},
+   guestbook:'방명록',follow:'팔로우',discovery:'발견',report_status:'신고 처리',guild_join:'탐사단 합류',guild_leader:'단장 승계',system:'안내'},
   notifDefault:{arrival:'로켓이 도착했습니다.',rival:'경쟁 로켓이 항행을 시작했습니다.',trade:'거래 소식이 있습니다.',
    offer:'가격 제안 소식이 있습니다.',season:'시즌 소식이 있습니다.',guestbook:'방명록이 도착했습니다.',
    follow:'새 팔로워가 생겼습니다.',discovery:'새 발견 기록이 있습니다.',system:'새 소식이 있습니다.'},
@@ -16585,7 +16595,7 @@ const ROAD_T={
    rival:'Race',rival_launch:'Race',competition:'Race',race:'Race',trade:'Trade',market:'Trade',
    planet_sold:'Claim sold',planet_bought:'Claim bought',planet_royalty:'Royalty',planet_offer:'Offer',
    planet_offer_accepted:'Offer accepted',offer:'Offer',season:'Season',season_reward:'Season reward',
-   guestbook:'Guestbook',follow:'Follow',discovery:'Discovery',report_status:'Report update',system:'Notice'},
+   guestbook:'Guestbook',follow:'Follow',discovery:'Discovery',report_status:'Report update',guild_join:'Guild joined',guild_leader:'Guild leader',item_sold:'Item sold',item_bought:'Item bought',system:'Notice'},
   notifDefault:{arrival:'Your rocket has arrived.',rival:'A rival rocket has launched.',trade:'Trade update.',
    offer:'Offer update.',season:'Season update.',guestbook:'New guestbook entry.',
    follow:'You have a new follower.',discovery:'New discovery record.',system:'New update.'},
@@ -17235,7 +17245,7 @@ function renderNotifPanel(){
   const types=[...new Set(S.notifications.map(n=>n.type))];
   const f=S.notifFilter||'all';
   const list=f==='all'?S.notifications:S.notifications.filter(n=>n.type===f);
-  body=`<div class="today-strip" style="margin:0 0 10px">
+  body=`<div class="today-strip" style="margin:0 0 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px">
    <button type="button" class="today-chip${f==='all'?' gold':''}" data-notif-filter="all">${S.lang==='ko'?'전체':'All'}</button>
    ${types.map(tp=>`<button type="button" class="today-chip${f===tp?' gold':''}" data-notif-filter="${esc(tp)}">${esc(rt.notifTypes[tp]||tp)}</button>`).join('')}
   </div><div class="notif-list">${list.map(n=>`
@@ -17987,7 +17997,7 @@ function showView(route){
  /* 화면 전환 시 스크롤 초기화: display:none 상태에서는 scrollTop 설정이 무시되므로 켠 뒤에 초기화한다.
     이전 화면 스크롤이 새 화면에 남지 않게 모든 뷰와 내부 스크롤러를 함께 되돌리고,
     비동기 렌더 뒤에도 한 번 더 초기화한다(보관함 섹션 이동 목표가 있으면 제외). */
- if(prevRoute!==route){
+ if(prevRoute!==route){S.fxApplied=null;S.fxSeenRef=null;
   for(const r of['hunt','planet','mine','ranking','event','catalog','market','board','shop','guild','station','notes']){
    const v=$('view-'+r);if(v)v.scrollTop=0}
   document.querySelectorAll('#view-hunt .hunt-panel,#view-planet .planet-stage')
@@ -19206,7 +19216,7 @@ function enhanceCostUI(level,tier){
 function enhanceRowHTML(mine){
  if(!mine.length)return'';
  const c=advT();
- return mine.slice(0,3).map(r=>{
+ return mine.map(r=>{
   const lv=r.enhance_level||0,cost=enhanceCostUI(lv,r.tier);
   const name=rocketName(r);
   return`<div class="gc-note" style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap">
@@ -19408,10 +19418,10 @@ function renderNotes(){
    </div>
   </section>
   <div class="section-head"><h2>${esc(c.inbox)}</h2><span class="count">${S.lang==='ko'?'받은 편지':'Letters'} ${(d.inbox||[]).length}${S.lang==='ko'?'통':''}</span></div>
-  ${(d.inbox||[]).length?`<div class="card-grid">${d.inbox.map(n=>noteCardHTML(n,'inbox')).join('')}</div>`
+  ${(d.inbox||[]).length?`<div class="card-grid note-grid">${d.inbox.map(n=>noteCardHTML(n,'inbox')).join('')}</div>`
     :`<div class="empty"><p>${esc(c.emptyInbox)}</p></div>`}
   <div class="section-head"><h2>${esc(c.sent)}</h2><span class="count">${S.lang==='ko'?'보낸 병':'Bottles'} ${(d.sent||[]).length}${S.lang==='ko'?'개':''}</span></div>
-  ${(d.sent||[]).length?`<div class="card-grid">${d.sent.map(n=>noteCardHTML(n,'sent')).join('')}</div>`
+  ${(d.sent||[]).length?`<div class="card-grid note-grid">${d.sent.map(n=>noteCardHTML(n,'sent')).join('')}</div>`
     :`<div class="empty"><p>${esc(c.emptySent)}</p></div>`}`;
  }
  el.innerHTML=`<div class="list-page">
@@ -19430,7 +19440,7 @@ function renderNotes(){
    await api('/api/notes',{method:'POST',body:JSON.stringify({body})});
    S.noteDraft='';thrown=true;
    sfx('launch');haptic([30,50,80]);
-   notice(c.thrown);
+   notice(c.thrown);S.notesOpenSent=true;
    S.notesData=await api('/api/notes');
   }catch(e){notice(e.message)}
   S.noteBusy=false;renderNotes();
@@ -19469,7 +19479,7 @@ function renderNotes(){
    try{
     await api(`/api/notes/${b.dataset.noteReply}/reply`,
      {method:'POST',body:JSON.stringify({body})});
-    notice(c.replied);S.notesData=await api('/api/notes');renderNotes();
+    notice(c.replied);S.notesOpenSent=true;S.notesData=await api('/api/notes');renderNotes();
    }catch(err){notice(err.message);submit.disabled=false}
   };
  });
@@ -19488,6 +19498,9 @@ function renderNotes(){
   }catch(e){notice(e.message);b.disabled=false}
  });
  foldSections('view-notes');
+ if(S.notesOpenSent){S.notesOpenSent=false;
+  const secs=el.querySelectorAll('.fold-sec');if(secs[1])secs[1].open=true;
+  secs[1]?.scrollIntoView({block:'start',behavior:fxReduced()?'auto':'smooth'})}
 }
 async function enterStation(){
  showView('station');
@@ -20199,14 +20212,44 @@ function b5DivisionHTML(d){const v=d.division||{};
  ${b5Bar(v.progress_pct,b5t('시즌 디비전 진행률','Season division progress'))}
  <p>${b5t('디비전 점수 (발견 1회 100점 · 선착 1회 250점, 주간 리그 점수와 별도)','Division score (100/discovery · 250/arrival, separate from league score)')} ${fmtNum(v.score||0)}${v.next?` · ${b5ko()?v.next.name_ko:v.next.name_en} ${b5t('까지','in')} ${fmtNum(v.next.remaining)}`:''}</p>
  <div class="b5-grid">${(d.divisions||[]).map(x=>`<div class="b5-stat"><b>${b5ko()?x.name_ko:x.name_en}</b>${fmtNum(x.min)}+</div>`).join('')}</div></details>`}
-function b5GuildGoalHTML(d){return `<details class="guild-goal" open><summary class="mine-acc-head"><h2>${b5t('탐사단 공동 목표','Guild Weekly Goal')}</h2><span class="chev" aria-hidden="true"></span></summary>
+const b5RewardText=r=>{const ko=b5ko(),parts=[];
+ if(r?.credits)parts.push(`${ko?'크레딧':'Credits'} ${fmtNum(r.credits)}`);
+ if(r?.data_shards)parts.push(`${ko?'조각':'Shards'} ${fmtNum(r.data_shards)}`);
+ if(r?.propellant)parts.push(`${ko?'추진제':'Propellant'} ${fmtNum(r.propellant)}`);
+ return parts.join(' · ')};
+function b5GuildGoalHTML(d){
+ if(d.guest||!d.guild_id)return `<details class="guild-goal" open><summary class="mine-acc-head"><h2>${b5t('탐사단 공동 목표','Guild Weekly Goal')}</h2><span class="chev" aria-hidden="true"></span></summary>
+ <p class="note">${b5t('탐사단에 가입하면 단원들과 함께 주간 공동 목표를 달성하고 단계별 보상을 받을 수 있습니다.','Join a guild to complete the weekly goal together and claim tier rewards.')}</p>
+ <div class="b5-grid">${(d.tiers||[]).map(g=>`<div class="b5-stat"><b>${g.tier}${b5t('단계','')}</b>
+ ${b5t('발견','Discoveries')} ${g.discoveries} · ${b5t('도착','Arrivals')} ${g.arrivals}<br>${b5t('보상','Reward')} ${b5RewardText(g.reward)}</div>`).join('')}</div></details>`;
+ return `<details class="guild-goal" open><summary class="mine-acc-head"><h2>${b5t('탐사단 공동 목표','Guild Weekly Goal')}</h2><span class="chev" aria-hidden="true"></span></summary>
  <div class="b5-grid">${(d.tiers||[]).map(g=>`<div class="b5-stat"><b>${g.tier}${b5t('단계','')} ${g.done?'✓':''}</b>
- ${b5t('발견','Discoveries')} ${g.discoveries_now}/${g.discoveries} · ${b5t('도착','Arrivals')} ${g.arrivals_now}/${g.arrivals}
- ${b5Bar(g.progress_pct,`${b5t('탐사단 공동 목표','Guild weekly goal')} ${g.tier}${b5t('단계','')} ${b5t('진행률','progress')}`)}</div>`).join('')}</div>
+ ${b5t('발견','Discoveries')} ${g.discoveries_now}/${g.discoveries} · ${b5t('도착','Arrivals')} ${g.arrivals_now}/${g.arrivals}<br>
+ ${b5t('보상','Reward')} ${b5RewardText(g.reward)}
+ ${b5Bar(g.progress_pct,`${b5t('탐사단 공동 목표','Guild weekly goal')} ${g.tier}${b5t('단계','')} ${b5t('진행률','progress')}`)}
+ ${g.claimed?`<button type="button" class="btn" disabled>${b5t('보상 수령 완료','Reward claimed')}</button>`
+  :g.done?`<button type="button" class="btn gold" data-b5-claim="guild" data-tier="${g.tier}">${b5t('보상 받기','Claim reward')}</button>`:''}
+ </div>`).join('')}</div>
 </details>`}
-function b5SetsHTML(d){return `<details class="b5-acc"><summary class="mine-acc-head"><h2>${b5t('수집 세트','Collection Sets')}</h2><span class="chev"></span></summary>
+function b5SetsHTML(d){return `<details class="b5-acc" open><summary class="mine-acc-head"><h2>${b5t('수집 세트','Collection Sets')}</h2><span class="chev"></span></summary>
  <div class="b5-grid">${(d.sets||[]).map(s=>`<div class="b5-stat"><b>${b5ko()?s.name_ko:s.name_en} ${s.done?'✓':''}</b>
- ${s.now}/${s.need}${b5Bar(s.progress_pct,`${(b5ko()?s.name_ko:s.name_en)||s.name_en||s.name_ko||''} ${b5t('진행률','progress')}`)}</div>`).join('')}</div></details>`}
+ ${s.now}/${s.need}<br>${b5t('보상','Reward')} ${b5RewardText(s.reward)}
+ ${b5Bar(s.progress_pct,`${(b5ko()?s.name_ko:s.name_en)||s.name_en||s.name_ko||''} ${b5t('진행률','progress')}`)}
+ ${s.claimed?`<button type="button" class="btn" disabled>${b5t('보상 수령 완료','Reward claimed')}</button>`
+  :s.done&&!d.guest?`<button type="button" class="btn gold" data-b5-claim="set" data-set="${esc(s.id)}">${b5t('보상 받기','Claim reward')}</button>`:''}
+ </div>`).join('')}</div></details>`}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-b5-claim]');if(!b||b.disabled)return;
+ b.disabled=true;
+ try{
+  const isGuild=b.dataset.b5Claim==='guild';
+  const d=await api(isGuild?'/api/guilds/goal/claim':'/api/collection/sets/claim',
+   {method:'POST',body:JSON.stringify(isGuild?{tier:Number(b.dataset.tier)}:{set_id:b.dataset.set})});
+  notice((b5ko()?'보상을 받았습니다: ':'Reward claimed: ')+b5RewardText(d.reward));
+  b.textContent=b5t('보상 수령 완료','Reward claimed');
+  refreshSummary().then(()=>updateHeader()).catch(()=>{});
+ }catch(err){notice(err.message);b.disabled=false}
+});
 function b5InjectPanels(){
  if(S.route==='ranking')b5Panel('view-ranking','/api/season/division',b5DivisionHTML);
  if(S.route==='guild')b5Panel('view-guild','/api/guilds/goal',b5GuildGoalHTML);

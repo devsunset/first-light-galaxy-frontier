@@ -2445,7 +2445,7 @@ export const NOTIFICATION_KINDS = [
   'arrival_won', 'arrival_lost', 'arrival_overtaken', 'rival_launch',
   'planet_sold', 'planet_bought', 'planet_royalty', 'planet_offer',
   'planet_offer_accepted', 'season_reward', 'guestbook', 'follow', 'report_status',
-  'item_sold', 'item_bought',
+  'item_sold', 'item_bought', 'guild_join', 'guild_leader',
 ];
 
 async function notify(env, { userId, kind, title, body = '', refId = null, dedupeKey = null }) {
@@ -3370,6 +3370,15 @@ async function handleDiscover(request, env) {
               WHERE id = $1`, params: [scanId] },
   ]);
   let ticketsGranted = 0;
+  if (!isDiscoverer && !planet.existing_discoverer && !isTestUser(user)) {
+    const refund = rareTicketCost(grade, 'discover');
+    if (refund > 0) {
+      await grantEventTickets(env, {
+        userId: user.id, amount: refund, source: 'discover_refund',
+        key: `event-ticket:discover-refund:${attemptKey}`,
+      }).catch(() => {});
+    }
+  }
   if (isDiscoverer) {
     await applyGrant(env, {
       userId: user.id, source: 'discovery',
@@ -3388,7 +3397,7 @@ async function handleDiscover(request, env) {
     `SELECT tickets FROM event_state WHERE user_id = $1`, [user.id]).catch(() => []);
   return json({ ...detail, success: true, success_rate: rate, signal_grade: grade,
     energy: await currentEnergy(env, user.id), is_first_discoverer: isDiscoverer,
-    tickets_spent: planet.existing_discoverer ? 0 : rareTicketCost(grade, 'discover'),
+    tickets_spent: isDiscoverer && !planet.existing_discoverer ? rareTicketCost(grade, 'discover') : 0,
     tickets_granted: ticketsGranted,
     tickets_remaining: int(ticketRows[0]?.tickets) ?? null,
     reward: discoveryReward });
@@ -8659,10 +8668,12 @@ async function handleGuildJoin(request, env, guildId) {
   let rows;
   try {
     rows = await sql(env,
-      `WITH ins AS (
+      `WITH lock AS (SELECT pg_advisory_xact_lock(hashtext('guild-join:' || $2::text)) AS v),
+       ins AS (
          INSERT INTO guild_members (user_id, guild_id, role)
          SELECT $1, $2, 'member'
-         WHERE EXISTS (SELECT 1 FROM guilds WHERE id = $2
+         WHERE EXISTS (SELECT 1 FROM lock)
+           AND EXISTS (SELECT 1 FROM guilds WHERE id = $2
                        AND world_is_test = ${isTestUser(user) ? 'true' : 'false'})
            AND (SELECT count(*) FROM guild_members WHERE guild_id = $2) < ${GUILD_MAX_MEMBERS}
          ON CONFLICT (user_id) DO NOTHING
@@ -8739,7 +8750,10 @@ async function handleGuildPostCreate(request, env) {
   rateLimit('guild-post:' + user.id, 60, 3600_000);
   const body = await readJson(request);
   const text = String(body.body || '').trim();
-  if (!text || [...text].length > 500 || /[<>&]/.test(text)) {
+  if (/[<>&]/.test(text)) {
+    throw new HttpError(400, 'bad_post_chars', '게시글에 <, >, & 문자는 사용할 수 없습니다.');
+  }
+  if (!text || [...text].length > 500) {
     throw new HttpError(400, 'bad_post', '게시글은 1~500자로 작성해 주세요.');
   }
   const mem = await sql(env,
@@ -8803,6 +8817,8 @@ async function handleNotes(request, env) {
       { query: `${NOTE_SELECT} WHERE n.recipient_id = $1
                   AND ${sameWorldSql('p.email', isTestUser(user))}
                   AND n.status IN ('delivered','read')
+                  AND NOT EXISTS (SELECT 1 FROM space_note_blocks b
+                                  WHERE b.blocker_id = $1 AND b.blocked_id = n.author_id)
                 ORDER BY n.delivered_at DESC NULLS LAST LIMIT 50`,
         params: [user.id] },
       { query: `${NOTE_SELECT} WHERE n.author_id = $1
@@ -8847,8 +8863,9 @@ async function handleNoteSend(request, env) {
   let rows;
   try {
     rows = await sql(env,
-      `INSERT INTO space_notes (author_id, body)
-       SELECT $1, $2
+      `WITH lock AS (SELECT pg_advisory_xact_lock(hashtext('note-send:' || $1::text)) AS v)
+       INSERT INTO space_notes (author_id, body)
+       SELECT $1, $2 FROM lock
        WHERE (SELECT count(*) FROM space_notes
               WHERE author_id = $1
                 AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') < $3
@@ -8870,8 +8887,9 @@ async function handleNotePull(request, env) {
   let rows;
   try {
     rows = await sql(env,
-      `WITH picked AS (
-         SELECT n.id FROM space_notes n JOIN profiles ap ON ap.id = n.author_id
+      `WITH lock AS (SELECT pg_advisory_xact_lock(hashtext('note-pull:' || $1::text)) AS v),
+       picked AS (
+         SELECT n.id FROM space_notes n JOIN profiles ap ON ap.id = n.author_id, lock
          WHERE n.status = 'floating' AND n.author_id <> $1
            AND ${sameWorldSql('ap.email', isTestUser(user))}
            AND NOT EXISTS (SELECT 1 FROM space_note_blocks b
@@ -8908,9 +8926,10 @@ async function handleNoteReply(request, env, noteId) {
   let rows;
   try {
     rows = await sql(env,
-      `INSERT INTO space_notes (author_id, body, parent_id, recipient_id, status, delivered_at)
+      `WITH lock AS (SELECT pg_advisory_xact_lock(hashtext('note-send:' || $1::text)) AS v)
+       INSERT INTO space_notes (author_id, body, parent_id, recipient_id, status, delivered_at)
        SELECT $1, $2, orig.id, orig.author_id, 'delivered', now()
-       FROM space_notes orig JOIN profiles ap ON ap.id = orig.author_id
+       FROM space_notes orig JOIN profiles ap ON ap.id = orig.author_id, lock
        WHERE orig.id = $3 AND orig.recipient_id = $1
          AND orig.author_id <> $1
          AND ${sameWorldSql('ap.email', isTestUser(user))}
@@ -8948,7 +8967,7 @@ async function handleNoteReport(request, env, noteId) {
   const user = await requireUser(request, env);
   rateLimit('note-report:' + user.id, 20, 3600_000);
   try {
-    await sql(env,
+    const rows = await sql(env,
       `WITH rep AS (
          INSERT INTO space_note_reports (note_id, reporter_id)
          SELECT $1, $2 WHERE EXISTS (
@@ -8956,11 +8975,19 @@ async function handleNoteReport(request, env, noteId) {
            WHERE n.id = $1 AND n.recipient_id = $2 AND n.author_id <> $2
              AND ${sameWorldSql('ap.email', isTestUser(user))})
          ON CONFLICT DO NOTHING RETURNING note_id
+       ), upd AS (
+         UPDATE space_notes SET status = 'reported'
+         WHERE id = $1 AND recipient_id = $2
+           AND status IN ('delivered','read')
+           AND EXISTS (SELECT 1 FROM space_note_reports WHERE note_id = $1 AND reporter_id = $2)
+         RETURNING id
        )
-       UPDATE space_notes SET status = 'reported'
-       WHERE id = $1 AND status IN ('floating','delivered','read')
-         AND (SELECT count(*) FROM space_note_reports WHERE note_id = $1) >= 3`,
+       SELECT (SELECT count(*)::int FROM space_note_reports
+               WHERE note_id = $1 AND reporter_id = $2) AS reported`,
       [noteId, user.id]);
+    if (!rows[0]?.reported) {
+      throw new HttpError(404, 'note_not_found', '신고할 수 있는 편지를 찾을 수 없습니다.');
+    }
   } catch (e) {
     if (notesSchemaPending(e)) throw new HttpError(503, 'schema_pending', '편지 시스템 준비 중입니다.');
     throw e;
@@ -8972,14 +8999,22 @@ async function handleNoteReport(request, env, noteId) {
 async function handleNoteBlock(request, env, noteId) {
   const user = await requireUser(request, env);
   try {
-    await sql(env,
-      `INSERT INTO space_note_blocks (blocker_id, blocked_id)
-       SELECT $2, n.author_id FROM space_notes n
-       JOIN profiles ap ON ap.id = n.author_id
-       WHERE n.id = $1 AND n.author_id <> $2
-         AND ${sameWorldSql('ap.email', isTestUser(user))}
-       ON CONFLICT DO NOTHING`,
+    const rows = await sql(env,
+      `WITH ins AS (
+         INSERT INTO space_note_blocks (blocker_id, blocked_id)
+         SELECT $2, n.author_id FROM space_notes n
+         JOIN profiles ap ON ap.id = n.author_id
+         WHERE n.id = $1 AND n.recipient_id = $2 AND n.author_id <> $2
+           AND ${sameWorldSql('ap.email', isTestUser(user))}
+         ON CONFLICT DO NOTHING RETURNING blocked_id
+       )
+       SELECT (SELECT count(*)::int FROM space_note_blocks b
+               JOIN space_notes n ON n.author_id = b.blocked_id
+               WHERE n.id = $1 AND n.recipient_id = $2 AND b.blocker_id = $2) AS blocked`,
       [noteId, user.id]);
+    if (!rows[0]?.blocked) {
+      throw new HttpError(404, 'note_not_found', '차단할 수 있는 편지를 찾을 수 없습니다.');
+    }
   } catch (e) {
     if (notesSchemaPending(e)) throw new HttpError(503, 'schema_pending', '편지 시스템 준비 중입니다.');
     throw e;
@@ -9070,7 +9105,56 @@ async function handleGuildGoal(request, env) {
               WHERE gm.guild_id = $1 AND ${sameWorldSql('p.email', isTestUser(user))}
                 AND m.status = 'arrived_won' AND m.arrived_at >= ${WEEK_START_SQL}) AS arrivals`,
     [mem[0].guild_id]);
-  return json({ guild_id: mem[0].guild_id, tiers: guildGoalState(rows[0]?.discoveries, rows[0]?.arrivals) });
+  const tiers = guildGoalState(rows[0]?.discoveries, rows[0]?.arrivals);
+  const claimed = await sql(env,
+    `SELECT idempotency_key FROM reward_grants
+     WHERE user_id = $1 AND source = 'guild_goal'
+       AND idempotency_key LIKE $2`,
+    [user.id, `guild-goal:${mem[0].guild_id}:%:${user.id}`]).catch(() => []);
+  const claimedTiers = new Set(claimed.map(r =>
+    int(String(r.idempotency_key).split(':').slice(-2)[0])));
+  const ws = await sql(env,
+    `SELECT to_char(date_trunc('week', now() AT TIME ZONE 'UTC'), 'YYYY-MM-DD') AS ws`);
+  const week = ws[0]?.ws;
+  const claimedThisWeek = new Set(claimed
+    .filter(r => String(r.idempotency_key).includes(`:${week}:`))
+    .map(r => int(String(r.idempotency_key).split(':').slice(-2)[0])));
+  void claimedTiers;
+  return json({ guild_id: mem[0].guild_id,
+    tiers: tiers.map(g => ({ ...g, claimed: claimedThisWeek.has(g.tier) })) });
+}
+
+async function handleGuildGoalClaim(request, env) {
+  const user = await requireUser(request, env);
+  const body = await readJson(request);
+  const tier = int(body.tier);
+  const goal = GUILD_GOAL_TIERS.find(g => g.tier === tier);
+  if (!goal) throw new HttpError(400, 'bad_tier', '공동 목표 단계를 확인해 주세요.');
+  const mem = await sql(env, `SELECT guild_id FROM guild_members WHERE user_id = $1`, [user.id]);
+  if (!mem.length) throw new HttpError(403, 'not_in_guild', '탐사단에 가입해야 공동 목표 보상을 받을 수 있습니다.');
+  const rows = await sql(env,
+    `SELECT (SELECT count(*)::int FROM discoveries d JOIN guild_members gm ON gm.user_id = d.discoverer_id
+              JOIN profiles p ON p.id = gm.user_id
+              WHERE gm.guild_id = $1 AND ${sameWorldSql('p.email', isTestUser(user))}
+                AND d.discovered_at >= ${WEEK_START_SQL}) AS discoveries,
+            (SELECT count(*)::int FROM missions m JOIN guild_members gm ON gm.user_id = m.user_id
+              JOIN profiles p ON p.id = gm.user_id
+              WHERE gm.guild_id = $1 AND ${sameWorldSql('p.email', isTestUser(user))}
+                AND m.status = 'arrived_won' AND m.arrived_at >= ${WEEK_START_SQL}) AS arrivals,
+            to_char(date_trunc('week', now() AT TIME ZONE 'UTC'), 'YYYY-MM-DD') AS ws`,
+    [mem[0].guild_id]);
+  const state = guildGoalState(rows[0]?.discoveries, rows[0]?.arrivals)
+    .find(g => g.tier === tier);
+  if (!state?.done) {
+    throw new HttpError(409, 'goal_not_done',
+      `공동 목표 ${tier}단계가 아직 완료되지 않았습니다. 발견 ${state?.discoveries_now ?? 0}/${goal.discoveries} · 도착 ${state?.arrivals_now ?? 0}/${goal.arrivals}`);
+  }
+  const key = `guild-goal:${mem[0].guild_id}:${rows[0].ws}:${tier}:${user.id}`;
+  const before = await sql(env,
+    `SELECT id FROM reward_grants WHERE idempotency_key = $1`, [key]);
+  await applyGrant(env, { userId: user.id, source: 'guild_goal',
+    payload: { ...goal.reward, items: {} }, key });
+  return json({ ok: true, tier, reward: goal.reward, already_claimed: before.length > 0 });
 }
 async function handleCollectionSets(request, env) {
   const user = await optionalUser(request, env);
@@ -9081,7 +9165,38 @@ async function handleCollectionSets(request, env) {
             (SELECT count(DISTINCT item_id)::int FROM inventory WHERE user_id = $1 AND quantity > 0) AS items_25,
             (SELECT count(*)::int FROM claims WHERE owner_id = $1) AS planets_10`,
     [user.id]).catch(() => [{}]);
-  return json({ sets: collectionSetState(rows[0] || {}) });
+  const sets = collectionSetState(rows[0] || {});
+  const claimed = await sql(env,
+    `SELECT idempotency_key FROM reward_grants
+     WHERE user_id = $1 AND source = 'collection_set'`, [user.id]).catch(() => []);
+  const claimedIds = new Set(claimed.map(r =>
+    String(r.idempotency_key).split(':').slice(2).join(':')));
+  return json({ sets: sets.map(x => ({ ...x, claimed: claimedIds.has(x.id) })) });
+}
+
+async function handleCollectionSetClaim(request, env) {
+  const user = await requireUser(request, env);
+  const body = await readJson(request);
+  const set = COLLECTION_SETS.find(x => x.id === body.set_id);
+  if (!set) throw new HttpError(400, 'bad_set', '수집 세트를 확인해 주세요.');
+  const rows = await sql(env,
+    `SELECT (SELECT count(DISTINCT tier)::int FROM user_rockets WHERE user_id = $1) AS rockets_all_tiers,
+            (SELECT count(DISTINCT telescope_id)::int FROM user_telescopes WHERE user_id = $1) AS telescopes_10,
+            (SELECT count(DISTINCT item_id)::int FROM inventory WHERE user_id = $1 AND quantity > 0) AS items_25,
+            (SELECT count(*)::int FROM claims WHERE owner_id = $1) AS planets_10`,
+    [user.id]);
+  const state = collectionSetState(rows[0] || {}).find(x => x.id === set.id);
+  if (!state?.done) {
+    throw new HttpError(409, 'set_not_done',
+      `수집 세트가 아직 완료되지 않았습니다. ${state?.now ?? 0}/${set.need}`);
+  }
+  const key = `collection-set:${user.id}:${set.id}`;
+  const before = await sql(env,
+    `SELECT id FROM reward_grants WHERE idempotency_key = $1`, [key]);
+  await applyGrant(env, { userId: user.id, source: 'collection_set',
+    payload: { ...set.reward, items: {} }, key });
+  return json({ ok: true, set_id: set.id, reward: set.reward,
+    already_claimed: before.length > 0 });
 }
 
 // ───────────────────────── 라우터 ─────────────────────────
@@ -9142,6 +9257,8 @@ async function handleApi(request, env, url, ctx) {
   if (method === 'GET' && path === '/api/season/division') return handleSeasonDivision(request, env);
   if (method === 'GET' && path === '/api/guilds/goal') return handleGuildGoal(request, env);
   if (method === 'GET' && path === '/api/collection/sets') return handleCollectionSets(request, env);
+  if (method === 'POST' && path === '/api/guilds/goal/claim') return handleGuildGoalClaim(request, env);
+  if (method === 'POST' && path === '/api/collection/sets/claim') return handleCollectionSetClaim(request, env);
   if (method === 'GET' && path === '/api/stations') return handleStations(request, env, url);
   if (method === 'POST' && path === '/api/stations') return handleStationBuild(request, env);
   if (method === 'POST' && path === '/api/stations/upgrade') return handleStationUpgrade(request, env);

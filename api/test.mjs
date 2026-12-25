@@ -1707,4 +1707,36 @@ check('장터 루틴: 서버·스키마·화면 연결', () => {
   assert.ok(!index.includes('직접 구매도 가능'));
 });
 console.log('market routine checks passed');
+
+// 통합테스트 (2026-12-25): 전 기능 실측에서 나온 결함 회귀 방지.
+check('통합: 공동 목표·수집 세트 보상 수령 연결', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  const index = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.ok(worker.includes("path === '/api/guilds/goal/claim'"));
+  assert.ok(worker.includes("path === '/api/collection/sets/claim'"));
+  assert.ok(worker.includes('guild-goal:'));
+  assert.ok(worker.includes('collection-set:'));
+  assert.ok(index.includes('data-b5-claim'));
+  assert.ok(index.includes('b5RewardText'));
+});
+check('통합: 편지 신고 즉시 숨김·차단 수신자 제한·알림 종류', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  const index = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.ok(!worker.includes('>= 3`,\n      [noteId, user.id]'));
+  assert.ok(worker.includes("'guild_join', 'guild_leader'"));
+  assert.ok(index.includes("guild_join:'탐사단 합류'"));
+  assert.ok(worker.includes('pg_advisory_xact_lock'));
+  assert.ok(worker.includes('discover_refund'));
+});
+check('통합: 테스트 별명·게스트 이벤트·에너지 표시', () => {
+  const index = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.ok(index.includes('if(testMode)return true;'));
+  assert.ok(index.includes('eventGuest:{tickets:0,free_available:false'));
+  assert.ok(index.includes('S.energy?.energy??'));
+  assert.ok(!index.includes('S.energy?.current'));
+  assert.ok(index.includes('data-tele-more'));
+  assert.ok(index.includes('return mine.map(r=>{'));
+});
+console.log('integration checks passed');
+
 console.log(`${passed} checks passed`);
