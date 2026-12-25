@@ -6142,6 +6142,12 @@ button.collection-grade:active:not(:disabled){transform:translateY(1px)}
 button.collection-grade.active{border-color:var(--gold);background:linear-gradient(180deg,rgba(232,201,122,.28),rgba(120,82,24,.34));box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 0 0 1px rgba(232,201,122,.35),0 10px 24px rgba(0,0,0,.38)}
 button.collection-grade:disabled{cursor:wait;opacity:.72}
 .collection-grade-busy{color:var(--gold)!important;font-weight:700}
+.collection-grade-icon{display:grid;place-items:center;width:42px;height:42px;margin:0 auto 6px;border-radius:50%;
+ background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.5),rgba(255,255,255,.08) 34%,rgba(0,0,0,.42) 72%);
+ border:1px solid color-mix(in srgb,var(--gc) 72%,white);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -7px 12px rgba(0,0,0,.42),0 0 14px color-mix(in srgb,var(--gc) 38%,transparent)}
+.collection-grade-icon svg{width:30px;height:30px;overflow:visible;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--gc) 65%,transparent))}
+button.collection-grade{position:relative;overflow:hidden;background:linear-gradient(180deg,color-mix(in srgb,var(--gc) 13%,rgba(255,255,255,.05)),rgba(0,0,0,.42))}
+button.collection-grade::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,var(--gc),transparent);opacity:.85}
 /* 보관함 필터: 펼치든 접든 검색·필터 버튼은 같은 첫 줄에 고정하고,
    선택 항목은 아래 2열 균등 그리드로만 늘어난다. */
 @media(max-width:760px){
@@ -6621,7 +6627,7 @@ header #langBtn{--gem1:#5450a8;--gem2:#302b73;--gem3:#19163f;--glow-rgb:129,140,
 /* ════════════════ FIRST LIGHT — 조준 탐사 · 발사 상태 기계 · 보관함 ════════════════ */
 const I18N={
 ko:{nav:{hunt:"탐사",mine:"보관함",event:"이벤트",catalog:"탐사 장비",ranking:"랭킹",station:"정거장"},sector:"섹터 01",huntTitle:"신호를 추적하세요",
-gradeLabel:g=>`신호 등급 ${g}/10 — 높을수록 발견 보상 증가`,sectorName:n=>`섹터 ${String(n).padStart(2,"0")}${n>=4?" · 먼 우주":""}`,sectorLocked:(n,req,cur)=>`섹터 ${n}까지 발견 ${req-cur}회 더`,sectorDeep:"먼 우주 — 이론상 천체만 포착됩니다",sectorMix:"실측+이론 신호",badgeTheoretical:"이론상 천체",badgeObserved:"실측",descTheoretical:p=>`${p.host_name||'모항성'}를 도는 이론상 천체입니다. 실제 관측 목록 너머의 세계를, 외계행성 관측 분포를 따라 만들어 냈습니다.`,impressionTheoretical:"이론 모델 기반 상상도",
+gradeLabel:g=>`신호 등급 ${g}/12 — 높을수록 발견 보상 증가`,sectorName:n=>`섹터 ${String(n).padStart(2,"0")}${n>=4?" · 먼 우주":""}`,sectorLocked:(n,req,cur)=>`섹터 ${n}까지 발견 ${req-cur}회 더`,sectorDeep:"먼 우주 — 이론상 천체만 포착됩니다",sectorMix:"실측+이론 신호",badgeTheoretical:"이론상 천체",badgeObserved:"실측",descTheoretical:p=>`${p.host_name||'모항성'}를 도는 이론상 천체입니다. 실제 관측 목록 너머의 세계를, 외계행성 관측 분포를 따라 만들어 냈습니다.`,impressionTheoretical:"이론 모델 기반 상상도",
 aim:"조준",list:"목록",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
 clueHead:"신호 단서",clueWait:"거리·온도·발견 방식 단서는 처음부터 공개됩니다. 단서를 보고 신호를 골라 조준하세요. 화면을 드래그해 이동하고, 휠이나 두 손가락으로 확대할 수 있습니다.",
 locked:"조준 고정 완료 — 지금 포착할 수 있습니다",sigSearch:"탐색 중",sigNear:"접근 중",sigLocked:"조준 고정",
@@ -6805,7 +6811,7 @@ actualDiscovery:(y,m)=>`실제 발견 ${y} · ${m}`,
 rankScore:"점수",curEnergy:"에너지",
 discoveryReward:(c,sh)=>`발견 보상 — 크레딧 +${c} · 데이터 조각 +${sh}`},
 en:{nav:{hunt:"HUNT",mine:"VAULT",event:"EVENT",catalog:"GEAR",ranking:"RANKING",station:"STATION"},sector:"SECTOR 01",huntTitle:"Chase the signal",
-gradeLabel:g=>`Signal grade ${g}/10 — higher grade, bigger discovery reward`,sectorName:n=>`SECTOR ${String(n).padStart(2,"0")}${n>=4?" · OUTER SPACE":""}`,sectorLocked:(n,req,cur)=>`${req-cur} more discoveries to sector ${n}`,sectorDeep:"Outer space — theoretical bodies only",sectorMix:"Observed + theoretical",badgeTheoretical:"THEORETICAL",badgeObserved:"OBSERVED",descTheoretical:p=>`A theoretical world around ${p.host_name||'its host star'} — procedurally generated beyond the observed catalog, following real exoplanet distributions.`,impressionTheoretical:"Artist's impression from theory",
+gradeLabel:g=>`Signal grade ${g}/12 — higher grade, bigger discovery reward`,sectorName:n=>`SECTOR ${String(n).padStart(2,"0")}${n>=4?" · OUTER SPACE":""}`,sectorLocked:(n,req,cur)=>`${req-cur} more discoveries to sector ${n}`,sectorDeep:"Outer space — theoretical bodies only",sectorMix:"Observed + theoretical",badgeTheoretical:"THEORETICAL",badgeObserved:"OBSERVED",descTheoretical:p=>`A theoretical world around ${p.host_name||'its host star'} — procedurally generated beyond the observed catalog, following real exoplanet distributions.`,impressionTheoretical:"Artist's impression from theory",
 aim:"AIM",list:"LIST",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
 clueHead:"SIGNAL CLUES",clueWait:"Science clues (distance band, temperature band, method) are open from the start. Compare and aim. Drag to pan, wheel or pinch to zoom.",
 locked:"LOCKED ON — ready to capture",sigSearch:"SEARCHING",sigNear:"CLOSING IN",sigLocked:"LOCKED",
@@ -7899,7 +7905,7 @@ function drawScope(now){
     x.lineTo(px+Math.cos(a)*(rr+14),py+Math.sin(a)*(rr+14));x.stroke();}
   }
   /* 신호 코드명(가까운/고정 신호)과 등급 라벨을 분리해 표시한다.
-     코드명은 G로 시작하지 않아 G1~G10 등급 표기와 혼동되지 않는다.
+     코드명은 G로 시작하지 않아 G1~G12 등급 표기와 혼동되지 않는다.
      링보다 나중에 그려 라벨이 가려지지 않게 한다. */
   const gradeY=py<48?py+24:py-14;
   x.font='700 11px "IBM Plex Mono",monospace';
@@ -8035,7 +8041,7 @@ const SIG_COLORS=[['#9fe3f2','159,227,242'],['#dcbd85','220,189,133'],['#b3a1d6'
  ['#c3b2e8','195,178,232'],['#f2c6d8','242,198,216'],['#b8d98f','184,217,143'],['#8fc7e8','143,199,232'],
  ['#e8b4a0','232,180,160'],['#a0e0d0','160,224,208'],['#d8c8f0','216,200,240'],['#f0d8a0','240,216,160']];
 /* 신호 코드명: A·B·C 고정 표기 대신 스캔마다 랜덤 코드(KX-48)를 부여한다.
-   G(등급 G1~G10)·I·O(숫자 혼동)는 빼고, 한 스캔 안에서는 중복 없이,
+   G(등급 G1~G12)·I·O(숫자 혼동)는 빼고, 한 스캔 안에서는 중복 없이,
    다시 스캔/섹터 변경 시에는 직전 스캔 코드와도 겹치지 않게 새로 뽑는다.
    코드명은 신호 객체에 저장돼 조준·카드·포착·발견까지 그대로 유지된다. */
 const SIG_CODE_LETTERS='ABCDEFHJKLMNPQRSTUVWXYZ';
@@ -8182,7 +8188,7 @@ function captureNow(){
  captureSignal(scope.locked);
 }
 function captureRate(grade,tier,failCount=0){
- const base=0.95-(Math.min(10,Math.max(1,grade||1))-1)*(0.60/9);
+ const base=0.95-(Math.min(12,Math.max(1,grade||1))-1)*(0.60/9);
  return Math.min(0.98,Math.max(0.10,base+(Math.min(6,Math.max(1,tier||1))-1)*0.04+failCount*0.12));
 }
 function signalRate(sg){
@@ -8304,7 +8310,7 @@ function showDiscoveryReveal(planet,detail,grade,reward,codeName){
   document.body.appendChild(back)}
  const rarity=planet.rarity_tier?rarityText(planet.rarity_tier):'';
  const dist=planet.distance_ly!=null?fmtNum(Math.round(planet.distance_ly))+' '+(ko?'광년':'ly'):'';
- const stars='★'.repeat(Math.max(1,Math.min(10,grade||1)));
+ const stars='★'.repeat(Math.max(1,Math.min(12,grade||1)));
  back.innerHTML=`<div class="dr-dex" id="drDex"><span class="dr-dex-dot"></span>${ko?'행성 도감':'Planet dex'}</div>
  <div class="dr-inner">
   <div class="dr-kicker">FIRST LIGHT · ${ko?'새로운 세계 발견':'NEW WORLD DISCOVERED'}</div>
@@ -8319,7 +8325,7 @@ function showDiscoveryReveal(planet,detail,grade,reward,codeName){
   <div class="dr-name">${esc(planet.name||'—')}</div>
   <div class="dr-meta${codeName?' has-code':''}">
    ${codeName?`<span>${ko?'신호':'Signal'} ${esc(codeName)}</span>`:''}
-   <span class="dr-grade">${ko?'신호 등급':'Grade'} ${grade||1}/10 · ${stars}</span>
+   <span class="dr-grade">${ko?'신호 등급':'Grade'} ${grade||1}/12 · ${stars}</span>
    ${rarity?`<span>${esc(rarity)}</span>`:''}
    ${dist?`<span>${ko?'거리':'Distance'} ${esc(dist)}</span>`:''}
    <span>${isTheoretical(planet)?(ko?'이론상 천체':'Theoretical'):(ko?'실측 천체':'Observed')}</span>
@@ -8516,11 +8522,11 @@ function normalizeGuestSignals(planets){
 }
 
 /* 섹터 구조 (서버 미러): 1~3 실측+이론 혼합, 4+ 먼 우주 이론 천체만. 무한 생성. */
-/* 신호 등급 1~10 (서버 signalGrade 미러): 희귀도 점수 구간 환산 */
-function signalGrade(score){const bands=[15,22,28,34,40,46,52,60,70];let g=1;
- for(const b of bands){if((Number(score)||0)>=b)g++;else break}return Math.min(10,g)}
-const GRADE_COLORS=['#8fa3ba','#9db8cc','#8fd0d8','#7fe0c3','#8fd6a8','#c9d97a','#e6c98f','#f0b26a','#e88f5a','#ffd76a'];
-function gradeColor(g){return GRADE_COLORS[clamp((g||1)-1,0,9)]}
+/* 신호 등급 1~12 (서버 signalGrade 미러): 희귀도 점수 구간 환산 */
+function signalGrade(score){const bands=[15,22,28,34,40,46,52,60,70,76,82];let g=1;
+ for(const b of bands){if((Number(score)||0)>=b)g++;else break}return Math.min(12,g)}
+const GRADE_COLORS=['#8fa3ba','#9db8cc','#8fd0d8','#7fe0c3','#8fd6a8','#c9d97a','#e6c98f','#f0b26a','#e88f5a','#ffd76a','#ffb3e2','#c9a7ff'];
+function gradeColor(g){return GRADE_COLORS[clamp((g||1)-1,0,11)]}
 function sectorPlan(sec){
  /* 신호 수는 섹터 4에서 멈추지 않고 후반까지 천천히 늘어난다:
     1:6 · 2:6 · 3:7 · 4:8 · 8:9 · 16:10 · 32:11 · 64:12 · 99:12 */
@@ -8621,11 +8627,11 @@ function guestTheoretical(sec){
   origin:'theoretical',is_theoretical:true};
 }
 /* 신호 등급 발생 확률 (서버 signalGradeWeights 미러): 고등급은 희소하게,
-   망원경 grade_bias가 높을수록 확률 상승. 기본 G7+ 2.5%·G10 0.15%,
-   최고 망원경 G7+ 10.8%·G10 0.6% (섹터 1, 신호 1개당). 섹터가 깊을수록
+   망원경 grade_bias가 높을수록 확률 상승. 기본 G7+ 2.5%·G10+ 0.15%,
+   최고 망원경 G7+ 10.8%·G10+ 0.6% (섹터 1, 신호 1개당). 섹터가 깊을수록
    G7+ 가중치가 99까지 계속 올라간다 (최대 ×2.2). */
 function signalGradeWeights(bias,sector){
- const base=[31,25,18,12,7.5,4,1.5,.6,.25,.15],top=[16,19,19,15,11,9.2,6,3,1.2,.6];
+ const base=[31,25,18,12,7.5,4,1.5,.6,.25,.09,.04,.02],top=[16,19,19,15,11,9.2,6,3,1.2,.36,.16,.08];
  const t=clamp(((bias||1)-1)/4,0,1);
  /* 섹터 보너스는 8에서 멈추지 않고 99까지 자란다 (G7+ 최대 ×2.2,
     중간 등급도 함께 올라 분포 자체가 오른쪽으로 이동한다) */
@@ -8637,8 +8643,8 @@ function signalGradeWeights(bias,sector){
 function pickByGrade(candidates,count,rand){
  const pool=[...candidates],picked=[],weights=signalGradeWeights(curTelescope().grade_bias,S.sector);
  while(picked.length<count&&pool.length){
-  let x=rand(),target=10;
-  for(let g=1;g<=10;g++){if((x-=weights[g-1])<0){target=g;break}}
+  let x=rand(),target=12;
+  for(let g=1;g<=12;g++){if((x-=weights[g-1])<0){target=g;break}}
   let idx=-1;
   for(let g=target;g>=1&&idx<0;g--){
    const same=pool.map((c,i)=>[c,i]).filter(([c])=>signalGrade(c.rarity_score)===g);
@@ -8731,7 +8737,7 @@ async function loadTelescopes(){
 function warpFlash(){const f=$('warpFlash');if(!f)return;f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}
 /* ════════════════ 희귀 발견 축하 연출 ════════════════
    7등급 이상 발견 시 폭죽 + 금색 빵빠레 배너 + 등급 스탬프.
-   등급이 높을수록 폭죽이 많아진다 (G7 3발 → G10 12발).
+   등급이 높을수록 폭죽이 많아진다 (G7 3발 → G12 16발).
    사운드는 기본 무음 — 토글을 켠 사용자만, 발견 시도 클릭(제스처) 후 재생. */
 let celebRaf=null,celebTimer=null,audioCtx=null;
 function soundEnabled(){try{return localStorage.getItem('fl-sound')==='1'}catch(e){return false}}
@@ -8741,7 +8747,7 @@ function playFanfare(grade){
   audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
   if(audioCtx.state==='suspended')audioCtx.resume();
   const notes=[523.25,659.25,783.99,1046.5,1318.5,1568];
-  const count=grade>=10?6:grade>=9?5:4;
+  const count=grade>=12?6:grade>=10?6:grade>=9?5:4;
   notes.slice(0,count).forEach((freq,i)=>{
    const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
    const t0=audioCtx.currentTime+i*0.13;
@@ -8796,7 +8802,7 @@ function celebrateDiscovery(grade,planetName){
   if(soundEnabled())playFanfare(grade); // 토글 클릭 자체가 제스처
  };
  clearTimeout(celebTimer);
- const duration=grade>=10?6500:grade>=9?5500:4500;
+ const duration=grade>=12?7500:grade>=10?6500:grade>=9?5500:4500;
  celebTimer=setTimeout(()=>{box.classList.remove('on');
   if(celebRaf)cancelAnimationFrame(celebRaf);celebRaf=null},duration);
  if(fxReduced())return; // 배너/스탬프만 정적으로 표시 (연출 설정 반영)
@@ -8804,7 +8810,7 @@ function celebrateDiscovery(grade,planetName){
  const dpr=Math.min(innerWidth<760?1.5:2,devicePixelRatio||1);
  canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;ctx.scale(dpr,dpr);
  const colors=['#ffd76a','#ffe9b0','#9fe3f2','#f0b26a','#e8a2b8','#ffffff'];
- const bursts=grade>=10?12:grade>=9?8:grade>=8?5:3;
+ const bursts=grade>=12?16:grade>=11?14:grade>=10?12:grade>=9?8:grade>=8?5:3;
  const particles=[];
  const start=performance.now();
  const spawnBurst=()=>{
@@ -11047,6 +11053,26 @@ function bindMineAccordions(root,rerender){
 }
 
 /* ════════════════ 행성 수집률 ════════════════ */
+
+/* 도감 등급 아이콘: 등급마다 다른 우주 모티프 (행성→초신성→블랙홀) */
+function collectionGradeIcon(g){
+ const c=gradeColor(g),w='#fff7df';
+ const art=[
+  `<circle cx="16" cy="17" r="7" fill="${c}"/><path d="M10 14c4 2 8 2 12 0" stroke="${w}" fill="none" stroke-width="1.6"/>`,
+  `<path d="M21 5a11 11 0 1 0 6 15A13 13 0 0 1 21 5Z" fill="${c}"/><circle cx="24" cy="8" r="1.6" fill="${w}"/>`,
+  `<circle cx="21" cy="11" r="5" fill="${c}"/><path d="M17 14 5 27M20 16 11 28M15 11 3 19" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`,
+  `<circle cx="16" cy="16" r="7" fill="${c}"/><ellipse cx="16" cy="18" rx="14" ry="4.5" fill="none" stroke="${w}" stroke-width="2" transform="rotate(-14 16 18)"/>`,
+  `<path d="M16 3l3.2 8.4L28 12l-6.8 5.8L23.4 27 16 21.8 8.6 27l2.2-9.2L4 12l8.8-.6Z" fill="${c}" stroke="${w}" stroke-width="1.2"/>`,
+  `<circle cx="12" cy="13" r="6" fill="${c}"/><circle cx="22" cy="20" r="4.5" fill="${w}"/><ellipse cx="16" cy="16" rx="13" ry="7" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="3 3" transform="rotate(-20 16 16)"/>`,
+  `<path d="M7 22c-3-7 3-15 11-15 7 0 11 5 9 11-2 7-11 9-16 5-4-3-2-9 3-10 4-1 7 3 5 6" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/><circle cx="25" cy="7" r="1.8" fill="${w}"/><circle cx="6" cy="9" r="1.4" fill="${w}"/>`,
+  `<circle cx="16" cy="16" r="5" fill="${w}"/><path d="M16 2v7M16 23v7M2 16h7M23 16h7M6 6l5 5M21 21l5 5M26 6l-5 5M11 21l-5 5" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`,
+  `<path d="M16 16c8-1 12 3 10 8-2 6-12 7-18 2C2 20 6 10 14 8c7-2 13 4 11 10" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="16" r="3.4" fill="${w}"/><circle cx="27" cy="8" r="1.5" fill="${w}"/>`,
+  `<path d="M5 24 7 10l7 7 4-11 4 11 7-7 2 14Z" fill="${c}" stroke="${w}" stroke-width="1.4" stroke-linejoin="round"/><path d="M6 27h20" stroke="${w}" stroke-width="2.4" stroke-linecap="round"/><circle cx="18" cy="19" r="2.2" fill="${w}"/>`,
+  `<circle cx="16" cy="16" r="4" fill="${w}"/><path d="M16 1l2.5 9L27 4l-4.5 8.5L31 16l-8.5 3.5L27 28l-8.5-6L16 31l-2.5-9L5 28l4.5-8.5L1 16l8.5-3.5L5 4l8.5 6Z" fill="${c}" opacity=".92"/>`,
+  `<circle cx="16" cy="16" r="6" fill="#05070d" stroke="${w}" stroke-width="1.6"/><ellipse cx="16" cy="16" rx="15" ry="5.5" fill="none" stroke="${c}" stroke-width="3" transform="rotate(-18 16 16)"/><ellipse cx="16" cy="16" rx="11" ry="3.6" fill="none" stroke="${w}" stroke-width="1.3" opacity=".8" transform="rotate(-18 16 16)"/>`,
+ ][clamp((g||1)-1,0,11)];
+ return `<span class="collection-grade-icon" style="--gc:${c}" aria-hidden="true"><svg viewBox="0 0 32 32">${art}</svg></span>`;
+}
 function collectionSectionHTML(){
  const c=S.summary?.collection;
  if(!c)return'';
@@ -11055,8 +11081,8 @@ function collectionSectionHTML(){
   const active=activeGrade===g.grade,busy=S.collectionGradeBusy===g.grade;
   const label=ko?`등급 ${g.grade} 실측 발견 행성 ${fmtNum(g.discovered)}개 ${active?'필터 해제':'보기'}`
    :`${active?'Clear':'Show'} grade ${g.grade} observed discoveries (${fmtNum(g.discovered)})`;
-  return`<button type="button" class="collection-grade${active?' active':''}" data-collection-grade="${g.grade}" aria-pressed="${active}" aria-label="${esc(label)}" title="${esc(label)}"${S.collectionGradeBusy?' disabled':''}>
-  <label>${esc(t().collectionGrade(g.grade))}</label><b>${fmtNum(g.discovered)}</b>
+  return`<button type="button" class="collection-grade${active?' active':''}" style="--gc:${gradeColor(g.grade)}" data-collection-grade="${g.grade}" aria-pressed="${active}" aria-label="${esc(label)}" title="${esc(label)}"${S.collectionGradeBusy?' disabled':''}>
+  ${collectionGradeIcon(g.grade)}<label>${esc(t().collectionGrade(g.grade))}</label><b>${fmtNum(g.discovered)}</b>
   <span>/ ${fmtNum(g.catalog)} · ${esc(t().rankHeld)} ${fmtNum(g.held)}</span>${busy?`<span class="collection-grade-busy">${esc(t().loading)}</span>`:''}</button>`}).join('');
  return mineAccordion('collection',S.lang==='ko'?'도감 · 수집률':'Dex · Collection',
   `${fmtNum(c.discovered)} / ${fmtNum(c.catalog_total)} (${c.discovered_pct}%)`,
@@ -12323,7 +12349,7 @@ ko:{title:'탐사 안내 · 용어 사전',sub:'등급과 조건이 무슨 뜻�
   <li><b>발견 시도</b>를 선택해야 관측 에너지 1이 소모되고 성공 판정이 이뤄집니다. 취소하면 비용 없이 신호를 놓아줍니다.</li>
   <li>성공하면 <b>탐사대 최초 포착자</b>로 영원히 기록됩니다. 실패하면 에너지가 소모되고 신호가 약해지지만, 분석이 쌓여 다음 성공률이 오릅니다.</li>
   <li>발견한 행성은 로켓을 발사해 <b>먼저 도착</b>해야 탐사권을 확보합니다.</li></ul>`},
- {id:'signal-grade',title:'신호 등급 1~10 — 높을수록 귀하고 어렵습니다',body:`<p>신호 카드의 숫자가 <b>신호 등급</b>입니다. 행성의 희귀도 점수로 정해지며, 고등급일수록 드물게 나오고 발견 보상(크레딧·데이터 조각)이 커집니다. 7등급 이상은 희귀 행성으로 축하 연출이 터집니다.</p>
+ {id:'signal-grade',title:'신호 등급 1~12 — 높을수록 귀하고 어렵습니다',body:`<p>신호 카드의 숫자가 <b>신호 등급</b>입니다. 행성의 희귀도 점수로 정해지며, 고등급일수록 드물게 나오고 발견 보상(크레딧·데이터 조각)이 커집니다. 7등급 이상은 희귀 행성으로 축하 연출이 터집니다.</p>
   <table class="help-table"><tr><th>등급</th><th>기본 성공률*</th><th>느낌</th></tr>
   <tr><td>1~3등급</td><td>약 95~82%</td><td>흔한 신호, 연습·파밍용</td></tr>
   <tr><td>4~6등급</td><td>약 75~62%</td><td>쓸 만한 세계</td></tr>
@@ -12361,7 +12387,7 @@ ko:{title:'탐사 안내 · 용어 사전',sub:'등급과 조건이 무슨 뜻�
   <ul><li><b>일반</b> — 가장 흔합니다.</li><li><b>희귀</b> — 눈에 띄는 세계와 장비.</li>
   <li><b>에픽</b> — 드뭅니다. 발견자 우선 발사 기간도 길어집니다.</li>
   <li><b>전설</b> — 극히 드뭅니다. 전설 로켓은 우주 이벤트 보상으로만 얻을 수 있습니다.</li></ul>
-  <p>신호 등급(1~10)이 발견의 난이도와 보상을, 희귀도가 세계와 장비의 격을 나타냅니다.</p>`},
+  <p>신호 등급(1~12)이 발견의 난이도와 보상을, 희귀도가 세계와 장비의 격을 나타냅니다.</p>`},
  {id:'origin',title:'실측 vs 이론상 천체',body:`<p><b>실측</b> 행성은 NASA 외계행성 카탈로그에 실제로 관측·등록된 행성입니다. 이름·거리·반지름·온도 등은 관측 데이터이며, 측정되지 않은 값은 "미측정"으로 표시합니다. 배경 별도 실제 별 카탈로그(HYG) 기준입니다.</p>
   <p><b>이론상 천체</b>는 실측 카탈로그 너머를 무한히 탐사할 수 있게, 실제 외계행성 분포를 따라 절차 생성한 세계입니다. 보라색 배지로 구분되며 실측인 척하지 않습니다. 발견·소유·거래는 실측과 똑같이 동작합니다.</p>
   <p>행성 그림은 데이터 기반 상상도입니다.</p>`},
@@ -12406,7 +12432,7 @@ en:{title:'Expedition Guide · Glossary',sub:'What every grade and condition mea
   <li>Only choosing <b>Attempt discovery</b> spends 1 observation energy and rolls the outcome. Cancel to release the signal for free.</li>
   <li>Success records you forever as the expedition's <b>first capture</b>. Failure spends the energy and weakens the signal, but analysis raises your next chance.</li>
   <li>To hold a discovered world, launch a rocket and <b>arrive first</b>.</li></ul>`},
- {id:'signal-grade',title:'Signal grade 1–10 — higher is rarer and harder',body:`<p>The number on a signal card is its <b>signal grade</b>, set by the planet's rarity score. Higher grades appear less often and pay bigger discovery rewards (credits and data shards). Grade 7+ triggers the rare-discovery celebration.</p>
+ {id:'signal-grade',title:'Signal grade 1–12 — higher is rarer and harder',body:`<p>The number on a signal card is its <b>signal grade</b>, set by the planet's rarity score. Higher grades appear less often and pay bigger discovery rewards (credits and data shards). Grade 7+ triggers the rare-discovery celebration.</p>
   <table class="help-table"><tr><th>Grade</th><th>Base chance*</th><th>Feel</th></tr>
   <tr><td>1–3</td><td>~95–82%</td><td>Common signals, good practice</td></tr>
   <tr><td>4–6</td><td>~75–62%</td><td>Worthwhile worlds</td></tr>
@@ -12444,7 +12470,7 @@ en:{title:'Expedition Guide · Glossary',sub:'What every grade and condition mea
   <ul><li><b>Common</b> — the most frequent.</li><li><b>Rare</b> — notable worlds and gear.</li>
   <li><b>Epic</b> — scarce, with a longer discoverer window.</li>
   <li><b>Legendary</b> — extremely scarce. Legendary rockets come only from space event rewards.</li></ul>
-  <p>Signal grade (1–10) sets discovery difficulty and reward; rarity sets the class of the world or gear.</p>`},
+  <p>Signal grade (1–12) sets discovery difficulty and reward; rarity sets the class of the world or gear.</p>`},
  {id:'origin',title:'Observed vs theoretical bodies',body:`<p><b>Observed</b> planets are real entries in the NASA Exoplanet Archive. Names, distances, radii, and temperatures are measured data; unmeasured values are shown as unmeasured. Background stars come from the real HYG catalog.</p>
   <p><b>Theoretical bodies</b> are procedurally generated beyond the observed catalog, following real exoplanet distributions, so exploration never runs out. They carry a violet badge and never pretend to be observed. Discovery, claims, and trading work the same.</p>
   <p>Planet artwork is an artist's impression from data.</p>`},

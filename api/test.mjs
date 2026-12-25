@@ -495,16 +495,19 @@ check('별칭 검증: 길이/금칙어/링크/삭제', () => {
   assert.equal(validateNickname('www.example.com').ok, false);
 });
 
-check('신호 등급 1~10 구간 + 보상 비례', () => {
+check('신호 등급 1~12 구간 + 보상 비례', () => {
   assert.equal(signalGrade(0), 1);
   assert.equal(signalGrade(14.9), 1);
   assert.equal(signalGrade(25), 3);
   assert.equal(signalGrade(45), 6);
   assert.equal(signalGrade(55), 8);
-  assert.equal(signalGrade(83), 10);
+  assert.equal(signalGrade(72), 10);
+  assert.equal(signalGrade(76), 11);
+  assert.equal(signalGrade(83), 12);
   assert.equal(signalGrade(null), 1);
   assert.equal(discoveryShardReward(1), 45);   // 초반 상향: 30+15g
   assert.equal(discoveryShardReward(10), 180);
+  assert.equal(discoveryShardReward(12), 210);
 });
 
 check('신호 등급 발생 확률: 고등급 희소, 망원경 높을수록 상승', () => {
@@ -513,9 +516,10 @@ check('신호 등급 발생 확률: 고등급 희소, 망원경 높을수록 상
   assert.ok(Math.abs(sum(base) - 1) < 1e-9 && Math.abs(sum(top) - 1) < 1e-9);
   const g7 = w => w.slice(6).reduce((a, b) => a + b, 0);
   assert.ok(Math.abs(g7(base) - 0.025) < 0.001, `기본 G7+ ${g7(base)}`); // 2.5%
-  assert.ok(Math.abs(base[9] - 0.0015) < 0.0002, `기본 G10 ${base[9]}`); // 0.15%
+  assert.equal(base.length, 12);
+  assert.ok(Math.abs(base.slice(9).reduce((a,b)=>a+b,0) - 0.0015) < 0.0002, `기본 G10+ ${base.slice(9)}`); // 0.15%
   assert.ok(Math.abs(g7(top) - 0.108) < 0.002, `최고 G7+ ${g7(top)}`); // 10.8%
-  assert.ok(Math.abs(top[9] - 0.006) < 0.0005, `최고 G10 ${top[9]}`); // 0.6%
+  assert.ok(Math.abs(top.slice(9).reduce((a,b)=>a+b,0) - 0.006) < 0.0005, `최고 G10+ ${top.slice(9)}`); // 0.6%
   // 중간 망원경은 단조 증가, 섹터 보너스는 99까지 계속 자란다
   // (클라이언트 미러: G7+ 가중치 최대 ×2.2, G4~G6 최대 ×1.45)
   assert.ok(g7(signalGradeWeights(3, 1)) > g7(base));
@@ -538,8 +542,8 @@ check('신호 등급 발생 확률: 고등급 희소, 망원경 높을수록 상
 });
 
 check('신호 선택: 등급 가중치대로 뽑고 없으면 하위 등급으로', () => {
-  // 등급별 후보가 충분한 풀 (점수: G1=5 … G10=80)
-  const scores = [5, 18, 25, 31, 37, 43, 55, 65, 75, 80];
+  // 등급별 후보가 충분한 풀 (점수: G1=5 … G12=85)
+  const scores = [5, 18, 25, 31, 37, 43, 55, 65, 75, 72, 78, 85];
   const pool = [];
   for (let rep = 0; rep < 40; rep++) scores.forEach(s => pool.push({ rarity_score: s }));
   let seed = 7;
@@ -610,7 +614,8 @@ check('발견 크레딧 보상: 등급 제곱 비례, 고등급이 확실히 큼
   assert.equal(discoveryCreditReward(3), 225);
   assert.equal(discoveryCreditReward(5), 525);
   assert.equal(discoveryCreditReward(10), 1800);
-  for (let g = 1; g < 10; g++) {
+  assert.equal(discoveryCreditReward(12), 2520);
+  for (let g = 1; g < 12; g++) {
     assert.ok(discoveryCreditReward(g + 1) > discoveryCreditReward(g));
     // 볼록: 등급이 오를수록 증가폭도 커진다 (저등급 파밍 역전 해소)
     if (g > 1) {
@@ -619,7 +624,7 @@ check('발견 크레딧 보상: 등급 제곱 비례, 고등급이 확실히 큼
     }
   }
   assert.equal(discoveryCreditReward(0), 45);   // 하한 clamp
-  assert.equal(discoveryCreditReward(99), 1800); // 상한 clamp
+  assert.equal(discoveryCreditReward(99), 2520); // 상한 clamp
 });
 
 check('첫 항행 훈련 부스트: 첫 발사만 최대 5분으로 압축 (첫 세션 소유)', () => {
@@ -651,8 +656,9 @@ check('일일 관측 과제 3종: 정의/진행도/수령 상태', () => {
 check('랭킹 점수: 등급 제곱, 이론 천체는 절반(올림)', () => {
   assert.equal(planetScore(0, 'observed'), 1);      // G1
   assert.equal(planetScore(25, 'observed'), 9);     // G3
-  assert.equal(planetScore(83, 'observed'), 100);   // G10
-  assert.equal(planetScore(83, 'theoretical'), 50);
+  assert.equal(planetScore(72, 'observed'), 100);   // G10
+  assert.equal(planetScore(83, 'observed'), 144);   // G12
+  assert.equal(planetScore(83, 'theoretical'), 72);
   assert.equal(planetScore(25, 'theoretical'), 5);  // ceil(9/2)
   // 고등급 1개 > 저등급 여러 개 (수량전 해소)
   assert.ok(planetScore(83, 'observed') > 9 * planetScore(25, 'observed'));
@@ -661,9 +667,9 @@ check('랭킹 점수: 등급 제곱, 이론 천체는 절반(올림)', () => {
 check('수집률 집계: 빈 등급 채움 + 비율 계산', () => {
   const c = collectionOut([
     { grade: 1, catalog: 100, discovered: 10, held: 4 },
-    { grade: 10, catalog: 5, discovered: 1, held: 1 },
+    { grade: 12, catalog: 5, discovered: 1, held: 1 },
   ]);
-  assert.equal(c.by_grade.length, 10);
+  assert.equal(c.by_grade.length, 12);
   assert.deepEqual(c.by_grade[0], { grade: 1, catalog: 100, discovered: 10, held: 4 });
   assert.deepEqual(c.by_grade[4], { grade: 5, catalog: 0, discovered: 0, held: 0 });
   assert.equal(c.catalog_total, 105);

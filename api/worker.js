@@ -631,33 +631,33 @@ export function generateTheoreticalBody(seedKey, sector) {
   };
 }
 
-// ───────────────────────── 신호 등급 1~10 ─────────────────────────
+// ───────────────────────── 신호 등급 1~12 ─────────────────────────
 //
-// 희귀도 점수(0~100)를 10등급으로 환산한다. 실측 카탈로그 점수 분포
-// (중앙값 25, p90 45, 최대 ~83)에 맞춰 구간을 나눠 10등급은 전설급만 닿는다.
+// 희귀도 점수(0~100)를 12등급으로 환산한다. 실측 카탈로그 점수 분포
+// (중앙값 25, p90 45, 최대 ~83)에 맞춰 구간을 나눠 11·12등급은 최상위 전설급만 닿는다.
 // 등급은 신호 카드/조준 마커에 표시되고, 발견 보상(데이터 조각)이 등급에 비례한다.
-const SIGNAL_GRADE_BANDS = [15, 22, 28, 34, 40, 46, 52, 60, 70]; // 미만이면 해당 등급
+const SIGNAL_GRADE_BANDS = [15, 22, 28, 34, 40, 46, 52, 60, 70, 76, 82]; // 미만이면 해당 등급
 export function signalGrade(rarityScore) {
   const score = Number(rarityScore) || 0;
   let grade = 1;
   for (const band of SIGNAL_GRADE_BANDS) { if (score >= band) grade++; else break; }
-  return Math.min(10, grade);
+  return Math.min(12, grade);
 }
 /**
- * 발견 보상 데이터 조각: 1등급 45개 → 10등급 180개.
+ * 발견 보상 데이터 조각: 1등급 45개 → 12등급 210개.
  * 초반 재화 상향(2026-12-24): 15+8g → 30+15g. 에너지 상한이 반복
  * 파밍을 막으므로 초반 흥미를 위해 넉넉히 준다.
  */
 export function discoveryShardReward(grade) {
-  return 30 + Math.min(10, Math.max(1, Math.trunc(Number(grade)) || 1)) * 15;
+  return 30 + Math.min(12, Math.max(1, Math.trunc(Number(grade)) || 1)) * 15;
 }
 /**
  * 발견 보상 크레딧. 등급 제곱 비례라 고등급이 확실히 크다:
- * G1 45 · G3 225 · G5 525 · G7 945 · G10 1,800.
+ * G1 45 · G3 225 · G5 525 · G7 945 · G10 1,800 · G12 2,520.
  * 초반 재화 상향(2026-12-24): 8g+4g² → 30g+15g².
  */
 export function discoveryCreditReward(grade) {
-  const g = Math.min(10, Math.max(1, Math.trunc(Number(grade)) || 1));
+  const g = Math.min(12, Math.max(1, Math.trunc(Number(grade)) || 1));
   return 30 * g + 15 * g * g;
 }
 
@@ -672,7 +672,7 @@ export function trainingBoostDurationSec(durationSec, isFirstLaunch) {
 }
 
 /**
- * 랭킹 점수: 보유 행성 1개의 등급 가중 점수 (등급 제곱, G1=1 … G10=100).
+ * 랭킹 점수: 보유 행성 1개의 등급 가중 점수 (등급 제곱, G1=1 … G12=144).
  * 보유 개수 수량전이 아니라 고등급 보유가 순위를 정한다.
  * 이론상 천체는 실측 카탈로그 수집 가치와 차등해 절반(올림)으로 친다.
  */
@@ -685,7 +685,8 @@ const GRADE_SQL = `(1 + (COALESCE(b.rarity_score, 0) >= 15)::int
   + (COALESCE(b.rarity_score, 0) >= 22)::int + (COALESCE(b.rarity_score, 0) >= 28)::int
   + (COALESCE(b.rarity_score, 0) >= 34)::int + (COALESCE(b.rarity_score, 0) >= 40)::int
   + (COALESCE(b.rarity_score, 0) >= 46)::int + (COALESCE(b.rarity_score, 0) >= 52)::int
-  + (COALESCE(b.rarity_score, 0) >= 60)::int + (COALESCE(b.rarity_score, 0) >= 70)::int)`;
+  + (COALESCE(b.rarity_score, 0) >= 60)::int + (COALESCE(b.rarity_score, 0) >= 70)::int
+  + (COALESCE(b.rarity_score, 0) >= 76)::int + (COALESCE(b.rarity_score, 0) >= 82)::int)`;
 /** planetScore()의 SQL 미러 (별칭 b 기준) */
 const PLANET_SCORE_SQL = `(CASE WHEN b.origin = 'theoretical'
   THEN ceil((${GRADE_SQL}) * (${GRADE_SQL}) / 2.0)::int
@@ -724,18 +725,17 @@ export function dailyQuestState(counts = {}, claimedIds = []) {
 // 신호는 아래 목표 가중치로 등급을 먼저 굴린 뒤 그 등급 후보 중에서 뽑는다.
 //
 // 신호 1개당 목표 확률 (섹터 1 기준, %):
-//   등급        1     2     3     4     5     6     7     8     9     10
-//   기본 망원경 31    25    18    12    7.5   4     1.5   0.6   0.25  0.15
-//   최고 망원경 16    19    19    15    11    9.2   6     3     1.2   0.6
-// 즉 기본 망원경은 G7+ 2.5% · G9+ 0.4% · G10 0.15%(신호 5개 스캔 기준
-// G10 약 130회 스캔에 1회), 최고 망원경(grade_bias 5)은 G7+ 10.8% ·
-// G10 0.6%로 오른다. 중간 망원경은 grade_bias(1~5)에 비례해 보간한다.
+//   등급        1     2     3     4     5     6     7     8     9     10    11    12
+//   기본 망원경 31    25    18    12    7.5   4     1.5   0.6   0.25  0.09  0.04  0.02
+//   최고 망원경 16    19    19    15    11    9.2   6     3     1.2   0.36  0.16  0.08
+// 즉 기본 망원경은 G7+ 2.5% · G10+ 0.15%, 최고 망원경(grade_bias 5)은
+// G7+ 10.8% · G10+ 0.6%로 오른다. 기존 G10 몫을 G10~G12로 나눠 총량은 유지한다. 중간 망원경은 grade_bias(1~5)에 비례해 보간한다.
 // 섹터가 깊어질수록 G7+ 가중치가 99까지 계속 올라간다 (최대 ×2.2, 중간
 // 등급 G4~G6도 최대 ×1.45까지 함께 올라 분포 자체가 오른쪽으로 이동한다).
 // 굴린 등급 후보가 풀에 없으면 가까운 하위 등급으로 내려간다(희소성 유지).
 // 하위도 없을 때만(카탈로그 소진 말기) 남은 후보 중 가장 낮은 등급을 쓴다.
-const SIGNAL_GRADE_WEIGHTS_BASE = [31, 25, 18, 12, 7.5, 4, 1.5, 0.6, 0.25, 0.15];
-const SIGNAL_GRADE_WEIGHTS_TOP = [16, 19, 19, 15, 11, 9.2, 6, 3, 1.2, 0.6];
+const SIGNAL_GRADE_WEIGHTS_BASE = [31, 25, 18, 12, 7.5, 4, 1.5, 0.6, 0.25, 0.09, 0.04, 0.02];
+const SIGNAL_GRADE_WEIGHTS_TOP = [16, 19, 19, 15, 11, 9.2, 6, 3, 1.2, 0.36, 0.16, 0.08];
 export function signalGradeWeights(gradeBias = 1, sector = 1, highGradeBoost = 1) {
   const t = Math.min(1, Math.max(0, ((Number(gradeBias) || 1) - 1) / 4));
   // 클라이언트 signalGradeWeights 미러: 섹터 보너스는 8에서 멈추지 않고
@@ -750,12 +750,12 @@ export function signalGradeWeights(gradeBias = 1, sector = 1, highGradeBoost = 1
   const total = weights.reduce((a, b) => a + b, 0);
   return weights.map(w => w / total);
 }
-/** 가중치로 신호 등급(1~10) 하나를 굴린다. rand는 [0,1) 난수 함수. */
+/** 가중치로 신호 등급(1~12) 하나를 굴린다. rand는 [0,1) 난수 함수. */
 export function rollSignalGrade(gradeBias = 1, sector = 1, rand = Math.random, highGradeBoost = 1) {
   const weights = signalGradeWeights(gradeBias, sector, highGradeBoost);
   let x = rand();
-  for (let g = 1; g <= 10; g++) { if ((x -= weights[g - 1]) < 0) return g; }
-  return 10;
+  for (let g = 1; g <= 12; g++) { if ((x -= weights[g - 1]) < 0) return g; }
+  return 12;
 }
 /**
  * 후보(rarity_score 보유)들에서 목표 등급 가중치대로 count개를 뽑는다.
@@ -2805,9 +2805,9 @@ async function planetDetail(env, bodyId, viewerId) {
 export const ENERGY_MAX = 12;
 export const ENERGY_REGEN_MS = 30 * 60_000; // 30분마다 1
 export function captureSuccessRate(grade, telescopeTier = 1, failCount = 0, equipBonus = 0, eventBonus = 0) {
-  // 신호 등급 1=95% → 10=35%, 망원경 등급당 +4%, 실패 누적당 +12% (신호 분석 진전)
+  // 신호 등급 1=95% → 10=35% → 12=약 22%, 망원경 등급당 +4%, 실패 누적당 +12% (신호 분석 진전)
   // 장착 부품(렌즈/필터/마운트) 보너스는 최대 +8%p (equipmentBonuses)
-  const base = 0.95 - (Math.min(10, Math.max(1, grade)) - 1) * (0.60 / 9);
+  const base = 0.95 - (Math.min(12, Math.max(1, grade)) - 1) * (0.60 / 9);
   const rate = base + (Math.min(6, Math.max(1, telescopeTier)) - 1) * 0.04 + failCount * 0.12
     + Math.min(0.08, Math.max(0, equipBonus || 0)) + Math.max(0, eventBonus || 0);
   return Math.min(0.98, Math.max(0.10, rate));
@@ -3684,7 +3684,7 @@ export function collectionQuery(userId) {
 /** 등급별 행 → 수집률 요약 (빈 등급 채움, 비율은 % 소수 1자리) */
 export function collectionOut(rows) {
   const byGrade = [];
-  for (let grade = 1; grade <= 10; grade++) {
+  for (let grade = 1; grade <= 12; grade++) {
     const r = (rows || []).find(x => int(x.grade) === grade);
     byGrade.push({
       grade,
@@ -4798,7 +4798,7 @@ export const OUTPOST_CAP_HOURS = 12;
 /** 유지비 배율: 보유 전초기지 수 + 행성 신호 등급 비례 */
 export function outpostUpkeepMult(outpostCount = 1, signalGradeValue = 3) {
   const n = Math.max(1, Math.trunc(Number(outpostCount)) || 1);
-  const g = Math.min(10, Math.max(1, Math.trunc(Number(signalGradeValue)) || 3));
+  const g = Math.min(12, Math.max(1, Math.trunc(Number(signalGradeValue)) || 3));
   return Math.min(2.5, 1 + 0.12 * Math.max(0, n - 3)) * (0.8 + 0.1 * g);
 }
 /** 하루 유지비 (배율 적용, 정수) */
