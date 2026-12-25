@@ -7092,8 +7092,13 @@ html[data-font] #bootSkeleton .boot-logo .boot-logo-sub{letter-spacing:11px!impo
  background:linear-gradient(100deg,rgba(var(--tc-rgb),.22),rgba(8,10,15,.2) 58%)}
 #view-ranking .rank-row.top2{--tc:#d7e1ee;--tc-rgb:201,212,226}
 #view-ranking .rank-row.top3{--tc:#e0a06c;--tc-rgb:217,154,104}
-#view-ranking .rank-row.me{box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.75);
+/* 옛 .rank-row.me의 sticky/bottom 오프셋이 남아 내 행만 위로 밀리고
+   아래에 큰 빈 공간이 생기던 회귀 방지: 리스트 안에서는 제자리에 둔다 */
+#view-ranking .rank-row.me{position:relative;top:auto;bottom:auto;z-index:auto;
+ border:0;border-bottom:1px solid rgba(200,216,238,.11);border-radius:0;
+ box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.75);
  background:linear-gradient(100deg,rgba(var(--accent-rgb),.2),rgba(8,10,15,.25) 60%)}
+#view-ranking .rank-row.me:last-child{border-bottom:0}
 #view-ranking .rank-place{position:relative;display:flex;flex-direction:column;align-items:center;
  justify-content:center;gap:1px;font-family:var(--mono);font-size:17px;font-weight:700;color:var(--muted)}
 #view-ranking .rank-row.top1 .rank-place,#view-ranking .rank-row.top2 .rank-place,
