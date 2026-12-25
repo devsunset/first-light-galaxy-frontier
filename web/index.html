@@ -6724,6 +6724,12 @@ header #langBtn{--gem1:#5450a8;--gem2:#302b73;--gem3:#19163f;--glow-rgb:129,140,
 #view-station .station-cost-row svg{width:13px;height:13px;vertical-align:-2px;margin-right:3px}
 #view-station .station-cost-label{color:var(--muted);font-weight:700}
 #view-station .station-wallet{margin:8px 0 0;font-size:12.5px;line-height:1.5;text-align:center}
+#view-station .station-services{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+#view-station .station-services .btn{width:100%;min-width:0;min-height:64px;height:auto;padding:8px 4px;
+ display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+#view-station .station-svc-sub{display:block;margin-top:3px;font-size:11px;font-weight:600;
+ line-height:1.35;opacity:.86;white-space:normal;word-break:keep-all}
+#view-station .station-svc-sub svg{width:11px;height:11px;vertical-align:-1px;margin-right:1px}
 #view-station .filter-row{grid-template-columns:minmax(0,1fr) 92px 92px;gap:8px}
 #view-station .filter-row .csel{min-width:0;width:100%}
 #view-station .filter-row .csel-btn{padding-inline:10px;font-size:13px}
@@ -6938,20 +6944,19 @@ html[data-font="display"] body *,html[data-font="serif"] body *{letter-spacing:0
  #view-catalog .filter-more .filter-reset{grid-column:1/-1;justify-content:center}
 }
 /* 코스메틱 구분 필터: 종류·희귀도 칩으로 골라 계속 스크롤하지 않는다 */
-.cos-filter{display:grid;gap:8px;margin:12px 0 0}
-.cos-filter-row{display:grid;gap:8px}
+.cos-filter{display:grid;gap:6px;margin:10px 0 0}
+.cos-filter-row{display:grid;gap:6px}
 .cos-filter-row.kinds{grid-template-columns:repeat(4,minmax(0,1fr))}
 .cos-filter-row.rarities{grid-template-columns:repeat(6,minmax(0,1fr))}
-.cos-filter .btn{width:100%;min-width:0;min-height:44px;height:44px;padding:6px 4px;
- display:inline-flex;align-items:center;justify-content:center;gap:5px;
+.cos-filter .btn{width:100%;min-width:0;min-height:40px;height:40px;padding:4px 2px;
+ display:inline-flex;align-items:center;justify-content:center;
  font-size:13px;white-space:nowrap;overflow:hidden}
-.cos-filter .btn small{font-size:11px;opacity:.75;font-weight:700}
 .cos-filter-empty{margin:16px 0 0;padding:18px 14px;text-align:center;border-radius:16px;
  border:1px dashed rgba(200,216,238,.35);color:#c9d6e8;font-size:14px;line-height:1.6}
 .cos-filter-empty .btn{margin-top:10px;min-height:44px;padding:8px 18px}
 @media(max-width:760px){
- .cos-filter-row.rarities{grid-template-columns:repeat(3,minmax(0,1fr))}
- .cos-filter .btn{font-size:12.5px;padding-inline:2px}
+ .cos-filter .btn{font-size:12px;letter-spacing:-.02em;padding-inline:1px}
+ .cos-filter-row.rarities .btn{font-size:11.5px}
 }
 </style>
 </head>
@@ -17117,18 +17122,19 @@ function renderShop(){
   &&(!cf.owned||ownedSet.has(x.id));
  const cosFiltered=shop.cosmetics.filter(cosMatch);
  const koF=S.lang==='ko';
- const chip=(attr,val,label,count,on)=>`<button type="button" class="btn${on?' gold':''}" ${attr}="${val}" aria-pressed="${!!on}">${esc(label)}<small>${fmtNum(count)}</small></button>`;
- const kindCount=k=>shop.cosmetics.filter(x=>(!k||x.kind===k)&&(!cf.rarity||x.rarity===cf.rarity)&&(!cf.owned||ownedSet.has(x.id))).length;
- const rarCount=r=>shop.cosmetics.filter(x=>(!cf.kind||x.kind===cf.kind)&&(!r||x.rarity===r)).length;
+ const chip=(attr,val,label,on)=>`<button type="button" class="btn${on?' gold':''}" ${attr}="${val}" aria-pressed="${!!on}">${esc(label)}</button>`;
+ const kindShort=koF?{planet_theme:'테마',rocket_skin:'스킨',title_frame:'프레임'}
+  :{planet_theme:'Theme',rocket_skin:'Skin',title_frame:'Frame'};
+ const rarShort=r=>koF?rarityText(r):({common:'Common',rare:'Rare',epic:'Epic',legendary:'Legend'}[r]||rarityText(r));
  const cosFilterHTML=`<div class="cos-filter" role="group" aria-label="${esc(koF?'코스메틱 구분 필터':'Cosmetic filter')}">
    <div class="cos-filter-row kinds">
-    ${chip('data-cos-kind-filter','',koF?'전체 종류':'All kinds',kindCount(''),!cf.kind)}
-    ${Object.keys(c.kinds).map(k=>chip('data-cos-kind-filter',k,c.kinds[k],kindCount(k),cf.kind===k)).join('')}
+    ${chip('data-cos-kind-filter','',koF?'전체':'All',!cf.kind)}
+    ${Object.keys(c.kinds).map(k=>chip('data-cos-kind-filter',k,kindShort[k]||c.kinds[k],cf.kind===k)).join('')}
    </div>
    <div class="cos-filter-row rarities">
-    ${chip('data-cos-rarity-filter','',filterT().all,rarCount(''),!cf.rarity&&!cf.owned)}
-    ${['common','rare','epic','legendary'].map(r=>chip('data-cos-rarity-filter',r,rarityText(r),rarCount(r),cf.rarity===r)).join('')}
-    ${chip('data-cos-rarity-filter','owned',koF?'보유 중':'Owned',shop.cosmetics.filter(x=>(!cf.kind||x.kind===cf.kind)&&ownedSet.has(x.id)).length,cf.owned)}
+    ${chip('data-cos-rarity-filter','',filterT().all,!cf.rarity&&!cf.owned)}
+    ${['common','rare','epic','legendary'].map(r=>chip('data-cos-rarity-filter',r,rarShort(r),cf.rarity===r)).join('')}
+    ${chip('data-cos-rarity-filter','owned',koF?'보유':'Owned',cf.owned)}
    </div>
   </div>`;
  const sections=Object.keys(c.kinds).filter(kind=>!cf.kind||kind===cf.kind).map(kind=>{
@@ -17933,6 +17939,27 @@ function renderStation(){
  if(d.schema_pending){
   mineHTML=`<div class="empty"><p>${esc(c.pending)}</p></div>`;
  }else if(mine){
+  const svc=mine.services||{
+   supply:{credits:150+50*mine.level,data_shards:15+5*mine.level,propellant:100+50*mine.level,claimed_today:false},
+   repair:{amount:15+5*mine.level,credits:300+50*mine.level,damaged_count:1,worst_durability:null}};
+  const koS=S.lang==='ko';
+  const svcHTML=`<div class="station-services" role="group" aria-label="${koS?'정거장 서비스':'Station services'}">
+    <button type="button" class="btn" id="stationSupply" ${S.stationBusy||svc.supply.claimed_today?'disabled':''}
+     title="${koS?'하루 한 번 궤도 보급을 받습니다':'Claim daily orbital supply'}">
+     <span class="station-btn-main">${koS?'궤도 보급':'Supply'}</span>
+     <small class="station-svc-sub">${svc.supply.claimed_today?(koS?'오늘 수령 완료':'Claimed today')
+      :`${curIcon('credits')}+${fmtNum(svc.supply.credits)} ${curIcon('data_shards')}+${fmtNum(svc.supply.data_shards)} ${curIcon('propellant')}+${fmtNum(svc.supply.propellant)}`}</small></button>
+    <button type="button" class="btn" id="stationRepair" ${S.stationBusy||!svc.repair.damaged_count?'disabled':''}
+     title="${koS?'가장 손상된 로켓을 정비합니다':'Repair your most damaged rocket'}">
+     <span class="station-btn-main">${koS?'도킹 정비':'Repair'}</span>
+     <small class="station-svc-sub">${svc.repair.damaged_count
+      ?(koS?`내구도 +${svc.repair.amount} · ${fmtNum(svc.repair.credits)} 크레딧`:`Hull +${svc.repair.amount} · ${fmtNum(svc.repair.credits)} cr`)
+      :(koS?'손상 없음':'No damage')}</small></button>
+    <button type="button" class="btn" id="stationLaunchPrep"
+     title="${koS?'정거장 발사로 설정하고 보관함으로 이동합니다':'Set station launch and open your vault'}">
+     <span class="station-btn-main">${koS?'발사 준비':'Launch prep'}</span>
+     <small class="station-svc-sub">${koS?`항행 −${mine.time_cut_pct}% 적용`:`Voyage −${mine.time_cut_pct}%`}</small></button>
+   </div>`;
   mineHTML=`<div class="station-hero"><div class="station-orbit" aria-hidden="true"></div>
    <div class="detail-kicker">${curIcon('station')} ${esc(c.mine)} · ${esc(c.level(mine.level))}</div>
    <div class="detail-name">${esc(mine.name)}</div>
@@ -17955,6 +17982,7 @@ function renderStation(){
     <span>${curIcon('propellant')}${fmtNum(mine.next_cost.propellant)}</span>
    </div>`:''}
    ${w?`<p class="note station-wallet">${esc(c.have)}: ${fmtNum(w.credits)} ${esc(t().curCredits)} · ${fmtNum(w.data_shards)} ${esc(t().curShards)} · ${fmtNum(w.propellant)} ${esc(t().curPropellant)}</p>`:''}
+   ${svcHTML}
   </div>`;
  }else if(S.user){
   mineHTML=`<div class="station-hero"><div class="station-orbit" aria-hidden="true"></div>
@@ -18060,6 +18088,40 @@ function renderStation(){
    }catch(err){notice(err.message);submit.disabled=false}
   };
  };
+ const reloadMine=async()=>{await loadStations(S.stationQ||'',S.stationSort||'level',S.stationLevel||'');
+  refreshSummary?.().catch(()=>{})};
+ const supBtn=$('stationSupply');
+ if(supBtn)supBtn.onclick=async()=>{if(S.stationBusy)return;S.stationBusy=true;renderStation();
+  try{const d=await api('/api/stations/supply',{method:'POST',body:'{}'});
+   sfx('reward');haptic(30);
+   notice(S.lang==='ko'
+    ?`궤도 보급 수령: 크레딧 +${fmtNum(d.supply.credits)} · 조각 +${fmtNum(d.supply.data_shards)} · 추진제 +${fmtNum(d.supply.propellant)}`
+    :`Supply claimed: +${fmtNum(d.supply.credits)} credits · +${fmtNum(d.supply.data_shards)} shards · +${fmtNum(d.supply.propellant)} propellant`);
+   await reloadMine();
+  }catch(err){notice(err.message)}
+  S.stationBusy=false;renderStation();};
+ const repBtn=$('stationRepair');
+ if(repBtn)repBtn.onclick=async()=>{if(S.stationBusy)return;
+  const rp=mine?.services?.repair;
+  if(rp&&!await confirmDialog(S.lang==='ko'?'도킹 정비':'Docking repair',
+   S.lang==='ko'?`가장 손상된 로켓 내구도를 +${rp.amount} 회복합니다. 크레딧 ${fmtNum(rp.credits)}가 듭니다.`
+    :`Restore +${rp.amount} hull on your most damaged rocket for ${fmtNum(rp.credits)} credits.`,
+   S.lang==='ko'?'정비하기':'Repair'))return;
+  S.stationBusy=true;renderStation();
+  try{const d=await api('/api/stations/repair',{method:'POST',body:'{}'});
+   sfx('reward');haptic(30);
+   notice(S.lang==='ko'
+    ?`도킹 정비 완료: 내구도 ${d.durability_before} → ${d.durability_after}`
+    :`Repair done: hull ${d.durability_before} → ${d.durability_after}`);
+   await reloadMine();
+  }catch(err){notice(err.message)}
+  S.stationBusy=false;renderStation();};
+ const prepBtn=$('stationLaunchPrep');
+ if(prepBtn)prepBtn.onclick=()=>{S.launchSite='station';S.mineTab='planets';sfx('tap');
+  notice(S.lang==='ko'
+   ?`정거장 발사로 설정했습니다. 행성을 골라 발사하면 항행 시간이 −${mine?.time_cut_pct??0}% 단축됩니다.`
+   :`Station launch set. Pick a world to launch with voyage −${mine?.time_cut_pct??0}%.`);
+  location.hash='#/mine';};
  /* 조회 실패 시 낡은 목록을 새 조건의 결과처럼 보여주지 않는다:
     이전 조건으로 되돌리고 오류를 알린다 */
  const reloadStations=async(prev)=>{

@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import {
   durationHours, softCapHours, windowHours, propellantCost, routeFactor,
   voyageBaseSec, voyageDurationSec, rollVoyageEvent, VOYAGE_MIN_SEC, VOYAGE_MAX_SEC,
-  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL, stationListQuery,
+  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL, stationListQuery, stationSupply, stationRepair,
   validateNoteInput, NOTE_MAX_LENGTH, NOTE_DAILY_SEND, NOTE_DAILY_RECEIVE,
   divisionForScore, guildGoalState, collectionSetState, setBonusForEquipped, voyageRiskLabel, streakMilestone,
   decideArrivals, rewardFor, hashPassword, verifyPassword, signJwt, verifyJwt,
@@ -1438,6 +1438,13 @@ check('station list query searches name and motto, filters level, sorts launches
   assert.deepEqual(q.params, ['%항구\\%%', 3]);
   assert.ok(q.text.includes('st.launches DESC'));
   assert.deepEqual(stationListQuery('', 'bogus', '9').params, [null, null]);
+});
+check('station supply and repair scale with level', () => {
+  assert.deepEqual(stationSupply(1), { credits: 200, data_shards: 20, propellant: 150 });
+  assert.ok(stationSupply(5).credits > stationSupply(1).credits);
+  assert.deepEqual(stationSupply(99), stationSupply(STATION_MAX_LEVEL));
+  assert.deepEqual(stationRepair(1), { amount: 20, credits: 350 });
+  assert.ok(stationRepair(5).amount > stationRepair(1).amount);
 });
 console.log('station checks passed');
 

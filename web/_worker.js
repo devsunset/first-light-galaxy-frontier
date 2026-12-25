@@ -85,6 +85,16 @@ export function stationCost(targetLevel) {
     5: { credits: 48000, data_shards: 4800, propellant: 3200 },
   }[targetLevel] || null;
 }
+/** 정거장 일일 궤도 보급: 단계가 오를수록 보급량이 는다 (하루 1회) */
+export function stationSupply(level) {
+  const lv = Math.min(STATION_MAX_LEVEL, Math.max(1, int(level) || 1));
+  return { credits: 150 + 50 * lv, data_shards: 15 + 5 * lv, propellant: 100 + 50 * lv };
+}
+/** 정거장 도킹 정비: 가장 손상된 로켓 내구도 회복량과 크레딧 비용 */
+export function stationRepair(level) {
+  const lv = Math.min(STATION_MAX_LEVEL, Math.max(1, int(level) || 1));
+  return { amount: 15 + 5 * lv, credits: 300 + 50 * lv };
+}
 export function validateStationInput(body = {}) {
   const name = String(body.name || '').trim().replace(/\s+/g, ' ');
   if ([...name].length < 2 || [...name].length > 20) {
@@ -7483,12 +7493,24 @@ async function handleStations(request, env, url) {
   try {
     list = await sql(env, query.text, query.params);
     if (user) {
-      const [m, w] = await sqlBatch(env, [
+      const today = new Date().toISOString().slice(0, 10);
+      const [m, w, sup, dmg] = await sqlBatch(env, [
         { query: `${STATION_SELECT} WHERE st.owner_id = $1`, params: [user.id] },
         { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`,
           params: [user.id] },
+        { query: `SELECT id FROM reward_grants WHERE idempotency_key = $1`,
+          params: [`station_supply:${user.id}:${today}`] },
+        { query: `SELECT count(*)::int AS n, min(durability)::int AS worst
+                    FROM user_rockets WHERE user_id = $1 AND durability < 100`,
+          params: [user.id] },
       ]);
       mine = m.length ? stationOut(m[0], user.id) : null;
+      if (mine) mine.services = {
+        supply: { ...stationSupply(mine.level), claimed_today: sup.length > 0 },
+        repair: { ...stationRepair(mine.level),
+          damaged_count: int(dmg[0]?.n) ?? 0,
+          worst_durability: dmg[0]?.worst == null ? null : int(dmg[0].worst) },
+      };
       wallet = w[0] ? { credits: int(w[0].credits) ?? 0,
         data_shards: int(w[0].data_shards) ?? 0,
         propellant: int(w[0].propellant) ?? 0 } : null;
@@ -7620,6 +7642,91 @@ async function handleStationRename(request, env) {
   }
   if (!rows.length) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
   return json({ ok: true, name: v.name });
+}
+
+/** POST /api/stations/supply — 일일 궤도 보급 수령 (하루 1회, 단계별 보급량) */
+async function handleStationSupply(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('station-supply:' + user.id, 10, 3600_000);
+  const cur = await sql(env,
+    `SELECT id, level FROM space_stations WHERE owner_id = $1`, [user.id]);
+  if (!cur.length) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
+  const supply = stationSupply(cur[0].level);
+  const today = new Date().toISOString().slice(0, 10);
+  const key = `station_supply:${user.id}:${today}`;
+  const rows = await sql(env,
+    `WITH ins AS (
+       INSERT INTO reward_grants (user_id, source, payload, idempotency_key, applied_at)
+       VALUES ($1, 'station_supply', $5::jsonb, $6, now())
+       ON CONFLICT (idempotency_key) DO NOTHING
+       RETURNING id
+     ), upd AS (
+       UPDATE wallets SET credits = credits + $2, data_shards = data_shards + $3,
+              propellant = propellant + $4, updated_at = now()
+       WHERE user_id = $1 AND EXISTS (SELECT 1 FROM ins)
+       RETURNING credits, data_shards, propellant
+     ), led AS (
+       INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+       SELECT $1, c.currency, c.delta, 'station_supply', $6
+       FROM (VALUES ('credits', $2), ('data_shards', $3), ('propellant', $4))
+            AS c(currency, delta)
+       WHERE EXISTS (SELECT 1 FROM upd)
+       RETURNING id
+     )
+     SELECT credits, data_shards, propellant FROM upd`,
+    [user.id, supply.credits, supply.data_shards, supply.propellant,
+     JSON.stringify(supply), key]);
+  if (!rows.length) {
+    throw new HttpError(409, 'supply_claimed', '오늘 궤도 보급은 이미 받았습니다. 내일 다시 오세요.');
+  }
+  return json({ ok: true, supply,
+    wallet: { credits: int(rows[0].credits), data_shards: int(rows[0].data_shards),
+              propellant: int(rows[0].propellant) } });
+}
+
+/** POST /api/stations/repair — 도킹 정비: 가장 손상된 로켓 내구도 회복 (크레딧 비용) */
+async function handleStationRepair(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('station-repair:' + user.id, 30, 3600_000);
+  const cur = await sql(env,
+    `SELECT id, level FROM space_stations WHERE owner_id = $1`, [user.id]);
+  if (!cur.length) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
+  const repair = stationRepair(cur[0].level);
+  const damaged = await sql(env,
+    `SELECT id, durability FROM user_rockets
+     WHERE user_id = $1 AND durability < 100 ORDER BY durability ASC LIMIT 1`, [user.id]);
+  if (!damaged.length) {
+    throw new HttpError(409, 'no_damage', '정비할 로켓이 없습니다. 모든 로켓 내구도가 가득합니다.');
+  }
+  const rows = await sql(env,
+    `WITH paid AS (
+       UPDATE wallets SET credits = credits - $3, updated_at = now()
+       WHERE user_id = $1 AND credits >= $3
+         AND EXISTS (SELECT 1 FROM user_rockets
+                     WHERE id = $2 AND user_id = $1 AND durability < 100)
+       RETURNING credits, data_shards, propellant
+     ), rep AS (
+       UPDATE user_rockets SET durability = LEAST(100, durability + $4)
+       WHERE id = $2 AND user_id = $1 AND durability < 100
+         AND EXISTS (SELECT 1 FROM paid)
+       RETURNING durability
+     ), led AS (
+       INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+       SELECT $1, 'credits', -$3, 'station_repair', $2::text FROM rep
+       RETURNING id
+     )
+     SELECT (SELECT durability FROM rep) AS durability,
+            credits, data_shards, propellant FROM paid`,
+    [user.id, damaged[0].id, repair.credits, repair.amount]);
+  if (!rows.length || rows[0].durability == null) {
+    throw new HttpError(409, 'insufficient_credits',
+      `도킹 정비에는 크레딧 ${repair.credits}가 필요합니다.`);
+  }
+  return json({ ok: true, repaired: repair.amount, cost: repair.credits,
+    durability_before: int(damaged[0].durability),
+    durability_after: int(rows[0].durability),
+    wallet: { credits: int(rows[0].credits), data_shards: int(rows[0].data_shards),
+              propellant: int(rows[0].propellant) } });
 }
 
 function guildOut(r, myGuildId) {
@@ -8202,6 +8309,8 @@ async function handleApi(request, env, url) {
   if (method === 'POST' && path === '/api/stations') return handleStationBuild(request, env);
   if (method === 'POST' && path === '/api/stations/upgrade') return handleStationUpgrade(request, env);
   if (method === 'POST' && path === '/api/stations/rename') return handleStationRename(request, env);
+  if (method === 'POST' && path === '/api/stations/supply') return handleStationSupply(request, env);
+  if (method === 'POST' && path === '/api/stations/repair') return handleStationRepair(request, env);
   if (method === 'GET' && path === '/api/guilds') return handleGuilds(request, env, url);
   if (method === 'POST' && path === '/api/guilds') return handleGuildCreate(request, env);
   if (method === 'POST' && path === '/api/guilds/leave') return handleGuildLeave(request, env);
