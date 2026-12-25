@@ -6321,6 +6321,50 @@ button.hub-tile:active{transform:translateY(1px)}
 .fold-sec:not([open])>summary::after{content:"▸"}
 .fold-sec .section-head{display:none}
 @media(max-width:760px){.pass-cell.premium{display:none}}
+
+/* 내 행성 행성 카드 compact (2026-12-25): 2열 세로 카드 → 1열 가로 카드 */
+@media(max-width:760px){
+ #view-mine .card-grid:has(>.mine-planet-card){grid-template-columns:minmax(0,1fr);gap:10px}
+ #view-mine .mine-planet-card{display:grid;grid-template-columns:78px minmax(0,1fr);
+  column-gap:12px;row-gap:3px;align-items:center;padding:11px}
+ #view-mine .mine-planet-card .gc-top{grid-column:1/-1;justify-content:flex-start;gap:6px;flex-wrap:nowrap}
+ #view-mine .mine-planet-card .tier-chip,#view-mine .mine-planet-card .badge{
+  font-size:10.5px;letter-spacing:.02em;padding:3px 8px}
+ #view-mine .mine-planet-card .origin-badge{margin-left:0}
+ #view-mine .mine-planet-card .gc-top .badge:last-child{margin-left:auto}
+ #view-mine .mine-planet-card .gc-art{grid-column:1;grid-row:2/6;width:78px;height:78px;margin:2px 0}
+ #view-mine .mine-planet-card .gc-art::before{width:74px;height:74px}
+ #view-mine .mine-planet-card .gc-art canvas.thumb{width:70px;height:70px}
+ #view-mine .mine-planet-card .gc-name{grid-column:2;font-size:19px;line-height:1.2;align-self:end}
+ #view-mine .mine-planet-card .gc-sub{grid-column:2;margin-top:0;font-size:12px;line-height:1.35;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #view-mine .mine-planet-card .gc-role{grid-column:2;margin-top:0;font-size:12.5px;line-height:1.4;align-self:start}
+ #view-mine .mine-planet-card .gc-role .role-discoverer{font-size:12.5px}
+ #view-mine .mine-planet-card .stat-grid{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:6px;margin-top:6px}
+ #view-mine .mine-planet-card .stat-cell{flex-direction:column;justify-content:center;gap:2px;
+  min-height:46px;padding:5px 4px}
+ #view-mine .mine-planet-card .stat-cell label{font-size:10px;letter-spacing:.02em;margin:0}
+ #view-mine .mine-planet-card .stat-cell output{font-size:14px;white-space:nowrap}
+ #view-mine .mine-planet-card .outpost{grid-column:1/-1;margin-top:6px;padding:10px 12px;border-radius:12px}
+ #view-mine .mine-planet-card .op-head{flex-wrap:nowrap;gap:7px}
+ #view-mine .mine-planet-card .op-name{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #view-mine .mine-planet-card .op-level{flex:none}
+ #view-mine .mine-planet-card .op-pips{flex:none;gap:3px}
+ #view-mine .mine-planet-card .op-pips i{width:13px}
+ #view-mine .mine-planet-card .op-meta{margin-top:4px;font-size:12px;line-height:1.45}
+ #view-mine .mine-planet-card .op-actions{margin-top:8px;gap:6px;flex-wrap:nowrap}
+ #view-mine .mine-planet-card .op-actions .btn{flex:1 1 0;min-width:0;min-height:44px;
+  padding:7px 8px;font-size:12px;line-height:1.3;white-space:normal}
+ #view-mine .mine-planet-card .op-themes{margin-top:7px;gap:6px;
+  grid-template-columns:auto repeat(4,32px);justify-content:start}
+ #view-mine .mine-planet-card .op-theme{width:32px;height:32px;min-width:32px;min-height:32px}
+ #view-mine .mine-planet-card .gc-spacer{display:none}
+ #view-mine .mine-planet-card .gc-note{grid-column:1;margin-top:6px;font-size:11.5px;line-height:1.4}
+ #view-mine .mine-planet-card .gc-cta{grid-column:2;margin-top:6px;padding-top:0;display:flex;gap:6px}
+ #view-mine .mine-planet-card .gc-cta .btn{flex:1 1 0;min-width:0}
+ #view-mine .mine-planet-card .gc-cta .btn{min-height:48px;padding:10px 14px}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -10813,7 +10857,7 @@ function mineRow(n,kind){
   else if(n.window_ends_at&&!n.owner_name)when+=`<br>${t().windowClosed}`;
  }
  const f=(v,u,dec=1)=>v==null?t().unknown:`${(+v).toFixed(dec)}<small> ${u}</small>`;
- return`<article class="gcard rar-${esc(n.rarity||'common')}">
+ return`<article class="gcard mine-planet-card rar-${esc(n.rarity||'common')}">
   <div class="gc-top"><span class="tier-chip">${esc(rarityText(n.rarity)||t().unknown)}</span>${originBadgeHTML(n)}${badge}</div>
   <div class="gc-art"><canvas class="thumb" width="296" height="296" data-thumb="${n.visual_seed??''}" aria-hidden="true"></canvas></div>
   <div class="gc-name" title="${esc(n.name)}">${esc(n.name)}</div>
@@ -16005,7 +16049,8 @@ async function loadWeeklyEvent(){
 function weeklyEventChipHTML(){
  const ev=S.weeklyEvent;if(!ev)return'';
  const name=S.lang==='ko'?ev.name_ko:ev.name_en;
- return hubTileHTML({icon:'weekly',gold:true,label:esc(advT().weekly),value:esc(name),
+ /* 주간 이벤트는 받을 보상이 없는 버프 주간이라 강조하지 않는다 */
+ return hubTileHTML({icon:'weekly',label:esc(advT().weekly),value:esc(name),
   attrs:'data-today="weekly"',title:S.lang==='ko'?ev.desc_ko:ev.desc_en});
 }
 async function loadOnboarding(){
