@@ -1663,7 +1663,7 @@ CREATE TABLE IF NOT EXISTS guilds (
   leader_id   uuid NOT NULL REFERENCES profiles(id),
   created_at  timestamptz NOT NULL DEFAULT now()
 );
-CREATE UNIQUE INDEX IF NOT EXISTS guilds_name_lower_key ON guilds (lower(name));
+-- 이름 유일성은 아래 세계 분리 섹션에서 실월드만 적용한다 (테스트 동명 허용)
 CREATE TABLE IF NOT EXISTS guild_members (
   user_id   uuid PRIMARY KEY REFERENCES profiles(id),
   guild_id  uuid NOT NULL REFERENCES guilds(id) ON DELETE CASCADE,
@@ -1735,7 +1735,7 @@ ALTER TABLE space_stations ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL D
 CREATE INDEX IF NOT EXISTS space_stations_owner_idx ON space_stations (owner_id, created_at ASC);
 CREATE UNIQUE INDEX IF NOT EXISTS space_stations_one_active_key
   ON space_stations (owner_id) WHERE is_active;
-CREATE UNIQUE INDEX IF NOT EXISTS space_stations_name_lower_key ON space_stations (lower(name));
+-- 이름 유일성은 아래 세계 분리 섹션에서 실월드만 적용한다 (테스트 동명 허용)
 CREATE INDEX IF NOT EXISTS space_stations_level_idx ON space_stations (level DESC, created_at ASC);
 
 -- 우주 유리병 편지: 유저가 던진 메모를 다른 유저가 랜덤 수신, 답장·신고·차단
@@ -1781,12 +1781,15 @@ UPDATE guilds g SET world_is_test = (right(lower(p.email), 25) = '@test.first-li
   FROM profiles p WHERE p.id = g.leader_id
     AND g.world_is_test <> (right(lower(p.email), 25) = '@test.first-light.invalid');
 DROP INDEX IF EXISTS guilds_name_lower_key;
-CREATE UNIQUE INDEX IF NOT EXISTS guilds_world_name_lower_key
-  ON guilds (world_is_test, lower(name));
+DROP INDEX IF EXISTS guilds_world_name_lower_key;
+-- 실월드만 이름 유일. 테스트 월드는 체험자끼리 동명을 허용해 409 충돌을 없앤다.
+CREATE UNIQUE INDEX IF NOT EXISTS guilds_real_name_lower_key
+  ON guilds (lower(name)) WHERE NOT world_is_test;
 ALTER TABLE space_stations ADD COLUMN IF NOT EXISTS world_is_test boolean NOT NULL DEFAULT false;
 UPDATE space_stations st SET world_is_test = (right(lower(p.email), 25) = '@test.first-light.invalid')
   FROM profiles p WHERE p.id = st.owner_id
     AND st.world_is_test <> (right(lower(p.email), 25) = '@test.first-light.invalid');
 DROP INDEX IF EXISTS space_stations_name_lower_key;
-CREATE UNIQUE INDEX IF NOT EXISTS space_stations_world_name_lower_key
-  ON space_stations (world_is_test, lower(name));
+DROP INDEX IF EXISTS space_stations_world_name_lower_key;
+CREATE UNIQUE INDEX IF NOT EXISTS space_stations_real_name_lower_key
+  ON space_stations (lower(name)) WHERE NOT world_is_test;

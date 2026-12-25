@@ -2724,7 +2724,7 @@ button.podium-name{display:block;margin-left:auto;margin-right:auto;text-align:c
  border:1px solid rgba(200,216,238,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 20px rgba(0,0,0,.4);
  transition:transform .15s ease,border-color .2s ease}
 .report-cat:hover{transform:translateY(-1px);color:#fff}
-.report-cat[aria-pressed="true"]{color:#1b1405;border-color:rgba(255,240,205,.8);
+.report-cat[aria-checked="true"]{color:#1b1405;border-color:rgba(255,240,205,.8);
  background:linear-gradient(180deg,var(--accent-hi),var(--accent) 55%,var(--accent-lo));
  box-shadow:0 8px 22px rgba(var(--accent-rgb),.42),inset 0 1px 0 rgba(255,255,255,.8)}
 .report-cat small{display:block;font-weight:600;font-size:11.5px;margin-top:2px;opacity:.75}
@@ -7709,6 +7709,151 @@ html[lang="en"] .sig-rate{font-size:10.5px}
  #view-mine .item-card .gc-cta .btn,#view-mine .tele-card>.btn{
   grid-column:1/-1;width:100%;min-height:48px;margin-top:6px}
 }
+
+/* ══ 3기기 통합 QA 보정 (2026-12-26) ══ */
+/* SIG-02/03: 이름·등급·성공률 각 한 줄 — 어떤 카드 폭에서도 잘림 0 */
+.sig-top{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
+ grid-template-areas:"name name" "grade grade" "rate rate"!important;row-gap:3px}
+.sig-name{grid-area:name;min-width:0!important;white-space:normal;overflow:visible;
+ overflow-wrap:anywhere;line-height:1.25}
+.sig-grade{grid-area:grade;justify-self:start;min-width:0;max-width:100%;overflow:visible}
+.sig-rate{grid-area:rate;justify-self:start;min-width:max-content;max-width:none;
+ overflow:visible!important;text-overflow:clip!important;white-space:nowrap}
+@media(max-width:760px){
+ #view-hunt .sig-card{grid-template-columns:30px minmax(0,1fr);gap:0 6px;padding:6px 8px}
+ #view-hunt .sig-orb{width:30px;height:30px}
+ .sig-name{font-size:11px}
+ .sig-rate{font-size:11px}
+}
+@media(min-width:761px) and (max-width:1024px){
+ #view-hunt .sig-card{grid-template-columns:36px minmax(0,1fr)}
+ #view-hunt .sig-orb{width:36px;height:36px}
+ body[data-hunt-mode] .signals{grid-template-columns:minmax(0,1fr)}
+}
+/* HDR-02: 태블릿 헤더 2행 — 로고·7탭·크레딧/추진제 동시 표시 */
+@media(min-width:761px) and (max-width:1024px){
+ header{display:grid!important;grid-template-columns:minmax(0,1fr) 320px!important;
+  grid-template-areas:"brand actions" "nav actions";
+  column-gap:10px;row-gap:6px;padding:10px 14px;align-items:center}
+ header .brand{grid-area:brand;display:inline-flex!important;justify-self:start;
+  align-self:center;min-width:0}
+ header .brand-text{display:block!important;font-size:15px;letter-spacing:.18em}
+ header .brand-text small{display:none!important}
+ header .main-nav{grid-area:nav;justify-self:stretch;width:100%;min-width:0;overflow:visible}
+ header .main-nav button{flex:1 1 0;min-width:0;min-height:44px;padding-inline:2px;
+  font-size:12px;letter-spacing:0;white-space:normal;line-height:1.15}
+ header .header-actions{grid-area:actions;width:320px;min-width:0;flex-wrap:wrap;
+  justify-content:flex-end;align-content:center;row-gap:6px}
+ header .captain{display:none!important}
+ header .header-actions .wallet{display:flex!important;order:10;flex:1 0 100%;
+  justify-content:flex-end;gap:5px;flex-wrap:nowrap;min-width:0}
+ header .header-actions .wallet[hidden]{display:none!important}
+ header .header-actions .wallet .cur{display:inline-flex!important;gap:5px;
+  padding:4px 8px;font-size:11.5px}
+ header .header-actions .wallet .cur:nth-child(n+3){display:none!important}
+ header .header-actions .wallet .cur label{display:inline!important;font-size:11px}
+}
+/* PLANET-01: 펼침 흐름 배치 — 발사 버튼 덮음·비침 0 */
+@media(min-width:1025px){
+ #view-planet .planet-more[open]{position:relative;left:auto;right:auto;bottom:auto;
+  z-index:auto;background:#06090f;box-shadow:none}
+ #view-planet .planet-more{scroll-margin-bottom:14px}
+ #view-planet .planet-more-body{max-height:min(46dvh,430px)}
+}
+#view-planet .planet-warp{width:100%;max-width:100%;min-width:0;box-sizing:border-box;
+ white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
+ overflow-wrap:anywhere;line-height:1.5}
+/* 토스트: 탐사 화면에서는 하단으로 내려 에너지·스코프를 덮지 않음 */
+body[data-view="hunt"] #notice,
+body[data-view="hunt"]:has(#banner:not(:empty)) #notice,
+body[data-view="hunt"]:has(#offlineBanner.on) #notice{
+ top:auto!important;bottom:calc(var(--tabbar-h,70px) + 82px)!important;
+ max-width:min(92vw,520px)!important;pointer-events:none!important}
+body.scope-full-open #notice{top:auto!important;
+ bottom:calc(env(safe-area-inset-bottom,0px) + 96px)!important;pointer-events:none!important}
+@media(min-width:761px){
+ body[data-view="hunt"] #notice{bottom:24px!important}
+}
+/* EN 라벨·순위·칩·프레임 잘림 */
+@media(max-width:760px){
+ #view-station .filter-row{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #view-station .filter-row #stationSearch{grid-column:1/-1}
+ #view-station .filter-row .csel-btn{padding-inline:10px;font-size:13px}
+ #view-catalog .cat-tabs,#view-shop .cat-tabs{
+  grid-template-columns:.82fr 1.18fr .82fr 1.28fr}
+ #view-catalog .cat-tabs button,#view-shop .cat-tabs button{
+  white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;
+  padding-inline:2px;font-size:11.5px;line-height:1.15}
+ .b5-cat-chips{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.35fr)!important}
+ .b5-cat-chips .btn{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2}
+ #view-mine .mine-stat-chips{grid-template-columns:1.35fr .8fr 1fr}
+ #view-mine .mine-stat-chips .cur{flex-wrap:wrap;gap:2px 5px;padding-inline:6px}
+ #view-mine .mine-stat-chips .cur label{white-space:normal;overflow:visible;
+  text-overflow:clip;text-align:center;line-height:1.2;font-size:11px}
+ .mine-acc-head h2{white-space:normal;min-width:0}
+ .cos-equipped-summary span,.cos-equipped-summary b{white-space:normal;overflow:visible;
+  text-overflow:clip;overflow-wrap:anywhere;line-height:1.3}
+ #view-ranking .rank-col-head,#view-ranking .rank-row{
+  grid-template-columns:34px 36px minmax(0,1fr) minmax(56px,auto);
+  gap:6px;padding-inline:10px}
+ #view-ranking .rank-avatar{width:36px;height:36px;font-size:17px}
+ #view-ranking .rank-name{font-size:15.5px;white-space:normal;overflow:visible;
+  text-overflow:clip;overflow-wrap:anywhere;line-height:1.25}
+ #view-ranking .rank-name-row{flex-wrap:wrap;gap:4px 6px}
+ #view-ranking .rank-name-row .title-chip{flex:0 1 auto;max-width:100%;
+  white-space:normal;overflow:visible;text-overflow:clip}
+ #view-ranking .rank-sub{font-size:11px;white-space:normal;overflow:visible;
+  text-overflow:clip;line-height:1.4}
+ #view-ranking .rank-score b{font-size:17px}
+ #view-ranking .rank-score span{font-size:11px;white-space:normal;line-height:1.25}
+ #view-station .station-card .stat-grid{grid-template-columns:1.4fr .8fr .8fr}
+ .scope-tele-name{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;line-height:1.3}
+#view-station .station-card .stat-cell output{white-space:normal;overflow:visible;
+  text-overflow:clip;overflow-wrap:anywhere;line-height:1.25}
+}
+#view-station .station-card .stat-cell output{white-space:normal;overflow:visible;
+ text-overflow:clip;overflow-wrap:anywhere;line-height:1.25}
+#view-catalog .gc-art .gc-top,#view-catalog .tele-art .gc-top{align-items:stretch}
+#view-catalog .gc-top .tier-chip,#view-catalog .gc-top .badge{
+ max-width:100%!important;white-space:normal!important;overflow:visible!important;
+ text-overflow:clip!important;overflow-wrap:anywhere;text-align:left;line-height:1.3;
+ font-size:11px;letter-spacing:0;padding:3px 6px}
+#view-shop .cos-preview{padding:8px;box-sizing:border-box}
+#view-shop .cos-preview .cos-frame-name{max-width:100%;padding:7px 8px;font-size:13px;
+ line-height:1.25;white-space:normal;overflow:visible;text-overflow:clip;
+ overflow-wrap:anywhere;text-align:center}
+.owned-buy-thumb .cos-frame-name{max-width:100%;white-space:normal;overflow:visible;
+ text-overflow:clip;overflow-wrap:anywhere;font-size:11px;line-height:1.2;text-align:center}
+/* 정거장 장식·소유자 */
+.station-hero{overflow:hidden;isolation:isolate}
+.station-hero .detail-kicker{white-space:normal;overflow-wrap:anywhere;line-height:1.5;padding-right:52px}
+.station-orbit{pointer-events:none;z-index:0;right:10px;top:10px;width:120px;height:120px;opacity:.5}
+.station-hero>*:not(.station-orbit){position:relative;z-index:1}
+.station-hero>.detail-close{position:absolute;z-index:2}
+/* 터치 타깃 44px·의미 텍스트 최소 11px */
+@media(max-width:760px){
+ header{gap:6px;padding-inline:8px}
+ .brand-mark{width:34px;height:34px}
+ .header-actions{gap:3px}
+ header .help-btn.lg,header #authBtn,header #langBtn{
+  width:44px;height:44px;min-width:44px;min-height:44px;flex-basis:44px}
+}
+.help-btn,.hunt-panel-head .help-btn,.help-close,.voyage-close,.celeb-close,
+.scope-station-close,.scope-expand,.scope-zoom button,.obs-compare-head button{
+ width:44px;height:44px;min-width:44px;min-height:44px}
+.gb-row .gb-del,.cos-filter .btn,.board-tools .cat-tabs button{min-height:44px}
+.cos-filter .btn{height:44px}
+#view-ranking #rankRetry{min-height:44px!important}
+.b5-settings input[type="checkbox"]{width:44px;height:44px;min-width:44px;min-height:44px}
+input[type="range"]{min-height:44px}
+.scope-wrap .readout{font-size:11px}
+html[lang="en"] .sig-grade,html[lang="en"] .sig-rate,.sig-stat label,.sig-stat b{font-size:11px}
+#view-catalog .tier-chip,#view-catalog .badge,#view-mine .tier-chip,#view-mine .badge,
+.market-card .tier-chip,.market-card .badge,.hangar-card .tier-chip,.hangar-card .badge,
+.stat-cell label,#view-station .station-card .stat-cell label,
+#view-ranking .rank-score span,#view-mine .mine-stat-chips .cur label,
+.sector-stats label,.sector-stats b small,.hunt-hub-head small,
+.hunt-hub .star-credit,.collection-grade .cg-stat small,#tabbar button{font-size:11px}
 </style>
 </head>
 <body data-view="hunt">
@@ -8046,8 +8191,8 @@ rankHeld:"보유",rankFound:"발견",rankWon:"도착 승리",rankMe:"나",
 curCredits:"크레딧",curShards:"조각",curPropellant:"추진제",curTickets:"티켓",
 probLabel:"확률",rewardLabel:"보상",
 trainingBoost:"첫 항행 훈련 부스트",
-trainingBoostNote:"첫 항행 훈련 부스트 적용 — 계정 첫 발사는 항행 시간이 최대 30분으로 압축됩니다.",
-trainingBoostApplied:"첫 항행 훈련 부스트 적용 — 최대 30분 안에 도착합니다.",
+trainingBoostNote:"첫 항행 훈련 부스트 적용 — 계정 첫 발사는 항행 시간이 최대 5분으로 압축됩니다.",
+trainingBoostApplied:"첫 항행 훈련 부스트 적용 — 최대 5분 안에 도착합니다.",
 dailyTitle:"일일 관측 과제",dailySub:"오늘의 탐사 행동으로 완료하는 과제입니다. 매일 오전 9시(한국 시간)에 초기화되며, 보상은 하루 한 번씩 수령할 수 있습니다.",
 dailyQuests:{discover_planet:["행성 발견 1회","신호를 포착해 행성을 발견하세요."],observe_event:["우주 이벤트 관측 1회","무료 기회나 티켓으로 이벤트를 관측하세요."],launch_rocket:["로켓 발사 1회","발견한 행성으로 로켓을 발사하세요."]},
 dailyClaim:"보상 수령",dailyClaimed:"수령 완료",dailyProgress:(p,t)=>`${p} / ${t}`,
@@ -8225,8 +8370,8 @@ rankHeld:"HELD",rankFound:"FOUND",rankWon:"WON",rankMe:"YOU",
 curCredits:"CREDITS",curShards:"SHARDS",curPropellant:"PROPELLANT",curTickets:"TICKETS",
 probLabel:"ODDS",rewardLabel:"REWARD",
 trainingBoost:"First-voyage training boost",
-trainingBoostNote:"First-voyage training boost active — your account's first launch is compressed to at most 30 minutes.",
-trainingBoostApplied:"First-voyage training boost applied — arrival within 30 minutes.",
+trainingBoostNote:"First-voyage training boost active — your account's first launch is compressed to at most 5 minutes.",
+trainingBoostApplied:"First-voyage training boost applied — arrival within 5 minutes.",
 dailyTitle:"Daily observation quests",dailySub:"Quests completed by today's (UTC) exploration. Each reward can be claimed once a day.",
 dailyQuests:{discover_planet:["Discover 1 planet","Capture a signal and discover a planet."],observe_event:["Observe 1 space event","Use the free chance or a ticket to observe an event."],launch_rocket:["Launch 1 rocket","Launch a rocket to a discovered planet."]},
 dailyClaim:"CLAIM REWARD",dailyClaimed:"CLAIMED",dailyProgress:(p,t)=>`${p} / ${t}`,
@@ -11171,8 +11316,9 @@ function bindScopeExpand(){
    발사 거점으로 지정돼, 그 근처 행성을 발견해 발사하면 근접 항로
    보너스까지 항행 시간이 단축된다. */
 function myStationList(){
+ if(!S.user)return[];
  return (S.myStations&&S.myStations.length?S.myStations
-  :(S.myStation?[S.myStation]:[])).filter(Boolean);
+  :(S.myStation?[S.myStation]:[])).filter(st=>st&&st.owner_id===S.user.id);
 }
 function updateScopeStationBtn(){
  const btn=$('scopeStationBtn'),badge=$('scopeStationCount');
@@ -11733,8 +11879,9 @@ function estimateFor(rocketFactor,route){
  const base=voyageBaseSec(S.current.distance_ly,S.current.rarity_tier)/Math.max(.1,factor);
  const accel=S.user?1:(S.accel?3600:1);
  let sec=voyageClamp(base)/accel;
- if(trainingBoostAvailable())sec=Math.min(sec,1800);
- const lo=voyageClamp(base*.05)/accel, hi=voyageClamp(base*2.3)/accel;
+ let lo=voyageClamp(base*.05)/accel, hi=voyageClamp(base*2.3)/accel;
+ /* 서버 TRAINING_BOOST_MAX_SEC=300 미러: 확인 ETA와 비행 ETA 상한 일치 */
+ if(trainingBoostAvailable()){sec=Math.min(sec,300);lo=Math.min(lo,300);hi=Math.min(hi,300)}
  return{sec,arrival:nowMs()+sec*1000,rangeLo:lo,rangeHi:hi};
 }
 function trainingBoostNoteHTML(){
@@ -15390,9 +15537,9 @@ function openReportModal(){
    <button type="button" class="help-close" aria-label="${S.lang==='ko'?'닫기':'Close'}">×</button></div>
   <div class="help-body"><form class="report-form" id="reportForm" novalidate>
    <div><label>${esc(S.lang==='ko'?'분류':'Category')}</label>
-    <div class="report-cats" role="group" aria-label="${esc(S.lang==='ko'?'분류':'Category')}">
-    ${['suggestion','bug','other'].map(c=>`<button type="button" class="report-cat"
-      data-report-cat="${c}" aria-pressed="${c===category}">${esc(rt.cats[c])}<small>${esc(rt.catSubs[c])}</small></button>`).join('')}
+    <div class="report-cats" role="radiogroup" aria-label="${esc(S.lang==='ko'?'분류':'Category')}">
+    ${['suggestion','bug','other'].map(c=>`<button type="button" class="report-cat" role="radio"
+      data-report-cat="${c}" aria-checked="${c===category}">${esc(rt.cats[c])}<small>${esc(rt.catSubs[c])}</small></button>`).join('')}
     </div></div>
    ${S.user?'':`<div><label for="reportName">${esc(rt.guestName)}</label>
     <input type="text" id="reportName" maxlength="24" autocomplete="nickname"
@@ -15419,7 +15566,7 @@ function openReportModal(){
  back.querySelectorAll('[data-report-cat]').forEach(b=>b.onclick=()=>{
   category=b.dataset.reportCat;
   back.querySelectorAll('[data-report-cat]').forEach(x=>
-   x.setAttribute('aria-pressed',String(x===b)));
+   x.setAttribute('aria-checked',String(x===b)));
  });
  const bodyEl=back.querySelector('#reportBody');
  bodyEl.oninput=()=>{back.querySelector('#reportCount').textContent=String([...bodyEl.value].length);
@@ -16307,10 +16454,13 @@ function catalogTelescopeCard(x){
 }
 /* 지금 적용 중인 것: 장비·보너스가 실제로 켜져 있는지 한 줄로 보여준다 */
 function appliedNowHTML(){
- const ko=S.lang==='ko',tele=curTelescope();
+ const ko=S.lang==='ko';
+ const tele=(S.telescopes||[]).find(x=>x.equipped)||null;
  const b=S.equipment?.bonuses||{};
  const chips=[];
  if(tele)chips.push(`${ko?'망원경':'Scope'} · ${telescopeName(tele)}`);
+ else if(S.user&&(S.telescopes||[]).length)chips.push(ko?'망원경 미장착':'No telescope equipped');
+ else if(!S.user)chips.push(`${ko?'망원경(데모)':'Scope (demo)'} · ${telescopeName(curTelescope())}`);
  if(b.success_bonus)chips.push(`${ko?'발견 성공률':'Discovery'} +${(b.success_bonus*100).toFixed(1)}%p`);
  if(b.grade_bias_bonus)chips.push(`${ko?'고등급 가중':'Grade bias'} +${Number(b.grade_bias_bonus).toFixed(1)}`);
  if(b.signal_bonus)chips.push(`${ko?'신호':'Signals'} +${b.signal_bonus}`);
@@ -18031,20 +18181,33 @@ function updateAuthUI(){
  $('authDivider').textContent=ko?'또는':'or';
  $('testAuthBtn').textContent=ko?'테스트 계정으로 체험하기':'Try with a test account';
  $('testAuthNote').textContent=ko
-  ?'세션마다 별도의 “테스트 계정”이 새로 만들어집니다. 재화 차감은 이 세션에만 적용되고 다른 체험자와 공유되지 않으며, 발견·소유는 기록되지 않으며, 순위는 테스트 계정끼리만 따로 표시되고 실계정 순위에는 섞이지 않습니다.'
-  :'Each session gets its own “Test Account”. Currency spent applies only to this session and is not shared with other testers; discoveries and ownership are not recorded, and rankings are shown only among test accounts, never mixed with real accounts.';
+  ?'세션마다 별도의 “테스트 계정”이 새로 만들어집니다. 재화 차감은 이 세션에만 적용되고, 발견·소유·순위·정거장·장터는 테스트 계정끼리만 따로 표시되며 실계정 데이터와 섞이지 않습니다.'
+  :'Each session gets its own “Test Account”. Currency spent applies only to this session; discoveries, ownership, rankings, stations and market listings are shown only among test accounts and never mixed with real-account data.';
  if(!$('googleSetupNote').hidden)$('googleSetupNote').textContent=t().googleSetup;
  updateHeader();
 }
-let authRequired=false;
+let authRequired=false,authReturnFocus=null;
+function syncAuthInert(){
+ const on=$('authModal').classList.contains('on');
+ document.querySelectorAll('header,#main,#banner,#notifPanel,#tabbar,#eventFx,#installBanner,#tourRoot')
+  .forEach(el=>{el.inert=on});
+}
+function closeAuth(){
+ authRequired=false;
+ $('authModal').classList.remove('on','required');
+ syncAuthInert();
+ authReturnFocus?.focus?.({preventScroll:true});authReturnFocus=null;
+}
 function openAuth(required=false){
+ if(!$('authModal').classList.contains('on'))authReturnFocus=document.activeElement;
  authRequired=!!required&&!S.user;
  updateAuthUI();$('authMsg').textContent='';
  $('authModal').classList.toggle('required',authRequired);
  $('authModal').classList.add('on');
+ syncAuthInert();
  /* 모달을 열면 포커스를 모달 안으로 옮긴다 (Tab 트랩·스크린리더 시작점).
     구글 버튼은 모달 레이아웃이 확정된 뒤(2프레임) 실제 폭으로 다시 그린다. */
- requestAnimationFrame(()=>requestAnimationFrame(()=>{initGoogleAuth(true);$('authClose')?.focus({preventScroll:true})}))}
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{initGoogleAuth(true);(authRequired?$('testAuthBtn'):$('authClose'))?.focus({preventScroll:true})}))}
 let googleAuthInit=false,googleBtnKey='';
 function renderGoogleButton(force){
  /* 개인화 버튼(프로필·이메일·G 로고)은 내용 최소 폭이 커서, 폭이 좁으면
@@ -18084,7 +18247,7 @@ async function onGoogleCredential(resp){
  $('authMsg').textContent=t().authWorking;
  try{
   const d=await api('/api/auth/google',{method:'POST',body:JSON.stringify({credential:resp.credential,ref:storedRefCode()})});
-  authRequired=false;$('authModal').classList.remove('on','required');
+  closeAuth();
   const me=await api('/api/auth/me').catch(()=>d);
   await afterLogin(me,!!d.is_new);
  }catch(err){
@@ -18098,7 +18261,7 @@ async function onTestAuth(){
  $('authMsg').textContent=t().authWorking;
  try{
   const d=await api('/api/auth/test',{method:'POST',body:JSON.stringify({lang:S.lang})});
-  authRequired=false;$('authModal').classList.remove('on','required');
+  closeAuth();
   const me=await api('/api/auth/me').catch(()=>d);
   await afterLogin(me,!!d.is_new);
   notice(S.lang==='ko'?`테스트 계정으로 로그인했습니다: ${me.name||d.name||''} · 로그아웃하면 데이터가 모두 삭제·초기화됩니다.`:`Signed in with a test account: ${me.name||d.name||''} · Logging out deletes and resets all test data.`);
@@ -18209,10 +18372,9 @@ $('authBtn').onclick=async()=>{
  openAuth();
 };
 $('testAuthBtn').onclick=onTestAuth;
-$('authClose').onclick=()=>{if(authRequired&&!S.user)return;$('authModal').classList.remove('on','required')};
+$('authClose').onclick=()=>{if(authRequired&&!S.user)return;closeAuth()};
 $('authModal').addEventListener('click',e=>{
- if(e.target.id==='authModal'&&!(authRequired&&!S.user))
-  $('authModal').classList.remove('on','required')});
+ if(e.target.id==='authModal'&&!(authRequired&&!S.user))closeAuth()});
 document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return;
  /* 겹친 모달은 맨 위 것만 닫는다: 약관(도움말)이 로그인 위에 떠 있으면
@@ -18221,7 +18383,7 @@ document.addEventListener('keydown',e=>{
  if($('confirmBack')?.classList.contains('on')||S.profile||S.notifOpen)return;
  const db=$('detailBack');if(db&&db.classList.contains('on')){db.classList.remove('on');db.innerHTML='';return}
  const rb2=$('regBack');if(rb2&&rb2.classList.contains('on')){rb2.classList.remove('on');rb2.innerHTML='';return}
- if(!(authRequired&&!S.user))$('authModal').classList.remove('on','required');
+ if(!(authRequired&&!S.user))closeAuth();
 },{capture:true}); /* 캡처 단계에서 먼저 판단해야 도움말 Esc 핸들러가 먼저 닫아버린 뒤 로그인까지 닫히지 않는다 */
 $('authForm').onsubmit=e=>e.preventDefault();
 /* ════════════════ 라우팅 ════════════════ */
@@ -19583,8 +19745,9 @@ async function loadStations(q='',sort='level',level=''){
  const d=await api('/api/stations?q='+encodeURIComponent(q)+'&sort='+sort+(level?'&level='+encodeURIComponent(level):''));
  S.stationData=d;
  S.myStations=S.user?(d.mine_stations||(d.mine?[d.mine]:[])).filter(st=>st.owner_id===S.user.id):[];
- S.myStation=S.myStations.find(x=>x.id===S.selectedStationId)
-  ||S.myStations.find(x=>x.is_active)||d.mine||S.myStations[0]||null;
+ S.myStation=S.user?(S.myStations.find(x=>x.id===S.selectedStationId)
+  ||S.myStations.find(x=>x.is_active)
+  ||(d.mine?.owner_id===S.user.id?d.mine:null)||S.myStations[0]||null):null;
  S.selectedStationId=S.myStation?.id||null;
  if(!S.myStation)S.launchSite='ground';
  S._stationsLoadedAt=Date.now();
@@ -19834,7 +19997,7 @@ function renderStation(){
  const el=$('view-station');if(!el)return;
  const c=stationT(),d=S.stationData||{stations:[]};
  const mineList=S.user?(d.mine_stations||(d.mine?[d.mine]:[])).filter(st=>st.owner_id===S.user.id):[];
- const mine=mineList.find(x=>x.id===S.selectedStationId)||d.mine||mineList[0]||null;
+ const mine=mineList.find(x=>x.id===S.selectedStationId)||mineList.find(x=>x.is_active)||mineList[0]||null;
  const maxStations=d.max_stations||6;
  const w=d.wallet;
  const canAfford=cost=>w&&cost&&w.credits>=cost.credits&&w.data_shards>=cost.data_shards&&w.propellant>=cost.propellant;
@@ -20111,7 +20274,7 @@ function openStationTour(id){
  if(!back){back=document.createElement('div');back.id='detailBack';back.className='detail-back';
   back.setAttribute('role','dialog');back.setAttribute('aria-modal','true');document.body.appendChild(back)}
  back.innerHTML=`<div class="detail-card">
-  <div class="station-hero" style="margin:14px -22px 0;border-radius:0;border-left:none;border-right:none">
+  <div class="station-hero" style="margin:14px 0 0;border-radius:0;border-left:none;border-right:none">
    <div class="station-orbit" aria-hidden="true"></div>
    <button type="button" class="detail-close" aria-label="${esc(c.close)}">✕</button>
    <div class="detail-kicker">${curIcon('station')} ${esc(c.level(st.level))} · ${esc(c.owner)} ${esc(st.owner_name||'—')}</div>
@@ -20195,11 +20358,11 @@ function renderGuild(){
     ${S.user&&(p.author_id===S.user.id||d.mine.role==='leader')?`<button type="button" class="btn" data-guild-post-del="${p.id}" style="float:right" aria-label="${esc(c.guildPostDelete)}" title="${esc(c.guildPostDelete)}">✕</button>`:''}
     <div style="margin-top:6px;white-space:pre-wrap">${esc(p.body)}</div></article>`).join('')}</div>`:`<div class="empty"><p>${esc(c.guildNoPosts)}</p></div>`}`
   :S.user?`<form id="guildCreateForm" novalidate class="gcard" style="padding:16px;display:grid;gap:10px">
-    <input id="guildNameInput" maxlength="16" placeholder="${esc(c.guildName)}" aria-label="${esc(c.guildName)}" class="adv-input" value="${esc(S.guildDraft?.name||'')}">
+    <input id="guildNameInput" maxlength="16" placeholder="${esc(c.guildName)}" aria-label="${esc(c.guildName)}" class="adv-input" value="${esc(S.guildDraft?.name||'')}" aria-invalid="${!!S.guildNameError}" aria-describedby="guildNameError">
     <input id="guildMottoInput" maxlength="60" placeholder="${esc(c.guildMotto)}" aria-label="${esc(c.guildMotto)}" class="adv-input" value="${esc(S.guildDraft?.motto||'')}">
     <div class="guild-emblems" role="radiogroup" aria-label="${esc(c.guildEmblem)}">${Object.entries(GUILD_EMBLEM_ICON).map(([k,v],i)=>
       `<label class="today-chip guild-emblem" title="${esc((GUILD_EMBLEM_NAME[S.lang]||GUILD_EMBLEM_NAME.ko)[k]||k)}"><input type="radio" name="guildEmblem" value="${k}" aria-label="${esc(c.guildEmblem)}: ${esc((GUILD_EMBLEM_NAME[S.lang]||GUILD_EMBLEM_NAME.ko)[k]||k)}" ${(S.guildDraft?.emblem||Object.keys(GUILD_EMBLEM_ICON)[0])===k?'checked':''}> <span aria-hidden="true">${v}</span> ${esc((GUILD_EMBLEM_NAME[S.lang]||GUILD_EMBLEM_NAME.ko)[k]||k)}</label>`).join('')}</div>
-    <p class="form-error" id="guildNameError" role="alert" hidden></p>
+    <p class="form-error" id="guildNameError" role="alert" ${S.guildNameError?'':'hidden'}>${esc(S.guildNameError||'')}</p>
     ${S.wallet?`<p class="note" style="margin:0">${S.lang==='ko'?'보유':'Have'}: ${fmtNum(S.wallet.credits)} ${esc(t().curCredits)}${S.wallet.credits<(d.create_cost||1000)?' · '+esc(c.guildNeedCredits(fmtNum(d.create_cost||1000),fmtNum(S.wallet.credits))):''}</p>`:''}
     <button type="submit" class="btn" ${S.guildBusy||(S.wallet&&S.wallet.credits<(d.create_cost||1000))?'disabled':''}>${esc(c.guildCreate)} · ${fmtNum(d.create_cost||1000)} ${esc(t().curCredits)}</button>
    </form>`
@@ -20250,21 +20413,32 @@ function renderGuild(){
  if(cf){
   const saveDraft=()=>{S.guildDraft={name:$('guildNameInput').value,motto:$('guildMottoInput').value,
    emblem:cf.querySelector('input[name=guildEmblem]:checked')?.value||S.guildDraft?.emblem||'star'}};
-  cf.querySelectorAll('input[type="text"],input:not([type])').forEach(i=>i.oninput=()=>{saveDraft();
+  cf.querySelectorAll('input[type="text"],input:not([type])').forEach(i=>i.oninput=()=>{saveDraft();S.guildNameError=null;
    i.removeAttribute('aria-invalid');const ge=$('guildNameError');if(ge){ge.hidden=true;ge.textContent=''}});
   cf.querySelectorAll('input[name=guildEmblem]').forEach(i=>i.onchange=saveDraft);
   cf.onsubmit=async e=>{e.preventDefault();if(S.guildBusy)return;saveDraft();
-  if([...S.guildDraft.name.trim()].length<2){const el=$('guildNameInput');
+  const gname=S.guildDraft.name.trim().replace(/\s+/g,' ');
+  const nameErr=[...gname].length<2||[...gname].length>16
+   ?(S.lang==='ko'?'탐사단 이름은 2~16자여야 합니다.':'Guild name must be 2–16 characters.')
+   :/[<>&"'`\\/]/.test(gname)||/https?:|www\./i.test(gname)
+   ?(S.lang==='ko'?'탐사단 이름에 사용할 수 없는 문자가 있습니다.':'Guild name contains characters that cannot be used.')
+   :/[<>&]/.test(S.guildDraft.motto)
+   ?(S.lang==='ko'?'소개에 사용할 수 없는 문자가 있습니다.':'Motto contains characters that cannot be used.')
+   :null;
+  if(nameErr){S.guildNameError=nameErr;const el=$('guildNameInput');
    el.setAttribute('aria-invalid','true');el.focus();
-   const msg=S.lang==='ko'?'탐사단 이름을 2자 이상 입력해 주세요.':'Guild name needs at least 2 characters.';
-   const ge=$('guildNameError');if(ge){ge.textContent=msg;ge.hidden=false}
-   notice(msg);return}S.guildBusy=true;renderGuild();
+   const ge=$('guildNameError');if(ge){ge.textContent=nameErr;ge.hidden=false}
+   return}
+  S.guildNameError=null;S.guildBusy=true;renderGuild();
   try{await api('/api/guilds',{method:'POST',body:JSON.stringify({
-    name:S.guildDraft.name.trim(),motto:S.guildDraft.motto.trim(),
+    name:gname,motto:S.guildDraft.motto.trim(),
     emblem:S.guildDraft.emblem||'star'})});
-   S.guildDraft=null;
-   notice(c.guildCreated);await loadGuilds();await refreshSummary();
-  }catch(err){notice(err.message)}S.guildBusy=false;renderGuild()};}
+  }catch(err){S.guildNameError=err.message;S.guildBusy=false;renderGuild();
+   $('guildNameInput')?.focus();return}
+  S.guildDraft=null;S.guildNameError=null;
+  notice(c.guildCreated);
+  try{await loadGuilds();await refreshSummary()}catch(err){notice(err.message)}
+  S.guildBusy=false;renderGuild()};}
  const pf=$('guildPostForm');
  if(pf){const pi=$('guildPostInput');if(pi)pi.oninput=()=>{S.guildPostDraft=pi.value};
  pf.onsubmit=async e=>{e.preventDefault();

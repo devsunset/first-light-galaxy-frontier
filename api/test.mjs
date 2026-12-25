@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import {
   durationHours, softCapHours, windowHours, propellantCost, routeFactor,
   voyageBaseSec, voyageDurationSec, rollVoyageEvent, VOYAGE_MIN_SEC, VOYAGE_MAX_SEC,
-  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL, stationListQuery, stationSupply, stationRepair, STATION_MAX_COUNT, stationBuildCost, pickActiveStation, stationSelectQueries, angularSeparationDeg, stationProximityFactor, stationProximityCutPct, isTestAccountEmail, sameWorldSql, isTestEmailSql, testAccountCleanupQueries, TEST_ACCOUNT_INACTIVE_HOURS,
+  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL, stationListQuery, stationSupply, stationRepair, STATION_MAX_COUNT, stationBuildCost, pickActiveStation, stationSelectQueries, angularSeparationDeg, stationProximityFactor, stationProximityCutPct, isTestAccountEmail, testNameSuffix, sameWorldSql, isTestEmailSql, testAccountCleanupQueries, TEST_ACCOUNT_INACTIVE_HOURS,
   validateNoteInput, NOTE_MAX_LENGTH, NOTE_DAILY_SEND, NOTE_DAILY_RECEIVE,
   divisionForScore, guildGoalState, collectionSetState, setBonusForEquipped, voyageRiskLabel, streakMilestone,
   decideArrivals, rewardFor, hashPassword, verifyPassword, signJwt, verifyJwt,
@@ -1802,5 +1802,35 @@ check('재검증 QA: EN 신호 겹침·툴팁·순위 배너·폼 검증·자동
   assert.ok(index.includes('S.obsCompare=null;document.querySelectorAll'));
 });
 console.log('reverify QA checks passed');
+
+// 3기기 통합 QA (2026-12-26): SIG·NOTES·HDR·PLANET·LAUNCH·AUTH·TEST-DATA·P3
+check('3기기 QA: 유리병 잠금 파라미터 분리·ETA 5분 상한·테스트 이름 접미사', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  const index = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.ok(!worker.includes("hashtext('note-send:' || $1::text)"));
+  assert.ok(!worker.includes("hashtext('guild-join:' || $2::text)"));
+  assert.ok(worker.includes("hashtext($4::text)") && worker.includes("'note-send:' + user.id"));
+  assert.ok(index.includes('sec=Math.min(sec,300)'));
+  assert.ok(!index.includes('최대 30분') && !index.includes('at most 30 minutes'));
+  assert.ok(index.includes('최대 5분'));
+  const suffixed = testNameSuffix('SUNSET', 20);
+  assert.ok(suffixed.startsWith('SUNSET-') && [...suffixed].length <= 20);
+  assert.ok([...testNameSuffix('가'.repeat(30), 16)].length <= 16);
+});
+check('3기기 QA: 신호 3행·태블릿 헤더·행성 펼침·inert·순위/칩 줄바꿈', () => {
+  const index = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  const schema = readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8');
+  assert.ok(index.includes('grid-template-areas:"name name" "grade grade" "rate rate"'));
+  assert.ok(index.includes('grid-template-areas:"brand actions" "nav actions"'));
+  assert.ok(index.includes('#view-planet .planet-more[open]{position:relative'));
+  assert.ok(index.includes('function syncAuthInert()') && index.includes('el.inert=on'));
+  assert.ok(index.includes('role="radiogroup"') && index.includes('aria-checked="${c===category}"'));
+  assert.ok(index.includes('S.guildNameError'));
+  assert.ok(schema.includes('guilds_real_name_lower_key'));
+  assert.ok(schema.includes('space_stations_real_name_lower_key'));
+  assert.ok(!schema.includes('CREATE UNIQUE INDEX IF NOT EXISTS guilds_name_lower_key'));
+  assert.ok(!schema.includes('CREATE UNIQUE INDEX IF NOT EXISTS space_stations_name_lower_key'));
+});
+console.log('3-device QA checks passed');
 
 console.log(`${passed} checks passed`);

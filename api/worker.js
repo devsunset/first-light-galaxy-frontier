@@ -725,7 +725,7 @@ export function discoveryCreditReward(grade) {
 }
 
 /**
- * 첫 항행 훈련 부스트: 계정 첫 발사(기존 미션 0건)는 항행 시간을 최대 30분으로
+ * 첫 항행 훈련 부스트: 계정 첫 발사(기존 미션 0건)는 항행 시간을 최대 5분으로
  * 압축해 첫 세션 안에 소유 경험을 준다. 이후 항행은 현실 시간 그대로 유지.
  */
 export const TRAINING_BOOST_MAX_SEC = 5 * 60; // 첫 세션 소유 완결 (기획 토론)
@@ -1374,6 +1374,13 @@ export function isTestAccountEmail(email) {
   return String(email || '').toLowerCase().endsWith('@test.first-light.invalid');
 }
 export function isTestUser(user) { return isTestAccountEmail(user?.email); }
+/** 테스트 월드 이름 충돌 완화: 같은 이름을 다른 체험자가 쓰고 있으면
+ *  짧은 접미사를 붙여 한 번 재시도할 이름을 만든다. 실월드는 409 유지. */
+export function testNameSuffix(name, maxLen) {
+  const suffix = '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+  const base = [...String(name || '')].slice(0, Math.max(1, maxLen - suffix.length)).join('');
+  return base + suffix;
+}
 export const TEST_EMAIL_SUFFIX = '@test.first-light.invalid';
 /** SQL: 이메일이 테스트 세계인지. 접미사 정확 일치만 인정한다. */
 export function isTestEmailSql(emailExpr) {
@@ -1480,7 +1487,7 @@ export function testAccountCleanupQueries({ inactiveHours = TEST_ACCOUNT_INACTIV
        WHERE mission_id IN (SELECT id FROM missions WHERE user_id IN ${stale})`),
     q(`DELETE FROM mission_events
        WHERE mission_id IN (SELECT id FROM missions WHERE user_id IN ${stale})`),
-    q(`UPDATE mission_events SET user_id = NULL WHERE user_id IN ${stale}`),
+    q(`DELETE FROM mission_events WHERE user_id IN ${stale}`),
     q(`DELETE FROM missions WHERE user_id IN ${stale}`),
     q(`DELETE FROM rocket_enhance_attempts
        WHERE user_id IN ${stale}
@@ -3094,7 +3101,7 @@ async function planetDetail(env, bodyId, viewerId, viewerIsTest = false) {
     { query: `SELECT e.event_type, e.created_at, p.name AS captain_name, e.payload
               FROM mission_events e LEFT JOIN profiles p ON p.id = e.user_id
               WHERE e.body_id = $1
-                AND (p.id IS NULL OR ${sameWorldSql('p.email', viewerIsTest)})
+                AND p.id IS NOT NULL AND ${sameWorldSql('p.email', viewerIsTest)}
               ORDER BY e.created_at ASC, e.id ASC LIMIT 200`, params: [bodyId] },
   ]);
   const enrouteCount = await sql(env,
@@ -4123,7 +4130,7 @@ async function handleLaunch(request, env) {
     ? stationSpeedFactor(station.level) * stationProximity : 1;
   const speedFactor = enhanceSpeedFactor(num(rocket.race_speed_factor) || 1, int(rocket.enhance_level))
     * rFactor * discovererBonus * stationFactor;
-  // 첫 항행 훈련 부스트: 계정 첫 발사(기존 미션 0건)는 최대 30분으로 압축.
+  // 첫 항행 훈련 부스트: 계정 첫 발사(기존 미션 0건)는 최대 5분으로 압축.
   // 판정은 서버에서만 한다 (클라이언트 표시용 training_boost_available과 별개).
   const priorMissions = await sql(env,
     `SELECT count(*)::int AS n FROM missions WHERE user_id = $1`, [user.id]);
@@ -8342,7 +8349,8 @@ async function handleStationBuild(request, env) {
   const cost = stationBuildCost(existing);
   const ra = Math.round(Math.random() * 3600) / 10;
   const dec = Math.round((Math.random() * 120 - 60) * 10) / 10;
-  let rows;
+  let rows, stationName = v.name;
+  for (let attempt = 0; attempt < 2 && !rows; attempt++) {
   try {
     rows = await sql(env,
       `WITH paid AS (
@@ -8366,9 +8374,13 @@ async function handleStationBuild(request, env) {
        SELECT (SELECT id FROM st) AS id,
               CASE WHEN (SELECT id FROM st) IS NULL
                    THEN fl_fail('station_build_failed') ELSE 1 END AS ok`,
-      [user.id, v.name, v.motto, cost.credits, cost.data_shards, cost.propellant, ra, dec,
+      [user.id, stationName, v.motto, cost.credits, cost.data_shards, cost.propellant, ra, dec,
        existing, isTestUser(user)]);
   } catch (e) {
+    if (e.pgCode === '23505' && isTestUser(user) && attempt === 0) {
+      stationName = testNameSuffix(v.name, 20);
+      continue;
+    }
     if (e.pgCode === '23505') {
       throw new HttpError(409, 'name_taken',
         '이미 사용 중인 정거장 이름입니다. 다른 이름을 골라 주세요.');
@@ -8377,7 +8389,8 @@ async function handleStationBuild(request, env) {
     throw new HttpError(409, 'insufficient_resources',
       `정거장 건설에는 크레딧 ${cost.credits.toLocaleString()}, 데이터 조각 ${cost.data_shards}, 추진제 ${cost.propellant}가 필요합니다.`);
   }
-  return json({ ok: true, station_id: rows[0].id, name: v.name, level: 1,
+  }
+  return json({ ok: true, station_id: rows[0].id, name: stationName, level: 1,
     station_count: existing + 1, max_stations: STATION_MAX_COUNT,
     next_build_cost: existing + 1 < STATION_MAX_COUNT
       ? stationBuildCost(existing + 1) : null }, 201);
@@ -8651,7 +8664,8 @@ async function handleGuildCreate(request, env) {
   if (already.length) {
     throw new HttpError(409, 'already_in_guild', '이미 탐사단에 소속되어 있습니다. 먼저 탈퇴해 주세요.');
   }
-  let rows;
+  let rows, guildName = v.name;
+  for (let attempt = 0; attempt < 2 && !rows; attempt++) {
   try {
     rows = await sql(env,
       `WITH paid AS (
@@ -8675,8 +8689,12 @@ async function handleGuildCreate(request, env) {
        SELECT (SELECT id FROM g) AS id,
               CASE WHEN (SELECT id FROM g) IS NULL
                    THEN fl_fail('guild_create_failed') ELSE 1 END AS ok`,
-      [user.id, v.name, v.emblem, GUILD_CREATE_COST, v.motto, isTestUser(user)]);
+      [user.id, guildName, v.emblem, GUILD_CREATE_COST, v.motto, isTestUser(user)]);
   } catch (e) {
+    if (e.pgCode === '23505' && isTestUser(user) && attempt === 0) {
+      guildName = testNameSuffix(v.name, 16);
+      continue;
+    }
     if (e.pgCode === '23505') {
       throw new HttpError(409, 'name_taken', '이미 사용 중인 탐사단 이름입니다.');
     }
@@ -8684,7 +8702,8 @@ async function handleGuildCreate(request, env) {
     throw new HttpError(409, 'insufficient_credits',
       `탐사단 창단에는 ${GUILD_CREATE_COST.toLocaleString()} 크레딧이 필요합니다.`);
   }
-  return json({ ok: true, guild_id: rows[0].id, name: v.name });
+  }
+  return json({ ok: true, guild_id: rows[0].id, name: guildName });
 }
 
 /** POST /api/guilds/:id/join — 정원 30명, 1인 1탐사단 */
@@ -8695,21 +8714,21 @@ async function handleGuildJoin(request, env, guildId) {
   let rows;
   try {
     rows = await sql(env,
-      `WITH lock AS (SELECT pg_advisory_xact_lock(hashtext('guild-join:' || $2::text)) AS v),
+      `WITH lock AS (SELECT pg_advisory_xact_lock(hashtext($3::text)) AS v),
        ins AS (
          INSERT INTO guild_members (user_id, guild_id, role)
-         SELECT $1, $2, 'member'
+         SELECT $1::uuid, $2::uuid, 'member'
          WHERE EXISTS (SELECT 1 FROM lock)
-           AND EXISTS (SELECT 1 FROM guilds WHERE id = $2
+           AND EXISTS (SELECT 1 FROM guilds WHERE id = $2::uuid
                        AND world_is_test = ${isTestUser(user) ? 'true' : 'false'})
-           AND (SELECT count(*) FROM guild_members WHERE guild_id = $2) < ${GUILD_MAX_MEMBERS}
+           AND (SELECT count(*) FROM guild_members WHERE guild_id = $2::uuid) < ${GUILD_MAX_MEMBERS}
          ON CONFLICT (user_id) DO NOTHING
          RETURNING guild_id
        )
        SELECT (SELECT guild_id FROM ins) AS guild_id,
               CASE WHEN (SELECT guild_id FROM ins) IS NULL
                    THEN fl_fail('join_failed') ELSE 1 END AS ok`,
-      [user.id, guildId]);
+      [user.id, guildId, 'guild-join:' + guildId]);
   } catch (e) {
     if (e.pgCode !== '22P02') throw e;
     const [mem, g] = await sqlBatch(env, [
@@ -8890,14 +8909,14 @@ async function handleNoteSend(request, env) {
   let rows;
   try {
     rows = await sql(env,
-      `WITH lock AS (SELECT pg_advisory_xact_lock(hashtext('note-send:' || $1::text)) AS v)
+      `WITH lock AS (SELECT pg_advisory_xact_lock(hashtext($4::text)) AS v)
        INSERT INTO space_notes (author_id, body)
-       SELECT $1, $2 FROM lock
+       SELECT $1::uuid, $2::text FROM lock
        WHERE (SELECT count(*) FROM space_notes
-              WHERE author_id = $1
-                AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') < $3
+              WHERE author_id = $1::uuid
+                AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') < $3::int
        RETURNING id, created_at`,
-      [user.id, v.body, NOTE_DAILY_SEND]);
+      [user.id, v.body, NOTE_DAILY_SEND, 'note-send:' + user.id]);
   } catch (e) {
     if (notesSchemaPending(e)) throw new HttpError(503, 'schema_pending', '편지 시스템 준비 중입니다.');
     throw e;
@@ -8921,17 +8940,17 @@ async function handleNotePull(request, env) {
       rows = await sql(env,
         `WITH claimed AS (
            UPDATE space_notes n
-           SET recipient_id = $1, status = 'delivered', delivered_at = now()
+           SET recipient_id = $1::uuid, status = 'delivered', delivered_at = now()
            WHERE n.status = 'floating'
              AND n.id = (
                SELECT n2.id FROM space_notes n2
                JOIN profiles ap ON ap.id = n2.author_id
-               WHERE n2.status = 'floating' AND n2.author_id <> $1
+               WHERE n2.status = 'floating' AND n2.author_id <> $1::uuid
                  AND ${sameWorldSql('ap.email', testWorld)}
                  AND NOT EXISTS (SELECT 1 FROM space_note_blocks b
-                                 WHERE b.blocker_id = $1 AND b.blocked_id = n2.author_id)
+                                 WHERE b.blocker_id = $1::uuid AND b.blocked_id = n2.author_id)
                  AND (SELECT count(*) FROM space_notes
-                      WHERE recipient_id = $1
+                      WHERE recipient_id = $1::uuid
                         AND delivered_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') < $2::int
                ORDER BY random() LIMIT 1)
            RETURNING n.*
@@ -8944,14 +8963,14 @@ async function handleNotePull(request, env) {
       const probe = await sql(env,
         `SELECT
            (SELECT count(*)::int FROM space_notes
-             WHERE recipient_id = $1
+             WHERE recipient_id = $1::uuid
                AND delivered_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') AS received,
            EXISTS (SELECT 1 FROM space_notes n2
                    JOIN profiles ap ON ap.id = n2.author_id
-                   WHERE n2.status = 'floating' AND n2.author_id <> $1
+                   WHERE n2.status = 'floating' AND n2.author_id <> $1::uuid
                      AND ${sameWorldSql('ap.email', testWorld)}
                      AND NOT EXISTS (SELECT 1 FROM space_note_blocks b
-                                     WHERE b.blocker_id = $1 AND b.blocked_id = n2.author_id)) AS pool`,
+                                     WHERE b.blocker_id = $1::uuid AND b.blocked_id = n2.author_id)) AS pool`,
         [user.id]);
       const received = int(probe[0]?.received) ?? 0;
       if (received >= NOTE_DAILY_RECEIVE) {
@@ -8983,18 +9002,18 @@ async function handleNoteReply(request, env, noteId) {
   let rows;
   try {
     rows = await sql(env,
-      `WITH lock AS (SELECT pg_advisory_xact_lock(hashtext('note-send:' || $1::text)) AS v)
+      `WITH lock AS (SELECT pg_advisory_xact_lock(hashtext($5::text)) AS v)
        INSERT INTO space_notes (author_id, body, parent_id, recipient_id, status, delivered_at)
-       SELECT $1, $2, orig.id, orig.author_id, 'delivered', now()
+       SELECT $1::uuid, $2::text, orig.id, orig.author_id, 'delivered', now()
        FROM space_notes orig JOIN profiles ap ON ap.id = orig.author_id, lock
-       WHERE orig.id = $3 AND orig.recipient_id = $1
-         AND orig.author_id <> $1
+       WHERE orig.id = $3::uuid AND orig.recipient_id = $1::uuid
+         AND orig.author_id <> $1::uuid
          AND ${sameWorldSql('ap.email', isTestUser(user))}
          AND (SELECT count(*) FROM space_notes
-              WHERE author_id = $1
-                AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') < $4
+              WHERE author_id = $1::uuid
+                AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') < $4::int
        RETURNING id`,
-      [user.id, v.body, noteId, NOTE_DAILY_SEND]);
+      [user.id, v.body, noteId, NOTE_DAILY_SEND, 'note-send:' + user.id]);
   } catch (e) {
     if (notesSchemaPending(e)) throw new HttpError(503, 'schema_pending', '편지 시스템 준비 중입니다.');
     throw e;
@@ -9258,9 +9277,20 @@ async function handleCollectionSetClaim(request, env) {
 
 // ───────────────────────── 라우터 ─────────────────────────
 
+let lastTestCleanupAt = 0;
 async function handleApi(request, env, url, ctx) {
   const path = url.pathname.replace(/\/+$/, '') || '/';
   const method = request.method;
+  /* Pages 배포에는 크론이 없어, 목록 조회 때 10분에 한 번 비활성
+     테스트 계정(24시간) 정리를 백그라운드로 돌린다. */
+  if (method === 'GET' && (path === '/api/stations' || path === '/api/guilds'
+      || path.startsWith('/api/market/'))
+      && Date.now() - lastTestCleanupAt > 600_000) {
+    lastTestCleanupAt = Date.now();
+    const cleanup = cleanupStaleTestAccounts(env)
+      .catch(e => console.error('test account cleanup failed', e.message));
+    if (ctx?.waitUntil) ctx.waitUntil(cleanup);
+  }
   const planetMatch = path.match(/^\/api\/planets\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
 
   if (method === 'GET' && path === '/api/health') {
@@ -9452,7 +9482,7 @@ export default {
         if (e instanceof HttpError) {
           return json({ error: e.code, message: e.message }, e.status);
         }
-        console.error('api error', e);
+        console.error('api error', e.pgCode || '', e.message || e);
         return json({ error: 'internal', message: '서버 오류가 발생했습니다.' }, 500);
       }
     }
