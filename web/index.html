@@ -6891,6 +6891,68 @@ html[data-font] body,html[data-font] body *,html[data-font] body *::before,
 html[data-font] body *::after,html[data-font] ::placeholder,html[data-font] svg text{
  font-family:var(--app-font)!important}
 html[data-font="display"] body *,html[data-font="serif"] body *{letter-spacing:0!important}
+/* ══ 탐사 장비 네 탭 회귀 수정 (2026-12-25) ══
+   필터를 펼쳐도 검색+필터 버튼은 같은 첫 줄에 고정(보관함과 같은 그리드),
+   선택 항목은 아래 2열 균등 그리드. 예전에는 펼치는 순간 검색이 전체 폭으로
+   늘어나 필터 버튼이 아래로 떨어지고 셀렉트 글자가 잘렸다. */
+#view-catalog .section-head h2,#view-shop .list-page>h1{white-space:normal;overflow:visible;
+ text-overflow:clip;overflow-wrap:anywhere;min-width:0}
+#view-catalog .section-head .count{flex:none;white-space:nowrap}
+#view-catalog .list-page,#view-shop .list-page{padding-bottom:104px}
+#view-shop .cos-name{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+#view-shop .cos-desc{white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all}
+/* 보유만: 네이티브 체크박스 대신 게임 UI 토글 스위치 */
+#view-catalog .filter-toggle{flex-direction:row-reverse;justify-content:space-between;gap:10px}
+#view-catalog .filter-toggle input{appearance:none;-webkit-appearance:none;width:46px;height:26px;
+ min-height:26px;flex:none;margin:0;border-radius:999px;position:relative;cursor:pointer;
+ background:linear-gradient(180deg,rgba(10,14,22,.95),rgba(4,6,10,.97));
+ border:1px solid rgba(200,216,238,.45);box-shadow:inset 0 2px 6px rgba(0,0,0,.65)}
+#view-catalog .filter-toggle input::after{content:"";position:absolute;left:2px;top:2px;width:20px;height:20px;
+ border-radius:50%;background:radial-gradient(circle at 35% 30%,#f4f8ff,#8fa3bd 62%,#54657e);
+ box-shadow:0 2px 5px rgba(0,0,0,.6),inset 0 1px 1px rgba(255,255,255,.7);
+ transition:transform .18s ease,background .18s ease}
+#view-catalog .filter-toggle input:checked{background:linear-gradient(180deg,var(--accent-hi),#c9a45c);
+ border-color:rgba(255,240,205,.85);box-shadow:0 4px 12px rgba(var(--accent-rgb),.4),inset 0 1px 1px rgba(255,255,255,.5)}
+#view-catalog .filter-toggle input:checked::after{transform:translateX(20px);
+ background:radial-gradient(circle at 35% 30%,#fffbe9,#ffe9b8 55%,#c9973f)}
+#view-catalog .filter-toggle input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+#view-catalog .filter-toggle:has(input:checked){border-color:rgba(var(--accent-rgb),.8);color:var(--accent-text)}
+@media(max-width:760px){
+ #view-catalog .filter-bar{padding:8px;margin-top:12px}
+ #view-catalog .filter-row{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;
+  align-items:stretch;min-height:48px}
+ #view-catalog .filter-field.grow{grid-column:1;min-width:0}
+ #view-catalog .filter-field label{display:none}
+ #view-catalog .filter-field input[type="search"]{width:100%;height:48px;min-height:48px}
+ #view-catalog .filter-expand{grid-column:2;width:96px;min-width:96px;height:48px;min-height:48px;
+  margin:0!important;justify-content:center;align-self:stretch}
+ #view-catalog .filter-more{display:none}
+ #view-catalog .filter-bar.open .filter-more{grid-column:1/-1;display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+ #view-catalog .filter-more .filter-field{min-width:0;width:100%}
+ #view-catalog .filter-more .csel,#view-catalog .filter-more select{width:100%;min-width:0}
+ #view-catalog .filter-more .csel-btn{height:48px;min-height:48px;padding:0 12px;font-size:14px}
+ #view-catalog .filter-more .csel-label{overflow:visible;text-overflow:clip;white-space:nowrap}
+ #view-catalog .filter-more .filter-toggle,#view-catalog .filter-more .filter-reset{
+  width:100%;height:48px;min-height:48px;align-self:stretch;box-sizing:border-box}
+ #view-catalog .filter-more .filter-reset{grid-column:1/-1;justify-content:center}
+}
+/* 코스메틱 구분 필터: 종류·희귀도 칩으로 골라 계속 스크롤하지 않는다 */
+.cos-filter{display:grid;gap:8px;margin:12px 0 0}
+.cos-filter-row{display:grid;gap:8px}
+.cos-filter-row.kinds{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cos-filter-row.rarities{grid-template-columns:repeat(6,minmax(0,1fr))}
+.cos-filter .btn{width:100%;min-width:0;min-height:44px;height:44px;padding:6px 4px;
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;
+ font-size:13px;white-space:nowrap;overflow:hidden}
+.cos-filter .btn small{font-size:11px;opacity:.75;font-weight:700}
+.cos-filter-empty{margin:16px 0 0;padding:18px 14px;text-align:center;border-radius:16px;
+ border:1px dashed rgba(200,216,238,.35);color:#c9d6e8;font-size:14px;line-height:1.6}
+.cos-filter-empty .btn{margin-top:10px;min-height:44px;padding:8px 18px}
+@media(max-width:760px){
+ .cos-filter-row.rarities{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .cos-filter .btn{font-size:12.5px;padding-inline:2px}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -13351,14 +13413,14 @@ const FILTER_T={
   noMatch:'조건에 맞는 항목이 없습니다. 검색어나 필터를 바꿔보세요.',
   sortRecent:'최근순',sortDist:'거리순',sortGrade:'등급순',sortName:'이름순',
   sortSpeed:'속도순',sortPriceLow:'가격 낮은순',sortPriceHigh:'가격 높은순',sortQty:'수량순',
-  rarityDesc:{common:'일반 — 가장 흔함',rare:'희귀',epic:'에픽 — 드묾',legendary:'전설 — 극히 드묾'},
+  rarityDesc:{common:'일반',rare:'희귀',epic:'에픽',legendary:'전설'},
   origin:'구분',originObserved:'실측 행성',originTheoretical:'이론상 천체'},
  en:{search:'Search',tier:'Tier',rarity:'Rarity',category:'Category',sort:'Sort',kind:'Kind',
   ownedOnly:'Owned only',reset:'Reset',all:'All',filters:'Filters',result:(a,b)=>`Showing <b>${a}</b> of ${b}`,
   noMatch:'Nothing matches. Try a different search or filter.',
   sortRecent:'Most recent',sortDist:'Distance',sortGrade:'Grade',sortName:'Name',
   sortSpeed:'Speed',sortPriceLow:'Price: low first',sortPriceHigh:'Price: high first',sortQty:'Quantity',
-  rarityDesc:{common:'Common — most frequent',rare:'Rare',epic:'Epic — scarce',legendary:'Legendary — extremely scarce'},
+  rarityDesc:{common:'Common',rare:'Rare',epic:'Epic',legendary:'Legendary'},
   origin:'Origin',originObserved:'Observed planet',originTheoretical:'Theoretical body'}};
 const filterT=()=>FILTER_T[S.lang]||FILTER_T.ko;
 const rarityOptions=()=>['',...Object.keys(CAT_RARITY_ORDER)].map(r=>
@@ -14555,9 +14617,8 @@ function renderCatalog(){
   :(c.tab==='rockets'?c.rockets:c.items)?.length||0;
  const shown=list.slice(0,c.shown);
  const rarityOpts=rarityOptions();
- const tierLabel=v=>c.tab==='telescopes'
-  ?`${teleTierLabel(v)} · ${t().teleMaxSector([1,2,3,4,6,99][v-1])}`
-  :`${rocketTierLabel(v)} · ${t().statSpeed} ×${[1,1.10,1.19,1.29,1.40,1.52][v-1].toFixed(2)}`;
+ /* 셀렉트 버튼 글자가 잘리지 않게 짧은 등급명만 쓴다 (상세 수치는 카드에 있다) */
+ const tierLabel=v=>c.tab==='telescopes'?teleTierLabel(v):rocketTierLabel(v);
  const tierOpts=['',1,2,3,4,5,6].map(v=>
   `<option value="${v}">${v?esc(tierLabel(v)):esc(filterT().all+' · '+filterT().tier)}</option>`).join('');
  const catOpts=['',...Object.keys(catT().category)].map(v=>
@@ -17049,9 +17110,37 @@ function renderShop(){
  const equippedSummary=S.user?`<div class="cos-equipped-summary" aria-label="${esc(c.myEquipped)}">${Object.keys(c.kinds).map(kind=>{
    const it=shop.cosmetics.find(x=>x.id===shop.equipped?.[kind]);
    return`<div class="${it?'is-on':''}"><span>${esc(c.kinds[kind])}</span><b>${esc(it?(S.lang==='ko'?it.name_ko:it.name_en):c.noneEquipped)}</b></div>`}).join('')}</div>`:'';
- const sections=Object.keys(c.kinds).map(kind=>`
-  <div class="section-head" data-cos-kind="${kind}"><h2>${esc(c.kinds[kind])}</h2></div>
-  <div class="cos-grid">${shop.cosmetics.filter(x=>x.kind===kind).slice().sort((a,b)=>({common:0,rare:1,epic:2,legendary:3}[a.rarity]??9)-({common:0,rare:1,epic:2,legendary:3}[b.rarity]??9)||a.price-b.price).map(cosCardHTML).join('')}</div>`).join('');
+ /* 구분 필터: 종류·희귀도·보유 중으로 골라 99종을 계속 스크롤하지 않는다 */
+ const cf=S.cosFilter||(S.cosFilter={kind:'',rarity:'',owned:false});
+ const ownedSet=new Set(shop.owned||[]);
+ const cosMatch=x=>(!cf.kind||x.kind===cf.kind)&&(!cf.rarity||x.rarity===cf.rarity)
+  &&(!cf.owned||ownedSet.has(x.id));
+ const cosFiltered=shop.cosmetics.filter(cosMatch);
+ const koF=S.lang==='ko';
+ const chip=(attr,val,label,count,on)=>`<button type="button" class="btn${on?' gold':''}" ${attr}="${val}" aria-pressed="${!!on}">${esc(label)}<small>${fmtNum(count)}</small></button>`;
+ const kindCount=k=>shop.cosmetics.filter(x=>(!k||x.kind===k)&&(!cf.rarity||x.rarity===cf.rarity)&&(!cf.owned||ownedSet.has(x.id))).length;
+ const rarCount=r=>shop.cosmetics.filter(x=>(!cf.kind||x.kind===cf.kind)&&(!r||x.rarity===r)).length;
+ const cosFilterHTML=`<div class="cos-filter" role="group" aria-label="${esc(koF?'코스메틱 구분 필터':'Cosmetic filter')}">
+   <div class="cos-filter-row kinds">
+    ${chip('data-cos-kind-filter','',koF?'전체 종류':'All kinds',kindCount(''),!cf.kind)}
+    ${Object.keys(c.kinds).map(k=>chip('data-cos-kind-filter',k,c.kinds[k],kindCount(k),cf.kind===k)).join('')}
+   </div>
+   <div class="cos-filter-row rarities">
+    ${chip('data-cos-rarity-filter','',filterT().all,rarCount(''),!cf.rarity&&!cf.owned)}
+    ${['common','rare','epic','legendary'].map(r=>chip('data-cos-rarity-filter',r,rarityText(r),rarCount(r),cf.rarity===r)).join('')}
+    ${chip('data-cos-rarity-filter','owned',koF?'보유 중':'Owned',shop.cosmetics.filter(x=>(!cf.kind||x.kind===cf.kind)&&ownedSet.has(x.id)).length,cf.owned)}
+   </div>
+  </div>`;
+ const sections=Object.keys(c.kinds).filter(kind=>!cf.kind||kind===cf.kind).map(kind=>{
+  const items=cosFiltered.filter(x=>x.kind===kind).slice()
+   .sort((a,b)=>({common:0,rare:1,epic:2,legendary:3}[a.rarity]??9)-({common:0,rare:1,epic:2,legendary:3}[b.rarity]??9)||a.price-b.price);
+  if(!items.length)return'';
+  const totalKind=shop.cosmetics.filter(x=>x.kind===kind).length;
+  return`
+  <div class="section-head" data-cos-kind="${kind}"><h2>${esc(c.kinds[kind])}</h2><span class="count">${fmtNum(items.length)} / ${fmtNum(totalKind)}${koF?'종':''}</span></div>
+  <div class="cos-grid">${items.map(cosCardHTML).join('')}</div>`}).join('')
+  ||`<div class="cos-filter-empty">${esc(koF?'조건에 맞는 코스메틱이 없습니다.':'No cosmetics match this filter.')}<br>
+     <button type="button" class="btn gold" data-cos-filter-reset="1">${esc(filterT().reset)}</button></div>`;
  el.innerHTML=`<div class="list-page fade">
   <div class="kicker">FIRST LIGHT · ${esc(catT().title)}</div>
   <h1>${esc(c.shop)}</h1>
@@ -17073,6 +17162,7 @@ function renderShop(){
    ${fxAppliedHTML()}
    ${S.user?'':`<p style="margin-top:10px">${esc(c.shopGuest)}</p>`}
   </div>
+  ${cosFilterHTML}
   ${sections}
   ${passHTML()}
   <div id="inviteSection">${inviteHTML()}</div>
@@ -17089,6 +17179,14 @@ function renderShop(){
   if(S.catalog){S.catalog.tab=b.dataset.shopCat;try{localStorage.setItem('fl-cat-tab',S.catalog.tab)}catch(e){}}
   location.hash='#/catalog';
  });
+ const cosRefilter=()=>{const y=window.scrollY;renderShop();window.scrollTo(0,y)};
+ el.querySelectorAll('[data-cos-kind-filter]').forEach(b=>b.onclick=()=>{
+  S.cosFilter.kind=b.dataset.cosKindFilter;cosRefilter()});
+ el.querySelectorAll('[data-cos-rarity-filter]').forEach(b=>b.onclick=()=>{
+  const v=b.dataset.cosRarityFilter;
+  S.cosFilter.owned=v==='owned';S.cosFilter.rarity=v==='owned'?'':v;cosRefilter()});
+ el.querySelectorAll('[data-cos-filter-reset]').forEach(b=>b.onclick=()=>{
+  S.cosFilter={kind:'',rarity:'',owned:false};cosRefilter()});
  el.querySelectorAll('[data-cos-login]').forEach(b=>b.onclick=()=>openAuth());
  el.querySelectorAll('[data-cos-buy]').forEach(b=>b.onclick=()=>buyCosmetic(b.dataset.cosBuy));
  el.querySelectorAll('[data-cos-preview]').forEach(b=>b.onclick=()=>{
@@ -17112,9 +17210,11 @@ function renderShop(){
    el.scrollTo({top,behavior:fxReduced()?'auto':'smooth'});S.inviteScrollUntil=0;}
  }
  foldSections('view-shop');
- if(openKinds.size)el.querySelectorAll('details.fold-sec').forEach(d=>{
+ /* 필터를 고른 상태에서는 맞는 구분이 접혀 숨지 않게 모두 펼친다 */
+ const cosFilterOn=!!(S.cosFilter&&(S.cosFilter.kind||S.cosFilter.rarity||S.cosFilter.owned));
+ el.querySelectorAll('details.fold-sec').forEach(d=>{
   const h=d.querySelector('.section-head[data-cos-kind]');
-  if(h&&openKinds.has(h.dataset.cosKind))d.open=true;
+  if(h&&(cosFilterOn||openKinds.has(h.dataset.cosKind)))d.open=true;
  });
  if(S.shopFocusId){
   const card=el.querySelector(`[data-cos-card="${CSS.escape(S.shopFocusId)}"]`);
