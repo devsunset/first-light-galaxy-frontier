@@ -6711,6 +6711,100 @@ button.collection-grade.active .cg-stats{border-color:rgba(232,201,122,.5)}
   min-height:48px;padding:10px 14px;margin-top:6px}
 }
 
+/* 거래소 매물 (2026-12-25): 로켓/탐사권을 바로 고르고, 매물은
+   1열 가로 카드로 보여 가격·판매자·구매 버튼이 첫 화면에 들어오게 한다. */
+.market-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+.market-switch button{min-width:0;min-height:56px;padding:8px 10px;border-radius:16px;cursor:pointer;
+ font:inherit;color:#c3cede;border:1px solid rgba(200,216,238,.28);
+ background:linear-gradient(160deg,rgba(34,47,68,.72),rgba(7,11,18,.92));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 28px rgba(0,0,0,.34);
+ display:flex;align-items:center;justify-content:center;gap:8px;font-weight:900}
+.market-switch button span{white-space:nowrap}
+.market-switch button b{min-width:28px;padding:3px 8px;border-radius:999px;font-size:12px;
+ color:#ffe9bb;background:rgba(232,201,122,.14);border:1px solid rgba(232,201,122,.42)}
+.market-switch button[aria-selected="true"]{color:#241806;border-color:rgba(255,240,205,.9);
+ background:linear-gradient(180deg,var(--accent-hi),var(--accent) 55%,var(--accent-lo));
+ box-shadow:0 10px 26px rgba(var(--accent-rgb),.34),inset 0 1px 0 rgba(255,255,255,.85)}
+.market-switch button[aria-selected="true"] b{color:#241806;background:rgba(255,255,255,.42);
+ border-color:rgba(36,24,6,.28)}
+.market-panel{border:1px solid rgba(200,216,238,.22);border-radius:18px;padding:12px;
+ background:linear-gradient(160deg,rgba(34,47,68,.55),rgba(7,11,18,.92));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 34px rgba(0,0,0,.38);
+ display:flex;flex-direction:column;gap:12px}
+.market-panel>*{margin-top:0!important;margin-bottom:0!important}
+.market-panel .currency-bar{margin:0}
+#view-mine .card-grid.market-grid{grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));
+ gap:10px;margin-top:0}
+#view-mine .gcard.market-card{display:grid;grid-template-columns:104px minmax(0,1fr);
+ column-gap:12px;row-gap:4px;align-items:start;padding:11px;height:auto;min-width:0}
+.market-card .gc-art.rocket-art,.market-card>.gc-art{grid-column:1;grid-row:1/span 5;
+ width:104px;height:100%;min-height:150px;max-height:none;margin:0;align-self:stretch;
+ border-radius:10px;position:relative}
+.market-card .gc-art.rocket-art img{position:absolute;inset:0;width:100%;height:100%;
+ max-height:none;object-fit:cover;transform:none}
+.market-card:hover .gc-art.rocket-art img{transform:none}
+.market-card .gc-art canvas.thumb{width:96px;height:96px}
+.market-card .gc-art .gc-top{position:absolute!important;top:8px;left:8px;right:8px;margin:0;
+ flex-direction:column;align-items:flex-start;gap:6px;flex-wrap:nowrap!important}
+.market-card .tier-chip,.market-card .badge{font-size:10px;letter-spacing:.02em;padding:3px 7px;
+ max-width:100%;white-space:normal;text-align:center;line-height:1.3;border-radius:10px}
+.market-card .gc-top{grid-column:2;justify-content:flex-start;gap:6px;flex-wrap:wrap}
+.market-card .gc-name{grid-column:2;font-size:18px;line-height:1.2;margin:0;min-height:0;
+ white-space:normal;overflow-wrap:anywhere}
+.market-card .market-seller,.market-card .gc-sub,.market-card .pm-people{grid-column:2;
+ margin-top:0;font-size:12px;line-height:1.45;color:var(--muted)}
+.market-card .market-seller b,.market-card .pm-people b{color:var(--ink)}
+.market-card .gc-trait{grid-column:2;margin-top:0;min-height:0;gap:2px}
+.market-card .gc-trait span{font-size:12px;line-height:1.4;white-space:normal}
+.market-card .stat{grid-column:2;margin-top:2px;min-width:0}
+.market-card .stat-head{margin-bottom:3px;font-size:10px}
+.market-card .stat-head b{font-size:13px}
+.market-card .bar{height:6px}
+.market-card .stat-grid{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:6px;margin-top:6px}
+.market-card .stat-cell{height:auto;min-height:44px;padding:5px 4px;display:flex;
+ flex-direction:column;justify-content:center;gap:2px}
+.market-card .stat-cell label{font-size:10px;margin:0}
+.market-card .stat-cell output{font-size:14px}
+.market-card .price-row{grid-column:1/-1;margin-top:6px}
+.market-card .gc-spacer{display:none}
+.market-card .gc-notes{grid-column:1/-1;min-height:0;margin-top:0}
+.market-card .gc-notes:empty{display:none}
+.market-card .gc-note{grid-column:1/-1;margin-top:6px;font-size:11.5px;line-height:1.5}
+.market-card .gc-cta{grid-column:1/-1;margin-top:6px;padding-top:0}
+.market-card .gc-cta .btn{width:100%;min-height:48px;padding:10px 14px;margin-top:0}
+.market-card .pm-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:8px;margin-top:6px}
+.market-card .pm-actions .gc-cta{grid-column:auto;margin-top:0}
+.market-card .pm-actions .btn{width:100%;min-height:48px;padding:10px 8px;white-space:normal}
+.market-card .pm-offer{grid-column:1/-1;margin-top:0}
+.market-panel .market-form{margin-top:0}
+#view-mine .market-card .gc-top{justify-content:flex-start!important}
+#view-mine .market-card .stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:2px}
+#view-mine .market-card .stat-cell{min-height:40px}
+#view-mine .market-card .price-row{margin-top:2px;padding-block:7px}
+#view-mine .market-card .gc-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px}
+#view-mine .market-card .gc-notes .gc-note{grid-column:auto;margin:0;white-space:normal;font-size:11px;line-height:1.35}
+#view-mine .market-card .gc-cta{margin-top:2px}
+.market-panel{padding:10px;gap:8px}
+.market-panel .currency-bar .cur-chip{min-height:30px;padding-block:4px}
+#view-mine .gcard.market-card{padding:9px;row-gap:2px}
+#view-mine .market-card .gc-art.rocket-art,#view-mine .market-card>.gc-art{min-height:132px}
+#view-mine .market-card .gc-trait{flex-direction:row;flex-wrap:wrap;column-gap:8px}
+#view-mine .market-card .gc-trait span{font-size:11.5px;flex:0 1 auto}
+#view-mine .market-card .gc-top{width:100%;margin-inline:0;justify-self:stretch}
+#view-mine .market-card .pm-people b{display:inline}
+#view-mine .planet-market-card>.gc-top{justify-self:start;width:auto}
+#view-mine .market-card .pm-people>div{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap}
+#view-mine .market-card .pm-people .user-link{min-height:0;padding:0;line-height:inherit}
+#view-mine .market-card .gc-name,#view-mine .market-card .gc-sub,
+#view-mine .market-card .market-seller,#view-mine .market-card .pm-people{text-align:left}
+@media(max-width:760px){
+ #view-mine .card-grid.market-grid{grid-template-columns:minmax(0,1fr)}
+ .market-switch button{min-height:52px;padding-inline:6px;font-size:14px}
+ #view-mine .mine-filter-bar.market-filter-bar.open .filter-reset{grid-column:1/-1}
+}
+
 /* ═══ 최상단 헤더 버튼 재디자인 (2026-12-25, 입체) ═══
    캡슐 바(너무 심플)와 젬 타일(과한 장식) 사이: 로고와 같은 원형
    동전 버튼에 두꺼운 금속 테, 볼록한 유리 돔, 아래쪽 두께 그림자를
@@ -12909,11 +13003,28 @@ function mineTabsHTML(){
  return`<div class="mine-tabs" role="tablist" aria-label="${ko?'보관함 메뉴 구분':'Vault sections'}">${tabs.map(([id,label,sub])=>
   `<button type="button" role="tab" data-mine-tab="${id}" aria-selected="${active===id}" title="${esc(sub)}">${esc(label)}</button>`).join('')}</div>`;
 }
+function marketKind(){return S.mineFilter?.kind==='planetMarket'?'planetMarket':'market'}
+function marketSwitchHTML(){
+ const ko=S.lang==='ko',active=marketKind();
+ const opts=[['market',ko?'로켓 매물':'Rocket listings',S.listings?.length||0],
+  ['planetMarket',ko?'탐사권 매물':'Claim listings',S.pmTotal??S.planetListings?.length??0]];
+ return`<div class="market-switch" role="tablist" aria-label="${ko?'거래소 매물 종류':'Market listing type'}">${opts.map(([id,label,count])=>
+  `<button type="button" role="tab" data-market-kind="${id}" aria-selected="${active===id}"><span>${esc(label)}</span><b>${fmtNum(count)}</b></button>`).join('')}</div>`;
+}
+function bindMarketSwitch(root){
+ root.querySelectorAll('[data-market-kind]').forEach(b=>b.onclick=()=>{
+  if(marketKind()===b.dataset.marketKind)return;
+  S.mineTab='market';
+  S.mineFilter={...S.mineFilter,kind:b.dataset.marketKind,tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
+  if(b.dataset.marketKind==='planetMarket'&&typeof syncPlanetMarketFilter==='function')syncPlanetMarketFilter(false);
+  S.mineResetScroll=true;renderMine();
+ });
+}
 function bindMineTabs(root,rerender){
  root.querySelectorAll('[data-mine-tab]').forEach(b=>b.onclick=()=>{
   if(mineTab()===b.dataset.mineTab&&S.mineFilter.kind==='all')return;
   S.mineTab=b.dataset.mineTab;
-  S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
+  S.mineFilter={q:'',kind:b.dataset.mineTab==='market'?'market':'all',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
   S.mineResetScroll=true;rerender();
  });
  const gearDex=root.querySelector('[data-goto-catalog]');
@@ -12972,7 +13083,7 @@ function mineFilterBarHTML(counts){
   enroute:['recent','dist','grade','name'],past:['recent','dist','grade','name'],
   rockets:['recent','name','priceLow','priceHigh'],telescopes:['recent','name','priceLow','priceHigh'],
   items:['recent','qty','name','grade'],market:['recent','priceLow','priceHigh','name'],
-  planetMarket:['recent']};
+  planetMarket:['recent','priceLow','priceHigh','grade','name']};
  const sortAllowed=sortSets[f.kind]||sortSets.all;
  const sortOpts=[['recent',ft.sortRecent],['dist',ft.sortDist],['grade',ft.sortGrade],
   ['name',ft.sortName],['priceLow',ft.sortPriceLow],['priceHigh',ft.sortPriceHigh],['qty',ft.sortQty]]
@@ -12984,7 +13095,7 @@ function mineFilterBarHTML(counts){
   :!['claims','discoveries','enroute','past','items','planetMarket'].includes(f.kind);
  const originOff=f.kind==='all'?mineTab()!=='planets'&&mineTab()!=='market'
   :!['claims','discoveries','enroute','past','planetMarket'].includes(f.kind);
- const activeN=(f.kind!=='all')+(!!f.tier)+(!!f.rarity)+(!!f.origin)+(!!f.grade)+(f.sort!=='recent');
+ const activeN=((f.kind!=='all'&&mineTab()!=='market'))+(!!f.tier)+(!!f.rarity)+(!!f.origin)+(!!f.grade)+(f.sort!=='recent');
  /* 검색 범위를 placeholder로 알린다: 전체=행성 기록만, 종류 선택=그 종류만 */
  const ko=S.lang==='ko';
  const searchPh={
@@ -13001,13 +13112,13 @@ function mineFilterBarHTML(counts){
   items:ko?'아이템 이름 검색':'Search items',
   market:ko?'로켓 매물 검색':'Search rocket listings',
   planetMarket:ko?'탐사권 매물 검색':'Search claim listings'}[f.kind]||ownT().mineSearch;
- return`<div class="filter-bar mine-filter-bar${S.filterOpen.mine?' open':''}" role="search">
+ return`<div class="filter-bar mine-filter-bar${mineTab()==='market'?' market-filter-bar':''}${S.filterOpen.mine?' open':''}" role="search">
   <div class="filter-row">
    ${filterField('mineSearch',ft.search,
      `<input id="mineSearch" type="search" placeholder="${esc(searchPh)}" value="${esc(f.q)}">`,'grow')}
    ${filterExpandBtn('mine',activeN)}
    <div class="filter-more">
-   ${filterField('mineKind',ft.kind,selectHTML('mineKind',kindOpts,f.kind),'half')}
+   ${mineTab()==='market'?'':filterField('mineKind',ft.kind,selectHTML('mineKind',kindOpts,f.kind),'half')}
    ${filterField('mineTier',ft.tier,selectHTML('mineTier',tierOpts,String(f.tier),tierOff),'half')}
    ${filterField('mineRarity',ft.rarity,selectHTML('mineRarity',rarityOptions(),f.rarity,rarityOff),'half')}
    ${filterField('mineOrigin',ft.origin,selectHTML('mineOrigin',originOpts,f.origin,originOff),'half')}
@@ -13019,22 +13130,27 @@ function mineFilterBarHTML(counts){
 }
 function bindMineFilter(root){
  const f=S.mineFilter;
- bindFilterSearch('mineSearch',v=>{f.q=v;S.mineOpen={};renderMine()});
+ bindFilterSearch('mineSearch',v=>{f.q=v;S.mineOpen={};
+  if(mineTab()==='market'&&marketKind()==='planetMarket'&&typeof syncPlanetMarketFilter==='function')syncPlanetMarketFilter(true);
+  renderMine()});
  const bind=(id,key)=>{const n=$(id);if(n)n.onchange=()=>{f[key]=n.value;
   if(key==='kind'){
    /* 적용 불가 필터는 비활성 표시만 하고 값은 보존한다 (다른 종류로 돌아오면 그대로 적용) */
    const sets={claims:['recent','dist','grade','name'],discoveries:['recent','dist','grade','name'],
     enroute:['recent','dist','grade','name'],past:['recent','dist','grade','name'],
     rockets:['recent','name','priceLow','priceHigh'],telescopes:['recent','name','priceLow','priceHigh'],
-    items:['recent','qty','name','grade'],market:['recent','priceLow','priceHigh','name'],planetMarket:['recent']};
+    items:['recent','qty','name','grade'],market:['recent','priceLow','priceHigh','name'],planetMarket:['recent','priceLow','priceHigh','grade','name']};
    if(sets[f.kind]&&!sets[f.kind].includes(f.sort))f.sort='recent';
   }
+  if(mineTab()==='market'&&marketKind()==='planetMarket'&&typeof syncPlanetMarketFilter==='function')syncPlanetMarketFilter(true);
   renderMine()}};
  bind('mineKind','kind');bind('mineTier','tier');bind('mineRarity','rarity');
  const kindSel=$('mineKind');if(kindSel){const prev=kindSel.onchange;kindSel.onchange=e=>{prev?.(e);if(f.kind!=='all')S.mineTab=mineTabForKind(f.kind)};}
  bind('mineOrigin','origin');bind('mineSort','sort');
  const reset=$('mineReset');
- if(reset)reset.onclick=()=>{S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};renderMine()};
+ if(reset)reset.onclick=()=>{S.mineFilter={q:'',kind:mineTab()==='market'?marketKind():'all',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
+  if(mineTab()==='market'&&marketKind()==='planetMarket'&&typeof syncPlanetMarketFilter==='function')syncPlanetMarketFilter(true);
+  renderMine()};
 }
 /* 내가 산 장비: 탐사 장비(로켓·망원경·아이템·코스메틱 상점)에서
    산 것을 보관함 보유 장비 탭 맨 위에서 한눈에 확인한다.
@@ -13356,7 +13472,7 @@ async function craftRocket(tier){
   if(S.route==='mine')renderMine();
  }
 }
-function marketHTML(){
+function marketHTML(bare=false){
  const w=S.wallet||{credits:0};
  const shown=S.marketShown||12;
  let listings=S.listings;
@@ -13382,12 +13498,12 @@ function marketHTML(){
   const shortNote=(!l.is_mine&&short)?t().shortCredits(fmtNum(short)):'';
   const cta=l.is_mine
    ?`<button class="btn" data-cancel-listing="${l.id}" ${busy?'disabled':''}>${t().cancelListing}</button>`
-   :`<button class="btn craft-btn" data-buy-listing="${l.id}" ${busy||short?'disabled':''} aria-busy="${busy}">${busy?t().buying:t().buy}</button>`;
-  return`<article class="gcard tier-${r.tier}">
+   :`<button class="btn craft-btn" data-buy-listing="${l.id}" ${busy||short?'disabled':''} aria-busy="${busy}">${busy?t().buying:(S.lang==='ko'?'로켓 구매하기':'Buy rocket')}</button>`;
+  return`<article class="gcard market-card rocket-market-card tier-${r.tier}">
    ${rocketArtHTML(r.tier,`<div class="gc-top"><span class="tier-chip">${esc(rocketTierLabel(r.tier))}</span>
-    ${l.is_mine?`<span class="badge owned">${esc(t().badgeMine)}</span>`
-              :`<span class="badge">${esc(t().sellerIs(l.seller_name||'—'))}</span>`}</div>`,0,r.variant_id)}
+    ${l.is_mine?`<span class="badge owned">${esc(t().badgeMine)}</span>`:''}</div>`,0,r.variant_id)}
    <div class="gc-name">${esc(rocketName(r))}</div>
+   <div class="market-seller">${l.is_mine?esc(S.lang==='ko'?'내 매물':'Your listing'):esc(t().sellerIs(l.seller_name||'—'))}</div>
    ${rocketTraitHTML(r.tier)}
    ${statBar(t().statSpeed,'×'+factor.toFixed(2),speedPct(factor))}
    ${statBar(t().statHull,r.durability!=null?r.durability+'%':'—',r.durability??0,'hull')}
@@ -13399,7 +13515,7 @@ function marketHTML(){
    <div class="price-row"><span class="p-label">${esc(t().listPrice)}</span>
     <span class="p-val">${curIcon('credits')}${fmtNum(l.price_credits)} <small>${esc(t().evCredits)}</small></span></div>
    <div class="gc-spacer"></div>
-   <div class="gc-notes">${notes.length?`<div class="gc-note">${notes.map(esc).join('<br>')}</div>`:''}
+   <div class="gc-notes">${notes.length?`<div class="gc-note">${notes.map(esc).join(' · ')}</div>`:''}
    ${shortNote?`<div class="gc-note warn">${esc(shortNote)}</div>`:''}</div>
    <div class="gc-cta">${cta}</div>
   </article>`;
@@ -13416,13 +13532,13 @@ function marketHTML(){
     <button class="btn gold" type="submit" ${S.marketBusy==='list'?'disabled':''}>${S.marketBusy==='list'?t().listing:t().listBtn}</button>
    </div>
   </form>`:`<p class="note">${t().noListable}</p>`;
- return mineAccordion('market',t().market,
-  `${listings.length} / ${S.listings.length}`,
-  `<div class="currency-bar">${curChip('credits',t().curCredits,fmtNum(w.credits||0))}</div>
-  ${listings.length?`<div class="card-grid">${cards}</div>`+
+ const body=`<div class="currency-bar">${curChip('credits',t().curCredits,fmtNum(w.credits||0))}</div>
+  ${listings.length?`<div class="card-grid market-grid">${cards}</div>`+
     (listings.length>shown?`<div class="actions"><button class="btn" data-market-more>${t().more} (${shown} / ${listings.length})</button></div>`:'')
     :`<div class="empty"><p>${(mineQueryFor('market')||S.mineFilter.tier)?esc(filterT().noMatch):t().marketEmpty}</p></div>`}
-  ${form}`,true);
+  ${form}`;
+ if(bare)return`<section class="market-panel" data-mine-section="market" aria-label="${esc(t().market)}">${body}</section>`;
+ return mineAccordion('market',t().market,`${listings.length} / ${S.listings.length}`,body,true);
 }
 async function refreshMarketData(){
  const [rd,md]=await Promise.all([
@@ -13646,9 +13762,8 @@ function renderMine(){
   +(mineKindVisible('telescopes')?safe(()=>telescopeSectionHTML(false)):'')
   +(mineKindVisible('rockets')?safe(()=>hangarHTML(false)):'')
   +(mineKindVisible('items')?safe(inventorySectionHTML):'');
- const marketSections=
-  (mineKindVisible('market')?safe(marketHTML):'')
-  +(mineKindVisible('planetMarket')?safe(planetMarketHTML):'');
+ const marketSections=marketSwitchHTML()
+  +(marketKind()==='planetMarket'?safe(()=>planetMarketHTML(true)):safe(()=>marketHTML(true)));
  const tabNote={
   planets:ko?`<b>행성 기록</b>입니다. 발견·보유·항행 중인 행성과 행성 수집률이 여기에 모입니다.`:`<b>World records</b>: discovered, held and in-transit worlds plus planet collection progress.`,
   gear:ko?`<b>보유 장비</b>입니다. 내가 가진 망원경·로켓·아이템을 장착하고 사용합니다. 전체 장비 목록은 탐사 장비에서 비교하세요.`:`<b>Owned gear</b>: equip and use your scopes, rockets and items. Compare the full set under Exploration Gear.`,
@@ -13690,7 +13805,7 @@ function renderMine(){
  if(listForm)listForm.onsubmit=e=>{e.preventDefault();marketAction('list')};
  /* 바인딩 중 오류가 나도 이미 그린 화면을 오류 화면으로 교체하지 않는다 */
  try{
-  bindMineTabs(el,renderMine);bindMineAccordions(el,renderMine);bindPurchasedGear(el);bindCollectionGrades(el);bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindTeleport(el);bindDaily(el);
+  bindMineTabs(el,renderMine);bindMarketSwitch(el);bindMineAccordions(el,renderMine);bindPurchasedGear(el);bindCollectionGrades(el);bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindTeleport(el);bindDaily(el);
   bindMineFilter(el);bindAchievements(el);bindOutpost(el);bindItems(el);bindPlanetMarket(el);bindOnboarding(el);bindEnhance(el);bindRefine(el);tickCountdowns();
  }catch(e){}
  el.scrollTop=prevScroll;
@@ -16361,9 +16476,17 @@ async function loadPlanetMarketData(){
  })();
  return S.pmLoading;
 }
+function syncPlanetMarketFilter(reload=false){
+ const f=S.mineFilter||{};
+ S.pmFilter={q:f.q||'',rarity:f.rarity||'',origin:f.origin||'',sort:f.sort||'recent'};
+ S.pmShown=12;
+ if(!reload)return;
+ clearTimeout(S.pmSearchTimer);
+ S.pmSearchTimer=setTimeout(async()=>{await loadPlanetMarketData();rerenderMineView()},350);
+}
 function pmFiltered(){
  const f=S.pmFilter,q=f.q.trim().toLowerCase();
- const mf=(S.user&&S.mineFilter?.kind==='planetMarket'&&mineFilterActive())?S.mineFilter:null;
+ const mf=(S.user&&S.mineFilter?.kind==='planetMarket')?S.mineFilter:null;
  const mq=mf?mf.q.trim().toLowerCase():'';
  let list=S.planetListings.filter(l=>
   matchQuery(q,l.name,l.nickname,l.seller_name,l.discoverer_name) /* 서버 q와 동일 범위(호스트명 제외): 즉시 결과와 서버 응답 후 결과가 달라지지 않게 */
@@ -16373,10 +16496,11 @@ function pmFiltered(){
   &&(!mf?.rarity||l.rarity===mf.rarity)
   &&(!mf?.origin||(mf.origin==='theoretical')===!!l.is_theoretical));
  const grade=l=>({common:1,rare:2,epic:3,legendary:4}[l.rarity]||0);
- if(f.sort==='priceLow')list=[...list].sort((a,b)=>a.price-b.price);
- else if(f.sort==='priceHigh')list=[...list].sort((a,b)=>b.price-a.price);
- else if(f.sort==='grade')list=[...list].sort((a,b)=>grade(b)-grade(a));
- else if(f.sort==='name')list=[...list].sort((a,b)=>a.name.localeCompare(b.name));
+ const sort=mf?.sort||f.sort;
+ if(sort==='priceLow')list=[...list].sort((a,b)=>a.price-b.price);
+ else if(sort==='priceHigh')list=[...list].sort((a,b)=>b.price-a.price);
+ else if(sort==='grade')list=[...list].sort((a,b)=>grade(b)-grade(a));
+ else if(sort==='name')list=[...list].sort((a,b)=>a.name.localeCompare(b.name));
  else list=[...list].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
  return list;
 }
@@ -16384,24 +16508,10 @@ function rerenderMineView(){
  if(S.route!=='mine')return;
  if(S.user)renderMine();else renderGuestMine();
 }
-function planetMarketHTML(){
+function planetMarketHTML(bare=false){
  const rt=roadT(),f=S.pmFilter,ft=filterT();
  const list=pmFiltered(),shown=S.pmShown||12;
  const w=S.wallet||{credits:0};
- const originOpts=[['',ft.all+' · '+ft.origin],['observed',ft.originObserved],['theoretical',ft.originTheoretical]]
-  .map(([v,label])=>`<option value="${v}">${esc(label)}</option>`).join('');
- const sortOpts=[['recent',rt.pmSortRecent],['priceLow',ft.sortPriceLow],['priceHigh',ft.sortPriceHigh],
-  ['grade',ft.sortGrade],['name',ft.sortName]]
-  .map(([v,label])=>`<option value="${v}">${esc(label)}</option>`).join('');
- const filterBar=`<div class="filter-bar${S.filterOpen.pm?' open':''}" role="search"><div class="filter-row">
-   ${filterField('pmSearch',ft.search,`<input id="pmSearch" type="search" placeholder="${esc(rt.pmSearchPh)}" value="${esc(f.q)}">`,'grow')}
-   ${filterExpandBtn('pm',(!!f.rarity)+(!!f.origin)+(f.sort!=='recent'))}
-   <div class="filter-more">
-   ${filterField('pmRarity',ft.rarity,selectHTML('pmRarity',rarityOptions(),f.rarity),'half')}
-   ${filterField('pmOrigin',ft.origin,selectHTML('pmOrigin',originOpts,f.origin),'half')}
-   ${filterField('pmSort',ft.sort,selectHTML('pmSort',sortOpts,f.sort),'half')}
-   <button type="button" class="btn filter-reset" id="pmReset">${esc(ft.reset)}</button></div></div>
-  <div class="filter-meta"><span>${ft.result(fmtNum(Math.min(shown,list.length)),fmtNum(list.length))}</span></div></div>`;
  let body;
  if(!S.pmLoaded)body=`<div class="empty"><p>${esc(rt.pmLoading)}</p></div>`;
  else if(S.pmError&&!S.planetListings.length)
@@ -16413,30 +16523,30 @@ function planetMarketHTML(){
    const short=Math.max(0,l.price-(w.credits||0));
    const cta=l.is_mine
     ?`<button class="btn" data-pm-cancel="${esc(l.id)}" ${busy?'disabled':''}>${esc(rt.pmCancel)}</button>`
-    :`<button class="btn craft-btn" data-pm-buy="${esc(l.id)}" ${busy?'disabled':''} aria-busy="${busy}">${busy?esc(rt.pmBuying):esc(rt.pmBuy)}</button>`;
+    :`<button class="btn craft-btn" data-pm-buy="${esc(l.id)}" ${busy||short?'disabled':''} aria-busy="${busy}">${busy?esc(rt.pmBuying):esc(rt.pmBuy)}</button>`;
    const offerRow=l.is_mine?'':`<div class="pm-offer">
      <input type="number" inputmode="decimal" min="10" step="10" inputmode="numeric" data-pm-offer-input="${esc(l.id)}"
       placeholder="${esc(rt.pmOfferPh)}" aria-label="${esc(rt.pmOffer)} — ${esc(l.name)}">
      <button type="button" class="btn" data-pm-offer="${esc(l.id)}" ${busy?'disabled':''}>${esc(rt.pmOfferSend)}</button></div>`;
-   return`<article class="gcard rar-${esc(l.rarity||'common')}">
+   return`<article class="gcard market-card planet-market-card rar-${esc(l.rarity||'common')}">
     <div class="gc-top"><span class="tier-chip">${esc(rarityText(l.rarity)||t().unknown)}</span>${originBadgeHTML(l)}
      ${l.is_mine?`<span class="badge owned">${esc(rt.pmMine)}</span>`:''}</div>
     <div class="gc-art"><canvas class="thumb" width="296" height="296" data-pm-thumb="${l.visual_seed??''}" aria-hidden="true"></canvas></div>
     <div class="gc-name" title="${esc(l.name)}">${esc(l.name)}</div>
     ${l.nickname?`<div class="gc-sub">“${esc(l.nickname)}”</div>`:''}
     ${l.host_name?`<div class="gc-sub">${esc(l.host_name)}</div>`:''}
-    <div class="pm-people">${esc(rt.pmSeller)} — <b>${userLinkHTML(l.seller_id,l.seller_name)}</b>
-     ${l.discoverer_name?`<br>${esc(rt.pmDiscoverer)} — <b>${userLinkHTML(l.discoverer_id,l.discoverer_name)}</b>`:''}
-     ${l.created_at?`<br>${esc(rt.pmListedAt(dateText(l.created_at)))}`:''}</div>
+    <div class="pm-people"><div><span>${esc(rt.pmSeller)} —</span><b>${userLinkHTML(l.seller_id,l.seller_name)}</b></div>
+     ${l.discoverer_name?`<div><span>${esc(rt.pmDiscoverer)} —</span><b>${userLinkHTML(l.discoverer_id,l.discoverer_name)}</b></div>`:''}
+     ${l.created_at?`<div>${esc(rt.pmListedAt(dateText(l.created_at)))}</div>`:''}</div>
     <div class="price-row"><span class="p-label">${esc(rt.pmPrice)}</span>
      <span class="p-val">${curIcon('credits')}${fmtNum(l.price)} <small>${esc(t().evCredits)}</small></span></div>
     ${!l.is_mine&&S.user&&short?`<div class="gc-note warn">${esc(rt.pmShort(fmtNum(short)))}</div>`:''}
     <div class="gc-spacer"></div>
-    <div class="gc-cta">${cta}</div>${offerRow}
-    ${l.planet_id?`<div class="gc-cta"><button class="btn" data-pm-open="${esc(l.planet_id)}">${esc(rt.pmViewPlanet)}</button></div>`:''}
+    <div class="pm-actions"><div class="gc-cta">${cta}</div>
+    ${l.planet_id?`<div class="gc-cta"><button class="btn" data-pm-open="${esc(l.planet_id)}">${esc(rt.pmViewPlanet)}</button></div>`:''}</div>${offerRow}
    </article>`;
   }).join('');
-  body=`<div class="card-grid">${cards}</div>`+
+  body=`<div class="card-grid market-grid">${cards}</div>`+
    (list.length>shown?`<div class="actions"><button class="btn" data-pm-more>${esc(t().more)} (${shown} / ${list.length})</button></div>`:'');
  }else body=`<div class="empty"><p>${esc((S.planetListings.length||S.pmTotal||f.q||f.rarity||f.origin)?ft.noMatch:rt.pmEmpty)}</p></div>`;
  let listForm='';
@@ -16457,10 +16567,11 @@ function planetMarketHTML(){
    :`<h3 class="road-subhead">${esc(rt.pmListTitle)}</h3><p class="note">${esc(rt.pmNoListable)}</p>`;
  }else listForm='';
  const offersHTML=S.user?offerSectionHTML('received')+offerSectionHTML('sent'):'';
+ const panelBody=`${S.user?`<div class="currency-bar">${curChip('credits',t().curCredits,fmtNum(w.credits||0))}</div>`:''}
+  ${body}${listForm}${offersHTML}`;
+ if(bare)return`<section class="market-panel" data-mine-section="planetMarket" aria-label="${esc(rt.pmTitle)}">${panelBody}</section>`;
  return mineAccordion('planetMarket',esc(rt.pmTitle),
-  `${list.length} / ${S.pmTotal??S.planetListings.length}`,
-  `${S.user?`<div class="currency-bar">${curChip('credits',t().curCredits,fmtNum(w.credits||0))}</div>`:''}
-  ${filterBar}${body}${listForm}${offersHTML}`,false);
+  `${list.length} / ${S.pmTotal??S.planetListings.length}`,panelBody,false);
 }
 function offerSectionHTML(dir){
  const rt=roadT();
@@ -16495,15 +16606,6 @@ function bindPlanetMarket(root){
   const l=bySeed.get(cv.dataset.pmThumb)||{visual_seed:+cv.dataset.pmThumb||999};
   drawThumb(cv,l);
  });
- bindFilterSearch('pmSearch',v=>{S.pmFilter.q=v;S.pmShown=12;
-  clearTimeout(S.pmSearchTimer);
-  S.pmSearchTimer=setTimeout(async()=>{await loadPlanetMarketData();rerenderMineView()},350);
-  rerenderMineView()});
- const bindSel=(id,key)=>{const n=$(id);if(n)n.onchange=async()=>{S.pmFilter[key]=n.value;S.pmShown=12;await loadPlanetMarketData();rerenderMineView()}};
- bindSel('pmRarity','rarity');bindSel('pmOrigin','origin');bindSel('pmSort','sort');
- const reset=$('pmReset');
- if(reset)reset.onclick=async()=>{S.pmFilter={q:'',rarity:'',origin:'',sort:'recent'};S.pmShown=12;
-  rerenderMineView();await loadPlanetMarketData();rerenderMineView()};
  const more=root.querySelector('[data-pm-more]');
  if(more)more.onclick=()=>{S.pmShown=(S.pmShown||12)+12;rerenderMineView()};
  const retry=root.querySelector('[data-pm-retry]');
@@ -17621,6 +17723,12 @@ function routeFromHash(){
   location.hash='#/hunt';return;
  }
  if(h==='mine'){enterMine();return}
+ if(h==='market'||h==='market/rockets'||h==='market/planets'){
+  S.mineTab='market';
+  S.mineFilter={q:'',kind:h==='market/planets'?'planetMarket':'market',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
+  if(h==='market/planets'&&typeof syncPlanetMarketFilter==='function')syncPlanetMarketFilter(false);
+  enterMine();return;
+ }
  if(h==='event'){enterEvent();return}
  if(h==='ranking'){enterRanking();return}
  if(h==='catalog'){enterCatalog();return}
