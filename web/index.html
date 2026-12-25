@@ -1377,7 +1377,7 @@ body.scope-full-open{overflow:hidden}
   .list-page{padding-bottom:110px}
   .banner-row .b-name{white-space:nowrap}
   .banner-row .b-meta{white-space:normal;text-align:right;font-size:11px}
-  #tabbar{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:linear-gradient(0deg,rgba(4,5,8,.97) 72%,rgba(4,5,8,.82));border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  #tabbar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:20;background:linear-gradient(0deg,rgba(4,5,8,.97) 72%,rgba(4,5,8,.82));border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
   #tabbar button{background:none;border:none;border-top:1px solid transparent;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--faint);cursor:pointer;min-height:60px;text-transform:uppercase;padding-left:.14em}
   #tabbar button[aria-current="page"]{color:var(--ink);border-top-color:var(--gold)}
   main{padding-bottom:60px}
@@ -5657,7 +5657,7 @@ body:not([data-view="planet"]) #traj{display:none!important}
 @media(max-width:760px){.loop-next{grid-template-columns:1fr}.loop-next .btn{width:100%}.quick-dock{grid-template-columns:repeat(2,1fr)}}
 @media(prefers-reduced-motion:reduce){.quick-dock button:active,.dr-nick-chip:active,.btn:active{transform:none}}
 /* 메뉴 정보구조: 보관함=행성 기록, 보유 장비/거래소/성장 분리, 도감=탐사 장비 */
-.mine-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0 8px;padding:6px;border-radius:20px;border:1px solid rgba(200,216,238,.24);background:linear-gradient(160deg,rgba(34,47,68,.72),rgba(7,11,18,.92));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 38px rgba(0,0,0,.42)}
+.mine-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 8px;padding:6px;border-radius:20px;border:1px solid rgba(200,216,238,.24);background:linear-gradient(160deg,rgba(34,47,68,.72),rgba(7,11,18,.92));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 38px rgba(0,0,0,.42)}
 .mine-tabs button{min-width:0;min-height:52px;padding:8px 4px;border-radius:15px;border:1px solid transparent;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.015));color:#c3cede;font:inherit;font-size:13px;font-weight:800;letter-spacing:.01em;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
 .mine-tabs button small{display:block;margin-top:2px;font-size:10.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mine-tabs button[aria-selected="true"]{color:#241806;background:linear-gradient(180deg,var(--accent-hi),var(--accent) 55%,var(--accent-lo));border-color:rgba(255,240,205,.85);box-shadow:0 10px 26px rgba(var(--accent-rgb),.34),inset 0 1px 0 rgba(255,255,255,.85)}
@@ -6313,17 +6313,17 @@ button.collection-grade.active .cg-stats{border-color:rgba(232,201,122,.5)}
 /* 보관함 필터: 펼치든 접든 검색·필터 버튼은 같은 첫 줄에 고정하고,
    선택 항목은 아래 2열 균등 그리드로만 늘어난다. */
 @media(max-width:760px){
-#view-mine .mine-filter-bar .filter-row{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;align-items:stretch}
-#view-mine .mine-filter-bar .filter-field.grow{grid-column:1;min-width:0}
-#view-mine .mine-filter-bar .filter-expand{grid-column:2;width:96px;min-width:96px;height:48px;min-height:48px;justify-content:center;align-self:stretch}
-#view-mine .mine-filter-bar .filter-more{display:none}
-#view-mine .mine-filter-bar.open .filter-more{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
-#view-mine .mine-filter-bar .filter-more .filter-field{min-width:0;width:100%}
-#view-mine .mine-filter-bar .filter-more .csel,#view-mine .mine-filter-bar .filter-more select{width:100%;min-width:0}
-#view-mine .mine-filter-bar .filter-more .csel-btn{height:48px;min-height:48px}
-#view-mine .mine-filter-bar .filter-reset{width:100%;height:48px;min-height:48px;align-self:stretch}
+:is(#view-mine,#view-market) .mine-filter-bar .filter-row{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;align-items:stretch}
+:is(#view-mine,#view-market) .mine-filter-bar .filter-field.grow{grid-column:1;min-width:0}
+:is(#view-mine,#view-market) .mine-filter-bar .filter-expand{grid-column:2;width:96px;min-width:96px;height:48px;min-height:48px;justify-content:center;align-self:stretch}
+:is(#view-mine,#view-market) .mine-filter-bar .filter-more{display:none}
+:is(#view-mine,#view-market) .mine-filter-bar.open .filter-more{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+:is(#view-mine,#view-market) .mine-filter-bar .filter-more .filter-field{min-width:0;width:100%}
+:is(#view-mine,#view-market) .mine-filter-bar .filter-more .csel,:is(#view-mine,#view-market) .mine-filter-bar .filter-more select{width:100%;min-width:0}
+:is(#view-mine,#view-market) .mine-filter-bar .filter-more .csel-btn{height:48px;min-height:48px}
+:is(#view-mine,#view-market) .mine-filter-bar .filter-reset{width:100%;height:48px;min-height:48px;align-self:stretch}
 }
-#view-mine .mine-filter-bar .csel>select{opacity:0!important}
+:is(#view-mine,#view-market) .mine-filter-bar .csel>select{opacity:0!important}
 #view-catalog .cat-tabs,#view-shop .cat-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
  width:100%;box-sizing:border-box;margin:0}
 #view-catalog .cat-tabs button,#view-shop .cat-tabs button{min-width:0;white-space:nowrap;
@@ -6711,6 +6711,17 @@ button.collection-grade.active .cg-stats{border-color:rgba(232,201,122,.5)}
   min-height:48px;padding:10px 14px;margin-top:6px}
 }
 
+/* 장터는 보관함 안 탭이 아니라 최상위 메뉴다 (2026-12-25):
+   다른 탐사대장이 올린 매물을 하단 메뉴에서 바로 찾는다. */
+body[data-view="market"] #planetWrap{opacity:0!important;visibility:hidden}
+body[data-view="market"] .scrim{opacity:.82}
+.market-lead{margin:0;padding:10px 12px;border-radius:14px;font-size:13px;line-height:1.45;
+ color:#ffe9bb;border:1px solid rgba(232,201,122,.42);
+ background:linear-gradient(160deg,rgba(232,201,122,.16),rgba(7,11,18,.88))}
+.market-lead b{color:#fff}
+/* 하단 메뉴 7개(장터 추가): 탐사 장비 라벨이 잘리지 않게 */
+#tabbar button{font-size:11px!important;letter-spacing:0;padding-inline:1px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#view-market .list-page{gap:8px}
 /* 거래소 매물 (2026-12-25): 로켓/탐사권을 바로 고르고, 매물은
    1열 가로 카드로 보여 가격·판매자·구매 버튼이 첫 화면에 들어오게 한다. */
 .market-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
@@ -6733,9 +6744,9 @@ button.collection-grade.active .cg-stats{border-color:rgba(232,201,122,.5)}
  display:flex;flex-direction:column;gap:12px}
 .market-panel>*{margin-top:0!important;margin-bottom:0!important}
 .market-panel .currency-bar{margin:0}
-#view-mine .card-grid.market-grid{grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));
+:is(#view-mine,#view-market) .card-grid.market-grid{grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));
  gap:10px;margin-top:0}
-#view-mine .gcard.market-card{display:grid;grid-template-columns:104px minmax(0,1fr);
+:is(#view-mine,#view-market) .gcard.market-card{display:grid;grid-template-columns:104px minmax(0,1fr);
  column-gap:12px;row-gap:4px;align-items:start;padding:11px;height:auto;min-width:0}
 .market-card .gc-art.rocket-art,.market-card>.gc-art{grid-column:1;grid-row:1/span 5;
  width:104px;height:100%;min-height:150px;max-height:none;margin:0;align-self:stretch;
@@ -6779,30 +6790,30 @@ button.collection-grade.active .cg-stats{border-color:rgba(232,201,122,.5)}
 .market-card .pm-actions .btn{width:100%;min-height:48px;padding:10px 8px;white-space:normal}
 .market-card .pm-offer{grid-column:1/-1;margin-top:0}
 .market-panel .market-form{margin-top:0}
-#view-mine .market-card .gc-top{justify-content:flex-start!important}
-#view-mine .market-card .stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:2px}
-#view-mine .market-card .stat-cell{min-height:40px}
-#view-mine .market-card .price-row{margin-top:2px;padding-block:7px}
-#view-mine .market-card .gc-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px}
-#view-mine .market-card .gc-notes .gc-note{grid-column:auto;margin:0;white-space:normal;font-size:11px;line-height:1.35}
-#view-mine .market-card .gc-cta{margin-top:2px}
+:is(#view-mine,#view-market) .market-card .gc-top{justify-content:flex-start!important}
+:is(#view-mine,#view-market) .market-card .stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:2px}
+:is(#view-mine,#view-market) .market-card .stat-cell{min-height:40px}
+:is(#view-mine,#view-market) .market-card .price-row{margin-top:2px;padding-block:7px}
+:is(#view-mine,#view-market) .market-card .gc-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px}
+:is(#view-mine,#view-market) .market-card .gc-notes .gc-note{grid-column:auto;margin:0;white-space:normal;font-size:11px;line-height:1.35}
+:is(#view-mine,#view-market) .market-card .gc-cta{margin-top:2px}
 .market-panel{padding:10px;gap:8px}
 .market-panel .currency-bar .cur-chip{min-height:30px;padding-block:4px}
-#view-mine .gcard.market-card{padding:9px;row-gap:2px}
-#view-mine .market-card .gc-art.rocket-art,#view-mine .market-card>.gc-art{min-height:132px}
-#view-mine .market-card .gc-trait{flex-direction:row;flex-wrap:wrap;column-gap:8px}
-#view-mine .market-card .gc-trait span{font-size:11.5px;flex:0 1 auto}
-#view-mine .market-card .gc-top{width:100%;margin-inline:0;justify-self:stretch}
-#view-mine .market-card .pm-people b{display:inline}
-#view-mine .planet-market-card>.gc-top{justify-self:start;width:auto}
-#view-mine .market-card .pm-people>div{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap}
-#view-mine .market-card .pm-people .user-link{min-height:0;padding:0;line-height:inherit}
-#view-mine .market-card .gc-name,#view-mine .market-card .gc-sub,
-#view-mine .market-card .market-seller,#view-mine .market-card .pm-people{text-align:left}
+:is(#view-mine,#view-market) .gcard.market-card{padding:9px;row-gap:2px}
+:is(#view-mine,#view-market) .market-card .gc-art.rocket-art,:is(#view-mine,#view-market) .market-card>.gc-art{min-height:132px}
+:is(#view-mine,#view-market) .market-card .gc-trait{flex-direction:row;flex-wrap:wrap;column-gap:8px}
+:is(#view-mine,#view-market) .market-card .gc-trait span{font-size:11.5px;flex:0 1 auto}
+:is(#view-mine,#view-market) .market-card .gc-top{width:100%;margin-inline:0;justify-self:stretch}
+:is(#view-mine,#view-market) .market-card .pm-people b{display:inline}
+:is(#view-mine,#view-market) .planet-market-card>.gc-top{justify-self:start;width:auto}
+:is(#view-mine,#view-market) .market-card .pm-people>div{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap}
+:is(#view-mine,#view-market) .market-card .pm-people .user-link{min-height:0;padding:0;line-height:inherit}
+:is(#view-mine,#view-market) .market-card .gc-name,:is(#view-mine,#view-market) .market-card .gc-sub,
+:is(#view-mine,#view-market) .market-card .market-seller,:is(#view-mine,#view-market) .market-card .pm-people{text-align:left}
 @media(max-width:760px){
- #view-mine .card-grid.market-grid{grid-template-columns:minmax(0,1fr)}
+ :is(#view-mine,#view-market) .card-grid.market-grid{grid-template-columns:minmax(0,1fr)}
  .market-switch button{min-height:52px;padding-inline:6px;font-size:14px}
- #view-mine .mine-filter-bar.market-filter-bar.open .filter-reset{grid-column:1/-1}
+ :is(#view-mine,#view-market) .mine-filter-bar.market-filter-bar.open .filter-reset{grid-column:1/-1}
 }
 
 /* ═══ 최상단 헤더 버튼 재디자인 (2026-12-25, 입체) ═══
@@ -7682,6 +7693,7 @@ main .view:has(>.list-page){padding-top:0!important}
     <section class="view" id="view-ranking"></section>
     <section class="view" id="view-event"></section>
     <section class="view" id="view-catalog"></section>
+    <section class="view" id="view-market"></section>
     <section class="view" id="view-board"></section>
     <section class="view" id="view-shop"></section>
     <section class="view" id="view-guild"></section>
@@ -7724,7 +7736,7 @@ main .view:has(>.list-page){padding-top:0!important}
 <script>
 /* ════════════════ FIRST LIGHT — 조준 탐사 · 발사 상태 기계 · 보관함 ════════════════ */
 const I18N={
-ko:{nav:{hunt:"탐사",mine:"보관함",event:"이벤트",catalog:"탐사 장비",ranking:"랭킹",station:"정거장"},sector:"섹터 01",huntTitle:"신호를 추적하세요",
+ko:{nav:{hunt:"탐사",mine:"보관함",event:"이벤트",catalog:"탐사 장비",market:"장터",ranking:"랭킹",station:"정거장"},sector:"섹터 01",huntTitle:"신호를 추적하세요",
 gradeLabel:g=>`신호 등급 ${g}/12 — 높을수록 발견 보상 증가`,sectorName:n=>`섹터 ${String(n).padStart(2,"0")}${n>=4?" · 먼 우주":""}`,sectorLocked:(n,req,cur)=>`섹터 ${n}까지 발견 ${req-cur}회 더`,sectorDeep:"먼 우주 — 이론상 천체만 포착됩니다",sectorMix:"실측+이론 신호",badgeTheoretical:"이론상 천체",badgeObserved:"실측",descTheoretical:p=>`${p.host_name||'모항성'}를 도는 이론상 천체입니다. 실제 관측 목록 너머의 세계를, 외계행성 관측 분포를 따라 만들어 냈습니다.`,impressionTheoretical:"이론 모델 기반 상상도",
 aim:"조준",list:"목록",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
 clueHead:"신호 단서",clueWait:"거리·온도·발견 방식 단서는 처음부터 공개됩니다. 단서를 보고 신호를 골라 조준하세요. 화면을 드래그해 이동하고, 휠이나 두 손가락으로 확대할 수 있습니다.",
@@ -7903,7 +7915,7 @@ shareCaptain:n=>`탐사대 최초 포착: ${n} 탐사대장`,shareGuestCaptain:"
 actualDiscovery:(y,m)=>`실제 발견 ${y} · ${m}`,
 rankScore:"점수",curEnergy:"에너지",
 discoveryReward:(c,sh)=>`발견 보상 — 크레딧 +${c} · 데이터 조각 +${sh}`},
-en:{nav:{hunt:"HUNT",mine:"VAULT",event:"EVENT",catalog:"GEAR",ranking:"RANKING",station:"STATION"},sector:"SECTOR 01",huntTitle:"Chase the signal",
+en:{nav:{hunt:"HUNT",mine:"VAULT",event:"EVENT",catalog:"GEAR",market:"MARKET",ranking:"RANKING",station:"STATION"},sector:"SECTOR 01",huntTitle:"Chase the signal",
 gradeLabel:g=>`Signal grade ${g}/12 — higher grade, bigger discovery reward`,sectorName:n=>`SECTOR ${String(n).padStart(2,"0")}${n>=4?" · OUTER SPACE":""}`,sectorLocked:(n,req,cur)=>`${req-cur} more discoveries to sector ${n}`,sectorDeep:"Outer space — theoretical bodies only",sectorMix:"Observed + theoretical",badgeTheoretical:"THEORETICAL",badgeObserved:"OBSERVED",descTheoretical:p=>`A theoretical world around ${p.host_name||'its host star'} — procedurally generated beyond the observed catalog, following real exoplanet distributions.`,impressionTheoretical:"Artist's impression from theory",
 aim:"AIM",list:"LIST",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
 clueHead:"SIGNAL CLUES",clueWait:"Science clues (distance band, temperature band, method) are open from the start. Compare and aim. Drag to pan, wheel or pinch to zoom.",
@@ -10357,6 +10369,7 @@ async function buyTeleport(){
   if(S.route==='planet')renderPlanet();
   else if(S.route==='mine')enterMine();
   else if(S.route==='catalog')renderCatalog();
+ else if(S.route==='market')S.user?renderMarket():enterMarket();
  }catch(e){notice(e.message)}
 }
 async function useTeleport(missionId,planetName){
@@ -12991,14 +13004,20 @@ function mineTabForKind(kind){
  return 'planets';
 }
 function mineTab(){
+ if(S.route==='market')return'market';
  const kind=S.mineFilter?.kind||'all';
- return kind==='all'?(S.mineTab||'planets'):mineTabForKind(kind);
+ const tab=kind==='all'?(S.mineTab||'planets'):mineTabForKind(kind);
+ /* 장터는 최상위 메뉴로 분리됐다. 보관함에서는 거래소 탭을 열지 않는다. */
+ return tab==='market'?'planets':tab;
+}
+function rerenderMarketOrMine(){
+ if(S.route==='market')renderMarket();
+ else if(S.route==='mine')renderMine();
 }
 function mineTabsHTML(){
  const ko=S.lang==='ko',active=mineTab();
  const tabs=[['planets',ko?'행성 기록':'Worlds',ko?'발견·보유·항행':'Found · held · flying'],
   ['gear',ko?'보유 장비':'Owned Gear',ko?'망원경·아이템':'Scopes · items'],
-  ['market',ko?'거래소':'Market',ko?'로켓·탐사권':'Rockets · claims'],
   ['growth',ko?'성장·보상':'Growth',ko?'과제·업적':'Quests · rewards']];
  return`<div class="mine-tabs" role="tablist" aria-label="${ko?'보관함 메뉴 구분':'Vault sections'}">${tabs.map(([id,label,sub])=>
   `<button type="button" role="tab" data-mine-tab="${id}" aria-selected="${active===id}" title="${esc(sub)}">${esc(label)}</button>`).join('')}</div>`;
@@ -13017,14 +13036,17 @@ function bindMarketSwitch(root){
   S.mineTab='market';
   S.mineFilter={...S.mineFilter,kind:b.dataset.marketKind,tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
   if(b.dataset.marketKind==='planetMarket'&&typeof syncPlanetMarketFilter==='function')syncPlanetMarketFilter(false);
-  S.mineResetScroll=true;renderMine();
+  S.mineResetScroll=true;
+  const target=b.dataset.marketKind==='planetMarket'?'#/market/planets':'#/market/rockets';
+  if(location.hash!==target)history.replaceState(null,'',target);
+  rerenderMarketOrMine();
  });
 }
 function bindMineTabs(root,rerender){
  root.querySelectorAll('[data-mine-tab]').forEach(b=>b.onclick=()=>{
   if(mineTab()===b.dataset.mineTab&&S.mineFilter.kind==='all')return;
   S.mineTab=b.dataset.mineTab;
-  S.mineFilter={q:'',kind:b.dataset.mineTab==='market'?'market':'all',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
+  S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
   S.mineResetScroll=true;rerender();
  });
  const gearDex=root.querySelector('[data-goto-catalog]');
@@ -13132,7 +13154,7 @@ function bindMineFilter(root){
  const f=S.mineFilter;
  bindFilterSearch('mineSearch',v=>{f.q=v;S.mineOpen={};
   if(mineTab()==='market'&&marketKind()==='planetMarket'&&typeof syncPlanetMarketFilter==='function')syncPlanetMarketFilter(true);
-  renderMine()});
+  rerenderMarketOrMine()});
  const bind=(id,key)=>{const n=$(id);if(n)n.onchange=()=>{f[key]=n.value;
   if(key==='kind'){
    /* 적용 불가 필터는 비활성 표시만 하고 값은 보존한다 (다른 종류로 돌아오면 그대로 적용) */
@@ -13143,14 +13165,14 @@ function bindMineFilter(root){
    if(sets[f.kind]&&!sets[f.kind].includes(f.sort))f.sort='recent';
   }
   if(mineTab()==='market'&&marketKind()==='planetMarket'&&typeof syncPlanetMarketFilter==='function')syncPlanetMarketFilter(true);
-  renderMine()}};
+  rerenderMarketOrMine()}};
  bind('mineKind','kind');bind('mineTier','tier');bind('mineRarity','rarity');
  const kindSel=$('mineKind');if(kindSel){const prev=kindSel.onchange;kindSel.onchange=e=>{prev?.(e);if(f.kind!=='all')S.mineTab=mineTabForKind(f.kind)};}
  bind('mineOrigin','origin');bind('mineSort','sort');
  const reset=$('mineReset');
  if(reset)reset.onclick=()=>{S.mineFilter={q:'',kind:mineTab()==='market'?marketKind():'all',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
   if(mineTab()==='market'&&marketKind()==='planetMarket'&&typeof syncPlanetMarketFilter==='function')syncPlanetMarketFilter(true);
-  renderMine()};
+  rerenderMarketOrMine()};
 }
 /* 내가 산 장비: 탐사 장비(로켓·망원경·아이템·코스메틱 상점)에서
    산 것을 보관함 보유 장비 탭 맨 위에서 한눈에 확인한다.
@@ -13564,14 +13586,14 @@ async function marketAction(kind,id){
    return;
   }
  }
- S.marketBusy=id||'list';renderMine();
+ S.marketBusy=id||'list';rerenderMarketOrMine();
  try{
   if(kind==='buy'){
    const l=S.listings.find(x=>x.id===id);
    if(l&&!await confirmDialog(S.lang==='ko'?'로켓 구매':'Buy rocket',S.lang==='ko'
      ?`${rocketName(l.rocket)} — ${fmtNum(l.price_credits)} 크레딧에 구매하시겠습니까?`
      :`Buy ${rocketName(l.rocket)} for ${fmtNum(l.price_credits)} credits?`,S.lang==='ko'?'구매':'Buy')){
-     S.marketBusy=null;renderMine();return;
+     S.marketBusy=null;rerenderMarketOrMine();return;
    }
    const d=await api(`/api/market/rockets/${id}/buy`,{method:'POST',body:'{}'});
    if(d.wallet)S.wallet=d.wallet;
@@ -13592,9 +13614,13 @@ async function marketAction(kind,id){
   await refreshMarketData().catch(()=>{});
  }
  S.marketBusy=null;
- if(S.route==='mine')renderMine();
+ rerenderMarketOrMine();
 }
 async function enterMine(){
+ /* 장터 필터가 보관함에 남아 행성 기록이 비어 보이지 않게 초기화한다 */
+ if(['market','planetMarket'].includes(S.mineFilter?.kind))
+  S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
+ if(S.mineTab==='market')S.mineTab='planets';
  showView('mine');
  const el=$('view-mine');
  if(!S.user){renderGuestMine();return}
@@ -13762,14 +13788,11 @@ function renderMine(){
   +(mineKindVisible('telescopes')?safe(()=>telescopeSectionHTML(false)):'')
   +(mineKindVisible('rockets')?safe(()=>hangarHTML(false)):'')
   +(mineKindVisible('items')?safe(inventorySectionHTML):'');
- const marketSections=marketSwitchHTML()
-  +(marketKind()==='planetMarket'?safe(()=>planetMarketHTML(true)):safe(()=>marketHTML(true)));
  const tabNote={
   planets:ko?`<b>행성 기록</b>입니다. 발견·보유·항행 중인 행성과 행성 수집률이 여기에 모입니다.`:`<b>World records</b>: discovered, held and in-transit worlds plus planet collection progress.`,
   gear:ko?`<b>보유 장비</b>입니다. 내가 가진 망원경·로켓·아이템을 장착하고 사용합니다. 전체 장비 목록은 탐사 장비에서 비교하세요.`:`<b>Owned gear</b>: equip and use your scopes, rockets and items. Compare the full set under Exploration Gear.`,
-  market:ko?`<b>거래소</b>입니다. 로켓 매물과 탐사권 매물을 사고팝니다.`:`<b>Market</b>: rocket and claim listings.`,
   growth:ko?`<b>성장·보상</b>입니다. 과제·출석·업적 보상을 여기서 챙깁니다.`:`<b>Growth & rewards</b>: quests, attendance and achievements.`}[tab];
- const tabBody={planets:planetSections,gear:gearSections,market:marketSections,growth:growthSections}[tab];
+ const tabBody={planets:planetSections,gear:gearSections,growth:growthSections}[tab];
  el.innerHTML=`<div class="list-page fade">
   ${menuHeadHTML(t().mineTitle)}
   ${fxAppliedHTML()}
@@ -13810,6 +13833,88 @@ function renderMine(){
  }catch(e){}
  el.scrollTop=prevScroll;
  scrollMineSection(el);
+}
+/* ════════════════ 장터 (최상위 메뉴) ════════════════
+   다른 탐사대장이 올린 로켓·탐사권 매물을 보관함을 거치지 않고
+   하단 메뉴 장터에서 바로 보고 산다. 매물 카드·구매·등록·제안은
+   기존 거래소 구현을 그대로 재사용한다. */
+function renderMarket(){
+ const el=$('view-market');if(!el)return;
+ if(S.route==='market'&&!el.classList.contains('on')){
+  el.classList.add('on');document.body.dataset.view='market';
+ }
+ const ko=S.lang==='ko';
+ const prevScroll=S.mineResetScroll?0:el.scrollTop;
+ S.mineResetScroll=false;
+ const safe=fn=>{try{return fn()}catch(e){return''}};
+ const total=(S.listings?.length||0)+(S.pmTotal??S.planetListings?.length??0);
+ el.innerHTML=`<div class="list-page fade">
+  ${menuHeadHTML(ko?'장터':'Market',`${fmtNum(total)}${ko?'개 매물':' listings'}`)}
+  <p class="market-lead">${ko
+   ?'<b>다른 탐사대장이 올린 로켓·탐사권 매물</b>을 여기서 삽니다.'
+   :'<b>Buy rocket and claim listings</b> from other captains here.'}</p>
+  ${marketSwitchHTML()}
+  ${safe(()=>mineFilterBarHTML(mineFilterCounts()))}
+  ${marketKind()==='planetMarket'?safe(()=>planetMarketHTML(true)):safe(()=>marketHTML(true))}
+ </div>`;
+ el.querySelectorAll('[data-buy-listing]').forEach(b=>{
+  b.onclick=()=>marketAction('buy',b.dataset.buyListing);
+ });
+ el.querySelectorAll('[data-cancel-listing]').forEach(b=>{
+  b.onclick=()=>marketAction('cancel',b.dataset.cancelListing);
+ });
+ const mm=el.querySelector('[data-market-more]');
+ if(mm)mm.onclick=()=>{S.marketShown=(S.marketShown||12)+12;renderMarket()};
+ const listForm=$('listForm');
+ if(listForm)listForm.onsubmit=e=>{e.preventDefault();marketAction('list')};
+ try{
+  bindMarketSwitch(el);bindMineFilter(el);bindPlanetMarket(el);tickCountdowns();
+ }catch(e){}
+ el.scrollTop=prevScroll;
+}
+async function enterMarket(){
+ showView('market');
+ const el=$('view-market');
+ if(!S.user){
+  el.innerHTML=`<div class="list-page fade">${menuHeadHTML(S.lang==='ko'?'장터':'Market')}</div>`;
+  return;
+ }
+ if(S.marketLoading){S.marketRefreshPending=true;return}
+ const seq=S.marketEnterSeq=(S.marketEnterSeq||0)+1;
+ S.marketLoading=true;
+ if(S.marketLoadedOnce){S.mineResetScroll=true;renderMarket()}
+ else{
+  el.innerHTML=`<div class="list-page fade" data-loading="1">${menuHeadHTML(S.lang==='ko'?'장터':'Market')}<p class="desc">${t().loading}</p></div>`;
+  el.scrollTop=0;
+ }
+ try{
+  const [rocketData,marketData,claims]=await Promise.all([
+   api('/api/rockets').catch(()=>null),
+   api('/api/market/rockets').catch(()=>null),
+   api('/api/my/claims').catch(()=>null),
+   loadPlanetMarketData()]);
+  if(rocketData){
+   S.rockets=rocketData.rockets||[];S.rocketsLoaded=true;ensureRocketSelection();
+   S.rocketDefs=rocketData.defs||[];
+   if(rocketData.wallet)S.wallet=rocketData.wallet;
+  }
+  if(marketData){S.listings=marketData.listings||[];if(marketData.wallet)S.wallet=marketData.wallet}
+  if(claims){
+   const prev=S.mineCache||{enroute:[],claims:[],discoveries:[],past:null,
+    cursors:{claims:null,discoveries:null,past:null}};
+   S.mineCache={...prev,claims:(claims.items||[]).map(normItem),
+    cursors:{...prev.cursors,claims:claims.next_cursor||null}};
+  }
+  S.marketLoadedOnce=true;
+  updateHeader();renderBanner();
+  if(seq===S.marketEnterSeq&&S.route==='market')renderMarket();
+ }finally{
+  if(seq===S.marketEnterSeq){
+   S.marketLoading=false;
+   if(S.marketRefreshPending){S.marketRefreshPending=false;
+    if(S.route==='market')enterMarket()}
+  }
+ }
 }
 async function loadMoreMine(kind,btn){
  const cursor=S.mineCache.cursors[kind];if(!cursor)return;
@@ -15173,7 +15278,7 @@ function renderBoard(){
 /* 메뉴 스와이프: 화면 본문을 좌우로 스와이프하면 탭 이동.
    조준경 패닝·입력·모달·가로 스크롤 영역에서는 제외하고,
    세로 스크롤과 충돌하지 않게 방향을 판정한다. */
-const SWIPE_TABS=['hunt','mine','station','catalog','event','ranking'];
+const SWIPE_TABS=['hunt','mine','station','catalog','market','event','ranking'];
 let swipeStart=null,swipeSuppressClickUntil=0;
 /* 스와이프 제외 영역: 조준경 패닝·입력·모달·가로 스크롤 영역만 제외한다.
    버튼·카드 위에서 시작한 스와이프도 메뉴 이동으로 인정해야 한다.
@@ -16505,6 +16610,7 @@ function pmFiltered(){
  return list;
 }
 function rerenderMineView(){
+ if(S.route==='market'){renderMarket();return}
  if(S.route!=='mine')return;
  if(S.user)renderMine();else renderGuestMine();
 }
@@ -16650,7 +16756,7 @@ async function pmBuy(id){
   notice(roadT().pmBuyDone(l.name));
   S.mineCache=null;
   await pmRefreshAndRender();
-  if(S.route==='mine'&&S.user)enterMine();
+  if(S.route==='mine'&&S.user)enterMine();else if(S.route==='market'&&S.user)enterMarket();
  }catch(e){notice(roadT().pmFail+' — '+e.message);await pmRefreshAndRender()}
  S.pmBusy=null;rerenderMineView();
 }
@@ -16994,8 +17100,7 @@ async function openNotif(id){
   return;
  }
  if(['trade','market','offer','planet_offer','planet_offer_accepted'].includes(n.type)){
-  S.mineFilter={...S.mineFilter,kind:'planetMarket'};
-  if(location.hash==='#/mine')enterMine();else location.hash='#/mine';
+  if(location.hash==='#/market/planets')enterMarket();else location.hash='#/market/planets';
   return;
  }
  if(n.ref_id&&uuid.test(n.ref_id)&&(n.ref_type!=='user')){
@@ -17646,8 +17751,8 @@ document.addEventListener('keydown',e=>{
 $('authForm').onsubmit=e=>e.preventDefault();
 /* ════════════════ 라우팅 ════════════════ */
 function renderNav(){
- /* 메뉴 순서: 탐사 → 보관함 → 정거장 → 탐사 장비 → 이벤트 → 랭킹 (모바일/데스크톱 동일) */
- const items=['hunt','mine','station','catalog','event','ranking'];
+ /* 메뉴 순서: 탐사 → 보관함 → 정거장 → 탐사 장비 → 장터 → 이벤트 → 랭킹 (모바일/데스크톱 동일) */
+ const items=['hunt','mine','station','catalog','market','event','ranking'];
  const html=items.map(r=>`<button data-nav="${r}" aria-current="${S.route===r||(r==='hunt'&&S.route==='planet')||(r==='catalog'&&S.route==='shop')?'page':'false'}">${t().nav[r]}</button>`).join('');
  $('mainNav').innerHTML=html;$('tabbar').innerHTML=html;
  document.querySelectorAll('[data-nav]').forEach(b=>{
@@ -17665,8 +17770,8 @@ document.addEventListener('keydown',e=>{
  const tag=(e.target?.tagName||'').toLowerCase();
  if(['input','textarea','select'].includes(tag)||e.target?.isContentEditable)return;
  if(document.querySelector('.help-back.on,.modal-back.on,.profile-back.on,.confirm-back.on,#tourRoot.on,#authModal.on'))return;
- const routes=['hunt','mine','station','catalog','event','ranking','notes','board'];
- if(e.key>='1'&&e.key<='8'){location.hash='#/'+routes[Number(e.key)-1]}
+ const routes=['hunt','mine','station','catalog','market','event','ranking','notes','board'];
+ if(e.key>='1'&&e.key<='9'){location.hash='#/'+routes[Number(e.key)-1]}
  else if(e.key==='?'){e.preventDefault();openHelp()}
  else if(e.key===','){e.preventDefault();openSettings()}
  else if(e.key==='m'||e.key==='M'){
@@ -17677,13 +17782,13 @@ document.addEventListener('keydown',e=>{
 function showView(route){
  const prevRoute=S.route;
  S.route=route;
- for(const r of['hunt','planet','mine','ranking','event','catalog','board','shop','guild','station','notes'])
+ for(const r of['hunt','planet','mine','ranking','event','catalog','market','board','shop','guild','station','notes'])
   $('view-'+r).classList.toggle('on',r===route);
  /* 화면 전환 시 스크롤 초기화: display:none 상태에서는 scrollTop 설정이 무시되므로 켠 뒤에 초기화한다.
     이전 화면 스크롤이 새 화면에 남지 않게 모든 뷰와 내부 스크롤러를 함께 되돌리고,
     비동기 렌더 뒤에도 한 번 더 초기화한다(보관함 섹션 이동 목표가 있으면 제외). */
  if(prevRoute!==route){
-  for(const r of['hunt','planet','mine','ranking','event','catalog','board','shop','guild','station','notes']){
+  for(const r of['hunt','planet','mine','ranking','event','catalog','market','board','shop','guild','station','notes']){
    const v=$('view-'+r);if(v)v.scrollTop=0}
   document.querySelectorAll('#view-hunt .hunt-panel,#view-planet .planet-stage')
    .forEach(n=>{n.scrollTop=0});
@@ -17705,8 +17810,8 @@ function showView(route){
   if(typeof applyCosmetics==='function')applyCosmetics(S.cosmeticsEquipped)}
  document.body.dataset.view=route;
  const titles=S.lang==='ko'
-  ?{hunt:'탐사',planet:'행성',mine:'보관함',ranking:'랭킹',event:'이벤트',catalog:'탐사 장비',board:'게시판',shop:'상점',guild:'탐사단',station:'우주정거장',notes:'유리병 편지'}
-  :{hunt:'Explore',planet:'Planet',mine:'Vault',ranking:'Ranking',event:'Event',catalog:'Exploration Gear',board:'Feedback Board',shop:'Shop',guild:'Guild',station:'Space Station',notes:'Bottle Notes'};
+  ?{hunt:'탐사',planet:'행성',mine:'보관함',ranking:'랭킹',event:'이벤트',catalog:'탐사 장비',market:'장터',board:'게시판',shop:'상점',guild:'탐사단',station:'우주정거장',notes:'유리병 편지'}
+  :{hunt:'Explore',planet:'Planet',mine:'Vault',ranking:'Ranking',event:'Event',catalog:'Exploration Gear',market:'Market',board:'Feedback Board',shop:'Shop',guild:'Guild',station:'Space Station',notes:'Bottle Notes'};
  document.title=(titles[route]?titles[route]+' · ':'')+'FIRST LIGHT: GALAXY FRONTIER';
  if(route==='hunt')texture=getEarthTexture();
  renderNav();renderBanner();
@@ -17727,7 +17832,7 @@ function routeFromHash(){
   S.mineTab='market';
   S.mineFilter={q:'',kind:h==='market/planets'?'planetMarket':'market',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
   if(h==='market/planets'&&typeof syncPlanetMarketFilter==='function')syncPlanetMarketFilter(false);
-  enterMine();return;
+  enterMarket();return;
  }
  if(h==='event'){enterEvent();return}
  if(h==='ranking'){enterRanking();return}
