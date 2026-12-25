@@ -6676,6 +6676,55 @@ header #langBtn{--gem1:#5450a8;--gem2:#302b73;--gem3:#19163f;--glow-rgb:129,140,
 .cos-equipped-summary .is-on b{color:var(--accent-text)}
 @media(max-width:640px){.cos-equipped-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
  .cos-equipped-summary>div{padding:9px 8px}.cos-equipped-summary b{font-size:12.5px}}
+/* 구매·장착 체감: 적용 전후 비교 패널과 미리보기 */
+.fx-applied{margin:14px 0;padding:14px;border-radius:16px;border:1.5px solid rgba(var(--accent-bright-rgb),.8);
+ background:linear-gradient(160deg,rgba(var(--accent-rgb),.3),rgba(8,12,20,.88) 62%);
+ box-shadow:0 16px 40px rgba(0,0,0,.5),0 0 28px rgba(var(--accent-rgb),.3)}
+.fx-applied-head{display:flex;align-items:center;gap:8px;font-weight:900;font-size:15px;color:var(--accent-text)}
+.fx-applied-head button{margin-left:auto;width:30px;height:30px;min-height:30px;padding:0;border-radius:9px;
+ background:rgba(6,10,18,.6);border:1px solid rgba(200,216,238,.35);color:#fff;cursor:pointer}
+.fx-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-top:11px}
+.fx-grid>div{padding:9px 6px;border-radius:12px;text-align:center;background:rgba(4,8,14,.6);
+ border:1px solid rgba(200,216,238,.18);min-width:0}
+.fx-grid label{display:block;font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-grid b{display:block;margin-top:3px;font-size:13.5px;line-height:1.4;color:#fff;word-break:keep-all}
+.fx-grid b .from{color:var(--muted);font-weight:700}
+.fx-grid b i{font-style:normal;color:var(--accent-text)}
+.fx-grid b .to{color:var(--accent-text)}
+.fx-note{margin-top:10px;font-size:13px;line-height:1.6;color:#e8eef8}
+.fx-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:11px}
+.fx-actions .btn{min-height:48px;font-weight:900}
+.fx-compare{margin-top:10px;padding:10px 11px;border-radius:12px;border:1px dashed rgba(var(--accent-bright-rgb),.55);
+ background:rgba(4,8,14,.55);font-size:12.5px;line-height:1.65;color:#e8eef8}
+.fx-compare b{color:var(--accent-text)}
+.fx-compare .fx-vs{display:flex;align-items:center;gap:8px;margin-top:7px}
+.fx-compare .fx-vs>span{flex:1;min-width:0;text-align:center}
+.fx-compare .fx-vs small{display:block;font-size:10.5px;font-weight:800;color:var(--muted);margin-bottom:4px}
+.fx-compare .fx-arrow{flex:none;color:var(--accent-text);font-weight:900}
+.fx-swatch{display:block;height:26px;border-radius:9px;border:1px solid rgba(255,255,255,.35)}
+.fx-vs img{height:52px;object-fit:contain}
+.fx-plate{display:inline-block;max-width:100%;padding:6px 12px;border-radius:999px;font-weight:900;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--accent-text);background:rgba(10,14,22,.9)}
+.cos-preview-btn{width:100%;min-height:46px;margin-top:9px;font-weight:900}
+.cos-card.previewing{outline:2px solid rgba(159,227,242,.95);outline-offset:2px;
+ box-shadow:0 0 0 5px rgba(159,227,242,.16),0 18px 44px rgba(0,0,0,.5),0 0 30px rgba(159,227,242,.35)}
+.cos-status.previewing{border-color:rgba(159,227,242,.85)}
+/* 칭호 프레임은 모바일 헤더 사람 버튼에도 적용돼 항상 보인다 */
+body[data-frame="frame_gold"] #authBtn{border-color:rgba(255,215,106,.95)!important;box-shadow:0 0 16px rgba(255,215,106,.65)}
+body[data-frame="frame_void"] #authBtn{border-color:rgba(179,161,255,.95)!important;box-shadow:0 0 16px rgba(150,110,255,.7)}
+body[data-frame="frame_aurora"] #authBtn{border-color:rgba(110,240,205,.95)!important;box-shadow:0 0 16px rgba(80,230,190,.65)}
+body[data-frame="frame_prism"] #authBtn{border-color:rgba(255,190,230,.95)!important;box-shadow:0 0 16px rgba(255,154,213,.65)}
+body[data-frame="frame_eclipse"] #authBtn{border-color:rgba(255,240,200,.98)!important;box-shadow:0 0 18px rgba(255,215,106,.8)}
+.ev-applied{margin-top:16px;text-align:left}
+.ev-filter{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
+.ev-filter .chip{width:100%;min-height:44px}
+#view-catalog .gc-cta .btn{white-space:normal!important;overflow:visible;text-overflow:clip;
+ line-height:1.35;min-height:48px;padding:8px 10px;word-break:keep-all}
+.fx-applied-head button{width:44px;height:44px;min-height:44px}
+.fx-vs img{max-width:100%;height:auto;max-height:52px}
+.fx-plate{font-size:12px;padding:5px 8px}
+.ev-applied .fx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ev-applied .fx-grid>div{background:rgba(4,8,14,.65)}
 </style>
 </head>
 <body data-view="hunt">
@@ -8465,6 +8514,23 @@ function energyChipHTML(){
   :'1 per discovery attempt · regenerates 1 per 30 min (guest demo: 90s)';
  return`<button type="button" class="b5-energy b5-chip" data-energy-val="${now}/${max}" title="${esc(title)}" aria-label="${esc(title)}"><span class="b5-energy-label">${ko?'관측 에너지':'Observation energy'}</span><span class="b5-energy-icon" aria-hidden="true">⚡</span><span class="b5-energy-pips" aria-hidden="true">${Array.from({length:max},(_,i)=>`<i class="${i<now?'on':''}"></i>`).join('')}</span> <b>${now}/${max}</b></button>`;
 }
+/* 희귀 탐사 티켓 미러 (서버 rareTicketCost와 동일) */
+function rareTicketCost(grade,action){
+ const g=grade||1;
+ if(action==='discover')return g>=10?1:0;
+ if(action==='launch')return g>=10?2:g>=7?1:0;
+ return 0;
+}
+function myTickets(){
+ return S.eventState?.tickets??S.summary?.event_tickets??S.wallet?.event_tickets??0;
+}
+function ticketLineHTML(cost,ko){
+ if(!cost)return'';
+ const have=myTickets(),ok=!S.user||have>=cost;
+ return`<p class="teleport-note" ${ok?'':'role="alert"'}>${esc(ko
+  ?`🎟 희귀 탐사 티켓 ${cost}장 필요 · 보유 ${have}장${ok?' (성공 시에만 차감)':' — 발견·도착·출석으로 얻을 수 있습니다'}`
+  :`🎟 Rare-exploration ticket ×${cost} · you have ${have}${ok?' (charged on success)':' — earn via discoveries, arrivals, attendance'}`)}</p>`;
+}
 function showAttemptConfirm(index,errorMsg){
  const sig=S.signals[index];if(!sig)return;
  if($('helpBack')?.classList.contains('on'))closeHelp(); /* 발견 창이 도움말 뒤에 열리지 않게 */
@@ -8488,8 +8554,9 @@ function showAttemptConfirm(index,errorMsg){
   <div class="attempt-rate-label"><span>${S.lang==='ko'?'발견 성공률':'Discovery rate'}</span><b>${rate}%</b></div>
   <div class="attempt-rate" role="progressbar" aria-label="${S.lang==='ko'?'발견 성공률':'Discovery rate'}" aria-valuenow="${rate}" aria-valuemin="0" aria-valuemax="100" aria-valuetext="${rate}%"><i class="${rate<40?'rate-low':rate<65?'rate-mid':'rate-high'}" style="width:${rate}%;background:${rate<40?'#ff8a76':rate<65?'#ffd76a':'#7ee8a8'}"></i></div>
   ${rate<40?`<p class="teleport-note">${S.lang==='ko'?'성공률이 낮습니다. 실패하면 다음 시도 성공률이 오릅니다.':'Low odds — a miss raises your next attempt rate.'}</p>`:''}
+  ${S.user?ticketLineHTML(rareTicketCost(sig.grade||1,'discover'),S.lang==='ko'):''}
   <div class="actions">
-   <button class="btn gold" id="attemptGo" ${curEnergy()<1?'disabled':''}>${esc(t().attemptGo)} · ${rate}%</button>
+   <button class="btn gold" id="attemptGo" ${curEnergy()<1||(S.user&&myTickets()<rareTicketCost(sig.grade||1,'discover'))?'disabled':''}>${esc(t().attemptGo)} · ${rate}%</button>
    <button class="btn" id="attemptCancel">${esc(t().attemptCancel)}</button>
   </div>
   ${errorMsg?`<p class="teleport-note" role="alert">${esc(errorMsg)}</p>`:''}
@@ -8707,6 +8774,13 @@ async function attemptDiscoveryInner(index){
     return;
    }
    S.huntDirty=true;
+   if(d.tickets_remaining!=null){
+    if(S.eventState)S.eventState.tickets=d.tickets_remaining;
+    if(S.summary)S.summary.event_tickets=d.tickets_remaining;
+   }
+   if(d.tickets_spent>0)setTimeout(()=>notice(S.lang==='ko'
+    ?`🎟 희귀 신호 발견 허가로 티켓 ${d.tickets_spent}장을 사용했습니다 · 남은 티켓 ${myTickets()}장`
+    :`🎟 Used ${d.tickets_spent} rare-discovery ticket(s) · ${myTickets()} left`),1200);
    S.justDiscovered={grade:d.signal_grade||sig.grade||1,planetId:d.planet?.id,at:Date.now()};
    openDiscoveredPlanet(d.planet,d,S.justDiscovered.grade,d.reward,ensureSignalCode(sig));
   }else{
@@ -8801,6 +8875,7 @@ function obsSnapshot(sec=S.sector,tele=curTelescope(),actual=false){
  const expected=Math.min(14,plan.count+(tele?.signal_bonus||0));
  const grades=actual?S.signals.map(sg=>sg.grade||1):[];
  return{sec,teleName:tele?telescopeName(tele):'',tier:tele?.tier||1,
+  maxSector:tele?.max_sector||1,
   signals:actual?S.signals.length:expected,
   avgGrade:grades.length?grades.reduce((a,b)=>a+b,0)/grades.length:null,
   maxGrade:grades.length?Math.max(...grades):null,
@@ -8829,6 +8904,57 @@ function obsCompareHTML(){
    ${cell(ko?'별 밀도':'Star density','×'+b.density.toFixed(1),'×'+a.density.toFixed(1))}
    ${cell(ko?'거리(광년)':'Distance (ly)',dist(b),dist(a))}
   </div></section>`;
+}
+/* ── 구매·장착 체감: 적용 전후 비교 패널 ──
+   산 것이 어디에 어떻게 적용됐는지 숫자와 화면 변화로 보여준다. */
+function fxAppliedHTML(){
+ const a=S.fxApplied;if(!a)return'';
+ const ko=S.lang==='ko';
+ return`<section class="fx-applied" role="status" aria-label="${esc(a.title)}">
+  <div class="fx-applied-head"><span>✦ ${esc(a.title)}</span>
+   <button type="button" data-fx-close aria-label="${ko?'닫기':'Dismiss'}">✕</button></div>
+  ${a.cells?.length?`<div class="fx-grid">${a.cells.map(([label,from,to])=>
+   `<div><label>${esc(label)}</label><b><span class="from">${esc(String(from))}</span> <i>→</i> <span class="to">${esc(String(to))}</span></b></div>`).join('')}</div>`:''}
+  ${a.note?`<p class="fx-note">${esc(a.note)}</p>`:''}
+  ${a.cta?`<div class="fx-actions"><button type="button" class="btn gold" data-fx-goto="${esc(a.cta.hash)}" ${a.cta.tab?`data-fx-tab="${esc(a.cta.tab)}"`:''}>${esc(a.cta.label)}</button></div>`:''}
+ </section>`;
+}
+document.addEventListener('click',e=>{
+ const close=e.target.closest('[data-fx-close]');
+ if(close){S.fxApplied=null;
+  if(S.route==='catalog')renderCatalog();else if(S.route==='mine')renderMine();
+  else if(S.route==='shop')renderShop();return}
+ const go=e.target.closest('[data-fx-goto]');
+ if(go){S.fxApplied=null;S.fxSeenRef=null;
+  if(go.dataset.fxTab){S.mineTab=go.dataset.fxTab;
+   S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',grade:'',sort:'recent'}}
+  location.hash=go.dataset.fxGoto}
+});
+/* 장비 보너스 스냅샷: 장착 전후를 같은 단위로 비교한다 */
+function fxScrollCheck(root){
+ if(!S.fxApplied||S.fxSeenRef===S.fxApplied)return;
+ const panel=root?.querySelector('.fx-applied');
+ if(panel){S.fxSeenRef=S.fxApplied;
+  requestAnimationFrame(()=>panel.scrollIntoView(
+   {block:'center',behavior:fxReduced()?'auto':'smooth'}));}
+}
+function bonusSnapshot(eq){
+ const b=eq?.bonuses||{};
+ return{success:(b.success_bonus||0)*100,grade:b.grade_bias_bonus||0,
+  signal:b.signal_bonus||0,shard:b.shard_bonus_pct||0,
+  discount:eq?.craft_discount_pct||0,collect:eq?.collectible_bonus_pct||0};
+}
+function bonusCells(before,after){
+ const ko=S.lang==='ko',cells=[];
+ const rows=[[ko?'발견 성공률':'Discovery',before.success,after.success,v=>'+'+v.toFixed(1)+'%p'],
+  [ko?'고등급 가중':'Grade bias',before.grade,after.grade,v=>'+'+Number(v).toFixed(1)],
+  [ko?'스캔 신호':'Signals',before.signal,after.signal,v=>'+'+v+(ko?'개':'')],
+  [ko?'데이터 조각':'Data shards',before.shard,after.shard,v=>'+'+v+'%'],
+  [ko?'제작 할인':'Craft discount',before.discount,after.discount,v=>v+'%'],
+  [ko?'보상 보너스':'Reward bonus',before.collect,after.collect,v=>'+'+v+'%']];
+ for(const[label,from,to,fmt]of rows)
+  if(from!==to)cells.push([label,fmt(from),fmt(to)]);
+ return cells;
 }
 function sectorRequirement(sec){return sec<=1?0:(sec-1)*3}
 function myDiscoveryCount(){return S.user?(S.summary?.discoveries??0):S.guestDiscoveries}
@@ -8974,8 +9100,28 @@ const ZOOM_FLOOR=[0,8,16,24,32,42,50];
 function effectiveZoom(x){return Math.max(x?.zoom_max||0,ZOOM_FLOOR[x?.tier||1]||24)}
 function scopeZoomMax(){return effectiveZoom(curTelescope())}
 async function loadTelescopes(){
- try{const d=await api('/api/telescopes');S.telescopes=d.telescopes||[];S.telescope=d.equipped||null}
- catch(e){/* 구버전 서버 등: 기본값 유지 */}
+ let apiList=[];
+ try{const d=await api('/api/telescopes');apiList=d.telescopes||[];S.telescope=d.equipped||null}
+ catch(e){/* 구버전 서버 등: 정적 카탈로그로 폴백 */}
+ if(apiList.length<100){
+  /* 서버 시드 적용 전에도 망원경 100종 전체가 보이게 정적 카탈로그와 병합한다.
+     보유·장착 상태는 서버 응답이 우선한다. */
+  try{
+   const stat=await fetch('data/telescopes.json').then(r=>r.json());
+   const byId=new Map(apiList.map(x=>[x.id,x]));
+   const serverKnown=apiList.length>0;
+   apiList=(stat.telescopes||[]).map(x=>({...x,...(byId.get(x.id)||{}),
+    /* 서버 시드 미적용 상태의 유령 항목은 제작 버튼을 막는다 */
+    ghost:serverKnown&&!byId.has(x.id)}));
+  }catch(e){/* 정적 파일 실패 시 서버 목록 유지 */}
+ }
+ const ownedTiers=[...new Set(apiList.filter(x=>x.owned).map(x=>x.tier))];
+ for(const x of apiList){
+  x.unlocked=!!x.owned||x.tier<=1||ownedTiers.includes(x.tier-1);
+  x.unlock_tier=x.tier>1?x.tier-1:null;
+ }
+ S.telescopes=apiList;
+ if(!S.telescope)S.telescope=apiList.find(x=>x.equipped)||null;
 }
 function warpFlash(){const f=$('warpFlash');if(!f)return;f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}
 /* ════════════════ 희귀 발견 축하 연출 ════════════════
@@ -9142,8 +9288,11 @@ function telescopeSectionHTML(guest=false){
  const cards=list.map(x=>{
   const shortC=Math.max(0,(x.craft_credits||0)-(w.credits||0));
   const shortS=Math.max(0,(x.craft_shards||0)-(w.data_shards||0));
+  const locked=!x.owned&&x.unlocked===false;
   const action=x.equipped?`<button class="btn gold" disabled>${esc(t().teleEquipped)}</button>`
    :x.owned?`<button class="btn" data-tele-equip="${x.id}">${esc(t().teleEquip)}</button>`
+   :x.ghost?`<button class="btn" disabled>${esc(S.lang==='ko'?'준비 중':'Coming soon')}</button>`
+   :locked?`<button class="btn" disabled>🔒 ${esc(S.lang==='ko'?`T${x.tier-1} 보유 시 열림`:`Unlocks with T${x.tier-1}`)}</button>`
    :`<button class="btn craft-btn" data-tele-craft="${x.id}" ${!guest&&(shortC||shortS)?'disabled':''}>${esc(t().craft)} · ${fmtNum(x.craft_credits)} ${esc(t().evCredits)} + ${fmtNum(x.craft_shards)} ${esc(t().evShards)}</button>`;
   return`<article class="tele-card${x.equipped?' equipped':''}${x.owned?'':' unowned'}" data-detail="${detailKey('telescope',x)}">
    <div class="tele-art"><img src="${telescopeArtSrc(x)}" alt="" aria-hidden="true" loading="lazy" decoding="async" sizes="(max-width:760px) 46vw, 300px">
@@ -9156,7 +9305,7 @@ function telescopeSectionHTML(guest=false){
     <span>${esc(t().teleZoom(effectiveZoom(x)))}</span><span>${esc(t().teleClue(x.clue_level))}</span>
     <span>${esc(t().teleGradeBias(x.grade_bias))}</span>
     ${!guest&&!x.owned&&(shortC||shortS)?`<span style="color:#ffb27a">−${fmtNum(shortC)} · −${fmtNum(shortS)}</span>`:'<span></span>'}
-   </div>${action}</article>`;
+   </div>${telescopeCompareHTML(x)}${action}</article>`;
  }).join('');
  return mineAccordion('telescopes',esc(t().secTelescope),
   `${S.lang==='ko'?'보유':'Owned'} ${list.filter(x=>x.owned).length} / ${list.length}`,
@@ -9175,6 +9324,18 @@ function bindTelescopes(root){
     S.obsCompare={title:(S.lang==='ko'?'망원경 교체 · ':'Telescope swapped · ')
       +before.teleName+' → '+after.teleName,before,after,pendingActual:true};
     notice(t().teleEquippedMsg(telescopeName(d.equipped))+' '+obsCompareText(before,after));
+    {const ko=S.lang==='ko';
+     S.fxApplied={title:ko?`${after.teleName} 장착 완료 — 탐사 화면이 바뀝니다`
+       :`${after.teleName} equipped — your scope changes`,
+      cells:[[ko?'신호':'Signals',before.signals+(ko?'개':''),after.signals+(ko?'개':'')],
+       ['G7+',before.high.toFixed(1)+'%',after.high.toFixed(1)+'%'],
+       [ko?'별 밀도':'Star density','×'+before.density.toFixed(1),'×'+after.density.toFixed(1)],
+       [ko?'관측 섹터':'Sectors',
+        before.maxSector>=99?(ko?'전체':'all'):before.maxSector,
+        after.maxSector>=99?(ko?'전체':'all'):after.maxSector]],
+      note:ko?'탐사 화면으로 가면 조준경 별 밀도와 신호 목록이 새 망원경 기준으로 다시 스캔됩니다.'
+       :'On the Explore screen the scope and signal list rescan with the new telescope.',
+      cta:{label:ko?'탐사에서 확인하기':'See it in Explore',hash:'#/hunt'}};}
     S.huntDirty=true;
     if(S.route==='mine')renderMine();else if(S.route==='catalog')renderCatalog();
    }catch(e){notice(e.message)}
@@ -9186,6 +9347,15 @@ function bindTelescopes(root){
    try{const d=await api('/api/telescopes/craft',{method:'POST',
      body:JSON.stringify({telescope_id:b.dataset.teleCraft,idempotency_key:crypto.randomUUID()})});
     notice(t().teleCrafted(telescopeName(d.telescope)));
+    {const ko=S.lang==='ko',x=d.telescope;
+     S.fxApplied={title:ko?`${telescopeName(x)} 제작 완료 — 아직 장착 전입니다`
+       :`${telescopeName(x)} crafted — not equipped yet`,
+      cells:[[ko?'관측 섹터':'Sectors','—',x.max_sector>=99?(ko?'전체':'all'):x.max_sector],
+       [ko?'신호 보너스':'Signal bonus','—','+'+(x.signal_bonus||0)],
+       [ko?'배율':'Zoom','—','×'+effectiveZoom(x)]],
+      note:ko?'카드의 ‘장착하기’를 눌러야 탐사 화면에 적용됩니다. 장착 전후 신호 수와 G7+ 확률을 비교해 보여드립니다.'
+       :'Tap Equip on its card to apply it. We show signal count and G7+ odds before and after.',
+      cta:{label:ko?'보유 장비에서 장착하기':'Equip in Owned Gear',hash:'#/mine',tab:'gear'}};}
     await Promise.all([loadTelescopes(),refreshSummary().catch(()=>{})]);
     if(S.route==='mine')renderMine();else if(S.route==='catalog')renderCatalog();
    }catch(e){notice(e.message);b.disabled=false}
@@ -10461,12 +10631,16 @@ function confirmHTML(launching){
   ${trainingBoostNoteHTML()}
   <div class="confirm-meta">
    <span class="unit">${esc(costLine)}</span><br>
+   ${S.user&&rareTicketCost(signalGrade(p.rarity_score),'launch')
+     ?`<span class="unit ${myTickets()<rareTicketCost(signalGrade(p.rarity_score),'launch')?'warn':''}">${esc(S.lang==='ko'
+       ?`🎟 G${signalGrade(p.rarity_score)} 희귀 행성 발사 · 탐사 티켓 ${rareTicketCost(signalGrade(p.rarity_score),'launch')}장 필요 · 보유 ${myTickets()}장`
+       :`🎟 G${signalGrade(p.rarity_score)} rare launch · ${rareTicketCost(signalGrade(p.rarity_score),'launch')} ticket(s) · you have ${myTickets()}`)}</span><br>`:''}
    <span class="unit">${rivals>0?esc(t().rivals(rivals)):t().noRivals}</span><br>
    <span class="unit warn">${t().irreversible}</span>
   </div>
   ${S.user?'':`<label class="toggle" style="margin-top:8px"><input type="checkbox" id="accelChk" ${S.accel?'checked':''}>${t().accel}</label>`}
   <div class="actions">
-   <button class="btn gold" id="confirmLaunchBtn" ${launching||(S.user&&!rocket)?'disabled':''} aria-busy="${launching}">${launching?t().launching:window.__b5LaunchHold?(S.lang==='ko'?'길게 눌러 발사':'Hold to launch'):t().confirmLaunch}</button>
+   <button class="btn gold" id="confirmLaunchBtn" ${launching||(S.user&&(!rocket||myTickets()<rareTicketCost(signalGrade(p.rarity_score),'launch')))?'disabled':''} aria-busy="${launching}">${launching?t().launching:window.__b5LaunchHold?(S.lang==='ko'?'길게 눌러 발사':'Hold to launch'):t().confirmLaunch}</button>
    <button class="btn" id="cancelLaunchBtn" ${launching?'disabled':''}>${t().cancel}</button>
    ${S.user?`<button class="btn" id="hangarBtn" ${launching?'disabled':''}>${t().toHangar}</button>`:''}
   </div>
@@ -10507,6 +10681,13 @@ async function doLaunch(){
      ?`${d.station.name}에서 발사 — 항행 시간 −${d.station.time_cut_pct}%`
      :`Launched from ${d.station.name} — voyage −${d.station.time_cut_pct}%`),1700);
    if(d.training_boost)notice(t().trainingBoostApplied);
+   if(d.tickets_spent>0){
+    if(S.eventState)S.eventState.tickets=Math.max(0,(S.eventState.tickets??0)-d.tickets_spent);
+    if(S.summary)S.summary.event_tickets=Math.max(0,(S.summary.event_tickets??0)-d.tickets_spent);
+    setTimeout(()=>notice(S.lang==='ko'
+     ?`🎟 희귀 행성 발사 허가로 티켓 ${d.tickets_spent}장을 사용했습니다 · 남은 티켓 ${myTickets()}장`
+     :`🎟 Used ${d.tickets_spent} rare-launch ticket(s) · ${myTickets()} left`),600);
+   }
    if(S.summary)S.summary.training_boost_available=false;
    S.enroute=[mission,...S.enroute.filter(m=>m.id!==mission.id)];
    refreshSummary();
@@ -11644,6 +11825,7 @@ function inventorySectionHTML(){
     <span class="badge owned">${esc(ownT().qty(it.quantity))}</span></div></div>
    <div class="gc-name">${esc(S.lang==='ko'?it.name_ko:it.name_en)}</div>
    <div class="gc-sub">${esc(S.lang==='ko'?it.effect_ko:it.effect_en)}${itemRealEffect(it)?' · '+esc(itemRealEffect(it)):''}</div>
+   ${itemCompareHTML(it)}
    <div class="gc-spacer"></div>
    <div class="gc-notes"><div class="gc-note">${esc(catT().obtain[it.obtain]||it.obtain||'')}</div></div>
    <div class="gc-cta">${itemActionHTML(it)}</div>
@@ -11718,12 +11900,27 @@ function bindItems(root){
   if(S.route==='mine')renderMine();
  };
  root.querySelectorAll('[data-item-equip]').forEach(b=>b.onclick=()=>run(b.dataset.itemEquip,async()=>{
+  const before=bonusSnapshot(S.equipment);
+  const it=(S.inventory||[]).find(x=>x.item_id===b.dataset.itemEquip);
   const d=await api(`/api/items/${encodeURIComponent(b.dataset.itemEquip)}/equip`,{method:'POST',body:'{}'});
   S.equipment=d.equipment;
+  const ko=S.lang==='ko';
+  S.fxApplied={title:ko?`${it?(ko?it.name_ko:it.name_en):''} 장착 완료 — 효과가 적용 중입니다`
+    :`${it?it.name_en:''} equipped — effect active`,
+   cells:bonusCells(before,bonusSnapshot(d.equipment)),
+   note:ko?'탐사 화면의 신호 포착·발견 판정에 위 보너스가 실제로 반영됩니다.'
+    :'These bonuses now apply to capture and discovery rolls in Explore.',
+   cta:{label:ko?'탐사에서 확인하기':'See it in Explore',hash:'#/hunt'}};
  }));
  root.querySelectorAll('[data-item-unequip]').forEach(b=>b.onclick=()=>run('unequip-'+b.dataset.itemUnequip,async()=>{
+  const before=bonusSnapshot(S.equipment);
   const d=await api('/api/items/unequip',{method:'POST',body:JSON.stringify({slot:b.dataset.itemUnequip})});
   S.equipment=d.equipment;
+  const ko=S.lang==='ko';
+  S.fxApplied={title:ko?'장착 해제 — 보너스가 빠졌습니다':'Unequipped — bonus removed',
+   cells:bonusCells(before,bonusSnapshot(d.equipment)),
+   note:ko?'슬롯이 비어 있습니다. 다른 아이템을 장착하면 바로 다시 적용됩니다.'
+    :'The slot is empty. Equip another item to apply a bonus again.'};
  }));
  root.querySelectorAll('[data-item-use]').forEach(b=>b.onclick=()=>run(b.dataset.itemUse,async()=>{
   const d=await api(`/api/items/${encodeURIComponent(b.dataset.itemUse)}/use`,
@@ -11732,6 +11929,13 @@ function bindItems(root){
   if(d.energy)S.energy=d.energy;
   if(d.equipment)S.equipment=d.equipment;
   const r=d.result||{};
+  {const ko=S.lang==='ko',cells=[];
+   if(r.propellant)cells.push([ko?'추진제':'Propellant','+'+fmtNum(r.propellant),fmtNum(S.wallet?.propellant??0)]);
+   if(r.energy_gained)cells.push([ko?'에너지':'Energy','+'+r.energy_gained,(S.energy?.current??'—')+' / '+(S.energy?.max??'—')]);
+   if(r.data_shards)cells.push([ko?'데이터 조각':'Data shards','+'+fmtNum(r.data_shards),fmtNum(S.wallet?.data_shards??0)]);
+   if(r.craft_discount_pct!=null)cells.push([ko?'제작 할인':'Craft discount','—',r.craft_discount_pct+'%']);
+   if(cells.length)S.fxApplied={title:ko?'사용 완료 — 바로 적용됐습니다':'Used — applied instantly',
+    cells,note:ko?'위 수치는 사용 직후 보유량입니다.':'Values above are your balances right after use.'};}
   if(r.kind==='consumable')notice(ownT().itemUsedConsumable(r.propellant,r.energy_gained));
   else if(r.kind==='box')notice(ownT().itemOpenedBox(S.lang==='ko'?r.item.name_ko:r.item.name_en));
   else if(r.kind==='blueprint')notice(ownT().itemBlueprintDone(r.craft_discount_pct));
@@ -12138,6 +12342,7 @@ function renderMine(){
  const tabBody={planets:planetSections,gear:gearSections,market:marketSections,growth:growthSections}[tab];
  el.innerHTML=`<div class="list-page fade">
   <h1>${t().mineTitle}</h1>
+  ${fxAppliedHTML()}
   ${sum&&tab==='planets'?`<div class="currency-bar mine-stat-chips">
    ${[['discoveries','planet',t().secDiscoveries,sum.discoveries,false],
       ['claims','flag',t().secClaims,sum.claims,false],
@@ -12270,6 +12475,7 @@ function applyEventData(d){
 }
 async function enterEvent(){
  showView('event');
+ if(S.user&&!S.equipment)refreshInventory().then(()=>{if(S.route==='event')renderEvent()}).catch(()=>{});
  if(typeof loadWeeklyEvent==='function'&&!S.weeklyEvent)
   loadWeeklyEvent().then(()=>{if(S.route==='event')renderEvent()}).catch(()=>{});
  if(!S.user){renderEvent();return}
@@ -12330,7 +12536,9 @@ function renderEvent(){
    ${note?`<div class="gc-note">${esc(note)}</div>`:''}
   </article>`;
  }).join('');
+ const oddsFilter=S.eventOddsFilter||'all';
  const oddsRows=[...eventOdds()]
+  .filter(o=>oddsFilter==='all'||o.grade===oddsFilter)
   .sort((a,b)=>EVENT_GRADES.indexOf(a.grade)-EVENT_GRADES.indexOf(b.grade)||b.probability-a.probability)
   .map(o=>`<article class="gcard ev-card rar-${esc(o.grade)}">
    ${eventArtHTML(o.id,`<div class="gc-top"><span class="tier-chip">${esc(rarityText(o.grade))}</span>
@@ -12348,7 +12556,9 @@ function renderEvent(){
    <div class="gc-name">${esc(name)}</div>
    <p class="gc-desc">${esc(desc)}</p>
   </article>`).join('');
- const histRows=hist.length?hist.map(h=>{
+ const histFilter=S.eventHistFilter||'all';
+ const histShown=hist.filter(h=>histFilter==='all'||h.grade===histFilter);
+ const histRows=histShown.length?histShown.map(h=>{
   const when=h.created_at&&!isNaN(new Date(h.created_at))
    ?dateTimeText(new Date(h.created_at).getTime()):'';
   return`<article class="gcard hist-card rar-${esc(h.grade||'common')}">
@@ -12359,7 +12569,7 @@ function renderEvent(){
    <div class="gc-spacer"></div>
    <div class="gc-note">${h.source==='free'?t().evSourceFree:t().evSourceTicket}${when?' · '+esc(when):''}</div>
   </article>`;
- }).join(''):`<div class="empty"><p>${t().evHistoryEmpty}</p></div>`;
+ }).join(''):`<div class="empty"><p>${hist.length?(S.lang==='ko'?'이 등급의 기록이 없습니다.':'No records in this grade.'):t().evHistoryEmpty}</p></div>`;
  el.innerHTML=`<div class="list-page fade">
   <div class="kicker">${t().evKicker}</div>
   <h1>${t().evTitle}</h1>
@@ -12378,11 +12588,20 @@ function renderEvent(){
     ${st.total_draws!=null?`<div class="sub">${esc(t().evTotalDraws(fmtNum(st.total_draws)))}</div>`:''}
    </div>
   </div>
+  ${appliedNowHTML()}
   <div class="actions ev-actions">
    <button class="btn ${freeAvail?'gold':''}" id="evFree" ${busy||!freeAvail?'disabled':''} aria-busy="${busy&&S.eventBusySource==='free'}">${busy&&S.eventBusySource==='free'?t().evObserving:t().evDrawFree}</button>
    <button class="btn ${tickets>0?'gold':''}" id="evTicket" ${busy||!(tickets>0)?'disabled':''} aria-busy="${busy&&S.eventBusySource==='ticket'}">${busy&&S.eventBusySource==='ticket'?t().evObserving:t().evDrawTicket}</button>
+   ${!guest?`<button class="btn" id="evTicket5" ${busy||!(tickets>=5)?'disabled':''}>${S.lang==='ko'?`티켓 5장 연속 관측${tickets>=5?'':' (5장 필요)'}`:`5-ticket streak${tickets>=5?'':' (needs 5)'}`}</button>`:''}
    ${exhausted?`<button class="btn gold" id="evLogin">${t().login}</button>`:''}
   </div>
+  ${!guest?`<p class="note">${esc(S.lang==='ko'
+   ?`🎟 티켓 용도: 우주 이벤트 관측 1장 · G7+ 희귀 행성 발사 1장(G10+ 2장) · G10+ 발견 성공 1장. 보유 ${tickets??0}장 — 희귀 행성 경쟁을 앞두고 있다면 발사 몫을 남겨 두세요.`
+   :`🎟 Tickets power event draws, G7+ rare launches (G10+: 2) and G10+ discoveries. You have ${tickets??0} — keep some for rare launches.`)}</p>
+  <div class="actions" style="margin-top:8px">
+   <button class="btn" id="evEarnHunt">${S.lang==='ko'?'탐사에서 티켓 벌기':'Earn tickets in Explore'}</button>
+   <button class="btn" id="evEarnVault">${S.lang==='ko'?'출석·과제 확인':'Attendance & quests'}</button>
+  </div>`:''}
   ${exhausted?`<p class="note">${t().evGuestExhausted}</p>`:''}
   ${(st.draws_until_legendary_guarantee!=null&&st.draws_until_legendary_guarantee<=3)
     ?`<p class="note" style="color:var(--accent-text)">★ ${S.lang==='ko'?`전설 확정까지 ${st.draws_until_legendary_guarantee}회 — 다음 관측이 기회입니다`:`Legendary guaranteed within ${st.draws_until_legendary_guarantee} draws`}</p>`
@@ -12393,14 +12612,30 @@ function renderEvent(){
   <div class="clue-head" style="margin-top:22px">${t().evGradeOdds}</div>
   <div class="grade-grid">${gradeRows}</div>
   <div class="clue-head" style="margin-top:32px">${t().evEventOdds}</div>
+  <div class="chip-row ev-filter" role="group" aria-label="${S.lang==='ko'?'등급 필터':'Grade filter'}">
+   ${['all',...EVENT_GRADES].map(g=>`<button type="button" class="chip ${oddsFilter===g?'on':''}" data-ev-odds="${g}">${g==='all'?(S.lang==='ko'?'전체':'All'):esc(rarityText(g))}</button>`).join('')}
+  </div>
+  <p class="note">${esc(S.lang==='ko'
+   ?'보상은 당첨 즉시 지갑·보관함에 적용됩니다. 아이템은 보관함에서 장착·사용하면 효과가 바로 켜집니다. 티켓은 우주 이벤트뿐 아니라 G7+ 희귀 행성 발사(G10+ 발견)에도 쓰입니다.'
+   :'Rewards apply instantly. Equip or use items in your vault. Tickets also power G7+ rare launches and G10+ discoveries.')}</p>
   <div class="card-grid">${oddsRows}</div>
   <div class="section-head"><h2>${t().evEarn}</h2></div>
   <div class="card-grid small">${earnRows}</div>
-  <div class="section-head"><h2>${t().evHistory}</h2><span class="count">${S.lang==='ko'?`최근 기록 ${hist.length}건 표시 (최대 20건)`:`Showing ${hist.length} recent records (max 20)`}</span></div>
-  ${hist.length?`<div class="card-grid small">${histRows}</div>`:histRows}
+  <div class="section-head"><h2>${t().evHistory}</h2><span class="count">${S.lang==='ko'?`최근 기록 ${histShown.length}/${hist.length}건 표시 (최대 20건)`:`Showing ${histShown.length}/${hist.length} recent records (max 20)`}</span></div>
+  <div class="chip-row ev-filter" role="group" aria-label="${S.lang==='ko'?'기록 등급 필터':'History grade filter'}">
+   ${['all',...EVENT_GRADES].map(g=>`<button type="button" class="chip ${histFilter===g?'on':''}" data-ev-hist="${g}">${g==='all'?(S.lang==='ko'?'전체':'All'):esc(rarityText(g))}</button>`).join('')}
+  </div>
+  ${histShown.length?`<div class="card-grid small">${histRows}</div>`:histRows}
  </div>`;
  $('evFree').onclick=()=>drawEvent('free');
  $('evTicket').onclick=()=>drawEvent('ticket');
+ const ev5=$('evTicket5');if(ev5)ev5.onclick=()=>drawEventMulti(5);
+ const eh=$('evEarnHunt');if(eh)eh.onclick=()=>{location.hash='#/hunt'};
+ const evv=$('evEarnVault');if(evv)evv.onclick=()=>{S.mineTab='growth';location.hash='#/mine'};
+ el.querySelectorAll('[data-ev-odds]').forEach(b=>b.onclick=()=>{
+  S.eventOddsFilter=b.dataset.evOdds;renderEvent()});
+ el.querySelectorAll('[data-ev-hist]').forEach(b=>b.onclick=()=>{
+  S.eventHistFilter=b.dataset.evHist;renderEvent()});
  const loginBtn=$('evLogin');if(loginBtn)loginBtn.onclick=openAuth;
  el.scrollTop=scroll;
  foldSections('view-event');
@@ -12482,6 +12717,29 @@ function closeEventResult(){
  const btn=$(S.eventBusySource==='free'?'evFree':'evTicket');
  if(btn&&!btn.disabled)btn.focus();
 }
+function eventAppliedHTML(draw,opts){
+ const ko=S.lang==='ko',r=draw.reward||{},before=opts.walletBefore||{};
+ const cells=[];
+ const row=(label,key,amt)=>{if(!amt)return;
+  const from=before[key],to=S.wallet?.[key];
+  cells.push([label,from!=null?fmtNum(from):'—',
+   to!=null?fmtNum(to):'+'+fmtNum(amt)])};
+ row(ko?'크레딧':'Credits','credits',r.credits);
+ row(ko?'데이터 조각':'Data shards','data_shards',r.data_shards);
+ row(ko?'추진제':'Propellant','propellant',r.propellant);
+ const items=Object.entries(r.items||{}).filter(([,q])=>q);
+ if(opts.guest)return`<div class="fx-applied ev-applied"><div class="fx-applied-head"><span>✦ ${ko?'게스트 체험 보상':'Guest demo reward'}</span></div>
+  <p class="fx-note">${ko?'로그인하면 보상이 실제 지갑과 보관함에 쌓이고, 아이템은 보관함에서 장착·사용할 수 있습니다.'
+   :'Log in and rewards land in your real wallet and vault, where items can be equipped or used.'}</p></div>`;
+ if(!cells.length&&!items.length)return'';
+ return`<div class="fx-applied ev-applied"><div class="fx-applied-head"><span>✦ ${ko?'보상이 바로 적용됐습니다':'Reward applied instantly'}</span></div>
+  ${cells.length?`<div class="fx-grid">${cells.map(([label,from,to])=>
+   `<div><label>${esc(label)}</label><b><span class="from">${esc(from)}</span> <i>→</i> <span class="to">${esc(to)}</span></b></div>`).join('')}</div>`:''}
+  ${items.length?`<p class="fx-note">${items.map(([id,q])=>`${esc(itemName(id))} ×${fmtNum(q)}`).join(' · ')}
+   ${ko?'— 보관함 보유 장비에 들어갔습니다. 장착·사용하면 효과가 바로 적용됩니다.':'— added to Owned Gear in your vault. Equip or use it to apply its effect.'}</p>
+   <div class="fx-actions"><button type="button" class="btn gold" id="evResultVault">${ko?'보관함에서 장착·사용하기':'Equip or use in vault'}</button></div>`:''}
+ </div>`;
+}
 function showEventResult(draw,opts={}){
  const fx=$('eventFx'),guest=!!opts.guest;
  const st=eventViewState();
@@ -12497,14 +12755,25 @@ function showEventResult(draw,opts={}){
   ${eventDesc(draw)?`<p class="ev-result-desc">${esc(eventDesc(draw))}</p>`:''}
   <div class="ev-reward-label">${t().evReward}</div>
   <div class="rar-${esc(draw.grade||'common')}">${rewardChips(draw.reward)||`<div class="ev-reward">${esc(rewardText(draw.reward))}</div>`}</div>
+  ${eventAppliedHTML(draw,opts)}
   ${draw.pity_guaranteed?`<p class="ev-result-note">${t().evPityGuaranteed}</p>`:''}
   ${opts.duplicate?`<p class="ev-result-note">${t().evDuplicate}</p>`:''}
   ${exhausted?`<p class="ev-result-note">${t().evGuestExhausted}</p>`:''}
   <div class="actions">
    ${exhausted?`<button class="btn gold" id="evResultLogin">${t().login}</button>`:''}
+   ${!guest&&st.free_available===true?`<button class="btn" id="evResultAgainFree">${t().evDrawFree}</button>`:''}
+   ${!guest&&(st.tickets??0)>0?`<button class="btn" id="evResultAgain">${S.lang==='ko'?`티켓으로 다시 관측 · 남은 ${st.tickets}장`:`Observe again · ${st.tickets} tickets left`}</button>`:''}
    <button class="btn ${exhausted?'':'gold'}" id="evResultClose">${t().evConfirm}</button>
   </div>`;
  $('evResultClose').onclick=closeEventResult;
+ const againBtn=$('evResultAgain');
+ if(againBtn)againBtn.onclick=()=>{hideEventFx();drawEvent('ticket')};
+ const againFree=$('evResultAgainFree');
+ if(againFree)againFree.onclick=()=>{hideEventFx();drawEvent('free')};
+ const vaultBtn=$('evResultVault');
+ if(vaultBtn)vaultBtn.onclick=()=>{hideEventFx();S.mineTab='gear';
+  S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
+  location.hash='#/mine'};
  const loginBtn=$('evResultLogin');
  if(loginBtn)loginBtn.onclick=()=>{hideEventFx();openAuth()};
  announce(`${rarityText(draw.grade)} ${eventName(draw)} — ${rewardText(draw.reward)}`);
@@ -12525,8 +12794,72 @@ document.addEventListener('keydown',e=>{
   if(eventFxSkip)eventFxSkip();else fx.dataset.skip='1';
  }else closeEventResult();
 });
+async function drawEventMulti(count){
+ if(S.eventBusy||!S.user)return;
+ const st=eventViewState();
+ if(!(st.tickets>=count)){notice(t().evNoTicketsMsg);return}
+ const ko=S.lang==='ko';
+ if(!confirm(ko?`티켓 ${count}장으로 연속 관측합니다. 남은 티켓 ${st.tickets-count}장 — G7+ 희귀 행성 발사에도 티켓이 필요합니다. 진행할까요?`
+  :`Observe ${count} times with tickets, leaving ${st.tickets-count}. Rare G7+ launches also need tickets. Continue?`))return;
+ const walletBefore={...(S.wallet||{})};
+ S.eventBusy=true;S.eventBusySource='ticket';renderEvent();startEventFx();
+ const draws=[];let bonusRockets=0;
+ try{
+  for(let i=0;i<count;i++){
+   const d=await api('/api/events/draw',{method:'POST',
+    body:JSON.stringify({source:'ticket',idempotency_key:crypto.randomUUID()})});
+   if(d.draw){draws.push(d.draw);
+    S.eventHistory=[d.draw,...(S.eventHistory||[]).filter(h=>h.id!==d.draw.id)];}
+   if(d.bonus_rocket)bonusRockets++;
+   if(d.state)S.eventState=d.state;
+   if(d.wallet){S.wallet={...(S.wallet||{}),...d.wallet};
+    if(S.eventState&&d.wallet.event_tickets!=null)S.eventState.tickets=d.wallet.event_tickets;}
+  }
+ }catch(e){
+  if(!draws.length){hideEventFx();S.eventBusy=false;S.eventBusySource=null;
+   notice(t().evDrawFail+(e.message?' — '+e.message:''));
+   if(S.route==='event')renderEvent();return;}
+  notice(ko?`${draws.length}회까지 완료되고 중단됐습니다.`:`Stopped after ${draws.length} draws.`);
+ }
+ if(S.summary&&S.eventState)S.summary.event_tickets=S.eventState.tickets;
+ updateHeader();S.eventBusy=false;
+ if(S.route!=='event'){hideEventFx();S.eventBusySource=null;return}
+ renderEvent();
+ showEventMultiResult(draws,{walletBefore,bonusRockets});
+}
+function showEventMultiResult(draws,opts={}){
+ const ko=S.lang==='ko';
+ const agg={credits:0,data_shards:0,propellant:0,items:{}};
+ for(const d of draws){const r=d.reward||{};
+  agg.credits+=r.credits||0;agg.data_shards+=r.data_shards||0;
+  agg.propellant+=r.propellant||0;
+  for(const[id,q]of Object.entries(r.items||{}))agg.items[id]=(agg.items[id]||0)+q;}
+ const best=draws.reduce((a,d)=>EVENT_GRADES.indexOf(d.grade)>
+  EVENT_GRADES.indexOf(a?.grade||'common')?d:a,draws[0]);
+ const fx=$('eventFx');fx.className='on result';fx.dataset.grade=best?.grade||'common';
+ fx.setAttribute('aria-hidden','false');
+ const box=$('evResult');box.hidden=false;
+ box.innerHTML=`
+  <div class="ev-result-art"><img src="assets/event-${eventArtId(best)}.webp" alt="" aria-hidden="true" decoding="async"></div>
+  <span class="ev-stamp">${esc(rarityText(best?.grade))}</span>
+  <h2>${ko?`연속 관측 ${draws.length}회 완료`:`${draws.length} observations complete`}</h2>
+  <p class="ev-result-desc">${draws.map(d=>`${esc(rarityText(d.grade))} ${esc(eventName(d))}`).join(' · ')}</p>
+  <div class="ev-reward-label">${t().evReward}</div>
+  <div>${rewardChips(agg)||`<div class="ev-reward">${esc(rewardText(agg))}</div>`}</div>
+  ${eventAppliedHTML({reward:agg},{walletBefore:opts.walletBefore})}
+  ${opts.bonusRockets?`<p class="ev-result-note">🚀 ${ko?`보너스 로켓 ${opts.bonusRockets}대가 격납고에 들어갔습니다.`:`${opts.bonusRockets} bonus rocket(s) added to your hangar.`}</p>`:''}
+  <div class="actions"><button class="btn gold" id="evResultClose">${t().evConfirm}</button></div>`;
+ $('evResultClose').onclick=closeEventResult;
+ const vaultBtn=$('evResultVault');
+ if(vaultBtn)vaultBtn.onclick=()=>{hideEventFx();S.mineTab='gear';
+  S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
+  location.hash='#/mine'};
+ announce(ko?`연속 관측 ${draws.length}회 완료`:`${draws.length} observations complete`);
+ $('evResultClose').focus();
+}
 async function drawEvent(source){
  if(S.eventBusy)return;
+ const walletBefore={...(S.wallet||{})};
  const st=eventViewState();
  if(source==='free'&&st.free_available!==true){notice(t().evFreeUsedMsg);return}
  if(source==='ticket'&&!(st.tickets>0)){notice(t().evNoTicketsMsg);return}
@@ -12564,7 +12897,7 @@ async function drawEvent(source){
   S.eventBusy=false;
   if(S.route!=='event'){hideEventFx();S.eventBusySource=null;return}
   renderEvent();
-  showEventResult(draw,{guest:!S.user,duplicate});
+  showEventResult(draw,{guest:!S.user,duplicate,walletBefore});
  }catch(e){
   hideEventFx();
   S.eventBusy=false;S.eventBusySource=null;
@@ -13729,6 +14062,7 @@ async function loadCatalog(){
  try{
   const[rd,id]=await Promise.all([api('/api/catalog/rockets'),api('/api/catalog/items')]);
   c.rockets=rd.rockets||[];c.items=id.items||[];c.fallback=false;
+  if(id.discoveries!=null)c.discoveries=id.discoveries;
  }catch(e){
   /* API 불가 시 정적 카탈로그 폴백 (보유 정보 없음) */
   try{
@@ -13747,6 +14081,8 @@ function catalogFiltered(){
    .map(x=>({...x,rarity:['common','common','rare','rare','epic','legendary'][x.tier-1],
      owned_count:x.owned?1:0}))
   :c.items)||[];
+ if(c.tab==='telescopes'&&c.sort==='default')
+  list=[...list].sort((a,b)=>a.tier-b.tier||(a.grade_bias||0)-(b.grade_bias||0));
  list=list.filter(x=>{
   if(c.ownedOnly&&!(x.owned_count>0))return false;
   if(c.rarity&&x.rarity!==c.rarity)return false;
@@ -13839,6 +14175,50 @@ function itemTraits(it){
   :(ko?'등급이 낮아 효과는 소폭':'Low tier, modest effect');
  return traitHTML(pro,con);
 }
+/* 현재 보유 로켓과 비교해 제작하면 무엇이 달라지는지 보여준다 */
+function rocketCompareHTML(r){
+ const ko=S.lang==='ko';
+ const owned=(S.rockets||[]).filter(x=>x.race_speed_factor);
+ const best=owned.length?owned.reduce((a,b)=>b.race_speed_factor>a.race_speed_factor?b:a):null;
+ const eta=f=>etaText(voyageClamp(voyageBaseSec(100,'common')/Math.max(.1,f)));
+ if(!best)return`<div class="fx-compare">${ko
+  ?(r.obtain==='event'?`<b>이벤트 보상 로켓</b> · 100광년 항행 약 <b>${eta(r.race_speed_factor)}</b>`
+    :`<b>제작하면</b> 이 로켓으로 바로 발사할 수 있습니다 · 100광년 항행 약 <b>${eta(r.race_speed_factor)}</b>`)
+  :`<b>${r.obtain==='event'?'Event reward rocket':'Craft it to launch'}</b> · ~<b>${eta(r.race_speed_factor)}</b> for 100 ly`}</div>`;
+ const pct=Math.round((r.race_speed_factor/best.race_speed_factor-1)*100);
+ return`<div class="fx-compare"><b>${ko?'지금 가장 빠른 로켓과 비교':'Vs your fastest rocket'}</b>
+  (${esc(rocketName(best))} ×${Number(best.race_speed_factor).toFixed(2)})<br>
+  ${ko?'속도':'Speed'} ×${Number(best.race_speed_factor).toFixed(2)} → <b>×${Number(r.race_speed_factor).toFixed(2)}</b>
+  (${pct>0?'+':''}${pct}%) · 100${ko?'광년':' ly'} ${eta(best.race_speed_factor)} → <b>${eta(r.race_speed_factor)}</b></div>`;
+}
+function telescopeCompareHTML(x){
+ const ko=S.lang==='ko',cur=curTelescope();
+ if(!cur||cur.id===x.id)return'';
+ const sig=t=>Math.min(14,sectorPlan(S.sector).count+(t.signal_bonus||0));
+ const g7=t=>sectorGradeStats(S.sector,t.grade_bias).high.toFixed(1)+'%';
+ return`<div class="fx-compare"><b>${ko?'장착하면 (현재 섹터 기준)':'If equipped (current sector)'}</b><br>
+  ${ko?'신호':'Signals'} ${sig(cur)}${ko?'개':' '} → <b>${sig(x)}${ko?'개':''}</b> ·
+  G7+ ${g7(cur)} → <b>${g7(x)}</b> ·
+  ${ko?'관측 섹터':'Sectors'} ${cur.max_sector>=99?(ko?'전체':'all'):cur.max_sector} → <b>${x.max_sector>=99?(ko?'전체':'all'):x.max_sector}</b> ·
+  ${ko?'배율':'Zoom'} ×${effectiveZoom(cur)} → <b>×${effectiveZoom(x)}</b></div>`;
+}
+function itemCompareHTML(it){
+ const ko=S.lang==='ko';
+ if(!EQUIP_CATS.includes(it.category))return'';
+ if(!S.user||!S.equipment){
+  const real0=itemRealEffect(it);
+  return real0?`<div class="fx-compare">${esc(real0)} · ${esc(ko?'장착하면 탐사에 적용됩니다.':'Equip to apply it in Explore.')}</div>`:'';
+ }
+ const cur=(S.equipment?.equipped||[]).find(e=>e.slot===it.category);
+ const real=itemRealEffect(it);
+ if(!cur)return`<div class="fx-compare">${ko
+  ?`<b>${esc(catT().category[it.category]||it.category)} 슬롯이 비어 있습니다.</b> 장착하면 ${esc(real||it.effect_ko||'')} 효과가 바로 적용됩니다.`
+  :`<b>${esc(catT().category[it.category]||it.category)} slot is empty.</b> Equip to apply ${esc(real||it.effect_en||'')} right away.`}</div>`;
+ if((cur.item_id||cur.id)===(it.item_id||it.id))
+  return`<div class="fx-compare"><b>${ko?'지금 장착 중입니다.':'Currently equipped.'}</b> ${esc(real)}</div>`;
+ return`<div class="fx-compare"><b>${ko?'현재 장착과 교체':'Replaces equipped'}</b>:
+  ${esc(ko?cur.name_ko:cur.name_en)} → <b>${esc(ko?it.name_ko:it.name_en)}</b>${real?`<br>${esc(real)}`:''}</div>`;
+}
 function catalogRocketCard(r){
  const c=S.catalog,w=S.wallet||{credits:0,data_shards:0};
  const ownedTiers=S.rockets.map(x=>x.tier);
@@ -13868,11 +14248,61 @@ function catalogRocketCard(r){
    ${statCell(catT().cooldown,Number(r.cooldown_hours).toFixed(1)+'<small>'+catT().hour+'</small>')}
   </div>
   ${rocketTraits(r)}
+  ${rocketCompareHTML(r)}
   ${costRow}
   <div class="gc-spacer"></div>
   ${needsTier?`<div class="gc-notes"><div class="gc-note warn">${esc(t().craftNeedsTier(needsTier))}</div></div>`:''}
   ${S.user&&r.craftable?`<div class="gc-cta"><button class="btn craft-btn" data-craft-variant="${r.id}" ${canCraftNow?'':'disabled'} aria-busy="${busy}">${busy?t().crafting:t().craft}</button></div>`:''}
  </article>`;
+}
+/* 아이템 구매 규칙 미러 (서버 ITEM_RARITY_UNLOCK/itemBuyPrice와 동일) */
+const ITEM_RARITY_UNLOCK={common:0,rare:5,epic:15,legendary:40};
+function itemBuyPriceUI(it){
+ if(it.buy_credits!=null)return{credits:it.buy_credits,data_shards:it.buy_shards};
+ if(it.id==='teleport_core')return null;
+ const base={lens:500,sensor:500,filter:500,mount:500,analyzer:500,antenna:500,
+  consumable:300,material:200,blueprint:2000,collectible:3000,box:350}[it.category]??500;
+ const mult={common:1,rare:2.2,epic:5,legendary:12}[it.rarity]??1;
+ const m=/\+(\d+)%?/.exec(it.effect_ko||'')||/가치\s*(\d+)/.exec(it.effect_ko||'');
+ const credits=Math.round((base*mult+(m?Number(m[1]):0)*10*mult)/10)*10;
+ return{credits,data_shards:Math.max(1,Math.ceil(credits/15))};
+}
+function itemUnlockNeed(it){
+ return it.unlock_discoveries??ITEM_RARITY_UNLOCK[it.rarity]??999;
+}
+async function buyItem(id){
+ const ko=S.lang==='ko';
+ if(!S.user){openAuth();return}
+ const it=(S.catalog.items||[]).find(x=>x.id===id);
+ if(!it||S.itemBuyBusy)return;
+ const price=itemBuyPriceUI(it);
+ const name=ko?it.name_ko:it.name_en;
+ const real=itemRealEffect(it);
+ if(!await confirmDialog(ko?'아이템 구매':'Buy item',
+  ko?`${name} — 크레딧 ${fmtNum(price.credits)} + 데이터 조각 ${fmtNum(price.data_shards)}에 구매하시겠습니까? ${real?real+'. ':''}${EQUIP_CATS.includes(it.category)?'구매 후 보관함에서 장착하면 바로 적용됩니다.':'구매 후 보관함에서 사용할 수 있습니다.'}`
+    :`Buy ${name} for ${fmtNum(price.credits)} credits + ${fmtNum(price.data_shards)} shards? ${real?real+'. ':''}`,
+  ko?'구매':'Buy'))return;
+ S.itemBuyBusy=id;renderCatalog();
+ const beforeQty=it.owned_count||0;
+ try{
+  const d=await api(`/api/items/${encodeURIComponent(id)}/buy`,{method:'POST',
+   body:JSON.stringify({idempotency_key:crypto.randomUUID()})});
+  if(d.wallet)S.wallet={...(S.wallet||{}),...d.wallet};
+  if(d.equipment)S.equipment=d.equipment;
+  it.owned_count=d.quantity??beforeQty+1;
+  sfx('reward');haptic([30,40,30]);
+  S.fxApplied={title:ko?`${name} 구매 완료 — 보관함에 들어갔습니다`:`${name} purchased — in your vault`,
+   cells:[[ko?'보유 수량':'Owned',beforeQty+(ko?'개':''),(d.quantity??beforeQty+1)+(ko?'개':'')],
+    [ko?'지불':'Paid',fmtNum(price.credits),fmtNum(d.wallet?.credits??S.wallet?.credits??0)]],
+   note:ko?(EQUIP_CATS.includes(it.category)
+     ?`아직 장착 전입니다. 보관함에서 장착하면 ${real||it.effect_ko} 효과가 탐사에 바로 적용됩니다.`
+     :`보관함에서 사용하면 ${it.effect_ko} 효과가 바로 적용됩니다.`)
+    :'Equip or use it in your vault to apply its effect.',
+   cta:{label:ko?'보관함에서 장착·사용하기':'Equip or use in vault',hash:'#/mine',tab:'gear'}};
+  notice(ko?`${name} 구매 완료`:`Purchased ${name}`);
+  updateHeader();
+ }catch(e){sfx('error');notice(e.message)}
+ finally{S.itemBuyBusy=null;if(S.route==='catalog')renderCatalog()}
 }
 function catalogItemCard(it){
  const badge=it.owned_count>0
@@ -13884,9 +14314,18 @@ function catalogItemCard(it){
    <div class="gc-top"><span class="tier-chip">${esc(catT().category[it.category]||it.category)} · ${esc(rarityText(it.rarity))}</span>${badge}</div></div>
   <div class="gc-name">${esc(S.lang==='ko'?it.name_ko:it.name_en)}</div>
   ${itemTraits(it)}
+  ${itemCompareHTML(it)}
   <div class="gc-spacer"></div>
   <div class="gc-notes"><div class="gc-note">${esc(catT().obtain[it.obtain]||it.obtain||'')}</div></div>
-  ${it.id==='teleport_core'?`<div class="gc-cta"><button class="btn teleport" data-teleport-buy="1">${esc(t().teleportBuy)}</button></div>`:''}
+  ${it.id==='teleport_core'
+   ?`<div class="gc-cta"><button class="btn teleport" data-teleport-buy="1">${esc(t().teleportBuy)}</button></div>`
+   :(()=>{const ko=S.lang==='ko',price=itemBuyPriceUI(it),need=itemUnlockNeed(it);
+     const disc=Math.max(S.summary?.discoveries??0,S.catalog.discoveries??0);
+     const unlocked=S.user?(it.unlocked??disc>=need):false;
+     const busy=S.itemBuyBusy===it.id;
+     if(!S.user)return`<div class="gc-cta"><button class="btn" data-item-buy-login="1">${esc(ko?'로그인하고 구매':'Log in to buy')} · ${fmtNum(price.credits)} ${esc(t().evCredits)}</button></div>`;
+     if(!unlocked)return`<div class="gc-cta"><button class="btn" disabled title="${esc(ko?`누적 발견 ${need}회부터 구매 가능 (현재 ${disc}회)`:`Unlocks at ${need} discoveries (now ${disc})`)}">🔒 ${esc(ko?`발견 ${need}회부터 구매 · 현재 ${disc}회`:`Buy at ${need} discoveries · now ${disc}`)}</button></div>`;
+     return`<div class="gc-cta"><button class="btn craft-btn" data-item-buy="${it.id}" ${busy?'disabled':''} aria-busy="${busy}">${esc(busy?(ko?'구매 중…':'Buying…'):(ko?'구매':'Buy'))} · ${fmtNum(price.credits)} ${esc(t().evCredits)} + ${fmtNum(price.data_shards)} ${esc(t().evShards)}</button></div>`})()}
  </article>`;
 }
 
@@ -13894,8 +14333,11 @@ function catalogTelescopeCard(x){
  const w=S.wallet||{credits:0,data_shards:0};
  const shortC=Math.max(0,(x.craft_credits||0)-(w.credits||0));
  const shortS=Math.max(0,(x.craft_shards||0)-(w.data_shards||0));
+ const locked=!x.owned&&x.unlocked===false;
  const action=x.equipped?`<button class="btn gold" disabled>${esc(t().teleEquipped)}</button>`
   :x.owned?`<button class="btn" data-tele-equip="${x.id}">${esc(t().teleEquip)}</button>`
+  :x.ghost?`<button class="btn" disabled>${esc(S.lang==='ko'?'준비 중':'Coming soon')}</button>`
+  :locked?`<button class="btn" disabled title="${esc(S.lang==='ko'?`T${x.tier-1} 등급 망원경을 보유하면 열립니다`:`Own a T${x.tier-1} telescope to unlock`)}">🔒 ${esc(S.lang==='ko'?`T${x.tier-1} 보유 시 열림`:`Unlocks with T${x.tier-1}`)}</button>`
   :`<button class="btn craft-btn" data-tele-craft="${x.id}" ${S.user&&(shortC||shortS)?'disabled':''}>${esc(t().craft)} · ${fmtNum(x.craft_credits)} ${esc(t().evCredits)} + ${fmtNum(x.craft_shards)} ${esc(t().evShards)}</button>`;
  return`<article class="tele-card${x.equipped?' equipped':''}${x.owned?'':' unowned'}" data-detail="${detailKey('telescope',x)}">
   <div class="tele-art"><img src="${telescopeArtSrc(x)}" alt="" aria-hidden="true" loading="lazy" decoding="async" sizes="(max-width:760px) 46vw, 300px">
@@ -13908,7 +14350,23 @@ function catalogTelescopeCard(x){
    <span>${esc(t().teleZoom(effectiveZoom(x)))}</span><span>${esc(t().teleClue(x.clue_level))}</span>
    <span>${esc(t().teleGradeBias(x.grade_bias))}</span>
    ${S.user&&!x.owned&&(shortC||shortS)?`<span style="color:#ffb27a">−${fmtNum(shortC)} · −${fmtNum(shortS)}</span>`:'<span></span>'}
-  </div>${telescopeTraits(x)}${action}</article>`;
+  </div>${telescopeTraits(x)}${telescopeCompareHTML(x)}${action}</article>`;
+}
+/* 지금 적용 중인 것: 장비·보너스가 실제로 켜져 있는지 한 줄로 보여준다 */
+function appliedNowHTML(){
+ const ko=S.lang==='ko',tele=curTelescope();
+ const b=S.equipment?.bonuses||{};
+ const chips=[];
+ if(tele)chips.push(`${ko?'망원경':'Scope'} · ${telescopeName(tele)}`);
+ if(b.success_bonus)chips.push(`${ko?'발견 성공률':'Discovery'} +${(b.success_bonus*100).toFixed(1)}%p`);
+ if(b.grade_bias_bonus)chips.push(`${ko?'고등급 가중':'Grade bias'} +${Number(b.grade_bias_bonus).toFixed(1)}`);
+ if(b.signal_bonus)chips.push(`${ko?'신호':'Signals'} +${b.signal_bonus}`);
+ if(b.shard_bonus_pct)chips.push(`${ko?'데이터 조각':'Shards'} +${b.shard_bonus_pct}%`);
+ const best=(S.rockets||[]).filter(r=>r.race_speed_factor)
+  .reduce((a,r)=>!a||r.race_speed_factor>a.race_speed_factor?r:a,null);
+ if(best)chips.push(`${ko?'최고 속도 로켓':'Fastest rocket'} · ${rocketName(best)} ×${Number(best.race_speed_factor).toFixed(2)}`);
+ if(!chips.length)return'';
+ return`<div class="fx-compare" style="margin:12px 0 4px"><b>${ko?'지금 적용 중':'Active now'}</b> · ${chips.map(esc).join(' · ')}</div>`;
 }
 function renderCatalog(){
  const el=$('view-catalog');if(!el)return;
@@ -13935,6 +14393,7 @@ function renderCatalog(){
    :['default','rarity','name','effect'].includes(v))
   .map(([v,label])=>`<option value="${v}" ${c.sort===v?'selected':''}>${esc(label)}</option>`).join('');
  el.innerHTML=`<div class="list-page">
+  ${fxAppliedHTML()}
   <div class="section-head"><h2>${esc(catT().title)}</h2><span class="count">${fmtNum(shown.length)} / ${fmtNum(total)}${S.lang==='ko'?'종':''}</span></div>
   ${c.fallback?`<p class="note" style="color:#ffb27a">${S.lang==='ko'?'서버 연결이 불안정해 보유 정보 없이 표시 중입니다.':'Showing exploration gear without ownership info (connection issue).'}
    <button type="button" class="today-chip" id="catRetry">${S.lang==='ko'?'다시 시도':'Retry'}</button></p>`:''}
@@ -13944,6 +14403,7 @@ function renderCatalog(){
    <button data-cat-tab="items" aria-selected="${c.tab==='items'}">${esc(catT().items)} ${c.items?.length??'—'}</button>
    <button data-cat-shop="1" aria-selected="false">${esc(commT().shop)}</button>
   </div>
+  ${appliedNowHTML()}
   <div class="filter-bar${S.filterOpen.catalog?' open':''}" role="search">
    <div class="filter-row">
     ${filterField('catSearch',filterT().search,
@@ -13991,7 +14451,15 @@ function renderCatalog(){
  if(more)more.onclick=()=>{c.shown+=12;renderCatalog()};
  el.querySelectorAll('[data-craft-variant]').forEach(b=>
   b.onclick=()=>craftVariant(b.dataset.craftVariant));
+ el.querySelectorAll('[data-item-buy]').forEach(b=>
+  b.onclick=()=>buyItem(b.dataset.itemBuy));
+ el.querySelectorAll('[data-item-buy-login]').forEach(b=>
+  b.onclick=()=>openAuth());
+ fxScrollCheck(el);
  bindTeleport(el);bindTelescopes(el);
+}
+function r0Factor(variantId){
+ return Number((S.catalog.rockets||[]).find(x=>x.id===variantId)?.race_speed_factor)||1;
 }
 async function craftVariant(variantId){
  const c=S.catalog;
@@ -14008,6 +14476,15 @@ async function craftVariant(variantId){
    if(rd.wallet)S.wallet=rd.wallet}
   if(cd)c.rockets=cd.rockets||c.rockets;
   c.craftBusy=null;
+  {const ko=S.lang==='ko',f=Number(d.rocket?.race_speed_factor||r0Factor(variantId));
+   const eta=etaText(voyageClamp(voyageBaseSec(100,'common')/Math.max(.1,f)));
+   S.fxApplied={title:ko?`${rocketName(d.rocket)} 제작 완료 — 격납고에 들어갔습니다`
+     :`${rocketName(d.rocket)} crafted — added to your hangar`,
+    cells:[[ko?'속도':'Speed','—','×'+f.toFixed(2)],
+     [ko?'100광년 항행':'100 ly voyage','—',eta]],
+    note:ko?'발사 화면에서 이 로켓을 고르면 위 속도로 날아갑니다. 로켓 스킨을 장착했다면 이 로켓에도 색이 입혀집니다.'
+     :'Pick this rocket at launch to fly at this speed. An equipped rocket skin colors it too.',
+    cta:{label:ko?'격납고에서 보기':'View in hangar',hash:'#/mine',tab:'gear'}};}
   notice(t().craftDone(rocketName(d.rocket)));
   updateHeader();
   if(S.route==='catalog')renderCatalog();
@@ -15653,6 +16130,8 @@ function showView(route){
   }
  }
  if(route!=='event')hideEventFx();
+ if(route!=='shop'&&S.cosPreview){S.cosPreview=null;
+  if(typeof applyCosmetics==='function')applyCosmetics(S.cosmeticsEquipped)}
  document.body.dataset.view=route;
  const titles=S.lang==='ko'
   ?{hunt:'탐사',planet:'행성',mine:'보관함',ranking:'랭킹',event:'이벤트',catalog:'탐사 장비',board:'게시판',shop:'상점',guild:'탐사단',station:'우주정거장',notes:'유리병 편지'}
@@ -16167,9 +16646,58 @@ const FRAME_BORDER={
  frame_gold:'1.5px solid rgba(255,215,106,.9)',frame_void:'1.5px solid rgba(179,161,255,.95)',
  frame_aurora:'1.5px solid rgba(110,240,205,.95)',frame_prism:'1.5px solid rgba(255,190,230,.95)',
  frame_eclipse:'1.5px solid rgba(255,240,200,.95)'};
+const SKIN_FILTER={skin_crimson:'hue-rotate(-52deg) saturate(1.35)',skin_void:'hue-rotate(52deg) saturate(1.25)',
+ skin_aurora:'hue-rotate(96deg) saturate(1.2)',skin_solar:'hue-rotate(-18deg) saturate(1.55) brightness(1.12)',
+ skin_comet:'hue-rotate(28deg) saturate(1.4)',skin_nova_prime:'hue-rotate(-32deg) saturate(1.8) brightness(1.2)'};
+const THEME_ACCENT={theme_eclipse:'#ffd76a',theme_void:'#b3a1ff',theme_reef:'#ffab91',
+ theme_ember:'#ff8a5c',theme_pulsar:'#9fe3f2'};
+function cosWhere(kind){
+ const ko=S.lang==='ko';
+ return{planet_theme:ko?'화면 전체 강조색(버튼·칩·제목)이 이 색으로 바뀝니다. 지금 미리보기로 바로 확인할 수 있습니다.'
+   :'The whole UI accent (buttons, chips, headings) takes this color. Preview it live.',
+  rocket_skin:ko?'격납고·발사·비행 화면의 모든 로켓 이미지에 이 색이 입혀집니다.'
+   :'Every rocket image in the hangar, launch and flight screens takes this tint.',
+  title_frame:ko?'상단 사람 버튼과 이름표 테두리가 이 프레임으로 빛납니다.'
+   :'The header person button and your nameplate glow with this frame.'}[kind]||'';
+}
+function cosVisual(kind,id){
+ const ko=S.lang==='ko',name=esc(S.user?.name||'FIRST LIGHT');
+ if(!id)return kind==='planet_theme'
+  ?`<span class="fx-swatch" style="background:linear-gradient(90deg,#3a4356,#232b3a)"></span>`
+  :kind==='rocket_skin'
+   ?`<img src="assets/rocket-t3.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">`
+   :`<span class="fx-plate" style="border:1px solid rgba(200,216,238,.4)">${name}</span>`;
+ if(kind==='planet_theme')
+  return`<span class="fx-swatch" style="background:linear-gradient(90deg,${THEME_ACCENT[id]||'#ffd76a'},rgba(10,14,22,.9))"></span>`;
+ if(kind==='rocket_skin')
+  return`<img src="assets/rocket-t3.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" style="filter:${SKIN_FILTER[id]||''}">`;
+ return`<span class="fx-plate" style="border:${FRAME_BORDER[id]||'1px solid #dcbd85'}">${name}</span>`;
+}
+function cosCompareHTML(item){
+ const ko=S.lang==='ko',shop=S.shop;
+ const curId=shop?.equipped?.[item.kind]||null;
+ if(curId===item.id)return'';
+ const cur=shop?.cosmetics?.find(x=>x.id===curId);
+ const curName=cur?(ko?cur.name_ko:cur.name_en):(ko?'기본':'Default');
+ const newName=ko?item.name_ko:item.name_en;
+ return`<div class="fx-compare"><b>${ko?'적용 전후':'Before → after'}</b>
+  <div class="fx-vs"><span><small>${esc(curName)}</small>${cosVisual(item.kind,curId)}</span>
+  <span class="fx-arrow">→</span>
+  <span><small>${esc(newName)}</small>${cosVisual(item.kind,item.id)}</span></div>
+  <div style="margin-top:7px">${esc(cosWhere(item.kind))}</div></div>`;
+}
+function setCosPreview(item){
+ /* 미리보기: 구매 전에도 화면 전체에 임시 적용해 체감하게 한다 */
+ if(!item){S.cosPreview=null;applyCosmetics(S.shop?.equipped||S.cosmeticsEquipped);return}
+ S.cosPreview={kind:item.kind,id:item.id};
+ /* 장착 상태는 오염시키지 않는다: applyCosmetics가 미리보기만 덧씌운다 */
+ applyCosmetics(S.shop?.equipped||S.cosmeticsEquipped);
+}
 function applyCosmetics(equipped){
- const eq=equipped||S.cosmeticsEquipped||{};
- S.cosmeticsEquipped=eq;
+ const base=equipped||S.cosmeticsEquipped||{};
+ S.cosmeticsEquipped=base;
+ /* 미리보기 중이면 새로고침·재렌더에도 임시 적용이 유지된다 */
+ const eq=S.cosPreview?{...base,[S.cosPreview.kind]:S.cosPreview.id}:base;
  if(eq.rocket_skin)document.body.dataset.rocketSkin=eq.rocket_skin;
  else delete document.body.dataset.rocketSkin;
  if(eq.title_frame)document.body.dataset.frame=eq.title_frame;
@@ -16226,15 +16754,21 @@ function cosCardHTML(item){
   :shortBy>0?`<div class="gc-note warn">${esc(ko?`보유 ${fmtNum(balance)} 크레딧 · ${fmtNum(shortBy)} 크레딧 더 모으면 구매할 수 있습니다`:`You have ${fmtNum(balance)} credits · earn ${fmtNum(shortBy)} more to buy`)}</div>`
   :balance!=null?`<div class="gc-note">${esc(ko?`보유 ${fmtNum(balance)} 크레딧 · 구매 후 ${fmtNum(balance-price)} 크레딧`:`You have ${fmtNum(balance)} credits · ${fmtNum(balance-price)} left after buying`)}</div>`:'';
 
+ const previewing=S.cosPreview?.id===item.id;
  const status=equipped?`<div class="cos-status equipped" role="status"><span class="cos-status-dot"></span>${esc(c.equippedNow)}</div>`
+  :previewing?`<div class="cos-status previewing" role="status"><span class="cos-status-dot"></span>${esc(ko?'미리보기 중 · 화면 전체에 임시 적용됨':'Previewing · temporarily applied to the whole screen')}</div>`
   :owned?`<div class="cos-status" role="status"><span class="cos-status-dot"></span>${esc(c.ownedNotEquipped)}</div>`:'';
- return`<article class="cos-card${equipped?' equipped':''}${owned?' owned':''}${S.shopFocusId===item.id?' just-bought':''}" data-cos-card="${item.id}">
+ const previewBtn=equipped?''
+  :`<button type="button" class="btn cos-preview-btn" data-cos-preview="${item.id}" aria-pressed="${previewing}">${esc(previewing?(ko?'원래대로 되돌리기':'Revert preview'):(ko?'화면에 미리 적용해 보기':'Preview on screen'))}</button>`;
+ return`<article class="cos-card${equipped?' equipped':''}${owned?' owned':''}${previewing?' previewing':''}${S.shopFocusId===item.id?' just-bought':''}" data-cos-card="${item.id}">
   <div class="cos-preview" style="background:${COS_PREVIEW[item.id]||'rgba(255,255,255,.05)'}">${preview}</div>
   <div class="cos-badges"><span class="tier-chip">${esc(rarityText(item.rarity))}</span>${item.season_slot!=null?`<span class="badge${item.available?' owned':''}">${esc(item.available?c.seasonNow:c.seasonLater)}</span>`:''}
   ${equipped?`<span class="badge owned">${esc(c.equipped)}</span>`:owned?`<span class="badge">${esc(c.owned)}</span>`:''}</div>
   <div class="cos-name" style="margin-top:8px">${esc(name)}</div>
   <p class="cos-desc">${esc(desc)}</p>
   ${status}
+  ${cosCompareHTML(item)}
+  ${previewBtn}
   ${buyNote}
   <div class="cos-foot${owned?' owned-foot':''}${equipped?' equipped-foot':''}">${owned?'':`<span class="cos-price">${curIcon('credits')} ${fmtNum(item.price)} <small>${esc(c.credits)}</small></span>`}${btn}</div>
  </article>`;
@@ -16313,6 +16847,7 @@ function renderShop(){
     <span class="today-chip">${esc(c.novaSoon)}</span>
    </div>
    ${equippedSummary}
+   ${fxAppliedHTML()}
    ${S.user?'':`<p style="margin-top:10px">${esc(c.shopGuest)}</p>`}
   </div>
   ${sections}
@@ -16333,6 +16868,14 @@ function renderShop(){
  });
  el.querySelectorAll('[data-cos-login]').forEach(b=>b.onclick=()=>openAuth());
  el.querySelectorAll('[data-cos-buy]').forEach(b=>b.onclick=()=>buyCosmetic(b.dataset.cosBuy));
+ el.querySelectorAll('[data-cos-preview]').forEach(b=>b.onclick=()=>{
+  const item=S.shop.cosmetics.find(x=>x.id===b.dataset.cosPreview);
+  const on=S.cosPreview?.id===item?.id;
+  setCosPreview(on?null:item);
+  notice(on?(S.lang==='ko'?'미리보기를 원래대로 되돌렸습니다.':'Preview reverted.')
+   :(S.lang==='ko'?'화면 전체에 미리 적용했습니다. 마음에 들면 구매·장착하세요.':'Preview applied to the whole screen. Buy or equip if you like it.'));
+  renderShop();
+ });
  el.querySelectorAll('[data-cos-equip]').forEach(b=>b.onclick=()=>
   equipCosmetic(b.dataset.cosOff?null:b.dataset.cosEquip,b.dataset.cosKind));
  el.querySelectorAll('[data-pass-claim]').forEach(b=>b.onclick=()=>claimPass(Number(b.dataset.passClaim)));
@@ -16385,6 +16928,7 @@ async function buyCosmetic(id){
   const item=S.shop.cosmetics.find(x=>x.id===id);
   sfx('reward');haptic([30,40,30]);
   S.shopFocusId=id;S.shopScrollFocus=true;
+  if(item)setCosPreview(item);
   notice(commT().bought(S.lang==='ko'?item?.name_ko:item?.name_en));
   if(S.wallet&&d.credits!=null){S.wallet.credits=d.credits;updateHeader()}
   await refreshShop();
@@ -16392,13 +16936,26 @@ async function buyCosmetic(id){
  finally{S.shopBusy=false;if(S.route==='shop')renderShop()}
 }
 async function equipCosmetic(id,kind){
- if(S.shopBusy)return;S.shopBusy=true;if(S.route==='shop')renderShop();
+ if(S.shopBusy)return;
+ const beforeId=S.shop?.equipped?.[kind]||null;
+ S.shopBusy=true;if(S.route==='shop')renderShop();
  try{
   const d=await api('/api/shop/equip',{method:'POST',
    body:JSON.stringify({cosmetic_id:id,kind})});
+  S.cosPreview=null;
   applyCosmetics(d.equipped);
   if(S.shop)S.shop.equipped=d.equipped;
   S.shopFocusId=id;
+  {const ko=S.lang==='ko',c=commT();
+   const nameOf=x=>{const it=S.shop?.cosmetics?.find(y=>y.id===x);
+    return it?(ko?it.name_ko:it.name_en):(ko?'기본':'Default')};
+   S.fxApplied={title:id?(ko?`${nameOf(id)} 장착 완료 — 지금 적용 중입니다`:`${nameOf(id)} equipped — active now`)
+     :(ko?'장착 해제 — 기본으로 돌아갔습니다':'Removed — back to default'),
+    cells:[[c.kinds[kind]||kind,nameOf(beforeId),nameOf(id)]],
+    note:cosWhere(kind),
+    cta:kind==='rocket_skin'?{label:ko?'격납고에서 로켓 보기':'See rockets in hangar',hash:'#/mine',tab:'gear'}
+     :kind==='title_frame'?{label:ko?'탐사에서 이름표 보기':'See nameplate in Explore',hash:'#/hunt'}
+     :{label:ko?'탐사에서 화면 색 보기':'See colors in Explore',hash:'#/hunt'}};}
   sfx('click');notice(id?commT().equipDone:commT().unequipDone);
  }catch(e){sfx('error');notice(e.message)}
  finally{S.shopBusy=false;if(S.route==='shop')renderShop()}

@@ -637,6 +637,16 @@ export function generateTheoreticalBody(seedKey, sector) {
 // (중앙값 25, p90 45, 최대 ~83)에 맞춰 구간을 나눠 11·12등급은 최상위 전설급만 닿는다.
 // 등급은 신호 카드/조준 마커에 표시되고, 발견 보상(데이터 조각)이 등급에 비례한다.
 const SIGNAL_GRADE_BANDS = [15, 22, 28, 34, 40, 46, 52, 60, 70, 76, 82]; // 미만이면 해당 등급
+// 희귀 탐사 티켓: 보유 티켓이 희귀 행성 탐색·발사에 실제로 쓰인다.
+//  발견 성공 G10+ : 1장 (실패 시 차감 없음)
+//  발사 G7~9 : 1장, G10+ : 2장 (선착 경쟁 참가 허가)
+// 티켓은 발견·도착·출석·초대로 다시 얻으므로 희귀 탐사 루프가 닫힌다.
+export function rareTicketCost(grade, action) {
+  const g = int(grade) || 1;
+  if (action === 'discover') return g >= 10 ? 1 : 0;
+  if (action === 'launch') return g >= 10 ? 2 : g >= 7 ? 1 : 0;
+  return 0;
+}
 export function signalGrade(rarityScore) {
   const score = Number(rarityScore) || 0;
   let grade = 1;
@@ -2436,7 +2446,14 @@ export function telescopeSignalCount(plan, telescope) {
   // 클라이언트와 동일하게 신호 수 상한은 14 (섹터 기본 최대 12 + 보너스).
   return Math.min(14, plan.signalCount + (telescope?.signal_bonus || 0));
 }
-function telescopeOut(r, owned, equipped) {
+// 등급 해금: T2 이상은 바로 아래 등급 망원경을 1종 이상 보유해야 제작할 수 있다.
+// 등급이 오를수록 살 수 있는 망원경이 열리는 진행 구조 (로켓 등급 체인과 동일).
+export function telescopeTierUnlocked(ownedTiers, tier) {
+  if (!tier || tier <= 1) return true;
+  // 아래 등급 보유 시 열림. 이미 더 높은 등급을 보유한 기존 유저는 소급 잠금 없음.
+  return (ownedTiers || []).some(t => t >= tier - 1);
+}
+function telescopeOut(r, owned, equipped, ownedTiers = null) {
   return {
     id: r.id, tier: int(r.tier), name_ko: r.name_ko, name_en: r.name_en,
     maker_ko: r.maker_ko, maker_en: r.maker_en,
@@ -2445,6 +2462,8 @@ function telescopeOut(r, owned, equipped) {
     clue_level: int(r.clue_level),
     craft_credits: int(r.craft_credits), craft_shards: int(r.craft_shards),
     owned: !!owned, equipped: !!equipped,
+    unlocked: !!owned || telescopeTierUnlocked(ownedTiers, int(r.tier)),
+    unlock_tier: int(r.tier) > 1 ? int(r.tier) - 1 : null,
   };
 }
 async function equippedTelescope(env, userId) {
@@ -2473,7 +2492,9 @@ async function handleTelescopes(request, env) {
      FROM telescope_defs d
      LEFT JOIN user_telescopes u ON u.telescope_id = d.id AND u.user_id = $1
      ORDER BY d.sort`, [user.id]);
-  return json({ telescopes: rows.map(r => telescopeOut(r, r.owned, r.equipped)), equipped });
+  const ownedTiers = [...new Set(rows.filter(r => r.owned).map(r => int(r.tier)))];
+  return json({ telescopes: rows.map(r => telescopeOut(r, r.owned, r.equipped, ownedTiers)),
+    equipped, owned_tiers: ownedTiers });
 }
 async function handleTelescopeCraft(request, env) {
   const user = await requireUser(request, env);
@@ -2489,6 +2510,15 @@ async function handleTelescopeCraft(request, env) {
   const owned = await sql(env,
     `SELECT 1 FROM user_telescopes WHERE user_id = $1 AND telescope_id = $2`, [user.id, telescopeId]);
   if (owned.length) throw new HttpError(409, 'already_owned', '이미 보유한 망원경입니다.');
+  if (int(def.tier) > 1) {
+    const prev = await sql(env,
+      `SELECT 1 FROM user_telescopes u JOIN telescope_defs d ON d.id = u.telescope_id
+       WHERE u.user_id = $1 AND d.tier >= $2 LIMIT 1`, [user.id, int(def.tier) - 1]);
+    if (!prev.length) {
+      throw new HttpError(403, 'tier_locked',
+        `T${int(def.tier) - 1} 등급 망원경을 먼저 보유해야 T${int(def.tier)} 등급이 열립니다.`);
+    }
+  }
   // 구버전 실패 잔재(차감 없이 남은 멱등 기록)가 재시도를 막지 않게 정리한다.
   // 현행 코드는 실패 시 문장 전체가 롤백되어 이런 행이 새로 생기지 않는다.
   await sql(env,
@@ -2897,8 +2927,11 @@ async function handleDiscover(request, env) {
   if (!prevAttempt.length) {
     const roll = env.CAPTURE_FORCE_SUCCESS === '1' ? 0 : Math.random();
     const success = roll < rate;
+    const ticketCost = success ? rareTicketCost(grade, 'discover') : 0;
     await sql(env, `INSERT INTO user_energy (user_id) VALUES ($1) ON CONFLICT DO NOTHING`,
       [user.id]);
+    await sql(env, `INSERT INTO event_state (user_id) VALUES ($1) ON CONFLICT DO NOTHING`,
+      [user.id]).catch(() => {});
     // 에너지 차감(재생 반영, 분 단위 진행 보존)과 시도 기록을 한 문장으로:
     // 동시 시도가 같은 에너지를 두 번 쓰거나, 기록만 남고 차감이 빠지는 일이 없다.
     let attemptRows;
@@ -2915,19 +2948,36 @@ async function handleDiscover(request, env) {
              AND LEAST(${ENERGY_MAX}, energy
                    + GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (now() - updated_at)) / 1800)::int)) >= 1
            RETURNING energy
+         ), ticket AS (
+           UPDATE event_state SET tickets = tickets - $7, updated_at = now()
+           WHERE user_id = $2 AND tickets >= $7 AND EXISTS (SELECT 1 FROM upd)
+           RETURNING tickets
          ), ins AS (
            INSERT INTO capture_attempts
              (attempt_key, user_id, scan_id, signal_index, success, rate, energy_after)
-           SELECT $1, $2, $3, $4, $5, $6, energy FROM upd
+           SELECT $1, $2, $3, $4, $5, $6, (SELECT energy FROM upd) FROM ticket
            ON CONFLICT (attempt_key) DO NOTHING
            RETURNING attempt_key
+         ), led AS (
+           INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+           SELECT $2, 'event_ticket', -$7, 'rare_discover', $1
+           WHERE EXISTS (SELECT 1 FROM ins) AND $7 > 0
+           RETURNING id
          )
          SELECT (SELECT energy FROM upd) AS energy_after,
                 CASE WHEN (SELECT attempt_key FROM ins) IS NULL
                      THEN fl_fail('attempt_failed') ELSE 1 END AS ok`,
-        [attemptKey, user.id, scanId, index, success, rate]);
+        [attemptKey, user.id, scanId, index, success, rate, ticketCost]);
     } catch (e) {
       if (e.pgCode !== '22P02') throw e;
+      if (ticketCost > 0) {
+        const tk = await sql(env,
+          `SELECT tickets FROM event_state WHERE user_id = $1`, [user.id]).catch(() => []);
+        if ((int(tk[0]?.tickets) ?? 0) < ticketCost) {
+          throw new HttpError(409, 'no_tickets',
+            `G${grade} 희귀 신호 발견에는 탐사 티켓 ${ticketCost}장이 필요합니다. 발견·도착·출석으로 얻을 수 있습니다.`);
+        }
+      }
       const cur = await currentEnergy(env, user.id);
       if (cur.energy < 1) {
         throw new HttpError(409, 'no_energy',
@@ -3000,8 +3050,12 @@ async function handleDiscover(request, env) {
   }
   await settleBody(env, bodyId);
   const detail = await planetDetail(env, bodyId, user.id);
+  const ticketRows = await sql(env,
+    `SELECT tickets FROM event_state WHERE user_id = $1`, [user.id]).catch(() => []);
   return json({ ...detail, success: true, success_rate: rate, signal_grade: grade,
     energy: await currentEnergy(env, user.id), is_first_discoverer: isDiscoverer,
+    tickets_spent: rareTicketCost(grade, 'discover'),
+    tickets_remaining: int(ticketRows[0]?.tickets) ?? null,
     reward: discoveryReward });
 }
 
@@ -3417,7 +3471,7 @@ async function handleLaunch(request, env) {
   await settleBody(env, bodyId);
 
   const rows = await sql(env,
-    `SELECT b.id, b.name, b.distance_ly, b.rarity_tier,
+    `SELECT b.id, b.name, b.distance_ly, b.rarity_tier, b.rarity_score,
             d.discoverer_id, d.window_ends_at,
             c.owner_id, c.status AS claim_status, c.nickname
      FROM celestial_bodies b
@@ -3482,6 +3536,12 @@ async function handleLaunch(request, env) {
   const priorMissions = await sql(env,
     `SELECT count(*)::int AS n FROM missions WHERE user_id = $1`, [user.id]);
   const trainingBoost = priorMissions[0].n === 0;
+  const planetGrade = signalGrade(planet.rarity_score);
+  const ticketCost = rareTicketCost(planetGrade, 'launch');
+  if (ticketCost > 0) {
+    await sql(env, `INSERT INTO event_state (user_id) VALUES ($1) ON CONFLICT DO NOTHING`,
+      [user.id]).catch(() => {});
+  }
   const voyage = voyageDurationSec(num(planet.distance_ly), planet.rarity_tier, speedFactor);
   const durationSec = trainingBoostDurationSec(voyage.sec, trainingBoost);
   const eta = new Date(now.getTime() + durationSec * 1000).toISOString();
@@ -3511,11 +3571,15 @@ async function handleLaunch(request, env) {
          UPDATE wallets SET propellant = propellant - $9, updated_at = now()
          WHERE user_id = $1 AND propellant >= $9 AND EXISTS (SELECT 1 FROM locked)
          RETURNING propellant
+       ), ticket AS (
+         UPDATE event_state SET tickets = tickets - $14, updated_at = now()
+         WHERE user_id = $1 AND tickets >= $14 AND EXISTS (SELECT 1 FROM paid)
+         RETURNING tickets
        ), mission AS (
          INSERT INTO missions (user_id, body_id, user_rocket_id, route, launched_at, eta_at,
                  distance_ly_snapshot, speed_factor_snapshot, route_factor,
                  propellant_cost, duration_seconds, formula_version, idempotency_key)
-         SELECT $1, $2, $3, $4, now(), $5, $6, $7, $8, $9, $10, $11, $12 FROM paid
+         SELECT $1, $2, $3, $4, now(), $5, $6, $7, $8, $9, $10, $11, $12 FROM ticket
          ON CONFLICT (user_id, idempotency_key) DO NOTHING
          RETURNING *
        ), claim_up AS (
@@ -3529,6 +3593,9 @@ async function handleLaunch(request, env) {
        ), led AS (
          INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
          SELECT $1, 'propellant', -$9, 'launch', id::text FROM mission
+         UNION ALL
+         SELECT $1, 'event_ticket', -$14, 'rare_launch', id::text FROM mission
+         WHERE $14 > 0
          RETURNING id
        ), evt AS (
          INSERT INTO mission_events (mission_id, body_id, user_id, event_type, payload)
@@ -3543,7 +3610,8 @@ async function handleLaunch(request, env) {
       [user.id, bodyId, rocketId, route, eta, num(planet.distance_ly), speedFactor,
        rFactor, cost, durationSec, FORMULA_VERSION, idempotencyKey,
        JSON.stringify({ route, eta_at: eta, speed_factor: speedFactor,
-                        training_boost: trainingBoost })]);
+                        training_boost: trainingBoost, ticket_cost: ticketCost,
+                        planet_grade: planetGrade }), ticketCost]);
     mission = inserted[0];
   } catch (e) {
     if (e.pgCode !== '22P02' && e.pgCode !== '23505') throw e;
@@ -3597,6 +3665,14 @@ async function handleLaunch(request, env) {
     if ((int(walletNow[0]?.propellant) ?? 0) < cost) {
       throw new HttpError(402, 'insufficient_propellant', `추진제가 부족합니다. 필요: ${cost}`);
     }
+    if (ticketCost > 0) {
+      const tk = await sql(env,
+        `SELECT tickets FROM event_state WHERE user_id = $1`, [user.id]).catch(() => []);
+      if ((int(tk[0]?.tickets) ?? 0) < ticketCost) {
+        throw new HttpError(409, 'no_tickets',
+          `G${planetGrade} 희귀 행성 발사에는 탐사 티켓 ${ticketCost}장이 필요합니다. 발견·도착·출석으로 얻을 수 있습니다.`);
+      }
+    }
     throw new HttpError(409, 'launch_conflict', '발사가 겹쳤습니다. 다시 시도해 주세요.');
   }
 
@@ -3633,6 +3709,8 @@ async function handleLaunch(request, env) {
     station: station ? { id: station.id, name: station.name, level: station.level,
       speed_factor: stationFactor, time_cut_pct: stationTimeCutPct(station.level) } : null,
     voyage_sec: durationSec,
+    planet_grade: planetGrade,
+    tickets_spent: ticketCost,
   }, 201);
 }
 
@@ -5299,6 +5377,114 @@ async function craftDiscountFor(env, userId) {
     `SELECT count(*)::int AS n FROM user_blueprints WHERE user_id = $1`, [userId]).catch(() => [{ n: 0 }]);
   return blueprintDiscount(rows[0]?.n ?? 0);
 }
+// 아이템 구매: 희귀도 등급에 따라 열리는 구조. 누적 발견 횟수가
+// 기준을 넘으면 해당 희귀도 아이템을 살 수 있다 (이벤트 획득과 병행).
+export const ITEM_RARITY_UNLOCK = { common: 0, rare: 5, epic: 15, legendary: 40 };
+export function itemUnlockDiscoveries(rarity) {
+  // 미등록 희귀도는 fail-closed: 새 등급이 싸게 풀리는 사고 방지
+  return ITEM_RARITY_UNLOCK[rarity] ?? 999;
+}
+export function itemBuyPrice(item) {
+  if (!item || item.id === 'teleport_core') return null;
+  const base = { lens: 500, sensor: 500, filter: 500, mount: 500,
+    analyzer: 500, antenna: 500, consumable: 300, material: 200,
+    blueprint: 2000, collectible: 3000, box: 350 }[item.category];
+  const mult = { common: 1, rare: 2.2, epic: 5, legendary: 12 }[item.rarity];
+  if (base == null || mult == null) return null; // 미등록 분류/희귀도는 판매 불가
+  const effect = parseEffectValue(item.effect_ko);
+  const credits = Math.round((base * mult + effect * 10 * mult) / 10) * 10;
+  return { credits, data_shards: Math.max(1, Math.ceil(credits / 15)) };
+}
+async function handleItemBuy(request, env, itemId) {
+  const user = await requireUser(request, env);
+  rateLimit('item-buy:' + user.id, 120, 3600_000);
+  const body = await readJson(request);
+  const key = body.idempotency_key;
+  if (!validIdempotencyKey(key) || itemId.length > 80) {
+    throw new HttpError(400, 'bad_request', 'idempotency_key가 필요합니다.');
+  }
+  if (itemId === 'teleport_core') {
+    throw new HttpError(400, 'use_teleport_buy', '텔레포트 코어는 전용 구매 경로를 사용합니다.');
+  }
+  const rows = await sql(env,
+    `SELECT d.id, d.category, d.tier AS rarity, d.name_ko, d.name_en,
+            d.effect_ko, d.effect_en,
+            COALESCE((SELECT i.quantity FROM inventory i
+                      WHERE i.item_id = d.id AND i.user_id = $2), 0) AS quantity,
+            (SELECT count(*)::int FROM discoveries WHERE discoverer_id = $2) AS discoveries
+     FROM item_defs d WHERE d.id = $1`, [itemId, user.id]);
+  if (!rows.length) throw new HttpError(404, 'item_not_found', '아이템을 찾을 수 없습니다.');
+  const item = rows[0];
+  const need = itemUnlockDiscoveries(item.rarity);
+  if (int(item.discoveries) < need) {
+    throw new HttpError(403, 'rarity_locked',
+      `${item.rarity} 등급 아이템은 누적 발견 ${need}회부터 구매할 수 있습니다. (현재 ${int(item.discoveries)}회)`);
+  }
+  const listPrice = itemBuyPrice(item);
+  if (!listPrice) throw new HttpError(400, 'not_for_sale', '구매할 수 없는 아이템입니다.');
+  const price = discountedCost(listPrice, await craftDiscountFor(env, user.id));
+  const grantKey = `item-buy:${user.id}:${key}`;
+  let out;
+  try {
+    out = await sql(env,
+      `WITH g AS (
+         INSERT INTO reward_grants (user_id, source, payload, idempotency_key)
+         VALUES ($1,'item_buy',$2::jsonb,$3) ON CONFLICT (idempotency_key) DO NOTHING
+         RETURNING id
+       ), ded AS (
+         UPDATE wallets SET credits = credits - $4, data_shards = data_shards - $5,
+           updated_at = now()
+         WHERE user_id = $1 AND credits >= $4 AND data_shards >= $5
+           AND EXISTS (SELECT 1 FROM g)
+         RETURNING credits
+       ), ins AS (
+         INSERT INTO inventory (user_id, item_id, quantity)
+         SELECT $1, $6, 1 WHERE EXISTS (SELECT 1 FROM ded)
+         ON CONFLICT (user_id, item_id)
+         DO UPDATE SET quantity = inventory.quantity + 1
+         RETURNING quantity
+       ), led AS (
+         INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+         SELECT $1,'credits',-$4,'item_buy',$3 WHERE EXISTS (SELECT 1 FROM ded) AND $4 > 0
+         UNION ALL
+         SELECT $1,'data_shards',-$5,'item_buy',$3 WHERE EXISTS (SELECT 1 FROM ded) AND $5 > 0
+         RETURNING id
+       )
+       SELECT (SELECT quantity FROM ins) AS quantity,
+              CASE WHEN (SELECT quantity FROM ins) IS NULL
+                   THEN fl_fail('buy_failed') ELSE 1 END AS ok`,
+      [user.id, JSON.stringify({ item_id: itemId }), grantKey,
+       price.credits, price.data_shards, itemId]);
+  } catch (e) {
+    if (e.pgCode !== '22P02') throw e;
+    // 멱등 재시도: 이미 구매가 반영됐으면 중복 차감 없이 현재 상태 반환
+    const prev = await sql(env,
+      `SELECT payload FROM reward_grants WHERE idempotency_key = $1`, [grantKey]);
+    if (prev.length && parseJsonObject(prev[0].payload)?.item_id === itemId) {
+      return json({ ok: true, duplicate: true, item_id: itemId,
+        quantity: int(item.quantity), price,
+        wallet: await walletOut(env, user.id),
+        equipment: await equipmentState(env, user.id) });
+    }
+    if (prev.length) {
+      throw new HttpError(409, 'idempotency_key_reused',
+        '이미 다른 아이템 구매에 쓰인 idempotency_key입니다.');
+    }
+    const wal = await walletOut(env, user.id).catch(() => null);
+    if (wal && wal.credits >= price.credits && wal.data_shards >= price.data_shards) {
+      // 잔액이 충분한데 실패했다면 동시 중복 요청이 진행 중인 경우다
+      throw new HttpError(409, 'duplicate_in_progress',
+        '같은 구매가 처리 중입니다. 잠시 후 보유 수량을 확인해 주세요.');
+    }
+    throw new HttpError(409, 'insufficient_balance',
+      `구매 비용이 부족합니다. 크레딧 ${price.credits.toLocaleString()} + 데이터 조각 ${price.data_shards.toLocaleString()}가 필요합니다.`);
+  }
+  await sql(env, `UPDATE reward_grants SET applied_at = now() WHERE idempotency_key = $1`,
+    [grantKey]).catch(() => {});
+  return json({ ok: true, item_id: itemId, quantity: int(out[0]?.quantity),
+    price, wallet: await walletOut(env, user.id),
+    equipment: await equipmentState(env, user.id) }, 201);
+}
 async function handleItemEquip(request, env, itemId) {
   const user = await requireUser(request, env);
   rateLimit('equip:' + user.id, 120, 3600_000);
@@ -5612,15 +5798,32 @@ async function handleCatalogItems(request, env, url) {
                      OR d.name_en ILIKE '%' || $4 || '%')
      ORDER BY d.sort`,
     [user?.id ?? null, f.rarity, f.category, f.q]);
+  let discoveries = 0;
+  const discount = user ? await craftDiscountFor(env, user.id) : 0;
+  if (user) {
+    const dc = await sql(env,
+      `SELECT count(*)::int AS n FROM discoveries WHERE discoverer_id = $1`,
+      [user.id]).catch(() => [{ n: 0 }]);
+    discoveries = int(dc[0]?.n) ?? 0;
+  }
   return json({
-    items: rows.map(r => ({
-      id: r.id, kind: r.kind, category: r.category, rarity: r.rarity,
-      name_ko: r.name_ko, name_en: r.name_en,
-      effect_ko: r.effect_ko, effect_en: r.effect_en, obtain: r.obtain, sort: int(r.sort),
-      owned_count: int(r.owned_count) ?? 0,
-    })),
+    items: rows.map(r => {
+      const listPrice = itemBuyPrice(r);
+      const price = listPrice ? discountedCost(listPrice, discount) : null;
+      const need = itemUnlockDiscoveries(r.rarity);
+      return {
+        id: r.id, kind: r.kind, category: r.category, rarity: r.rarity,
+        name_ko: r.name_ko, name_en: r.name_en,
+        effect_ko: r.effect_ko, effect_en: r.effect_en, obtain: r.obtain, sort: int(r.sort),
+        owned_count: int(r.owned_count) ?? 0,
+        buy_credits: price?.credits ?? null, buy_shards: price?.data_shards ?? null,
+        unlock_discoveries: need,
+        unlocked: !!user && discoveries >= need,
+      };
+    }),
     total: rows.length,
     logged_in: !!user,
+    discoveries,
     server_time: new Date().toISOString(),
   });
 }
@@ -7794,9 +7997,10 @@ async function handleApi(request, env, url) {
   if (method === 'POST' && path === '/api/daily/claim') return handleDailyClaim(request, env);
   if (method === 'GET' && path === '/api/inventory') return handleInventory(request, env);
   if (method === 'POST' && path === '/api/items/unequip') return handleItemUnequip(request, env);
-  const itemUseMatch = path.match(/^\/api\/items\/([^/]+)\/(use|equip)$/);
+  const itemUseMatch = path.match(/^\/api\/items\/([^/]+)\/(use|equip|buy)$/);
   if (method === 'POST' && itemUseMatch) {
     const itemId = decodeURIComponent(itemUseMatch[1]);
+    if (itemUseMatch[2] === 'buy') return handleItemBuy(request, env, itemId);
     return itemUseMatch[2] === 'use'
       ? handleItemUse(request, env, itemId) : handleItemEquip(request, env, itemId);
   }

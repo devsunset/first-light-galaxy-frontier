@@ -37,6 +37,7 @@ import {
   WEEKLY_EVENTS, weeklyEvent, ENHANCE_MAX, ENHANCE_RATES, enhanceCost,
   enhanceSpeedFactor, ONBOARDING_DAYS, onboardingState, COMEBACK_REWARD,
   comebackEligible, validateGuildInput, GUILD_CREATE_COST, GUILD_MAX_MEMBERS,
+  telescopeTierUnlocked, ITEM_RARITY_UNLOCK, itemUnlockDiscoveries, itemBuyPrice, rareTicketCost,
 } from './worker.js';
 import { readFileSync } from 'node:fs';
 
@@ -1449,3 +1450,54 @@ check('set bonus full', () => assert.equal(setBonusForEquipped(['lens','sensor',
 check('voyage risk warp', () => assert.equal(voyageRiskLabel(100, 0.05), 'warp'));
 check('streak milestone', () => assert.equal(streakMilestone(5).remaining, 2));
 console.log('batch5 checks passed');
+
+// 망원경 100종 + 등급 해금 + 아이템 구매 해금
+const telescopes = JSON.parse(readFileSync(
+  new URL('../web/data/telescopes.json', import.meta.url))).telescopes;
+check('망원경 100종: 등급 분포 24/22/20/16/12/6, id·이름 중복 없음', () => {
+  assert.equal(telescopes.length, 100);
+  assert.equal(new Set(telescopes.map(x => x.id)).size, 100);
+  assert.equal(new Set(telescopes.map(x => x.name_ko)).size, 100);
+  const byTier = {};
+  for (const x of telescopes) byTier[x.tier] = (byTier[x.tier] || 0) + 1;
+  assert.deepEqual(byTier, { 1: 24, 2: 22, 3: 20, 4: 16, 5: 12, 6: 6 });
+  for (const x of telescopes) {
+    assert.ok(x.max_sector >= 1 && x.zoom_max >= 8 && x.grade_bias >= 1, x.id);
+    if (x.tier === 6) assert.equal(x.max_sector, 99, x.id);
+  }
+});
+check('망원경 등급 해금: 아래 등급 보유 시에만 열림', () => {
+  assert.equal(telescopeTierUnlocked([], 1), true);
+  assert.equal(telescopeTierUnlocked([], 2), false);
+  assert.equal(telescopeTierUnlocked([1], 2), true);
+  assert.equal(telescopeTierUnlocked([1, 2], 4), false);
+  assert.equal(telescopeTierUnlocked([1, 2, 3], 4), true);
+  assert.equal(telescopeTierUnlocked(null, 3), false);
+});
+check('아이템 희귀도 해금: 발견 횟수 기준 단조 증가', () => {
+  assert.deepEqual(ITEM_RARITY_UNLOCK,
+    { common: 0, rare: 5, epic: 15, legendary: 40 });
+  assert.equal(itemUnlockDiscoveries('common'), 0);
+  assert.equal(itemUnlockDiscoveries('legendary'), 40);
+});
+check('아이템 구매 가격: 희귀도·효과가 높을수록 비싸고 텔레포트는 제외', () => {
+  const mk = (rarity, effect) => ({ id: 'x', category: 'lens', rarity,
+    effect_ko: `신호 포착 범위 +${effect}%` });
+  assert.ok(itemBuyPrice(mk('rare', 6)).credits > itemBuyPrice(mk('common', 6)).credits);
+  assert.ok(itemBuyPrice(mk('epic', 6)).credits > itemBuyPrice(mk('rare', 6)).credits);
+  assert.ok(itemBuyPrice(mk('legendary', 6)).credits > itemBuyPrice(mk('epic', 6)).credits);
+  assert.ok(itemBuyPrice(mk('common', 20)).credits > itemBuyPrice(mk('common', 5)).credits);
+  assert.ok(itemBuyPrice(mk('common', 6)).data_shards >= 1);
+  assert.equal(itemBuyPrice({ id: 'teleport_core', category: 'consumable',
+    rarity: 'legendary', effect_ko: '' }), null);
+  assert.equal(itemBuyPrice(null), null);
+});
+check('rare ticket cost gates rare discover/launch', () => {
+  assert.equal(rareTicketCost(6, 'launch'), 0);
+  assert.equal(rareTicketCost(7, 'launch'), 1);
+  assert.equal(rareTicketCost(10, 'launch'), 2);
+  assert.equal(rareTicketCost(9, 'discover'), 0);
+  assert.equal(rareTicketCost(10, 'discover'), 1);
+  assert.equal(rareTicketCost(12, 'unknown'), 0);
+});
+console.log('gear unlock checks passed');
