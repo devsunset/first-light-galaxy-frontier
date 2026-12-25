@@ -6518,6 +6518,18 @@ header [data-help="start"]{--gem1:#6d4aa8;--gem2:#3f2a73;--gem3:#21163f;--glow-r
  text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 8px rgba(167,139,250,.65)}
 header [data-settings]{--gem1:#1f7a78;--gem2:#124f57;--gem3:#0a2e36;--glow-rgb:45,212,191;--sparkle:#b8fff2}
 header #authBtn{--gem1:#2e7d5b;--gem2:#17513d;--gem3:#0c2f25;--glow-rgb:110,231,183;--sparkle:#ffe9b8;color:#ffe9b8}
+/* 로그인 상태 표시: 전=흐린 사람+입장 화살표, 후=이름 이니셜+초록 접속 점 */
+header #authBtn[data-auth-state="login"]{--gem1:#3d4757;--gem2:#232c3a;--gem3:#121926;--glow-rgb:148,163,184;--sparkle:#cbd5e1;color:#c7d0dd;filter:saturate(.55)}
+header #authBtn[data-auth-state="login"]:hover{filter:saturate(.8) brightness(1.16)}
+header #authBtn[data-auth-state="logout"]{--gem1:#2f9e6e;--gem2:#176b47;--gem3:#0a3d28;--glow-rgb:74,222,128;--sparkle:#d9ffe6;color:#fff3cf}
+header #authBtn .auth-initial{position:relative;z-index:1;font-size:17px;font-weight:900;line-height:1;
+ text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 9px rgba(74,222,128,.75)}
+header #authBtn .auth-state-badge{position:absolute;right:-2px;bottom:-2px;z-index:3;width:17px;height:17px;
+ display:flex;align-items:center;justify-content:center;border-radius:50%;box-sizing:border-box;
+ border:2px solid #0b1220;font-size:10px;font-weight:900;line-height:1;pointer-events:none;
+ box-shadow:0 2px 5px rgba(0,0,0,.6),inset 0 1px 1px rgba(255,255,255,.6)}
+header #authBtn .auth-state-badge.is-in{background:linear-gradient(160deg,#f6df9e,#c9973f);color:#2a1c05;font-size:12px}
+header #authBtn .auth-state-badge.is-on{background:radial-gradient(circle at 35% 30%,#bbf7d0,#22c55e 58%,#15803d);color:#052e16}
 header #langBtn{--gem1:#5450a8;--gem2:#302b73;--gem3:#19163f;--glow-rgb:129,140,248;--sparkle:#d6d9ff;
  font-size:12px;font-weight:800;letter-spacing:.06em;color:#f2e8d2;
  text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 8px rgba(129,140,248,.6)}
@@ -6814,11 +6826,11 @@ body[data-frame="frame_eclipse"] #authBtn{border-color:rgba(255,240,200,.98)!imp
       <div class="wallet" id="wallet" hidden></div>
       <span class="captain" id="captain" hidden></span>
       <span class="bell-wrap"><button class="help-btn lg" type="button" id="notifBtn" aria-label="알림" title="알림" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M6 16v-5.5a6 6 0 1 1 12 0V16l1.6 3.2H4.4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 21a2.2 2.2 0 0 0 4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><span class="bell-badge" id="notifBadge" hidden>0</span></span>
-      <button class="help-btn lg" type="button" id="reportBtn" aria-label="건의·버그 신고" title="건의·버그 신고"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><path d="M5 21V4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M5 4.5c3.2-1.8 6.2 1.6 9.5.2 1.6-.7 3.2-.6 4.5.1v8.4c-1.3-.7-2.9-.8-4.5-.1C11.2 14.5 8.2 11.1 5 12.9" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>
       <button class="help-btn lg" type="button" data-help="start" aria-label="도움말 · 용어 설명">?</button>
       <button class="help-btn lg" type="button" data-settings aria-label="사용자 설정" title="사용자 설정"><svg viewBox="0 0 24 24" width="19" height="19" fill="none"><circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.8 1.8M16.8 16.8l1.8 1.8M18.6 5.4l-1.8 1.8M7.2 16.8l-1.8 1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-      <button class="help-btn lg auth-btn" type="button" id="authBtn" aria-label="로그인" title="로그인"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.6" stroke="currentColor" stroke-width="1.9"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+      <button class="help-btn lg auth-btn" type="button" id="authBtn" data-auth-state="login" aria-label="로그인 안 됨 · 로그인하기" title="로그인 안 됨 · 로그인하기"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.6" stroke="currentColor" stroke-width="1.9"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span class="auth-state-badge is-in" aria-hidden="true">→</span></button>
       <button class="help-btn lg lang-code" type="button" id="langBtn" lang="en" aria-label="Switch to English" title="Switch to English">EN</button>
+      <button class="help-btn lg" type="button" id="reportBtn" aria-label="건의·버그 신고" title="건의·버그 신고"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><path d="M5 21V4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M5 4.5c3.2-1.8 6.2 1.6 9.5.2 1.6-.7 3.2-.6 4.5.1v8.4c-1.3-.7-2.9-.8-4.5-.1C11.2 14.5 8.2 11.1 5 12.9" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>
     </div>
   </header>
   <div id="notice" role="status"></div>
@@ -15731,8 +15743,16 @@ async function refreshSummary(){
 function updateHeaderControls(){
  const auth=$('authBtn'),lang=$('langBtn');
  if(auth){
-  const label=S.user?t().logout:t().login;
-  auth.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.6" stroke="currentColor" stroke-width="1.9"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+  const koLang=S.lang==='ko';
+  const label=S.user
+   ?(koLang?`${S.user.name||''} · 로그인 중 · 눌러서 로그아웃`:`${S.user.name||''} · Signed in · tap to log out`)
+   :(koLang?'로그인 안 됨 · 로그인하기':'Signed out · Log in');
+  if(S.user){
+   const initial=esc((S.user.name||'?').trim().charAt(0).toUpperCase()||'?');
+   auth.innerHTML=`<span class="auth-initial" aria-hidden="true">${initial}</span><span class="auth-state-badge is-on" aria-hidden="true">✓</span>`;
+  }else{
+   auth.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.6" stroke="currentColor" stroke-width="1.9"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span class="auth-state-badge is-in" aria-hidden="true">→</span>';
+  }
   auth.setAttribute('aria-label',label);auth.title=label;
   auth.dataset.authState=S.user?'logout':'login';
  }
