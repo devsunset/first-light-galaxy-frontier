@@ -40,6 +40,7 @@ import {
   telescopeTierUnlocked, ITEM_RARITY_UNLOCK, itemUnlockDiscoveries, itemBuyPrice, rareTicketCost,
 } from './worker.js';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
 let passed = 0;
 const check = (name, fn) => { fn(); passed++; console.log('ok -', name); };
@@ -1464,6 +1465,18 @@ check('망원경 100종: 등급 분포 24/22/20/16/12/6, id·이름 중복 없�
   for (const x of telescopes) {
     assert.ok(x.max_sector >= 1 && x.zoom_max >= 8 && x.grade_bias >= 1, x.id);
     if (x.tier === 6) assert.equal(x.max_sector, 99, x.id);
+  }
+});
+check('장비 아트: 로켓·망원경·아이템 각 100종 파일이 모두 다름', () => {
+  for (const [prefix, pad] of [['rocket-v', 3], ['telescope-v', 2], ['item-v', 3]]) {
+    const hashes = new Set();
+    for (let n = 1; n <= 100; n++) {
+      const buf = readFileSync(new URL(
+        `../web/assets/${prefix}${String(n).padStart(pad, '0')}.webp`, import.meta.url));
+      assert.ok(buf.length > 5000, `${prefix}${n}`);
+      hashes.add(createHash('md5').update(buf).digest('hex'));
+    }
+    assert.equal(hashes.size, 100, prefix);
   }
 });
 check('망원경 등급 해금: 아래 등급 보유 시에만 열림', () => {

@@ -4410,6 +4410,12 @@ body[data-view="guild"] .scrim,body[data-view="station"] .scrim,body[data-view="
 .gcard:hover .gc-art.rocket-art img{transform:scale(1.2)}
 .gc-art.item-art img{transform:none}
 .gcard:hover .gc-art.item-art img{transform:scale(1.04)}
+/* 장비 아트 입체감: 광택·깊이·호버 시 살짝 떠오름 (레이아웃 크기 불변) */
+.gc-art.rocket-art,.gc-art.item-art,.tele-art{box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -26px 34px rgba(0,0,0,.55),0 10px 24px rgba(0,0,0,.35)}
+.gc-art.rocket-art img,.gc-art.item-art img,.tele-art img{filter:saturate(1.08) contrast(1.05) brightness(1.03)}
+.gcard.locked .gc-art.rocket-art img,.gcard.locked .gc-art.item-art img{filter:saturate(.45) brightness(.62)}
+@media(hover:hover){.gcard:hover .gc-art.rocket-art img{transform:scale(1.22) translateY(-2px)}
+.gcard:hover .gc-art.item-art img,.tele-card:hover .tele-art img{transform:scale(1.07) translateY(-2px)}}
 /* 상세 모달: 데스크톱 폭 확대 + 좌우 분할로 검은 여백 제거 + 수치 빈 칸 제거 */
 .detail-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .detail-grid>div:last-child:nth-child(odd){grid-column:auto}
@@ -7305,7 +7311,7 @@ function rocketArtSrc(variantId,tier){
 function rocketArtHTML(tier,topHTML='',hueRotate=0,variantId=null){
  return`<div class="gc-art rocket-art"><img src="${rocketArtSrc(variantId,tier)}" alt="${esc(rocketTierLabel(tier))}" loading="lazy" decoding="async" sizes="(max-width:760px) 46vw, 300px">${topHTML}</div>`;
 }
-/* 망원경 30종 고유 아트: sort 1~30 → telescope-v01~v30.
+/* 망원경 100종 고유 아트: sort 1~100 → telescope-v01~v100.
    API 응답에 sort가 없을 수 있어 id 매핑도 함께 둔다. */
 const TELESCOPE_ART_SORT={scope_eye:1,scope_eye_pro:2,scope_refractor:3,scope_refractor_pro:4,
  scope_reflector:5,scope_reflector_pro:6,scope_radio:7,scope_radio_pro:8,scope_space:9,
@@ -7317,7 +7323,7 @@ const TELESCOPE_ART_SORT={scope_eye:1,scope_eye_pro:2,scope_refractor:3,scope_re
  scope_event_horizon:30};
 function telescopeArtSrc(x){
  const n=Number(x?.sort)||TELESCOPE_ART_SORT[x?.id]||0;
- if(n>=1&&n<=30)return`assets/telescope-v${String(n).padStart(2,'0')}.webp`;
+ if(n>=1&&n<=100)return`assets/telescope-v${String(n).padStart(2,'0')}.webp`;
  return`assets/telescope-t${x?.tier||1}.webp`;
 }
 const EVENT_ART_IDS=['meteor_shower','signal_amplify','supply_capsule','comet_tail','derelict_probe','drive_blueprint','nova_burst','first_light_echo'];
@@ -14439,9 +14445,9 @@ function renderCatalog(){
   ${c.fallback?`<p class="note" style="color:#ffb27a">${S.lang==='ko'?'서버 연결이 불안정해 보유 정보 없이 표시 중입니다.':'Showing exploration gear without ownership info (connection issue).'}
    <button type="button" class="today-chip" id="catRetry">${S.lang==='ko'?'다시 시도':'Retry'}</button></p>`:''}
   <div class="cat-tabs" role="tablist">
-   <button data-cat-tab="rockets" aria-selected="${c.tab==='rockets'}">${esc(catT().rockets)} ${c.rockets?.length??'—'}</button>
-   <button data-cat-tab="telescopes" aria-selected="${c.tab==='telescopes'}">${esc(catT().telescopes)} ${S.telescopes.length||GUEST_TELESCOPES.length}</button>
-   <button data-cat-tab="items" aria-selected="${c.tab==='items'}">${esc(catT().items)} ${c.items?.length??'—'}</button>
+   <button data-cat-tab="rockets" aria-selected="${c.tab==='rockets'}">${esc(catT().rockets)}</button>
+   <button data-cat-tab="telescopes" aria-selected="${c.tab==='telescopes'}">${esc(catT().telescopes)}</button>
+   <button data-cat-tab="items" aria-selected="${c.tab==='items'}">${esc(catT().items)}</button>
    <button data-cat-shop="1" aria-selected="false">${esc(commT().shop)}</button>
   </div>
   ${appliedNowHTML()}
@@ -16099,6 +16105,8 @@ async function afterLogin(user,isSignup){
 }
 $('authBtn').onclick=async()=>{
  if(S.user){
+  const ko=S.lang==='ko';
+  if(!await confirmDialog(ko?'로그아웃':'Log out',ko?'정말 로그아웃하시겠습니까?':'Are you sure you want to log out?',ko?'로그아웃':'Log out'))return;
   try{await fetch('/api/auth/logout',{method:'POST'})}catch(e){}
   S.user=null;S.wallet=null;S.summary=null;S.enroute=[];S.mineCache=null;try{localStorage.removeItem('fl-enroute')}catch(e){}
   S.eventState=null;S.eventOdds=null;S.eventGradeOdds=null;S.eventPity=null;
