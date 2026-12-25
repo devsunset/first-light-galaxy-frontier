@@ -6947,7 +6947,7 @@ html[data-font="display"] body *,html[data-font="serif"] body *{letter-spacing:0
 .cos-filter{display:grid;gap:6px;margin:10px 0 0}
 .cos-filter-row{display:grid;gap:6px}
 .cos-filter-row.kinds{grid-template-columns:repeat(4,minmax(0,1fr))}
-.cos-filter-row.rarities{grid-template-columns:repeat(6,minmax(0,1fr))}
+.cos-filter-row.rarities{grid-template-columns:repeat(5,minmax(0,1fr))}
 .cos-filter .btn{width:100%;min-width:0;min-height:40px;height:40px;padding:4px 2px;
  display:inline-flex;align-items:center;justify-content:center;
  font-size:13px;white-space:nowrap;overflow:hidden}
@@ -17128,11 +17128,10 @@ function renderShop(){
  const rarShort=r=>koF?rarityText(r):({common:'Common',rare:'Rare',epic:'Epic',legendary:'Legend'}[r]||rarityText(r));
  const cosFilterHTML=`<div class="cos-filter" role="group" aria-label="${esc(koF?'코스메틱 구분 필터':'Cosmetic filter')}">
    <div class="cos-filter-row kinds">
-    ${chip('data-cos-kind-filter','',koF?'전체':'All',!cf.kind)}
+    ${chip('data-cos-kind-filter','',koF?'전체':'All',!cf.kind&&!cf.rarity&&!cf.owned)}
     ${Object.keys(c.kinds).map(k=>chip('data-cos-kind-filter',k,kindShort[k]||c.kinds[k],cf.kind===k)).join('')}
    </div>
    <div class="cos-filter-row rarities">
-    ${chip('data-cos-rarity-filter','',filterT().all,!cf.rarity&&!cf.owned)}
     ${['common','rare','epic','legendary'].map(r=>chip('data-cos-rarity-filter',r,rarShort(r),cf.rarity===r)).join('')}
     ${chip('data-cos-rarity-filter','owned',koF?'보유':'Owned',cf.owned)}
    </div>
@@ -17187,10 +17186,14 @@ function renderShop(){
  });
  const cosRefilter=()=>{const y=window.scrollY;renderShop();window.scrollTo(0,y)};
  el.querySelectorAll('[data-cos-kind-filter]').forEach(b=>b.onclick=()=>{
-  S.cosFilter.kind=b.dataset.cosKindFilter;cosRefilter()});
+  const v=b.dataset.cosKindFilter;
+  if(!v)S.cosFilter={kind:'',rarity:'',owned:false};
+  else S.cosFilter.kind=S.cosFilter.kind===v?'':v;
+  cosRefilter()});
  el.querySelectorAll('[data-cos-rarity-filter]').forEach(b=>b.onclick=()=>{
   const v=b.dataset.cosRarityFilter;
-  S.cosFilter.owned=v==='owned';S.cosFilter.rarity=v==='owned'?'':v;cosRefilter()});
+  const on=v==='owned'?S.cosFilter.owned:S.cosFilter.rarity===v;
+  S.cosFilter.owned=!on&&v==='owned';S.cosFilter.rarity=on||v==='owned'?'':v;cosRefilter()});
  el.querySelectorAll('[data-cos-filter-reset]').forEach(b=>b.onclick=()=>{
   S.cosFilter={kind:'',rarity:'',owned:false};cosRefilter()});
  el.querySelectorAll('[data-cos-login]').forEach(b=>b.onclick=()=>openAuth());
