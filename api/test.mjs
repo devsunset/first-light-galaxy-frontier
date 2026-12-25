@@ -1739,4 +1739,32 @@ check('통합: 테스트 별명·게스트 이벤트·에너지 표시', () => {
 });
 console.log('integration checks passed');
 
+// 출시 전 QA (2026-12-25): P1/P2/P3 회귀 방지
+check('QA: missions status=arrived 별칭', () => {
+  assert.deepEqual(
+    parseMissionStatusParam(new URLSearchParams('status=arrived')),
+    ['arrived_won', 'arrived_lost']);
+});
+check('QA: stations 잘못된 정렬·단계는 기본값으로 (400 방지)', () => {
+  const q = stationListQuery('', 'bogus', '99', false);
+  assert.ok(q.text.includes('st.level DESC'));
+  assert.deepEqual(q.params, [null, null]);
+});
+check('QA: 헤더·신호·편지·테스트 과제 연결', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  const index = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.ok(index.includes('grid-template-columns:minmax(0,auto) minmax(0,1fr) min-content'));
+  assert.ok(index.includes('grid-template-areas:"name name" "grade rate"'));
+  assert.ok(index.includes("id=\"skipLink\""));
+  assert.ok(index.includes('Skip to main content'));
+  assert.ok(index.includes('!!S.user?.is_test'));
+  assert.ok(worker.includes('FOR UPDATE OF n SKIP LOCKED'));
+  assert.ok(worker.includes("'note_pool_empty'"));
+  assert.ok(worker.includes("'test_discover'") && worker.includes("'test_launch'"));
+  assert.ok(worker.includes("'test_trial_only'"));
+  assert.ok(!index.includes('status=arrived&') && !index.includes("status=arrived'"));
+  assert.ok(!index.includes('Date.now()-3600e3'));
+});
+console.log('prelaunch QA checks passed');
+
 console.log(`${passed} checks passed`);

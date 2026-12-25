@@ -1127,7 +1127,8 @@ export const MISSION_STATUSES = ['enroute', 'arrived_won', 'arrived_lost', 'reca
 export function parseMissionStatusParam(searchParams) {
   const raw = searchParams.get('status');
   if (raw === null || raw === '') return null;
-  const statuses = [...new Set(raw.split(',').map(s => s.trim()).filter(Boolean))];
+  const statuses = [...new Set(raw.split(',').map(s => s.trim()).filter(Boolean)
+    .flatMap(s => s === 'arrived' ? ['arrived_won', 'arrived_lost'] : [s]))];
   if (!statuses.length || statuses.some(s => !MISSION_STATUSES.includes(s))) {
     throw new HttpError(400, 'bad_status', `status는 ${MISSION_STATUSES.join('|')} 중 하나여야 합니다.`);
   }
@@ -3326,7 +3327,12 @@ async function handleDiscover(request, env) {
     }
   }
   if (isTestUser(user)) {
-    /* 체험 전용: 포착 연출은 보여주되 발견·소유 기록과 보상은 남기지 않는다. */
+    /* 체험 전용: 포착 연출은 보여주되 발견·소유 기록과 보상은 남기지 않는다.
+       일일 과제 진행도만 ledger 마커로 센다(발견 기록 아님). */
+    await sql(env,
+      `INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+       VALUES ($1, 'credits', 0, 'test_discover', $2)`,
+      [user.id, bodyId]).catch(() => {});
     const detail = await planetDetail(env, bodyId, user.id, isTestUser(user));
     return json({ ...detail, success: true, success_rate: rate, signal_grade: grade,
       energy: await currentEnergy(env, user.id), is_first_discoverer: false,
@@ -4158,6 +4164,10 @@ async function handleLaunch(request, env) {
       await sql(env, `UPDATE space_stations SET launches = launches + 1, updated_at = now()
                       WHERE id = $1`, [station.id]).catch(() => {});
     }
+    await sql(env,
+      `INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+       VALUES ($1, 'credits', 0, 'test_launch', $2)`,
+      [user.id, bodyId]).catch(() => {});
     return json({
       mission: { id: 'test-' + crypto.randomUUID(), body_id: bodyId, body_name: planet.name,
         user_rocket_id: rocketId, status: 'enroute', route,
@@ -4669,6 +4679,10 @@ async function handleMissions(request, env, url, { paginated = false } = {}) {
 
 async function handleNickname(request, env, bodyId) {
   const user = await requireUser(request, env);
+  if (isTestUser(user)) {
+    throw new HttpError(403, 'test_trial_only',
+      '테스트 계정은 기능 체험 전용이라 별명이 저장되지 않습니다. 행성 상세에서 계속 진행해 주세요.');
+  }
   rateLimit('nickname:' + user.id, 30, 3600_000);
   const body = await readJson(request);
   const v = validateNickname(body.nickname);
@@ -5160,14 +5174,20 @@ async function dailyState(env, userId) {
   const end = new Date(Date.parse(start) + 86400_000).toISOString();
   const [counts, grants] = await sqlBatch(env, [
     { query: `SELECT
-                (SELECT count(*)::int FROM discoveries
+                ((SELECT count(*)::int FROM discoveries
                   WHERE discoverer_id = $1 AND discovered_at >= $2 AND discovered_at < $3)
+                 + (SELECT count(*)::int FROM ledger
+                     WHERE user_id = $1 AND reason = 'test_discover'
+                       AND created_at >= $2 AND created_at < $3))
                   AS discover_planet,
                 (SELECT count(*)::int FROM event_draws
                   WHERE user_id = $1 AND created_at >= $2 AND created_at < $3)
                   AS observe_event,
-                (SELECT count(*)::int FROM missions
+                ((SELECT count(*)::int FROM missions
                   WHERE user_id = $1 AND launched_at >= $2 AND launched_at < $3)
+                 + (SELECT count(*)::int FROM ledger
+                     WHERE user_id = $1 AND reason = 'test_launch'
+                       AND created_at >= $2 AND created_at < $3))
                   AS launch_rocket`,
       params: [userId, start, end] },
     { query: `SELECT idempotency_key FROM reward_grants
@@ -8898,7 +8918,7 @@ async function handleNotePull(request, env) {
                 WHERE recipient_id = $1
                   AND delivered_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') < $2
          ORDER BY random() LIMIT 1
-         FOR UPDATE SKIP LOCKED
+         FOR UPDATE OF n SKIP LOCKED
        ), claimed AS (
          UPDATE space_notes n SET recipient_id = $1, status = 'delivered',
            delivered_at = now()
@@ -8912,8 +8932,19 @@ async function handleNotePull(request, env) {
     if (notesSchemaPending(e)) throw new HttpError(503, 'schema_pending', '편지 시스템 준비 중입니다.');
     throw e;
   }
-  if (!rows.length) return json({ ok: true, note: null,
-    message: '지금 우주에 떠다니는 유리병이 없거나 오늘 수신 한도에 닿았습니다.' });
+  if (!rows.length) {
+    const received = await sql(env,
+      `SELECT count(*)::int AS n FROM space_notes
+        WHERE recipient_id = $1
+          AND delivered_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'`,
+      [user.id]).catch(() => []);
+    const limited = (int(received[0]?.n) ?? 0) >= NOTE_DAILY_RECEIVE;
+    return json({ ok: true, note: null,
+      code: limited ? 'note_daily_limit' : 'note_pool_empty',
+      message: limited
+        ? '오늘 건질 수 있는 유리병 한도에 닿았습니다. 내일 다시 건져 보세요.'
+        : '지금 우주에 떠다니는 유리병이 없습니다. 누군가 던지면 건질 수 있습니다.' });
+  }
   return json({ ok: true, note: noteOut(rows[0], user.id) });
 }
 
