@@ -7240,19 +7240,42 @@ header #authBtn[data-auth-state="login"] svg{color:#aeb9c9;opacity:.85}
 }
 
 /* 메뉴 최상단 제목 통일: 모든 메뉴가 같은 .menu-head 구조를 쓴다.
-   아이콘·키커·히어로 안 제목처럼 메뉴마다 다른 장식을 두지 않고,
-   폰트·크기·굵기·색·위치·여백을 하나로 맞춘다. 탐사는 조준 화면이
-   맨 위라는 기존 지시대로 별도 제목을 두지 않는다. */
-.menu-head{display:flex;align-items:center;justify-content:space-between;gap:12px;
- min-height:36px;margin:0!important;padding:0!important}
-.menu-head .count{flex:none;font-size:12.5px;font-weight:700;color:var(--muted,#aab4c4);
- white-space:nowrap}
+   메뉴마다 다른 장식은 두지 않고, 같은 궤도 엠블럼·금빛 그라데이션 제목·
+   유리 패널로 통일한다. 폰트·크기·굵기·위치·여백도 하나로 맞춘다.
+   탐사는 조준 화면이 맨 위라는 기존 지시대로 별도 제목을 두지 않는다.
+   상단 여백: 뷰(18px)+본문 열(18px) 이중 패딩을 본문 열 8px 하나로 줄인다. */
+main .view:has(>.list-page){padding-top:0!important}
+.list-page{padding-top:8px!important}
+.menu-head{position:relative;display:flex;align-items:center;gap:11px;
+ min-height:48px;margin:0!important;padding:6px 14px 6px 52px!important;
+ border:1px solid rgba(var(--accent-rgb),.42);border-radius:14px;overflow:hidden;
+ background:
+  radial-gradient(120px 60px at 26px 50%,rgba(var(--accent-rgb),.28),transparent 70%),
+  linear-gradient(100deg,rgba(24,38,58,.92),rgba(9,14,24,.88) 58%,rgba(16,24,40,.82));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(var(--accent-rgb),.35),
+  0 8px 22px rgba(0,0,0,.38)}
+/* 궤도 엠블럼: 금테 행성 구체 */
+.menu-head::before{content:"";position:absolute;left:13px;top:50%;width:27px;height:27px;
+ transform:translateY(-50%);border-radius:50%;
+ background:radial-gradient(circle at 34% 28%,#d9fbff 0,#57c8dd 34%,#16657e 68%,#0a2c3d 100%);
+ border:1.5px solid rgba(var(--accent-rgb),.9);
+ box-shadow:0 0 10px rgba(87,200,221,.45),inset -4px -5px 8px rgba(0,0,0,.55)}
+/* 궤도 링 */
+.menu-head::after{content:"";position:absolute;left:6px;top:50%;width:41px;height:15px;
+ transform:translateY(-50%) rotate(-18deg);border-radius:50%;
+ border:1.5px solid rgba(var(--accent-rgb),.85);border-top-color:rgba(255,233,176,.25);
+ pointer-events:none}
+.menu-head .count{flex:none;margin-left:auto;padding:4px 10px;border-radius:99px;
+ border:1px solid rgba(var(--accent-rgb),.55);background:rgba(var(--accent-rgb),.12);
+ font-size:12.5px;font-weight:800;color:var(--accent-text);white-space:nowrap}
 .menu-title,.list-page h1.menu-title{
  font-family:var(--display);font-size:28px!important;font-weight:400!important;
- line-height:1.15!important;letter-spacing:0;color:#fff!important;
- margin:0!important;padding:0!important;border:0!important;
- text-shadow:0 2px 18px rgba(0,0,0,.72)}
-#view-ranking .ranking-page{padding-top:14px}
+ line-height:1.15!important;letter-spacing:0;margin:0!important;padding:0!important;
+ border:0!important;color:transparent!important;
+ background:linear-gradient(180deg,#fff 18%,#ffedb8 52%,#dcbd85 88%);
+ -webkit-background-clip:text;background-clip:text;
+ filter:drop-shadow(0 2px 5px rgba(0,0,0,.65))}
+#view-ranking .ranking-page{padding-top:8px!important}
 .auth-choice{display:grid;gap:10px;margin-top:16px}
 .auth-divider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}
 .auth-divider::before,.auth-divider::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.16)}
@@ -7261,7 +7284,7 @@ header #authBtn[data-auth-state="login"] svg{color:#aeb9c9;opacity:.85}
 #authModal.required #authClose{display:none}
 @media(max-width:760px){
  .menu-title,.list-page h1.menu-title{font-size:25px!important}
- .menu-head{min-height:32px}
+ .menu-head{min-height:46px;padding-left:50px!important}
  #view-ranking .ranking-page{padding-left:16px;padding-right:16px}
 }
 </style>
