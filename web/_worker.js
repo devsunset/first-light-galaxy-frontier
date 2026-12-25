@@ -1324,6 +1324,7 @@ function rateLimit(key, limit, windowMs) {
 
 // ───────────────────────── 인증 ─────────────────────────
 
+function safeDecode(v) { try { return decodeURIComponent(v); } catch { return v; } }
 async function currentUser(request, env) {
   if (!env.JWT_SECRET) return null;
   let token = null;
@@ -1332,7 +1333,7 @@ async function currentUser(request, env) {
   if (!token) {
     const cookie = request.headers.get('Cookie') || '';
     const m = cookie.match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]+)`));
-    if (m) token = decodeURIComponent(m[1]);
+    if (m) { try { token = decodeURIComponent(m[1]); } catch { token = m[1]; } }
   }
   if (!token) return null;
   const payload = await verifyJwt(token, env.JWT_SECRET);
@@ -3176,7 +3177,7 @@ async function handleDiscover(request, env) {
   const body = await readJson(request);
   const scanId = typeof body.scan_id === 'string' ? body.scan_id : '';
   const index = body.signal_index;
-  if (!UUID_RE.test(scanId) || !Number.isInteger(index) || index < 0 || index > 11) {
+  if (!UUID_RE.test(scanId) || !Number.isInteger(index) || index < 0 || index > 13) {
     throw new HttpError(400, 'bad_request', 'scan_id와 signal_index가 필요합니다.');
   }
   const attemptKey = body.attempt_key;
@@ -3894,6 +3895,18 @@ async function handleLaunch(request, env) {
   const durationSec = trainingBoostDurationSec(voyage.sec, trainingBoost);
   const eta = new Date(now.getTime() + durationSec * 1000).toISOString();
   if (testMode) {
+    if (rocket.status !== 'ready'
+        || (rocket.cooldown_until && new Date(rocket.cooldown_until) > now)) {
+      throw new HttpError(409, 'rocket_not_ready', '준비되지 않은 로켓은 발사할 수 없습니다.');
+    }
+    if (ticketCost > 0) {
+      const tk = await sql(env,
+        `SELECT tickets FROM event_state WHERE user_id = $1`, [user.id]).catch(() => []);
+      if ((int(tk[0]?.tickets) ?? 0) < ticketCost) {
+        throw new HttpError(402, 'insufficient_tickets',
+          `희귀 행성 발사에는 이벤트 티켓 ${ticketCost}장이 필요합니다.`);
+      }
+    }
     /* 체험 전용 발사: 추진제·티켓은 소모하되(다음 요청에서 기본값으로
        재충전) 실제 미션·소유 기록은 만들지 않는다. */
     const paid = await sql(env,
@@ -4708,6 +4721,13 @@ async function settleSeasonWeek(env, prev) {
     return { ...prev, paid_count: int(done[0].paid_count) ?? 0,
              newly_paid_count: 0, already_settled: true };
   }
+  // ETA가 해당 주에 속하는데 아직 정산 안 된 도착을 먼저 정산한다.
+  // 안 그러면 늦게 정산된 승리가 시즌 순위에 영구히 빠진다.
+  const dueBodies = await sql(env,
+    `SELECT DISTINCT body_id FROM missions
+     WHERE status = 'enroute' AND eta_at >= $1 AND eta_at < $2 AND eta_at <= now()
+     LIMIT 100`, [prev.week_start, prev.week_ends_at]).catch(() => []);
+  for (const r of dueBodies) await settleBody(env, r.body_id).catch(() => {});
   const q = seasonRankingQuery(prev.week_start, prev.week_ends_at);
   const ranked = await sql(env, q.query, q.params);
   let newlyPaid = 0;
@@ -5415,12 +5435,9 @@ async function handleOutpostUpgrade(request, env, bodyId) {
   if (level > 0 && row.outpost_collected_at) {
     const collectedAtMs = new Date(row.outpost_collected_at).getTime();
     autoCollected = outpostAccrued(level, collectedAtMs, Date.now(), bonusPct, ctx);
-    if (autoCollected.credits > 0 || autoCollected.data_shards > 0) {
-      await applyGrant(env, { userId: user.id, source: 'outpost_collect',
-        payload: { credits: autoCollected.credits,
-                   data_shards: autoCollected.data_shards, items: {} },
-        key: `outpost-collect:${user.id}:${bodyId}:${collectedAtMs}` });
-    }
+    // 지급은 업그레이드 성공 뒤로 미룬다. 비용 부족으로 실패했는데
+    // 자동 수령 grant만 남으면 이후 일반 수령이 같은 키로 막힌다.
+    autoCollected._collectedAtMs = collectedAtMs;
   }
   // 차감 + 단계 상승 + 원장을 한 문장으로. 동시 업그레이드에서 진 쪽은
   // 전체 롤백되어 차감만 남지 않는다.
@@ -5463,6 +5480,13 @@ async function handleOutpostUpgrade(request, env, bodyId) {
     }
     throw new HttpError(409, 'insufficient_funds', '업그레이드 비용이 부족합니다.');
   }
+  if (autoCollected.credits > 0 || autoCollected.data_shards > 0) {
+    await applyGrant(env, { userId: user.id, source: 'outpost_collect',
+      payload: { credits: autoCollected.credits,
+                 data_shards: autoCollected.data_shards, items: {} },
+      key: `outpost-collect:${user.id}:${bodyId}:${autoCollected._collectedAtMs}` });
+  }
+  delete autoCollected._collectedAtMs;
   await sql(env,
     `INSERT INTO mission_events (body_id, user_id, event_type, payload)
      VALUES ($1,$2,'outpost_upgrade',$3::jsonb)`,
@@ -5584,10 +5608,13 @@ export function attendanceReward(streak) {
 }
 async function handleAttendanceCalendar(request, env) {
   const user = await requireUser(request, env);
-  const rows = await sql(env,
-    `SELECT date, streak_count, total_count FROM attendance
+  const [rows, totalRows] = await sqlBatch(env, [
+    { query: `SELECT date, streak_count, total_count FROM attendance
      WHERE user_id = $1 AND date >= ((now() AT TIME ZONE 'UTC')::date - INTERVAL '41 days')
-     ORDER BY date ASC`, [user.id]);
+     ORDER BY date ASC`, params: [user.id] },
+    { query: `SELECT COALESCE(max(total_count),0)::int AS total FROM attendance WHERE user_id = $1`,
+      params: [user.id] },
+  ]);
   const today = new Date().toISOString().slice(0, 10);
   const last = rows[rows.length - 1];
   return json({
@@ -5597,7 +5624,7 @@ async function handleAttendanceCalendar(request, env) {
     streak: last && String(last.date).slice(0, 10) >=
       new Date(Date.now() - 86400_000).toISOString().slice(0, 10)
       ? int(last.streak_count) : 0,
-    total: last ? int(last.total_count) : 0,
+    total: int(totalRows[0]?.total) ?? (last ? int(last.total_count) : 0),
     next_reward: attendanceReward((last && String(last.date).slice(0, 10) === today)
       ? int(last.streak_count) : ((last && String(last.date).slice(0, 10) ===
         new Date(Date.now() - 86400_000).toISOString().slice(0, 10))
@@ -5635,6 +5662,9 @@ async function handleSettings(request, env) {
   }
   rateLimit('settings:' + user.id, 120, 3600_000);
   const body = await readJson(request);
+  if (!body.settings || typeof body.settings !== 'object' || Array.isArray(body.settings)) {
+    throw new HttpError(400, 'bad_settings', '설정 형식이 올바르지 않습니다.');
+  }
   const settings = sanitizeSettings(body.settings);
   await sql(env, `UPDATE profiles SET settings = $2::jsonb WHERE id = $1`,
     [user.id, JSON.stringify(settings)]);
@@ -6320,6 +6350,7 @@ export function planetMarketListQuery(limit, offset, opts = {}) {
     grade: 'b.rarity_score DESC, pl.created_at DESC',
     name: 'b.name ASC, pl.id DESC',
   }[opts.sort] || 'pl.created_at DESC, pl.id DESC';
+  const countParams = params.slice();
   params.push(limit, offset);
   return {
     query: `${PLANET_LISTING_SELECT}
@@ -6327,6 +6358,15 @@ export function planetMarketListQuery(limit, offset, opts = {}) {
             ORDER BY ${order}
             LIMIT $${params.length - 1} OFFSET $${params.length}`,
     params,
+    countQuery: `SELECT count(*)::int AS n
+            FROM planet_listings pl
+            JOIN celestial_bodies b ON b.id = pl.body_id
+            JOIN claims c ON c.body_id = pl.body_id AND c.owner_id = pl.seller_id
+            JOIN profiles sp ON sp.id = pl.seller_id
+            LEFT JOIN discoveries d ON d.body_id = pl.body_id
+            LEFT JOIN profiles dp ON dp.id = d.discoverer_id
+            WHERE ${where.join(' AND ')}`,
+    countParams,
   };
 }
 
@@ -6343,10 +6383,7 @@ async function handlePlanetMarketList(request, env, url) {
   });
   const [rows, counts] = await sqlBatch(env, [
     q,
-    { query: `SELECT count(*)::int AS n FROM planet_listings pl
-              JOIN claims c ON c.body_id = pl.body_id AND c.owner_id = pl.seller_id
-              JOIN profiles sp ON sp.id = pl.seller_id
-              WHERE pl.status = 'active' AND ${sameWorldSql('sp.email', isTestUser(user))}` },
+    { query: q.countQuery, params: q.countParams },
   ]);
   const page = rows.slice(0, limit);
   return json({
@@ -8674,7 +8711,8 @@ async function handleNoteReport(request, env, noteId) {
          INSERT INTO space_note_reports (note_id, reporter_id)
          SELECT $1, $2 WHERE EXISTS (
            SELECT 1 FROM space_notes n JOIN profiles ap ON ap.id = n.author_id
-           WHERE n.id = $1 AND ${sameWorldSql('ap.email', isTestUser(user))})
+           WHERE n.id = $1 AND n.recipient_id = $2 AND n.author_id <> $2
+             AND ${sameWorldSql('ap.email', isTestUser(user))})
          ON CONFLICT DO NOTHING RETURNING note_id
        )
        UPDATE space_notes SET status = 'reported'
@@ -8942,7 +8980,7 @@ async function handleApi(request, env, url, ctx) {
   if (method === 'POST' && path === '/api/items/teleport/buy') return handleTeleportBuy(request, env);
   const itemUseMatch = path.match(/^\/api\/items\/([^/]+)\/(use|equip|buy)$/);
   if (method === 'POST' && itemUseMatch) {
-    const itemId = decodeURIComponent(itemUseMatch[1]);
+    const itemId = safeDecode(itemUseMatch[1]);
     if (itemUseMatch[2] === 'buy') return handleItemBuy(request, env, itemId);
     return itemUseMatch[2] === 'use'
       ? handleItemUse(request, env, itemId) : handleItemEquip(request, env, itemId);
@@ -8951,7 +8989,7 @@ async function handleApi(request, env, url, ctx) {
   if (method === 'POST' && path === '/api/telescopes/craft') return handleTelescopeCraft(request, env);
   if (method === 'POST' && path === '/api/telescopes/equip') return handleTelescopeEquip(request, env);
   const tpUse = path.match(/^\/api\/missions\/([^/]+)\/teleport$/);
-  if (method === 'POST' && tpUse) return handleTeleportUse(request, env, decodeURIComponent(tpUse[1]));
+  if (method === 'POST' && tpUse) return handleTeleportUse(request, env, safeDecode(tpUse[1]));
   if (method === 'GET' && path === '/api/catalog/rockets') return handleCatalogRockets(request, env, url);
   if (method === 'GET' && path === '/api/catalog/items') return handleCatalogItems(request, env, url);
   if (method === 'GET' && path === '/api/achievements') return handleAchievements(request, env);

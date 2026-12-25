@@ -1630,3 +1630,28 @@ check('텔레포트 구매 라우트가 일반 아이템 구매에 가려지지 
   assert.ok(worker.indexOf("path === '/api/items/teleport/buy'")
     < worker.indexOf('const itemUseMatch'));
 });
+
+// 전체 재검토 회귀 (2026-12-25)
+check('재검토: 신호 14개까지 포착 가능 + 거래소 total 필터 반영', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  assert.ok(worker.includes('index < 0 || index > 13'));
+  const q = planetMarketListQuery(21, 0, { q: 'kepler', rarity: 'epic', origin: 'observed' });
+  assert.ok(q.countQuery.includes('ILIKE'));
+  assert.ok(q.countQuery.includes('rarity_tier'));
+  assert.ok(q.countQuery.includes('b.origin'));
+  assert.equal(q.countParams.length, 3);
+});
+check('재검토: 전초기지 자동 수령은 업그레이드 성공 뒤 지급', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  const seg = worker.slice(worker.indexOf('async function handleOutpostUpgrade'),
+    worker.indexOf('async function handleOutpostCollect'));
+  assert.ok(seg.indexOf("fl_fail('upgrade_failed')") < seg.indexOf('await applyGrant'));
+});
+check('재검토: 시즌 정산 전 도착 정산 + 편지 신고 당사자 제한', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  const seg = worker.slice(worker.indexOf('async function settleSeasonWeek'),
+    worker.indexOf('async function settlePreviousSeason'));
+  assert.ok(seg.indexOf('settleBody') < seg.indexOf('seasonRankingQuery(prev'));
+  assert.ok(worker.includes('n.recipient_id = $2 AND n.author_id <> $2'));
+});
+console.log('full review regression checks passed');

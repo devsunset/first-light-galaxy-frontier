@@ -2459,7 +2459,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visibl
  .help-nav{padding:10px 14px 9px;gap:6px}
  .help-nav button{padding:7px 11px;font-size:12px;min-height:36px}
  .help-body{padding:12px 14px calc(18px + env(safe-area-inset-bottom))}
- .help-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+ .help-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
  .help-actions .btn{width:100%;padding:10px 8px;font-size:12.5px;letter-spacing:.02em}
  .help-topic{padding:13px 14px;border-radius:14px;margin-bottom:10px}
  .help-topic h3{font-size:15.5px;line-height:1.4}
@@ -6618,7 +6618,7 @@ button.collection-grade.active .cg-stats{border-color:rgba(232,201,122,.5)}
   grid-template-columns:104px minmax(0,1fr);column-gap:12px;row-gap:4px;
   align-items:start;padding:11px;height:auto}
  #view-catalog .gc-art.rocket-art,#view-catalog .tele-art{grid-column:1;grid-row:1/span 3;
-  width:104px;height:100%;min-height:126px;max-height:none;margin:0;align-self:stretch}
+  width:104px;height:100%;min-height:126px;max-height:none;margin:0;align-self:stretch;
   border-radius:10px;position:relative}
  #view-catalog .gc-art.rocket-art img,#view-catalog .tele-art img{position:absolute;inset:0;
   width:100%;height:100%;max-height:none;object-fit:cover;transform:none}
@@ -7393,6 +7393,22 @@ main .view:has(>.list-page){padding-top:0!important}
  .menu-head{min-height:46px;padding-left:50px!important}
  #view-ranking .ranking-page{padding-left:16px;padding-right:16px}
 }
+
+/* ══ 전체 재검토 보정 (2026-12-25) ══ */
+@media(max-width:760px){
+ .scope-wrap .readout{grid-template-columns:repeat(3,minmax(0,auto))!important;max-width:calc(100% - 16px)!important}
+ main .view,.list-page{padding-bottom:calc(var(--tabbar-h) + 28px)!important}
+ #view-ranking .ranking-page{padding-bottom:calc(var(--tabbar-h) + 28px)}
+}
+.btn.teleport{background:linear-gradient(180deg,#d8b4fe,#8b5cf6 55%,#6d28d9)!important;color:#fff!important;border-color:rgba(216,180,254,.8)!important}
+.btn.danger{color:#ffb4a2!important;border-color:rgba(240,140,110,.55)!important}
+.btn.craft-btn{background:linear-gradient(180deg,rgba(var(--tc-rgb),.58),rgba(var(--tc-rgb),.28))!important;border-color:rgba(var(--tc-rgb),.85)!important;color:#fff!important}
+#notice,#toast,.toast{z-index:240!important}
+.dr-meta{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dr-meta span{white-space:normal;text-align:center;overflow-wrap:anywhere}
+.note-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.note-actions .btn{min-width:0;padding-inline:4px;font-size:12.5px}
+.mine-acc:has(.csel.open){overflow:visible;position:relative;z-index:30}
 </style>
 </head>
 <body data-view="hunt">
@@ -9692,7 +9708,10 @@ function showDiscoveryReveal(planet,detail,grade,reward,codeName){
  back.querySelector('#drNickInput').addEventListener('keydown',e=>{
   if(e.key==='Enter'){e.preventDefault();saveNickname()}});
  back.querySelector('#drContinue').onclick=async()=>{
-  if(!await registerDex())return;
+  const input=back.querySelector('#drNickInput');
+  if(input&&input.value.trim()&&input.value.trim()!==(detail?.claim?.nickname||planet.nickname||'')){
+   if(!await saveNickname())return;
+  }else if(!await registerDex())return;
   close();location.hash='#/hunt';enterHunt(true)};
  back.onclick=e=>{if(e.target===back)goDetail()};
  back.onkeydown=e=>{if(e.key==='Escape'&&!$('helpBack')?.classList.contains('on')){
@@ -14817,7 +14836,7 @@ async function loadBoard(more){
    b.counts=d.status_counts||null;
   }else{
    d=await api('/api/reports/mine?'+qs);
-   if(d.is_admin&&!b.admin){b.admin=true;await loadBoard(false);return}
+   if(d.is_admin&&!b.admin){b.admin=true;b.busy=false;await loadBoard(false);return}
   }
   const rows=d.reports||[];
   b.rows=more?[...b.rows,...rows.filter(r=>!b.rows.some(x=>x.id===r.id))]:rows;
@@ -16447,7 +16466,6 @@ function bindPlanetMarket(root){
  const retry=root.querySelector('[data-pm-retry]');
  if(retry)retry.onclick=async()=>{S.pmLoaded=false;S.pmError=null;rerenderMineView();
   await loadPlanetMarketData();rerenderMineView()};
- if(login)login.onclick=openAuth;
  root.querySelectorAll('[data-pm-open]').forEach(b=>b.onclick=()=>{
   if(!S.user){requireLogin();return}
   location.hash='#/planet/'+b.dataset.pmOpen;
@@ -17325,7 +17343,7 @@ async function initGoogleAuth(force){
  try{
   const cfg=await api('/api/config').catch(()=>null);
   const clientId=cfg?.google_client_id;
-  if(!clientId){$('googleSetupNote').textContent=t().googleSetup;$('googleSetupNote').hidden=false;return}
+  if(!clientId){googleAuthInit=false;$('googleSetupNote').textContent=t().googleSetup;$('googleSetupNote').hidden=false;return}
   await new Promise((resolve,reject)=>{
    const sc=document.createElement('script');
    sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.defer=true;
@@ -17451,7 +17469,7 @@ $('authBtn').onclick=async()=>{
   const ko=S.lang==='ko';
   if(!await confirmDialog(ko?'로그아웃':'Log out',ko?(S.user?.is_test?'로그아웃하면 테스트 계정 데이터가 모두 삭제·초기화됩니다. 정말 로그아웃하시겠습니까?':'정말 로그아웃하시겠습니까?'):(S.user?.is_test?'Logging out deletes and resets all test account data. Are you sure you want to log out?':'Are you sure you want to log out?'),ko?'로그아웃':'Log out'))return;
   try{await fetch('/api/auth/logout',{method:'POST'})}catch(e){}
-  S.user=null;S.wallet=null;S.summary=null;S.enroute=[];S.mineCache=null;try{localStorage.removeItem('fl-enroute')}catch(e){}
+  S.user=null;S.wallet=null;S.summary=null;S.enroute=[];S.mineCache=null;S.sector=1;S.signals=[];S.scanId=null;S.cosmeticsEquipped={};S.cosPreview=null;if(typeof applyCosmetics==='function')applyCosmetics({});try{localStorage.removeItem('fl-enroute')}catch(e){}
   S.eventState=null;S.eventOdds=null;S.eventGradeOdds=null;S.eventPity=null;
   S.eventHistory=[];S.eventError=null;S.daily=null;hideEventFx();
   S.rockets=[];S.rocketDefs=[];S.rocketId=null;S.rocketsLoaded=false;S.rocketsLoadError=null;S.listings=[];
@@ -17498,6 +17516,7 @@ function renderNav(){
 /* 키보드 단축키: 1~8 화면 이동(1~6은 메뉴 순서와 동일), ? 도움말, , 설정 (입력 중·모달 중 제외) */
 document.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
+ if(document.querySelector('.modal-back.on,.help-back.on,#attemptBox.on,#confirmBack.on,#discoverReveal.on'))return;
  const tag=(e.target?.tagName||'').toLowerCase();
  if(['input','textarea','select'].includes(tag)||e.target?.isContentEditable)return;
  if(document.querySelector('.help-back.on,.modal-back.on,.profile-back.on,.confirm-back.on,#tourRoot.on,#authModal.on'))return;
@@ -19475,7 +19494,7 @@ function renderGuild(){
    emblem:cf.querySelector('input[name=guildEmblem]:checked')?.value||S.guildDraft?.emblem||'star'}};
   cf.querySelectorAll('input[type="text"],input:not([type])').forEach(i=>i.oninput=saveDraft);
   cf.querySelectorAll('input[name=guildEmblem]').forEach(i=>i.onchange=saveDraft);
-  cf.onsubmit=async e=>{e.preventDefault();saveDraft();S.guildBusy=true;renderGuild();
+  cf.onsubmit=async e=>{e.preventDefault();if(S.guildBusy)return;saveDraft();S.guildBusy=true;renderGuild();
   try{await api('/api/guilds',{method:'POST',body:JSON.stringify({
     name:S.guildDraft.name.trim(),motto:S.guildDraft.motto.trim(),
     emblem:S.guildDraft.emblem||'star'})});
@@ -19867,7 +19886,7 @@ addEventListener('offline',()=>notice(b5t('오프라인입니다. 연결되면 �
 addEventListener('online',()=>{notice(b5t('다시 연결됐습니다','Back online'));routeFromHash&&routeFromHash()});
 /* 프레임 품질 자동 조절 표시 */
 let b5Frames=0,b5FrameT=performance.now();
-(function b5Fps(now){requestAnimationFrame(b5Fps);if(document.hidden)return;b5Frames++;
+(function b5Fps(now){requestAnimationFrame(b5Fps);if(document.hidden){b5Frames=0;b5FrameT=now;return}b5Frames++;
  if(now-b5FrameT>4000){const fps=b5Frames*1000/(now-b5FrameT);b5Frames=0;b5FrameT=now;
   document.body.classList.toggle('b5-low-fps',fps<30);
   if(fps<24&&S.settings.effects==='full'){
