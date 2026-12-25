@@ -6537,6 +6537,62 @@ header #langBtn{--gem1:#5450a8;--gem2:#302b73;--gem3:#19163f;--glow-rgb:129,140,
  font-size:10.5px;line-height:1.08;letter-spacing:.04em;text-align:center}
 /* 발견 메타: 코드 칩과 등급 칩이 첫 줄을 나눠 빈 칸이 남지 않게 */
 .dr-meta.has-code .dr-grade{grid-column:span 2}
+
+/* 정거장 compact (2026-12-25): 단계 칩 5열 균등, 버튼 3열 균등,
+   업그레이드 비용은 버튼 밖 별도 행으로 빼서 겹침을 없앤다. */
+#view-station .station-stage-chips{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+ gap:6px;width:100%;overflow:visible!important}
+#view-station .station-stage-chips .today-chip{grid-column:auto!important;width:100%;min-width:0;
+ height:48px;min-height:48px;padding:5px 2px;border-radius:14px;flex-direction:column;gap:1px;
+ align-items:center;justify-content:center;text-align:center;white-space:nowrap;line-height:1.2}
+#view-station .station-stage-chips .today-chip b{font-size:12.5px;line-height:1.2}
+#view-station .station-stage-chips .today-chip span{font-size:11px;line-height:1.2;opacity:.86}
+#view-station .station-hero{padding:18px;margin:0}
+#view-station .station-orbit{width:170px;height:170px;right:-58px;top:-58px;opacity:.72}
+#view-station .station-hero .detail-name{font-size:32px;margin:4px 0 2px}
+#view-station .station-hero .detail-sub{margin:0;font-size:13.5px;line-height:1.5}
+#view-station .station-hero .station-levels{width:100%;max-width:none!important;margin:10px 0}
+#view-station .station-hero .station-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:8px;margin-top:12px;align-items:stretch}
+#view-station .station-hero .station-actions .btn{width:100%;min-width:0;height:52px;min-height:52px;
+ padding:6px 4px;font-size:13.5px;line-height:1.25;white-space:nowrap}
+#view-station .station-btn-main{font-size:13.5px;line-height:1.2}
+#view-station .station-btn-sub{display:block;margin-top:1px;font-size:11.5px;font-weight:700;
+ line-height:1.2;opacity:.84}
+#view-station .station-cost-row{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));
+ gap:6px;align-items:center;margin-top:8px;padding:8px 10px;border-radius:12px;
+ border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.045);font-size:12.5px}
+#view-station .station-cost-row>span{min-width:0;text-align:center;white-space:nowrap}
+#view-station .station-cost-row svg{width:13px;height:13px;vertical-align:-2px;margin-right:3px}
+#view-station .station-cost-label{color:var(--muted);font-weight:700}
+#view-station .station-wallet{margin:8px 0 0;font-size:12.5px;line-height:1.5;text-align:center}
+#view-station .filter-row{grid-template-columns:minmax(0,1fr) 92px 92px;gap:8px}
+#view-station .filter-row .csel{min-width:0;width:100%}
+#view-station .filter-row .csel-btn{padding-inline:10px;font-size:13px}
+@media(max-width:760px){
+ #view-station .station-hero{padding:16px}
+ #view-station .station-hero .detail-name{font-size:30px}
+ #view-station .station-cost-row{padding-inline:8px}
+ /* 공개 정거장: 2열 세로 카드에서 통계 글자가 세로로 쌓이던 것을
+    1열 compact 카드 + 3열 한 줄 통계로 바꾼다. */
+ #view-station .card-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+ #view-station .station-card{padding:12px;min-width:0}
+ #view-station .station-card .gc-top{flex-wrap:nowrap;gap:6px}
+ #view-station .station-card .gc-name{font-size:20px;line-height:1.2;margin-top:6px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #view-station .station-card .gc-sub{margin-top:2px;font-size:12.5px;line-height:1.4;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #view-station .station-card .station-levels{margin:9px 0}
+ #view-station .station-card .stat-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #view-station .station-card .stat-cell{min-width:0;min-height:48px;padding:6px 4px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+ #view-station .station-card .stat-cell label{margin:0;font-size:10.5px;white-space:nowrap}
+ #view-station .station-card .stat-cell output{max-width:100%;font-size:13.5px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+ #view-station .station-card .gc-spacer{display:none}
+ #view-station .station-card .gc-cta{margin-top:9px;padding-top:0}
+ #view-station .station-card .gc-cta .btn{width:100%;height:48px;min-height:48px}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -16785,7 +16841,7 @@ async function enterStation(){
 }
 function stationCardHTML(st){
  const c=stationT();
- return`<article class="gcard rar-${st.level>=5?'legendary':st.level>=3?'epic':'rare'}">
+ return`<article class="gcard station-card rar-${st.level>=5?'legendary':st.level>=3?'epic':'rare'}">
   <div class="gc-top"><span class="tier-chip">${curIcon('station')} ${esc(c.level(st.level))}</span>
    ${st.is_mine?`<span class="badge owned">${esc(c.mine)}</span>`:''}</div>
   <div class="gc-name">${esc(st.name)}</div>
@@ -16793,8 +16849,8 @@ function stationCardHTML(st){
   <div class="station-levels">${[1,2,3,4,5].map(i=>`<i class="${i<=st.level?'on':''}"></i>`).join('')}</div>
   <div class="stat-grid">
    ${statCell(c.owner,esc(st.owner_name||'—'))}
-   ${statCell(c.benefit,esc(c.cut(st.time_cut_pct)))}
-   ${statCell(c.launches,fmtNum(st.launches||0))}
+   ${statCell(S.lang==='ko'?'항행 단축':c.benefit,'−'+esc(st.time_cut_pct)+'%')}
+   ${statCell(S.lang==='ko'?'발사':c.launches,fmtNum(st.launches||0))}
   </div>
   <div class="gc-spacer"></div>
   <div class="gc-cta"><button type="button" class="btn" data-station-tour="${st.id}">${esc(c.tour)}</button></div>
@@ -16805,7 +16861,7 @@ function renderStation(){
  const c=stationT(),d=S.stationData||{stations:[]};
  const mine=d.mine,w=d.wallet;
  const canAfford=cost=>w&&cost&&w.credits>=cost.credits&&w.data_shards>=cost.data_shards&&w.propellant>=cost.propellant;
- const levels=(d.levels||[]).map(l=>`<span class="today-chip">${esc(c.level(l.level))} · ${esc(c.cut(l.time_cut_pct))}</span>`).join('');
+ const levels=(d.levels||[]).map(l=>`<span class="today-chip${mine&&mine.level===l.level?' gold':''}" title="${esc(c.level(l.level))} · ${esc(c.cut(l.time_cut_pct))}"><b>${esc(c.level(l.level))}</b><span>${S.lang==='ko'?'항행':'Voyage'} −${esc(l.time_cut_pct)}%</span></span>`).join('');
  let mineHTML='';
  if(d.schema_pending){
   mineHTML=`<div class="empty"><p>${esc(c.pending)}</p></div>`;
@@ -16818,14 +16874,20 @@ function renderStation(){
    <p class="detail-sub">${esc(c.benefit)}: <b style="color:var(--accent-text)">${esc(c.cut(mine.time_cut_pct))}</b>
     · ${esc(c.launches)} ${fmtNum(mine.launches||0)}
     · RA ${mine.orbit_ra}° / DEC ${mine.orbit_dec}°</p>
-   <div class="actions" style="justify-content:flex-start;margin-top:14px">
+   <div class="actions station-actions">
     <button type="button" class="btn gold" data-station-tour="${mine.id}">${esc(c.tour)}</button>
-    ${mine.next_cost?`<button type="button" class="btn" id="stationUpgrade" ${S.stationBusy||!canAfford(mine.next_cost)?'disabled':''}>
-      <span class="station-btn-main">${esc(c.upgrade)} → ${esc(c.level(mine.level+1))}</span><small class="station-btn-cost" title="${esc(stationCostText(mine.next_cost))}">${curIcon('credits')}${fmtNum(mine.next_cost.credits)} · ${curIcon('data_shards')}${fmtNum(mine.next_cost.data_shards)} · ${curIcon('propellant')}${fmtNum(mine.next_cost.propellant)}</small></button>`
+    ${mine.next_cost?`<button type="button" class="btn" id="stationUpgrade" ${S.stationBusy||!canAfford(mine.next_cost)?'disabled':''} title="${esc(c.cost)}: ${esc(stationCostText(mine.next_cost))}">
+      <span class="station-btn-main">${esc(c.upgrade)}</span><small class="station-btn-sub">→ ${esc(c.level(mine.level+1))}</small></button>`
      :`<button type="button" class="btn" disabled>${esc(c.max)}</button>`}
     <button type="button" class="btn" id="stationRename">${esc(c.rename)}</button>
    </div>
-   ${w?`<p class="note">${esc(c.have)}: ${fmtNum(w.credits)} ${esc(t().curCredits)} · ${fmtNum(w.data_shards)} ${esc(t().curShards)} · ${fmtNum(w.propellant)} ${esc(t().curPropellant)}</p>`:''}
+   ${mine.next_cost?`<div class="station-cost-row" aria-label="${esc(c.cost)}: ${esc(stationCostText(mine.next_cost))}">
+    <span class="station-cost-label">${esc(c.cost)}</span>
+    <span>${curIcon('credits')}${fmtNum(mine.next_cost.credits)}</span>
+    <span>${curIcon('data_shards')}${fmtNum(mine.next_cost.data_shards)}</span>
+    <span>${curIcon('propellant')}${fmtNum(mine.next_cost.propellant)}</span>
+   </div>`:''}
+   ${w?`<p class="note station-wallet">${esc(c.have)}: ${fmtNum(w.credits)} ${esc(t().curCredits)} · ${fmtNum(w.data_shards)} ${esc(t().curShards)} · ${fmtNum(w.propellant)} ${esc(t().curPropellant)}</p>`:''}
   </div>`;
  }else if(S.user){
   mineHTML=`<div class="station-hero"><div class="station-orbit" aria-hidden="true"></div>
