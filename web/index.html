@@ -7608,6 +7608,107 @@ html[lang="en"] .sig-rate{font-size:10.5px}
 /* 테스트 계정 순위 전용 배너 */
 .rank-test-banner{display:flex;align-items:center;gap:8px;margin:10px 0;padding:10px 14px;border:1px solid rgba(125,211,252,.55);border-radius:12px;background:linear-gradient(180deg,rgba(56,130,246,.22),rgba(56,130,246,.08));color:#dbeafe;font-weight:700;font-size:13.5px;line-height:1.45}
 .form-error{margin:0;color:#ffb4a2;font-size:13px;font-weight:700}
+
+/* ══ 3기기 통합테스트 보정 (2026-12-26) ══ */
+/* 정거장 건설 폼: 입력·버튼이 카드 오른쪽으로 잘리지 않게 */
+.station-build-form{grid-template-columns:minmax(0,1fr);width:100%;max-width:100%!important;box-sizing:border-box}
+.station-build-form input,.station-build-form .btn{width:100%;min-width:0;box-sizing:border-box}
+/* 설정 테마 버튼: 색상 오브가 첫 글자를 가리지 않게 */
+.settings-opt:has(.theme-dot){padding-inline:46px}
+.settings-grid>.settings-group:last-child{grid-column:1/-1}
+/* 에너지 라벨 표시 */
+.hunt-energy-slot .b5-energy{grid-template-columns:auto auto minmax(0,1fr) auto}
+.hunt-energy-slot .b5-energy-label{display:inline;font-weight:800;white-space:nowrap}
+.gc-art .tier-chip,.tele-art .tier-chip{max-width:100%;white-space:normal!important;
+ overflow:visible!important;text-overflow:clip!important}
+/* 섹터 통계: 좁은 칸에서 옆 칸과 겹치지 않게 */
+.sector-stats>div{min-width:0;overflow:hidden}
+.sector-stats b{font-size:13px;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+.sector-stats b small{white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+/* 조준경 readout: 전체화면 버튼과 겹치지 않게 */
+.scope-wrap .readout{max-width:calc(100% - 104px)}
+@media(max-width:1024px){
+ .scope-wrap .readout{font-size:9.5px;gap:2px 8px;padding:6px 10px}
+}
+/* 발사 지점 버튼: 개수와 무관하게 균등 폭 */
+#view-planet .confirm .site-list{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+@media(max-width:560px){
+ #view-planet .confirm .site-list{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}
+}
+/* 정거장 궤도 장식이 카드 밖으로 나가지 않게 */
+#view-station .station-hero{overflow:hidden;position:relative}
+/* 궤도 지도 라벨: 긴 이름 말줄임, 겹침 완화 */
+.station-dot{max-width:min(46%,220px)}
+.station-dot-main{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.station-dot-coord{white-space:nowrap}
+/* 행성 안내문·과제 진행도 잘림/줄바꿈 방지 */
+.planet-warp{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.5}
+.daily-card .d-prog,.quest-prog,.d-count{white-space:nowrap}
+/* 신호 성공률·등급 칩 잘림 방지 */
+.sig-rate{overflow:visible;text-overflow:clip}
+.tier-chip{white-space:normal;text-align:center;line-height:1.3;max-width:100%}
+/* 순위 보조정보·망원경 이름 말줄임 완화 */
+.rank-sub,.rank-row .sub{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.4}
+.scope-chip .tele-name,.hunt-tele-name{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3}
+/* 태블릿(761~1140): 재화 칩을 헤더 둘째 줄로 표시해 확인할 수 있게 */
+@media(min-width:761px) and (max-width:1140px){
+ header{flex-wrap:wrap}
+ .header-actions{flex-wrap:wrap;justify-content:flex-end;row-gap:6px}
+ .header-actions .wallet{display:flex!important;order:10;flex-basis:100%;
+  justify-content:flex-end;gap:5px}
+ .header-actions .wallet .cur{display:inline-flex!important;padding:4px 8px;font-size:11.5px}
+ .header-actions .wallet .cur label{display:none}
+}
+/* 태블릿 세로 탐사: 신호 카드를 1열 가로 compact로 (2열 세로 카드 깨짐 방지) */
+@media(min-width:761px) and (max-width:1024px){
+ body[data-hunt-mode="aim"] .signals{grid-template-columns:minmax(0,1fr)}
+ body[data-hunt-mode="aim"] .sig-card{min-height:0}
+ .sig-stat b{white-space:nowrap}
+}
+/* 데스크톱·태블릿 탐사 장비/보관함 카드: 세로 긴 카드 대신 가로 compact 2열 */
+@media(min-width:761px){
+ #view-catalog .card-grid,#view-catalog .tele-grid,
+ #view-mine .tele-grid,#view-mine .card-grid.item-grid{
+  grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:12px}
+ #view-catalog .gcard,#view-catalog .tele-card,
+ #view-mine .tele-card,#view-mine .gcard.item-card{
+  display:grid;grid-template-columns:132px minmax(0,1fr);column-gap:14px;row-gap:4px;
+  align-items:start;padding:13px;height:auto}
+ #view-catalog .gc-art.rocket-art,#view-catalog .tele-art,
+ #view-mine .tele-art,#view-mine .item-card .gc-art.rocket-art{
+  grid-column:1;grid-row:1/span 3;width:132px;height:100%;min-height:150px;
+  max-height:none;margin:0;align-self:stretch;border-radius:12px;position:relative}
+ #view-catalog .gc-art.rocket-art img,#view-catalog .tele-art img,
+ #view-mine .tele-art img,#view-mine .item-card .gc-art.rocket-art img{
+  position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;transform:none}
+ #view-catalog .gc-art .gc-top,#view-catalog .tele-art .gc-top,
+ #view-mine .tele-art .gc-top,#view-mine .item-card .gc-art .gc-top{
+  position:absolute!important;top:8px;left:8px;right:8px;margin:0;
+  flex-direction:column;align-items:flex-start;gap:6px;flex-wrap:nowrap!important}
+ #view-catalog .gc-name,#view-catalog .tele-card h3,
+ #view-mine .tele-card h3,#view-mine .item-card .gc-name{
+  grid-column:2;font-size:19px;line-height:1.2;margin:0;min-height:0;
+  white-space:normal;overflow-wrap:anywhere}
+ #view-catalog .gc-sub,#view-catalog .tele-maker,
+ #view-mine .tele-maker,#view-mine .item-card .gc-sub{
+  grid-column:2;margin-top:0;font-size:12px;line-height:1.45}
+ #view-catalog .gcard .stat{grid-column:2;margin-top:2px;min-width:0}
+ #view-catalog .gc-trait,#view-catalog .fx-compare,
+ #view-mine .tele-card .fx-compare,#view-mine .item-card .fx-compare{
+  grid-column:1/-1;margin-top:2px}
+ #view-catalog .tele-stats,#view-mine .tele-stats{
+  grid-column:2;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;margin:2px 0 0}
+ #view-catalog .stat-grid{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+ #view-catalog .cost-label{grid-column:1/-1;margin-top:4px}
+ #view-catalog .cost-row{grid-column:1/-1;gap:6px;margin-top:0;flex-wrap:nowrap}
+ #view-catalog .cost{flex:1 1 0;min-width:0;justify-content:center}
+ #view-catalog .gc-spacer,#view-mine .item-card .gc-spacer{display:none}
+ #view-catalog .gc-notes,#view-mine .item-card .gc-notes{grid-column:1/-1;min-height:0;margin-top:0}
+ #view-catalog .gc-cta,#view-mine .item-card .gc-cta{grid-column:1/-1;margin-top:6px;padding-top:0}
+ #view-catalog .gc-cta .btn,#view-catalog .tele-card>.btn,
+ #view-mine .item-card .gc-cta .btn,#view-mine .tele-card>.btn{
+  grid-column:1/-1;width:100%;min-height:48px;margin-top:6px}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -7966,7 +8067,7 @@ shareCaptain:n=>`탐사대 최초 포착: ${n} 탐사대장`,shareGuestCaptain:"
 actualDiscovery:(y,m)=>`실제 발견 ${y} · ${m}`,
 rankScore:"점수",curEnergy:"에너지",
 discoveryReward:(c,sh)=>`발견 보상 — 크레딧 +${c} · 데이터 조각 +${sh}`},
-en:{nav:{hunt:"HUNT",mine:"VAULT",event:"EVENT",catalog:"GEAR",market:"MARKET",ranking:"RANKING",station:"STATION"},sector:"SECTOR 01",huntTitle:"Chase the signal",
+en:{nav:{hunt:"EXPLORE",mine:"VAULT",event:"EVENT",catalog:"GEAR",market:"MARKET",ranking:"RANKING",station:"STATION"},sector:"SECTOR 01",huntTitle:"Chase the signal",
 gradeLabel:g=>`Signal grade ${g}/12 — higher grade, bigger discovery reward`,sectorName:n=>`SECTOR ${String(n).padStart(2,"0")}${n>=4?" · OUTER SPACE":""}`,sectorLocked:(n,req,cur)=>`${req-cur} more discoveries to sector ${n}`,sectorDeep:"Outer space — theoretical bodies only",sectorMix:"Observed + theoretical",badgeTheoretical:"THEORETICAL",badgeObserved:"OBSERVED",descTheoretical:p=>`A theoretical world around ${p.host_name||'its host star'} — procedurally generated beyond the observed catalog, following real exoplanet distributions.`,impressionTheoretical:"Artist's impression from theory",
 aim:"AIM",list:"LIST",signal:"SIGNAL",dist:"DIST",temp:"TEMP",method:"METHOD",unknown:"UNMEASURED",
 clueHead:"SIGNAL CLUES",clueWait:"Science clues (distance band, temperature band, method) are open from the start. Compare and aim. Drag to pan, wheel or pinch to zoom.",
@@ -9356,7 +9457,8 @@ function drawScope(now){
    const labelW=Math.max(x.measureText(label).width,
     coord?(()=>{x.font=canvasFont(600,10);return x.measureText(coord).width})():0)+20;
    const labelH=coord?40:26;
-   const lx=clamp(mx-labelW/2,8,Math.max(8,W-labelW-8));
+   const lx=rect?clamp(mx-labelW/2,8,Math.max(8,W-labelW-8))
+    :clamp(mx-labelW/2,CX-R*.8,Math.max(CX-R*.8,CX+R*.8-labelW));
    /* 중심 부근에서는 이름표를 마커 위에 둬 하단 섹터 라벨과 겹치지 않게 한다 */
    const ly=clamp(my>H*.42?my-42-labelH:my+38,8,Math.max(8,H-labelH-8));
    x.fillStyle='rgba(3,6,11,.82)';
@@ -9674,7 +9776,7 @@ function energyChipHTML(){
  const now=Math.floor(curEnergy()),max=S.energy?.energy_max||12,ko=S.lang==='ko';
  const title=ko?'발견 시도 1회당 1 소모 · 30분마다 1 재생'
   :'1 per discovery attempt · regenerates 1 per 30 min';
- return`<button type="button" class="b5-energy b5-chip" data-energy-val="${now}/${max}" title="${esc(title)}" aria-label="${esc(title)}"><span class="b5-energy-label">${ko?'관측 에너지':'Observation energy'}</span><span class="b5-energy-icon" aria-hidden="true">⚡</span><span class="b5-energy-pips" aria-hidden="true">${Array.from({length:max},(_,i)=>`<i class="${i<now?'on':''}"></i>`).join('')}</span> <b>${now}/${max}</b></button>`;
+ return`<button type="button" class="b5-energy b5-chip" data-energy-val="${now}/${max}" title="${esc(title)}" aria-label="${esc(title)}"><span class="b5-energy-label">${ko?'에너지':'Energy'}</span><span class="b5-energy-icon" aria-hidden="true">⚡</span><span class="b5-energy-pips" aria-hidden="true">${Array.from({length:max},(_,i)=>`<i class="${i<now?'on':''}"></i>`).join('')}</span> <b>${now}/${max}</b></button>`;
 }
 /* 희귀 탐사 티켓 미러 (서버 rareTicketCost와 동일) */
 function rareTicketCost(grade,action){
@@ -11109,7 +11211,7 @@ function scopeStationPanelHTML(list){
      <button type="button" class="scope-station-opt" data-scope-station-build="1">
       <span class="scope-station-emblem">${curIcon('station')}</span>
       <span class="scope-station-info"><span class="scope-station-name">${ko?'정거장 건설하러 가기':'Build a station'}</span>
-      <span class="scope-station-sub">${ko?'최대 5곳 · 곳마다 다른 하늘 위치':'Up to 5 · each at its own sky position'}</span></span>
+      <span class="scope-station-sub">${ko?'최대 6곳 · 곳마다 다른 하늘 위치':'Up to 6 · each at its own sky position'}</span></span>
       <span class="scope-station-go">${ko?'이동':'Go'}</span></button></div>`
   :`<div class="scope-station-list" role="listbox" aria-label="${ko?'내 정거장':'My stations'}">
     ${rows.map(({st,sep})=>{
@@ -18172,6 +18274,11 @@ function showView(route){
    const v=$('view-'+route);if(v)v.scrollTop=0;
    document.querySelectorAll('#view-hunt .hunt-panel,#view-planet .planet-stage')
     .forEach(n=>{n.scrollTop=0})});
+  /* 비행·모달·투어·알림 오버레이가 다른 메뉴 위에 남지 않게 닫는다 */
+  if(typeof hideFlightScreen==='function')hideFlightScreen();
+  if(typeof closeHelp==='function'&&$('helpBack')?.classList.contains('on'))closeHelp();
+  if(typeof closeNotifPanel==='function'&&S.notifOpen)closeNotifPanel();
+  if(route!=='hunt'&&typeof endTour==='function'&&$('tourRoot')?.classList.contains('on'))endTour(false);
   /* 전체화면 조준경 캔버스가 다른 메뉴 위에 남지 않게 닫는다 */
   if(route!=='hunt'){
    const wrap=document.querySelector('.scope-wrap.in-full');
@@ -19439,7 +19546,7 @@ function bindEnhance(root){
 /* ════════════════ 우주정거장 ════════════════ */
 S.stationData=null;S.stationBusy=false;S.launchSite='ground';S.myStation=null;S.myStations=[];S.selectedStationId=null;S.stationBuildOpen=false;
 const stationT=()=>S.lang==='ko'?{
- title:'우주정거장',sub:'정거장을 최대 5곳까지 건설하세요. 선택한 정거장에서 발사하면 항행 시간이 단계별로 단축됩니다. 모든 탐사대의 정거장은 공개 목록과 궤도 지도에서 볼 수 있습니다.',
+ title:'우주정거장',sub:'정거장을 최대 6곳까지 건설하세요. 선택한 정거장에서 발사하면 항행 시간이 단계별로 단축됩니다. 모든 탐사대의 정거장은 공개 목록과 궤도 지도에서 볼 수 있습니다.',
  mine:'내 정거장',list:'공개 정거장',map:'궤도 지도',build:'정거장 건설',upgrade:'업그레이드',
  level:n=>n+'단계',owner:'소유자',launches:'정거장 발사',cut:p=>`항행 시간 −${p}%`,
  name:'정거장 이름 (2~20자)',motto:'한 줄 소개 (선택)',
@@ -19455,7 +19562,7 @@ const stationT=()=>S.lang==='ko'?{
   ['워프 게이트','워프 창을 인공적으로 열어 단숨에 출발합니다.',5]],
  lockedRoom:n=>n+'단계에서 개방',
 }:{
- title:'Space Station',sub:'Build up to 5 stations. Launching from the selected one cuts voyage time by level. Every station is public on the list and orbit map.',
+ title:'Space Station',sub:'Build up to 6 stations. Launching from the selected one cuts voyage time by level. Every station is public on the list and orbit map.',
  mine:'My station',list:'Public stations',map:'Orbit map',build:'Build station',upgrade:'Upgrade',
  level:n=>'Level '+n,owner:'Owner',launches:'Station launches',cut:p=>`Voyage −${p}%`,
  name:'Station name (2–20 chars)',motto:'One-line motto (optional)',
@@ -19728,7 +19835,7 @@ function renderStation(){
  const c=stationT(),d=S.stationData||{stations:[]};
  const mineList=S.user?(d.mine_stations||(d.mine?[d.mine]:[])).filter(st=>st.owner_id===S.user.id):[];
  const mine=mineList.find(x=>x.id===S.selectedStationId)||d.mine||mineList[0]||null;
- const maxStations=d.max_stations||5;
+ const maxStations=d.max_stations||6;
  const w=d.wallet;
  const canAfford=cost=>w&&cost&&w.credits>=cost.credits&&w.data_shards>=cost.data_shards&&w.propellant>=cost.propellant;
  const levels=(d.levels||[]).map(l=>`<span class="today-chip${mine&&mine.level===l.level?' gold':''}" title="${esc(c.level(l.level))} · ${esc(c.cut(l.time_cut_pct))}"><b>${esc(c.level(l.level))}</b><span>${S.lang==='ko'?'항행':'Voyage'} −${esc(l.time_cut_pct)}%</span></span>`).join('');
@@ -19756,7 +19863,7 @@ function renderStation(){
      ${S.stationBuildOpen?`<div class="station-hero station-build-panel">
        <div class="detail-kicker">${curIcon('station')} ${esc(c.addBuild)}</div>
        <p class="detail-sub">${esc(c.buildMore)}</p>
-       <p class="detail-sub">${esc(c.cost)}: ${esc(stationCostText(d.build_cost))}${w?` · ${esc(c.have)}: ${fmtNum(w.credits)} / ${fmtNum(w.data_shards)} / ${fmtNum(w.propellant)}`:''}</p>
+       <p class="detail-sub">${esc(c.cost)}: ${esc(stationCostText(d.build_cost))}${w?` · ${esc(c.have)}: ${esc(stationCostText(w))}`:''}</p>
        ${buildFormHTML}</div>`:''}`
    :`<p class="note" style="text-align:center;margin:0 0 12px">${esc(c.maxStations(maxStations))}</p>`}`:'';
  let mineHTML='';
@@ -19813,7 +19920,7 @@ function renderStation(){
    <div class="detail-kicker">${curIcon('station')} ${esc(c.build)}</div>
    <div class="detail-name">${S.lang==='ko'?'궤도에 내 거점을':'Your orbital base'}</div>
    <p class="detail-sub">${esc(c.cost)}: ${esc(stationCostText(d.build_cost))}
-    ${w?` · ${esc(c.have)}: ${fmtNum(w.credits)} / ${fmtNum(w.data_shards)} / ${fmtNum(w.propellant)}`:''}</p>
+    ${w?` · ${esc(c.have)}: ${esc(stationCostText(w))}`:''}</p>
    ${buildFormHTML}</div>`;
  }else mineHTML='';
  const stationMapPos=st=>({

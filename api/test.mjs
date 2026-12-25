@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import {
   durationHours, softCapHours, windowHours, propellantCost, routeFactor,
   voyageBaseSec, voyageDurationSec, rollVoyageEvent, VOYAGE_MIN_SEC, VOYAGE_MAX_SEC,
-  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL, stationListQuery, stationSupply, stationRepair, STATION_MAX_COUNT, stationBuildCost, pickActiveStation, angularSeparationDeg, stationProximityFactor, stationProximityCutPct, isTestAccountEmail, sameWorldSql, isTestEmailSql, testAccountCleanupQueries, TEST_ACCOUNT_INACTIVE_HOURS,
+  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL, stationListQuery, stationSupply, stationRepair, STATION_MAX_COUNT, stationBuildCost, pickActiveStation, stationSelectQueries, angularSeparationDeg, stationProximityFactor, stationProximityCutPct, isTestAccountEmail, sameWorldSql, isTestEmailSql, testAccountCleanupQueries, TEST_ACCOUNT_INACTIVE_HOURS,
   validateNoteInput, NOTE_MAX_LENGTH, NOTE_DAILY_SEND, NOTE_DAILY_RECEIVE,
   divisionForScore, guildGoalState, collectionSetState, setBonusForEquipped, voyageRiskLabel, streakMilestone,
   decideArrivals, rewardFor, hashPassword, verifyPassword, signJwt, verifyJwt,
@@ -1448,11 +1448,25 @@ check('station supply and repair scale with level', () => {
   assert.ok(stationRepair(5).amount > stationRepair(1).amount);
 });
 check('multiple stations: build cost rises per station and caps at max count', () => {
-  assert.equal(STATION_MAX_COUNT, 5);
+  assert.equal(STATION_MAX_COUNT, 6);
   assert.deepEqual(stationBuildCost(0), stationCost(1));
   assert.equal(stationBuildCost(1).credits, stationCost(1).credits * 2);
   assert.equal(stationBuildCost(4).credits, stationCost(1).credits * 5);
+  assert.equal(stationBuildCost(5).credits, stationCost(1).credits * 6);
   assert.deepEqual(stationBuildCost(99), stationBuildCost(STATION_MAX_COUNT - 1));
+});
+check('station select deactivates before activating (one-active unique index)', () => {
+  const qs = stationSelectQueries('user-1', 'station-2');
+  assert.equal(qs.length, 2);
+  // 먼저 기존 활성을 끄고(대상 소유 확인 포함), 그다음 대상만 켠다.
+  assert.match(qs[0].query, /SET is_active = false/);
+  assert.match(qs[0].query, /id <> \$2 AND is_active/);
+  assert.match(qs[0].query, /EXISTS \(SELECT 1 FROM space_stations/);
+  assert.match(qs[1].query, /SET is_active = true/);
+  assert.match(qs[1].query, /id = \$2/);
+  assert.deepEqual(qs.map(q => q.params), [['user-1', 'station-2'], ['user-1', 'station-2']]);
+  // 한 문장에서 뒤집는 옛 방식은 유일 인덱스에 걸리므로 금지한다.
+  for (const q of qs) assert.doesNotMatch(q.query, /is_active = \(id =/);
 });
 check('multiple stations: active station is picked, else highest level', () => {
   const list = [{ id: 'a', level: 5, is_active: false }, { id: 'b', level: 1, is_active: true }];
