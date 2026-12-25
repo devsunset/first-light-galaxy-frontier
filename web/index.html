@@ -6372,7 +6372,7 @@ button.hub-tile:active{transform:translateY(1px)}
    줘서 실제로 눌리는 물리 버튼처럼 보이게 한다. */
 .brand-mark{border-radius:50%;border:2px solid transparent;
  background:linear-gradient(#0a1220,#0a1220) padding-box,
-  conic-gradient(from 210deg,#6b4d16,#e8c476 18%,#8a6420 38%,#f4dc9a 55%,#7a5518 75%,#d9b45f) border-box;
+  conic-gradient(from 210deg,#6b4d16,#f6df9e 14%,#8a6420 30%,#9fe3f2 46%,#f4dc9a 58%,#7a5518 76%,#e8c476) border-box;
  box-shadow:0 3px 0 #241806,0 8px 18px rgba(0,0,0,.55),
   inset 0 1px 1px rgba(255,255,255,.5),inset 0 -6px 10px rgba(0,0,0,.45)}
 .brand-mark::after{border-radius:50%;
@@ -6388,13 +6388,17 @@ header .help-btn.lg,header #authBtn,header #langBtn{
  display:inline-flex;align-items:center;justify-content:center;
  border:2px solid transparent;color:#f2e8d2;
  background:
-  radial-gradient(ellipse 78% 46% at 50% 6%,rgba(255,255,255,.34),rgba(255,255,255,.06) 55%,transparent 72%) padding-box,
-  radial-gradient(circle at 50% 118%,rgba(var(--accent-rgb),.34),transparent 62%) padding-box,
-  linear-gradient(180deg,#33445f 0%,#1b2740 42%,#0d1626 78%,#16233a 100%) padding-box,
-  conic-gradient(from 210deg,#6b4d16,#e8c476 18%,#8a6420 38%,#f4dc9a 55%,#7a5518 75%,#d9b45f) border-box;
+  radial-gradient(circle at 74% 22%,rgba(255,255,255,.95) 0 1px,transparent 1.7px) padding-box,
+  radial-gradient(circle at 24% 66%,rgba(255,255,255,.65) 0 .8px,transparent 1.5px) padding-box,
+  radial-gradient(circle at 62% 82%,rgba(255,255,255,.5) 0 .7px,transparent 1.4px) padding-box,
+  radial-gradient(ellipse 78% 46% at 50% 6%,rgba(255,255,255,.38),rgba(255,255,255,.07) 55%,transparent 72%) padding-box,
+  radial-gradient(circle at 50% 118%,rgba(var(--glow-rgb,var(--accent-rgb)),.5),transparent 64%) padding-box,
+  linear-gradient(160deg,var(--gem1,#33445f) 0%,var(--gem2,#1b2740) 46%,#0d1626 80%,var(--gem3,#16233a) 100%) padding-box,
+  conic-gradient(from 210deg,#6b4d16,#f6df9e 14%,#8a6420 30%,#fff3c9 44%,#b98a3e 56%,#7a5518 74%,#e8c476) border-box;
  box-shadow:
   0 3px 0 #241806,
   0 8px 16px rgba(0,0,0,.55),
+  0 0 14px rgba(var(--glow-rgb,var(--accent-rgb)),.22),
   inset 0 1px 1px rgba(255,255,255,.55),
   inset 0 7px 10px rgba(255,255,255,.10),
   inset 0 -7px 11px rgba(0,0,0,.55),
@@ -6402,16 +6406,20 @@ header .help-btn.lg,header #authBtn,header #langBtn{
  text-shadow:0 1px 2px rgba(0,0,0,.9);
  transition:transform .14s ease,box-shadow .14s ease,filter .14s ease,color .14s ease}
 header .help-btn.lg::before{content:"";position:absolute;inset:3px;border-radius:50%;
- border:1px solid rgba(255,240,205,.20);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -4px 7px rgba(0,0,0,.4);
+ border:1px solid rgba(255,240,205,.30);
+ background:
+  conic-gradient(from 24deg,transparent 0 68%,rgba(255,255,255,.26) 76%,transparent 84%),
+  radial-gradient(circle at 50% 50%,transparent 58%,rgba(var(--glow-rgb,var(--accent-rgb)),.16) 100%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -4px 7px rgba(0,0,0,.42),
+  inset 0 0 10px rgba(var(--glow-rgb,var(--accent-rgb)),.18);
  pointer-events:none;z-index:0}
-header .help-btn.lg::after{content:"";position:absolute;left:18%;right:18%;top:5px;height:11px;
- border-radius:50%;pointer-events:none;z-index:2;
- background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,0))}
+header .help-btn.lg::after{content:"✦";position:absolute;right:4px;top:2px;
+ font-size:8px;line-height:1;color:var(--sparkle,#ffe2a8);pointer-events:none;z-index:2;
+ text-shadow:0 0 6px rgba(var(--glow-rgb,var(--accent-rgb)),.95),0 1px 1px rgba(0,0,0,.8)}
 header .help-btn.lg svg{width:20px;height:20px;position:relative;z-index:1;
- filter:drop-shadow(0 1px 1px rgba(0,0,0,.95)) drop-shadow(0 0 5px rgba(var(--accent-rgb),.28))}
-header .help-btn.lg:hover{transform:translateY(-1px);filter:brightness(1.14);color:#fff;
- box-shadow:0 4px 0 #241806,0 11px 20px rgba(0,0,0,.58),0 0 16px rgba(var(--accent-rgb),.30),
+ filter:drop-shadow(0 1px 1px rgba(0,0,0,.95)) drop-shadow(0 0 6px rgba(var(--glow-rgb,var(--accent-rgb)),.55))}
+header .help-btn.lg:hover{transform:translateY(-1px);filter:brightness(1.16) saturate(1.12);color:#fff;
+ box-shadow:0 4px 0 #241806,0 11px 20px rgba(0,0,0,.58),0 0 20px rgba(var(--glow-rgb,var(--accent-rgb)),.48),
   inset 0 1px 1px rgba(255,255,255,.6),inset 0 7px 10px rgba(255,255,255,.12),
   inset 0 -7px 11px rgba(0,0,0,.5),inset 0 0 0 1px rgba(0,0,0,.35)}
 header .help-btn.lg:active{transform:translateY(2px);filter:brightness(1.05);color:var(--accent-text);
@@ -6419,9 +6427,17 @@ header .help-btn.lg:active{transform:translateY(2px);filter:brightness(1.05);col
   inset 0 2px 7px rgba(0,0,0,.55),inset 0 -3px 6px rgba(255,255,255,.06),
   inset 0 0 0 1px rgba(0,0,0,.4)}
 header .help-btn.lg:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;z-index:2}
-header [data-help="start"]{font-family:var(--sans,inherit);font-size:18px;font-weight:800;color:#f2e8d2}
-header #authBtn{color:var(--accent-text)}
-header #langBtn{font-size:12px;font-weight:800;letter-spacing:.06em;color:#f2e8d2}
+/* 버튼마다 깊은 보석 톤을 달리해 단조로움을 없앤다 (금테·입체감은 공통) */
+header #notifBtn{--gem1:#2b5ea8;--gem2:#173a73;--gem3:#0d244d;--glow-rgb:96,165,250;--sparkle:#bfe0ff}
+header #reportBtn{--gem1:#a84a3a;--gem2:#6e241f;--gem3:#3d130f;--glow-rgb:251,146,60;--sparkle:#ffd9a8}
+header [data-help="start"]{--gem1:#6d4aa8;--gem2:#3f2a73;--gem3:#21163f;--glow-rgb:167,139,250;--sparkle:#e2d4ff;
+ font-family:var(--sans,inherit);font-size:18px;font-weight:800;color:#f6efff;
+ text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 8px rgba(167,139,250,.65)}
+header [data-settings]{--gem1:#1f7a78;--gem2:#124f57;--gem3:#0a2e36;--glow-rgb:45,212,191;--sparkle:#b8fff2}
+header #authBtn{--gem1:#2e7d5b;--gem2:#17513d;--gem3:#0c2f25;--glow-rgb:110,231,183;--sparkle:#ffe9b8;color:#ffe9b8}
+header #langBtn{--gem1:#5450a8;--gem2:#302b73;--gem3:#19163f;--glow-rgb:129,140,248;--sparkle:#d6d9ff;
+ font-size:12px;font-weight:800;letter-spacing:.06em;color:#f2e8d2;
+ text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 8px rgba(129,140,248,.6)}
 #reportBtn svg path:last-child,#authBtn svg circle{fill:none}
 .bell-badge{top:-5px;right:-5px;z-index:3;
  box-shadow:0 2px 0 rgba(0,0,0,.45),0 5px 10px rgba(0,0,0,.5),inset 0 1px 1px rgba(255,255,255,.55)}
@@ -6435,6 +6451,12 @@ header #langBtn{font-size:12px;font-weight:800;letter-spacing:.06em;color:#f2e8d
  header .help-btn.lg{transition:none!important}
  header .help-btn.lg:hover,header .help-btn.lg:active{transform:none}
 }
+/* 신호 코드명(KX-48)이 원형 배지 안에서 잘리지 않게 두 줄로 표시 */
+#view-hunt .sig-card{grid-template-columns:42px minmax(0,1fr)}
+#view-hunt .sig-orb{width:42px;height:42px;border-radius:14px;padding:2px;box-sizing:border-box;
+ font-size:10.5px;line-height:1.08;letter-spacing:.04em;text-align:center}
+/* 발견 메타: 코드 칩과 등급 칩이 첫 줄을 나눠 빈 칸이 남지 않게 */
+.dr-meta.has-code .dr-grade{grid-column:span 2}
 </style>
 </head>
 <body data-view="hunt">
@@ -7817,12 +7839,6 @@ function drawScope(now){
    x.beginPath();x.moveTo(px-L,py);x.lineTo(px+L,py);x.moveTo(px,py-L);x.lineTo(px,py+L);x.stroke();
   }
   x.globalAlpha=1;
-  /* 신호 등급 라벨 (1~10, 등급 색상) */
-  x.font='700 11px "IBM Plex Mono",monospace';
-  x.fillStyle=gradeColor(sig.grade);
-  x.globalAlpha=isNear?1:.75;
-  x.fillText('G'+(sig.grade||1),px+9,py-8);
-  x.globalAlpha=1;
   /* 락온 링 수축 */
   if(isLock){
    const rr=REDUCED?30:30+3*Math.sin(now/300);
@@ -7833,6 +7849,23 @@ function drawScope(now){
     x.moveTo(px+Math.cos(a)*(rr+4),py+Math.sin(a)*(rr+4));
     x.lineTo(px+Math.cos(a)*(rr+14),py+Math.sin(a)*(rr+14));x.stroke();}
   }
+  /* 신호 코드명(가까운/고정 신호)과 등급 라벨을 분리해 표시한다.
+     코드명은 G로 시작하지 않아 G1~G10 등급 표기와 혼동되지 않는다.
+     링보다 나중에 그려 라벨이 가려지지 않게 한다. */
+  const gradeY=py<48?py+24:py-14;
+  x.font='700 11px "IBM Plex Mono",monospace';
+  if(isNear||isLock){
+   const code=ensureSignalCode(sig),codeY=py<48?py+38:py-28;
+   const lw=Math.max(x.measureText(code).width,x.measureText('G'+(sig.grade||1)).width);
+   x.fillStyle='rgba(3,6,11,.72)';x.globalAlpha=1;
+   x.beginPath();x.roundRect(px+12,Math.min(codeY,gradeY)-11,lw+9,29,7);x.fill();
+   x.fillStyle='#f4ead2';
+   x.fillText(code,px+16,codeY);
+  }
+  x.fillStyle=gradeColor(sig.grade);
+  x.globalAlpha=isNear?1:.75;
+  x.fillText('G'+(sig.grade||1),px+(isNear||isLock?16:9),gradeY);
+  x.globalAlpha=1;
  });
  x.restore();
  /* ── 조준경 오버레이: 십자선 + 밀닷 + 눈금 링 ── */
@@ -7946,15 +7979,44 @@ function updateReadout(){
 }
 let lastClueKey='';
 const SIG_COLORS=[['#9fe3f2','159,227,242'],['#dcbd85','220,189,133'],['#b3a1d6','179,161,214'],['#8fd6a8','143,214,168'],['#e8a2b8','232,162,184'],['#a8c8ec','168,200,236'],['#e6c98f','230,201,143']];
-function sigLabel(i){return i<26?String.fromCharCode(65+i):String(i+1)}
+/* 신호 코드명: A·B·C 고정 표기 대신 스캔마다 랜덤 코드(KX-48)를 부여한다.
+   G(등급 G1~G10)·I·O(숫자 혼동)는 빼고, 한 스캔 안에서는 중복 없이,
+   다시 스캔/섹터 변경 시에는 직전 스캔 코드와도 겹치지 않게 새로 뽑는다.
+   코드명은 신호 객체에 저장돼 조준·카드·포착·발견까지 그대로 유지된다. */
+const SIG_CODE_LETTERS='ABCDEFHJKLMNPQRSTUVWXYZ';
+function signalCodeRandom(max){
+ if(window.crypto?.getRandomValues){const a=new Uint32Array(1);
+  crypto.getRandomValues(a);return a[0]%max}
+ return Math.floor(Math.random()*max);
+}
+function makeSignalCode(used){
+ let code;
+ do{code=SIG_CODE_LETTERS[signalCodeRandom(SIG_CODE_LETTERS.length)]
+   +SIG_CODE_LETTERS[signalCodeRandom(SIG_CODE_LETTERS.length)]
+   +'-'+(10+signalCodeRandom(90))}while(used.has(code));
+ used.add(code);return code;
+}
+function assignSignalCodes(signals){
+ const used=new Set((S.signals||[]).map(sg=>sg?.codeName).filter(Boolean));
+ signals.forEach(sg=>{sg.codeName=makeSignalCode(used)});
+ return signals;
+}
+function ensureSignalCode(sg){
+ if(!sg)return '';
+ if(!sg.codeName){const used=new Set((S.signals||[]).map(x=>x?.codeName).filter(Boolean));
+  sg.codeName=makeSignalCode(used)}
+ return sg.codeName;
+}
+function sigLabel(i,sg=S.signals[i]){return ensureSignalCode(sg)||String(i+1)}
 function signalCardHTML(sg,i,revealed,status){
  const[sc,rgb]=SIG_COLORS[i%SIG_COLORS.length];
+ const code=sigLabel(i,sg);
  const stat=(label,val)=>`<span class="sig-stat"><label>${label}</label><b title="${esc(val)}">${esc(val)}</b></span>`;
  const cls='sig-card'+(scope.locked===i?' locked':scope.nearest===i&&S.huntMode==='aim'?' nearest':'');
  return`<button type="button" class="${cls}" data-sig="${i}" style="--sc:${sc};--sc-rgb:${rgb}"
-   aria-label="${t().signal} ${sigLabel(i)}">
-  <span class="sig-orb" aria-hidden="true">${sigLabel(i)}</span>
-  <span class="sig-top"><span class="sig-name" title="${t().signal} ${sigLabel(i)}">${t().signal} ${sigLabel(i)}</span>
+   aria-label="${t().signal} ${code}">
+  <span class="sig-orb" aria-hidden="true">${code.slice(0,2)}<br>${code.slice(3)}</span>
+  <span class="sig-top"><span class="sig-name" title="${t().signal} ${code}">${t().signal} ${code}</span>
    <span class="sig-grade" style="--gc:${gradeColor(sg.grade)}" title="${esc(t().gradeLabel(sg.grade||1))}">${S.lang==='ko'?'등급':'Grade'} ${sg.grade||1}<span class="dots" aria-hidden="true">${'●'.repeat(Math.ceil((sg.grade||1)/2))}</span></span>
    <span class="sig-rate" style="color:${gradeColor(sg.grade)}">${esc(t().successRateLabel(Math.round(signalRate(sg)*100)))}</span></span>
   <span class="sig-stats">
@@ -7998,7 +8060,7 @@ function updateCaptureBtn(){
  const btn=_capBtn;if(!btn)return;
  const locked=scope.locked>=0;
  const label=locked&&S.signals[scope.locked]
-  ?t().capture+' · '+t().captureRate(Math.round(signalRate(S.signals[scope.locked])*100))
+  ?t().capture+' '+sigLabel(scope.locked)+' · '+t().captureRate(Math.round(signalRate(S.signals[scope.locked])*100))
   :t().captureWait;
  const span=btn.querySelector('.cap-label');
  if(span&&span.textContent!==label)span.textContent=label;
@@ -8087,6 +8149,7 @@ function showAttemptConfirm(index,errorMsg){
   <div class="attempt-step">${esc(t().captureDone)}</div>
   <h2>${esc(t().attemptTitle)}</h2>
   <div class="attempt-clues">
+   <span>${esc(t().signal)} ${esc(sigLabel(index,sig))}</span>
    <span>${esc(t().gradeLabel(sig.grade||1).split(' —')[0])}</span>
    <span>${esc(t().dist)} ${esc(sig.distBand)} ${esc(t().ly)}</span>
    <span>${esc(t().temp)} ${esc(sig.tempBand)}</span>
@@ -8132,11 +8195,11 @@ async function attemptDiscovery(index){
  try{await attemptDiscoveryInner(index)}finally{attemptBusy=false}
 }
 function closeAttemptBox(){const b=$('attemptBox');if(b)b.classList.remove('on')}
-function openDiscoveredPlanet(planet,detail,grade,reward){
+function openDiscoveredPlanet(planet,detail,grade,reward,codeName){
  closeAttemptBox();
  sfx('discover');haptic([25,45,25]);
  /* 카드가 아니라 행성 이미지가 먼저 등장한다. 행성을 누르면 상세로 이동. */
- showDiscoveryReveal(planet,detail,grade,reward);
+ showDiscoveryReveal(planet,detail,grade,reward,codeName);
 }
 function drawRevealPlanet(canvas,p){
  const x=canvas.getContext('2d'),Sz=canvas.width,c=Sz/2,R=Sz*.42;
@@ -8152,7 +8215,7 @@ function drawRevealPlanet(canvas,p){
  x.shadowColor='rgba(140,205,245,.95)';x.shadowBlur=36;x.stroke();x.shadowBlur=0;
  drawPlanetRing(x,c,c,R,ring,true);
 }
-function showDiscoveryReveal(planet,detail,grade,reward){
+function showDiscoveryReveal(planet,detail,grade,reward,codeName){
  if(!planet){return}
  if($('helpBack')?.classList.contains('on'))closeHelp(); /* 발견 창이 도움말 뒤에 열리지 않게 */
  const ko=S.lang==='ko';
@@ -8175,7 +8238,8 @@ function showDiscoveryReveal(planet,detail,grade,reward){
   <div class="dr-imagined">${ko?'데이터 기반 상상도 · 대륙·구름·고리는 추정입니다':'Data-based artist impression · continents, clouds and rings are estimated'}</div>
   <div class="dr-hint">${ko?'행성을 누르면 상세 화면으로 이동합니다':'Tap the planet to open its details'}</div>
   <div class="dr-name">${esc(planet.name||'—')}</div>
-  <div class="dr-meta">
+  <div class="dr-meta${codeName?' has-code':''}">
+   ${codeName?`<span>${ko?'신호':'Signal'} ${esc(codeName)}</span>`:''}
    <span class="dr-grade">${ko?'신호 등급':'Grade'} ${grade||1}/10 · ${stars}</span>
    ${rarity?`<span>${esc(rarity)}</span>`:''}
    ${dist?`<span>${ko?'거리':'Distance'} ${esc(dist)}</span>`:''}
@@ -8316,7 +8380,7 @@ async function attemptDiscoveryInner(index){
    }
    S.huntDirty=true;
    S.justDiscovered={grade:d.signal_grade||sig.grade||1,planetId:d.planet?.id,at:Date.now()};
-   openDiscoveredPlanet(d.planet,d,S.justDiscovered.grade,d.reward);
+   openDiscoveredPlanet(d.planet,d,S.justDiscovered.grade,d.reward,ensureSignalCode(sig));
   }else{
    if(curEnergy()<1){notice(t().noEnergy);scope.capturing=true;showAttemptConfirm(index,t().noEnergy);return}
    spendGuestEnergy();
@@ -8331,7 +8395,7 @@ async function attemptDiscoveryInner(index){
    }
    S.huntDirty=true;S.guestDiscoveries++;
    S.justDiscovered={grade:sig.grade||1,planetId:sig.planet?.id,at:Date.now()};
-   openDiscoveredPlanet(sig.planet,guestDetail(sig.planet),S.justDiscovered.grade);
+   openDiscoveredPlanet(sig.planet,guestDetail(sig.planet),S.justDiscovered.grade,null,ensureSignalCode(sig));
   }
  }catch(e){
   if(e.code==='no_energy'){notice(e.message);updateCaptureBtn();
@@ -8364,12 +8428,12 @@ function guestDetail(p){
 function bandOf(v,steps){if(v==null)return t().unknown;for(const[s,label]of steps)if(v<s)return label;return steps.at(-1)[1]}
 function normalizeGuestSignals(planets){
  const pts=chartCoords('guest:'+planets.map(p=>p.visual_seed).join(','),planets.length);
- return planets.map((p,i)=>({index:i,chart_x:pts[i].x,chart_y:pts[i].y,planet:p,
+ return assignSignalCodes(planets.map((p,i)=>({index:i,chart_x:pts[i].x,chart_y:pts[i].y,planet:p,
   distBand:(()=>{const clue=curTelescope().clue_level||1;
    const f=clue>=3?.1:clue===2?.28:.55,d=p.distance_ly||0;
    return fmtLyShort(Math.max(1,d*(1-f)))+'–'+fmtLyShort(d*(1+f))})(),
   tempBand:bandOf(p.eq_temp_k,[[230,'<230K'],[320,'230–320K'],[1e9,'320K+']]),
-  method:p.discovery_method,grade:signalGrade(p.rarity_score)}));
+  method:p.discovery_method,grade:signalGrade(p.rarity_score)})));
 }
 
 /* 섹터 구조 (서버 미러): 1~3 실측+이론 혼합, 4+ 먼 우주 이론 천체만. 무한 생성. */
@@ -8534,11 +8598,11 @@ async function loadSignals(rescan=false){
   const d=await api('/api/scan',{method:'POST',body:JSON.stringify({sector_id:S.sector,rescan:!!rescan})});
   S.scanId=d.scan_id;if(d.energy)S.energy=d.energy;if(d.telescope)S.telescope=d.telescope;
   const fallback=chartCoords('scan:'+d.scan_id,(d.signals||[]).length);
-  S.signals=(d.signals||[]).map((sg,i)=>({index:sg.index??i,
+  S.signals=assignSignalCodes((d.signals||[]).map((sg,i)=>({index:sg.index??i,
    chart_x:typeof sg.chart_x==='number'?sg.chart_x:fallback[i].x,
    chart_y:typeof sg.chart_y==='number'?sg.chart_y:fallback[i].y,
    distBand:sg.distance_band??t().unknown,tempBand:sg.temp_band??t().unknown,
-   method:sg.discovery_method,grade:sg.signal_grade||1,success_rate:sg.success_rate,failCount:0,raw:sg}));
+   method:sg.discovery_method,grade:sg.signal_grade||1,success_rate:sg.success_rate,failCount:0,raw:sg})));
   scopeInitWorld('scan:'+d.scan_id);
  }else pickGuestSignals();
  S.huntDirty=false;
