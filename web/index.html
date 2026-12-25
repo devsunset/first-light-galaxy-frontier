@@ -6366,52 +6366,74 @@ button.hub-tile:active{transform:translateY(1px)}
  #view-mine .mine-planet-card .gc-cta .btn{min-height:48px;padding:10px 14px}
 }
 
-/* ═══ 최상단 헤더 버튼 재디자인 (2026-12-25, 다른 방향) ═══
-   개별 타일·코인 없이, 하나의 얇은 캡슐 바를 헤어라인으로 나눈
-   절제된 관측소 HUD. 장식은 빼고 아이콘과 여백으로만 고급스럽게. */
-.brand-mark{border-radius:50%;border:1px solid rgba(var(--accent-rgb),.55);
- box-shadow:0 4px 14px rgba(0,0,0,.45),0 0 0 3px rgba(255,255,255,.025)}
+/* ═══ 최상단 헤더 버튼 재디자인 (2026-12-25, 입체) ═══
+   캡슐 바(너무 심플)와 젬 타일(과한 장식) 사이: 로고와 같은 원형
+   동전 버튼에 두꺼운 금속 테, 볼록한 유리 돔, 아래쪽 두께 그림자를
+   줘서 실제로 눌리는 물리 버튼처럼 보이게 한다. */
+.brand-mark{border-radius:50%;border:2px solid transparent;
+ background:linear-gradient(#0a1220,#0a1220) padding-box,
+  conic-gradient(from 210deg,#6b4d16,#e8c476 18%,#8a6420 38%,#f4dc9a 55%,#7a5518 75%,#d9b45f) border-box;
+ box-shadow:0 3px 0 #241806,0 8px 18px rgba(0,0,0,.55),
+  inset 0 1px 1px rgba(255,255,255,.5),inset 0 -6px 10px rgba(0,0,0,.45)}
 .brand-mark::after{border-radius:50%;
- background:linear-gradient(155deg,rgba(255,255,255,.16),transparent 45%)}
-.brand:hover .brand-mark{transform:none;
- box-shadow:0 4px 14px rgba(0,0,0,.45),0 0 0 3px rgba(var(--accent-rgb),.12)}
-header .header-actions{gap:0}
+ background:radial-gradient(ellipse 70% 42% at 50% 8%,rgba(255,255,255,.28),transparent 70%)}
+.brand:hover .brand-mark{transform:translateY(-1px);
+ box-shadow:0 4px 0 #241806,0 10px 22px rgba(0,0,0,.55),0 0 18px rgba(var(--accent-rgb),.35),
+  inset 0 1px 1px rgba(255,255,255,.5),inset 0 -6px 10px rgba(0,0,0,.45)}
+header .header-actions{gap:6px;align-items:center}
 header .bell-wrap{position:relative;flex:none;display:flex}
 header .help-btn.lg,header #authBtn,header #langBtn{
- background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.018) 55%,rgba(0,0,0,.14));
- border-top:1px solid rgba(205,216,235,.20);
- border-bottom:1px solid rgba(205,216,235,.20);
- border-left:1px solid rgba(205,216,235,.13);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
-header #notifBtn{border-left:1px solid rgba(205,216,235,.20);
- border-radius:999px 0 0 999px}
-header #authBtn{border-radius:0}
-header #langBtn{border-right:1px solid rgba(205,216,235,.20);
- border-radius:0 999px 999px 0}
-header .help-btn.lg{width:44px;height:44px;min-width:44px;min-height:44px;
- flex:0 0 44px;padding:0;border-radius:0;color:#d9e1ee;
- transition:background .18s ease,color .18s ease}
-header .help-btn.lg::before,header .help-btn.lg::after{content:none}
-header .help-btn.lg svg{width:19px;height:19px;position:relative;z-index:1;filter:none}
-header .help-btn.lg:hover{transform:none;filter:none;color:#fff;
- background:rgba(var(--accent-rgb),.13)}
-header .help-btn.lg:active{transform:none;color:var(--accent-text);
- background:rgba(var(--accent-rgb),.20);box-shadow:inset 0 2px 8px rgba(0,0,0,.35)}
-header .help-btn.lg:focus-visible{outline:2px solid var(--cyan);outline-offset:-2px;z-index:2}
-header [data-help="start"]{font-family:var(--sans,inherit);font-size:17px;
- font-weight:600;color:#d9e1ee;text-shadow:none}
+ position:relative;isolation:isolate;overflow:visible;border-radius:50%;
+ width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px;padding:0;
+ display:inline-flex;align-items:center;justify-content:center;
+ border:2px solid transparent;color:#f2e8d2;
+ background:
+  radial-gradient(ellipse 78% 46% at 50% 6%,rgba(255,255,255,.34),rgba(255,255,255,.06) 55%,transparent 72%) padding-box,
+  radial-gradient(circle at 50% 118%,rgba(var(--accent-rgb),.34),transparent 62%) padding-box,
+  linear-gradient(180deg,#33445f 0%,#1b2740 42%,#0d1626 78%,#16233a 100%) padding-box,
+  conic-gradient(from 210deg,#6b4d16,#e8c476 18%,#8a6420 38%,#f4dc9a 55%,#7a5518 75%,#d9b45f) border-box;
+ box-shadow:
+  0 3px 0 #241806,
+  0 8px 16px rgba(0,0,0,.55),
+  inset 0 1px 1px rgba(255,255,255,.55),
+  inset 0 7px 10px rgba(255,255,255,.10),
+  inset 0 -7px 11px rgba(0,0,0,.55),
+  inset 0 0 0 1px rgba(0,0,0,.35);
+ text-shadow:0 1px 2px rgba(0,0,0,.9);
+ transition:transform .14s ease,box-shadow .14s ease,filter .14s ease,color .14s ease}
+header .help-btn.lg::before{content:"";position:absolute;inset:3px;border-radius:50%;
+ border:1px solid rgba(255,240,205,.20);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -4px 7px rgba(0,0,0,.4);
+ pointer-events:none;z-index:0}
+header .help-btn.lg::after{content:"";position:absolute;left:18%;right:18%;top:5px;height:11px;
+ border-radius:50%;pointer-events:none;z-index:2;
+ background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,0))}
+header .help-btn.lg svg{width:20px;height:20px;position:relative;z-index:1;
+ filter:drop-shadow(0 1px 1px rgba(0,0,0,.95)) drop-shadow(0 0 5px rgba(var(--accent-rgb),.28))}
+header .help-btn.lg:hover{transform:translateY(-1px);filter:brightness(1.14);color:#fff;
+ box-shadow:0 4px 0 #241806,0 11px 20px rgba(0,0,0,.58),0 0 16px rgba(var(--accent-rgb),.30),
+  inset 0 1px 1px rgba(255,255,255,.6),inset 0 7px 10px rgba(255,255,255,.12),
+  inset 0 -7px 11px rgba(0,0,0,.5),inset 0 0 0 1px rgba(0,0,0,.35)}
+header .help-btn.lg:active{transform:translateY(2px);filter:brightness(1.05);color:var(--accent-text);
+ box-shadow:0 1px 0 #241806,0 4px 9px rgba(0,0,0,.55),
+  inset 0 2px 7px rgba(0,0,0,.55),inset 0 -3px 6px rgba(255,255,255,.06),
+  inset 0 0 0 1px rgba(0,0,0,.4)}
+header .help-btn.lg:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;z-index:2}
+header [data-help="start"]{font-family:var(--sans,inherit);font-size:18px;font-weight:800;color:#f2e8d2}
 header #authBtn{color:var(--accent-text)}
-header #langBtn{font-size:12px;font-weight:700;letter-spacing:.08em;
- color:#d9e1ee;text-shadow:none}
+header #langBtn{font-size:12px;font-weight:800;letter-spacing:.06em;color:#f2e8d2}
 #reportBtn svg path:last-child,#authBtn svg circle{fill:none}
-.bell-badge{top:-6px;right:-5px;z-index:3}
+.bell-badge{top:-5px;right:-5px;z-index:3;
+ box-shadow:0 2px 0 rgba(0,0,0,.45),0 5px 10px rgba(0,0,0,.5),inset 0 1px 1px rgba(255,255,255,.55)}
 @media(max-width:760px){
  header .help-btn.lg,header #authBtn,header #langBtn{width:41px;height:41px;
   min-width:41px;min-height:41px;flex:0 0 41px}
+ header .help-btn.lg svg{width:19px;height:19px}
  .brand-mark{width:42px;height:42px}
 }
 @media(prefers-reduced-motion:reduce){
  header .help-btn.lg{transition:none!important}
+ header .help-btn.lg:hover,header .help-btn.lg:active{transform:none}
 }
 </style>
 </head>
@@ -9005,7 +9027,9 @@ function huntShell(inner){
   <div class="scope-side" id="scopeSide"></div>
  </div>`;
 }
+let _huntModeProgrammaticUntil=0,_huntModeScrollBound=false,_huntModeSwitching=false;
 function scrollHuntTo(el){
+ _huntModeProgrammaticUntil=Date.now()+800;
  /* 탐사 스크롤을 맨 위로 올려 조준경이 보이게 한다. */
  requestAnimationFrame(()=>{
   const v=$('view-hunt');if(v)v.scrollTop=0;
@@ -9015,15 +9039,52 @@ function scrollHuntTo(el){
 }
 /* 신호 목록 위치로 스크롤: 모바일은 view, 데스크톱은 패널이 스크롤러다. */
 function scrollHuntToSignals(){
+ _huntModeProgrammaticUntil=Date.now()+800;
  requestAnimationFrame(()=>{
-  const el=document.querySelector('#view-hunt .signals');
+  /* 신호 목록만 보이게 스크롤하면 토글이 화면 위로 사라진다.
+     토글(조준/목록/다시 스캔)이 맨 위에 보이도록 토글 위치로 이동한다. */
+  const el=document.querySelector('#view-hunt .mode-toggle')||document.querySelector('#view-hunt .signals');
   if(!el){scrollHuntTo(null);return}
   const panel=el.closest('.hunt-panel');
   const scroller=(panel&&panel.scrollHeight>panel.clientHeight+4)?panel:$('view-hunt');
   if(!scroller)return;
-  const delta=el.getBoundingClientRect().top-scroller.getBoundingClientRect().top-14;
+  const delta=el.getBoundingClientRect().top-scroller.getBoundingClientRect().top-12;
   scroller.scrollTop+=delta;
  });
+}
+/* 스크롤 위치에 따라 조준/목록 선택을 자동 동기화한다.
+   신호 목록이 화면에 들어오면 목록, 조준경이 다시 보이면 조준으로
+   바꾸되, 재렌더로 스크롤 위치가 튀지 않게 현재 위치를 복원한다. */
+function syncHuntModeFromScroll(){
+ if(_huntModeSwitching||Date.now()<_huntModeProgrammaticUntil)return;
+ if(S.route!=='hunt'||scope.full||scope.capturing)return;
+ if(document.querySelector('.help-back.on,.modal-back.on,#tourRoot.on,#attemptBox.on'))return;
+ const sig=document.querySelector('#view-hunt .signals,#view-hunt .clue-box');
+ const wrap=document.querySelector('#view-hunt .scope-wrap');
+ if(!sig||!wrap)return;
+ const sr=sig.getBoundingClientRect(),wr=wrap.getBoundingClientRect();
+ const overlapX=sr.left<wr.right-40&&wr.left<sr.right-40;
+ let target=null;
+ if(sr.top<innerHeight*.52&&sr.bottom>0&&(!overlapX||wr.bottom<innerHeight*.38))target='list';
+ else if(overlapX?wr.bottom>innerHeight*.48:sr.top>innerHeight*.68)target='aim';
+ if(!target||target===S.huntMode)return;
+ const view=$('view-hunt'),panel=document.querySelector('#view-hunt .hunt-panel');
+ const keep={win:window.scrollY,view:view?view.scrollTop:0,panel:panel?panel.scrollTop:0};
+ _huntModeSwitching=true;
+ S.huntMode=target;renderHunt();
+ const view2=$('view-hunt'),panel2=document.querySelector('#view-hunt .hunt-panel');
+ if(view2)view2.scrollTop=keep.view;
+ if(panel2)panel2.scrollTop=keep.panel;
+ if(window.scrollY!==keep.win)window.scrollTo(0,keep.win);
+ requestAnimationFrame(()=>{_huntModeSwitching=false});
+}
+function bindHuntModeScrollSync(){
+ if(_huntModeScrollBound)return;_huntModeScrollBound=true;
+ let ticking=false;
+ document.addEventListener('scroll',()=>{
+  if(ticking)return;ticking=true;
+  requestAnimationFrame(()=>{ticking=false;syncHuntModeFromScroll()});
+ },{capture:true,passive:true});
 }
 /* 조준/목록 전환: 조준은 조준 화면(맨 위)으로, 목록은 신호 목록
    위치로 이동한다. 이미 선택된 모드를 다시 눌러도 해당 화면으로 간다. */
@@ -9033,6 +9094,7 @@ function setHuntMode(mode){
  else scrollHuntTo(document.querySelector('.scope-wrap'));
 }
 function bindModeToggle(){
+ bindHuntModeScrollSync();
  bindSectorNav();
  const tc=$('teleChangeBtn');if(tc)tc.onclick=()=>gotoMineSection('telescopes');
  const a=$('modeAim'),l=$('modeList');
