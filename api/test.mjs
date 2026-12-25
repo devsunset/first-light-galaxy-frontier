@@ -1110,10 +1110,10 @@ check('신고: 스키마 테이블·인덱스 멱등 + 알림 종류 등록', ()
 });
 
 check('코스메틱 상점: 종류·가격·고유 ID, 성능 판매 없음', () => {
-  assert.equal(COSMETICS.length, 36); // 종류마다 12종 (시즌 한정 4 포함)
-  assert.equal(new Set(COSMETICS.map(c => c.id)).size, 36);
+  assert.equal(COSMETICS.length, 99); // 종류마다 33종 (시즌 한정 4 포함)
+  assert.equal(new Set(COSMETICS.map(c => c.id)).size, 99);
   for (const kind of COSMETIC_KINDS)
-    assert.equal(COSMETICS.filter(c => c.kind === kind).length, 12, kind);
+    assert.equal(COSMETICS.filter(c => c.kind === kind).length, 33, kind);
   assert.equal(COSMETICS.filter(c => c.season_slot != null).length, 4);
   assert.deepEqual(COSMETICS.filter(c => c.season_slot != null)
     .map(c => c.season_slot).sort(), [0, 1, 2, 3]);
@@ -1121,6 +1121,21 @@ check('코스메틱 상점: 종류·가격·고유 ID, 성능 판매 없음', ()
     assert.ok(c.price > 0 && c.name_ko && c.name_en && c.desc_ko);
     assert.ok(!('speed' in c) && !('factor' in c) && !('propellant' in c));
   }
+  // 미리보기: 99종 모두 비주얼 정의가 있고 종류 안에서 주색이 겹치지 않는다
+  const indexHtml = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  const visualBlock = indexHtml.slice(indexHtml.indexOf('const COS_VISUAL={'),
+    indexHtml.indexOf('function cosVis'));
+  for (const kind of COSMETIC_KINDS) {
+    const colors = COSMETICS.filter(c => c.kind === kind).map(c => {
+      const m = visualBlock.match(new RegExp(` ${c.id}:\\{c1:'(#[0-9a-f]{6})'`));
+      assert.ok(m, `${c.id} 미리보기 비주얼 없음`);
+      return m[1];
+    });
+    assert.equal(new Set(colors).size, 33, `${kind} 미리보기 주색 중복`);
+  }
+  const skinArts = [...visualBlock.matchAll(/art:'(rocket-v\d+\.webp)'/g)].map(m => m[1]);
+  assert.equal(skinArts.length, 33);
+  assert.equal(new Set(skinArts).size, 33, '로켓 스킨 아트 중복');
   assert.equal(cosmeticDef('skin_solar').kind, 'rocket_skin');
   assert.equal(cosmeticDef('nope'), null);
   // 희귀도가 높을수록 비싸다 (종류 안에서)
