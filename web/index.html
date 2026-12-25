@@ -2539,7 +2539,7 @@ html[data-effects="minimal"] *{animation:none!important;transition:none!importan
  border:1px solid rgba(200,216,238,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
 .settings-group h3{font-size:15px;font-weight:900;color:var(--accent-text);margin-bottom:11px}
 .settings-opts{display:flex;flex-direction:column;gap:8px}
-.settings-opt{display:flex;align-items:center;gap:11px;width:100%;text-align:left;cursor:pointer;
+.settings-opt{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;text-align:center;cursor:pointer;
  padding:11px 13px;border-radius:12px;font-size:14px;font-weight:700;color:#dbe5f1;
  background:linear-gradient(180deg,rgba(34,47,68,.85),rgba(10,14,22,.92));
  border:1px solid rgba(200,216,238,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.13)}
@@ -2548,6 +2548,17 @@ html[data-effects="minimal"] *{animation:none!important;transition:none!importan
  background:linear-gradient(180deg,var(--accent-hi),var(--accent) 55%,var(--accent-lo));
  border-color:rgba(255,240,205,.8);box-shadow:0 7px 20px rgba(var(--accent-rgb),.38)}
 .settings-opt small{display:block;font-size:11.5px;font-weight:600;opacity:.75;margin-top:2px}
+.settings-opt>span{text-align:center}
+.settings-actions .btn,.legal-links button{justify-content:center;text-align:center}
+.settings-grid>.b5-settings.b5-panel{grid-column:1/-1;margin:0;padding:15px 16px;border-radius:16px;height:auto}
+.settings-grid>.b5-settings h3{font-size:15px;font-weight:900;color:var(--accent-text);margin:0 0 6px}
+.b5-settings .b5-pref-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+ min-height:52px;padding:6px 2px;cursor:pointer}
+.b5-pref-row+.b5-pref-row{border-top:1px solid rgba(200,216,238,.12)}
+.b5-pref-row span{font-weight:700;text-align:left}
+.b5-settings input[type="checkbox"]{width:28px;height:28px;min-height:28px}
+.b5-settings .b5-search-hint{margin-top:10px}
+@media(max-width:760px){.settings-grid>.b5-settings.b5-panel{padding:14px}}
 .theme-dot{width:26px;height:26px;flex:none;border-radius:50%;border:2px solid rgba(255,255,255,.35);
  box-shadow:inset 0 2px 6px rgba(255,255,255,.4),0 5px 13px rgba(0,0,0,.45)}
 .theme-dot.deep{background:radial-gradient(circle at 34% 28%,#ffe9bb,#8a6d2f 58%,#0a0e16)}
@@ -6342,7 +6353,8 @@ button.collection-grade::before{content:"";position:absolute;inset:0 0 auto;heig
 .help-topic{display:none}
 .help-topic.active{display:block}
 .flight-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
-.legal-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.legal-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.legal-links:has(>:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
 .legal-links button{width:100%}
 .settings-opts{grid-auto-rows:1fr}
 .settings-opt{min-height:64px;height:100%}
@@ -6453,6 +6465,65 @@ button.collection-grade::before{content:"";position:absolute;inset:0 0 auto;heig
  .hangar-card .gc-notes .btn{min-height:44px;padding:8px 14px;margin-top:0}
  .hangar-card .gc-cta{grid-column:1/-1;margin-top:6px;padding-top:0}
  .hangar-card .gc-cta .btn{min-height:48px;padding:10px 14px;margin-top:0}
+}
+
+/* 탐사 장비 카드 compact (2026-12-25): 로켓·망원경·아이템 모두 1열 가로 카드.
+   2열 세로 카드는 이미지·이름·통계·장단점·비용이 쌓여 한 장이 화면을 넘겼다.
+   격납고 카드와 같은 배치: 왼쪽 이미지, 오른쪽 이름·핵심 수치, 아래 통계·비용·버튼. */
+@media(max-width:760px){
+ #view-catalog .card-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+ #view-catalog .gcard,#view-catalog .tele-card{display:grid;
+  grid-template-columns:104px minmax(0,1fr);column-gap:12px;row-gap:4px;
+  align-items:start;padding:11px;height:auto}
+ #view-catalog .gc-art.rocket-art,#view-catalog .tele-art{grid-column:1;grid-row:1/span 3;
+  width:104px;height:100%;min-height:126px;max-height:none;margin:0;align-self:stretch}
+  border-radius:10px;position:relative}
+ #view-catalog .gc-art.rocket-art img,#view-catalog .tele-art img{position:absolute;inset:0;
+  width:100%;height:100%;max-height:none;object-fit:cover;transform:none}
+ #view-catalog .gcard:hover .gc-art.rocket-art img,
+ #view-catalog .tele-card:hover .tele-art img{transform:none}
+ #view-catalog .gc-art .gc-top,#view-catalog .tele-art .gc-top{position:absolute!important;
+  top:8px;left:8px;right:8px;margin:0;flex-direction:column;align-items:flex-start;
+  gap:6px;flex-wrap:nowrap!important}
+ #view-catalog .tier-chip,#view-catalog .badge{font-size:10px;letter-spacing:.02em;
+  padding:3px 7px;max-width:100%;white-space:normal;text-align:center;line-height:1.3;border-radius:10px}
+ #view-catalog .gc-name,#view-catalog .tele-card h3{grid-column:2;font-size:18px;
+  line-height:1.2;margin:0;white-space:normal;overflow-wrap:anywhere}
+ #view-catalog .gc-sub,#view-catalog .tele-maker{grid-column:2;margin-top:0;
+  font-size:11.5px;line-height:1.45}
+ #view-catalog .gcard .stat{grid-column:2;margin-top:2px;min-width:0}
+ #view-catalog .stat-head{margin-bottom:3px;font-size:10px}
+ #view-catalog .stat-head b{font-size:13px}
+ #view-catalog .bar{height:6px}
+ #view-catalog .gc-trait{grid-column:2;margin-top:0;min-height:0;gap:2px}
+ #view-catalog .gc-trait span{font-size:12px;line-height:1.4;white-space:normal;
+  overflow:visible;text-overflow:clip}
+ #view-catalog .fx-compare{grid-column:2;margin-top:2px;padding:8px 10px;font-size:11.5px;line-height:1.5}
+ /* 로켓·망원경은 장단점·효과를 전체 폭으로 써서 이미지 아래 빈 공간을 없앤다 */
+ #view-catalog .gcard:has(>.stat) .gc-trait,#view-catalog .gcard:has(>.stat) .fx-compare,
+ #view-catalog .tele-card .gc-trait,#view-catalog .tele-card .fx-compare{grid-column:1/-1}
+ #view-catalog .tele-stats span:empty{display:none}
+ #view-catalog .tele-stats{grid-column:2;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:4px 8px;margin:2px 0 0;font-size:11px}
+ #view-catalog .tele-stats span{padding:3px 6px;white-space:normal;line-height:1.35}
+ #view-catalog .stat-grid{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:6px;margin-top:6px}
+ #view-catalog .stat-cell{height:auto;min-height:44px;padding:5px 4px;
+  display:flex;flex-direction:column;justify-content:center;gap:2px}
+ #view-catalog .stat-cell label{font-size:10px;margin:0}
+ #view-catalog .stat-cell output{font-size:14px}
+ #view-catalog .cost-label{grid-column:1/-1;margin-top:4px}
+ #view-catalog .cost-row{grid-column:1/-1;gap:6px;margin-top:0;flex-wrap:nowrap}
+ #view-catalog .cost{flex:1 1 0;min-width:0;justify-content:center;padding:6px 8px;
+  font-size:11.5px;white-space:normal;text-align:center;line-height:1.35}
+ #view-catalog .cost .have{display:none}
+ #view-catalog .gc-spacer{display:none}
+ #view-catalog .gc-notes{grid-column:1/-1;min-height:0;margin-top:0}
+ #view-catalog .gc-notes:empty{display:none}
+ #view-catalog .gc-note{margin-top:6px;font-size:11.5px;line-height:1.5}
+ #view-catalog .gc-cta{grid-column:1/-1;margin-top:6px;padding-top:0}
+ #view-catalog .gc-cta .btn,#view-catalog .tele-card>.btn{grid-column:1/-1;width:100%;
+  min-height:48px;padding:10px 14px;margin-top:6px}
 }
 
 /* ═══ 최상단 헤더 버튼 재디자인 (2026-12-25, 입체) ═══
@@ -11279,7 +11350,7 @@ window.addEventListener('online',()=>notice(S.lang==='ko'
  ?'통신이 복구됐습니다.':'Connection restored.'));
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){try{musicNodes?.master?.gain?.setTargetAtTime(0,audioCtx.currentTime,.1)}catch(e){}}
- else if(musicNodes&&audioCtx){try{musicNodes.master.gain.setTargetAtTime(.16*((S.settings?.musicVol??60)/60),audioCtx.currentTime,.4)}catch(e){}}
+ else if(musicNodes&&audioCtx){try{musicNodes.master.gain.setTargetAtTime(musicTargetGain(),audioCtx.currentTime,.4)}catch(e){}}
  if(document.visibilityState!=='visible')return;
  if(S.user){pollMissions?.().catch(()=>{});refreshSummary?.().catch(()=>{})}
 });
@@ -13317,6 +13388,8 @@ async function syncSettingsFromAccount(){
   const d=await api('/api/settings');
   if(d.settings&&Object.keys(d.settings).length){
    S.settings={...S.settings,...d.settings};applySettings();
+   if(S.settings.music&&navigator.userActivation?.hasBeenActive)setMusic(true);
+   else if(!S.settings.music&&musicNodes)setMusic(false);
   }else saveSettings();
  }catch(e){/* 구버전 서버: 로컬 설정 유지 */}
 }
@@ -13421,9 +13494,17 @@ function openSettings(keepPlace=false){
   const lab=back.querySelector(`[data-vol-label="${key}"]`);if(lab)lab.textContent=r.value+'%';
   r.setAttribute('aria-valuenow',r.value);r.setAttribute('aria-valuetext',r.value+'%');
   saveSettings();
-  if(key==='musicVol'&&musicNodes){try{musicNodes.master.gain.linearRampToValueAtTime(.16*(Number(r.value)/60),audioCtx.currentTime+.3)}catch(e){}}
+  if(key==='musicVol'&&musicNodes&&audioCtx){try{musicNodes.master.gain.cancelScheduledValues(audioCtx.currentTime);musicNodes.master.gain.setTargetAtTime(musicTargetGain(),audioCtx.currentTime,.12)}catch(e){}}
  }));
  back.querySelectorAll('[data-vol="sfxVol"]').forEach(r=>r.addEventListener('change',()=>{if(S.settings.sound)sfx('reward')}));
+ /* 배경음 볼륨을 올리면 배경음도 켜져 바로 들리게 한다 */
+ back.querySelectorAll('[data-vol="musicVol"]').forEach(r=>r.addEventListener('change',()=>{
+  if(Number(r.value)<=0)return;
+  const wasOff=!S.settings.music;
+  S.settings.music=true;saveSettings();setMusic(true);
+  if(wasOff){const bodyEl=back.querySelector('.help-body'),scrollTop=bodyEl?bodyEl.scrollTop:0;
+   openSettings(true);const body2=back.querySelector('.help-body');if(body2)body2.scrollTop=scrollTop}
+ }));
  const nameSave=back.querySelector('#captainNameSave');
  if(nameSave)nameSave.onclick=async()=>{
   const input=back.querySelector('#captainNameInput'),msg=back.querySelector('#captainNameMsg');
@@ -16360,7 +16441,7 @@ const commT=()=>COMM_T[S.lang]||COMM_T.ko;
 function audioReady(){
  try{
   audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
-  if(audioCtx.state==='suspended')audioCtx.resume();
+  if(audioCtx.state!=='running')audioCtx.resume()?.catch?.(()=>{});
   return audioCtx;
  }catch(e){return null}
 }
@@ -16422,18 +16503,36 @@ function haptic(pattern){
 /* 배경음: 지속음(주파수음처럼 들림) 대신, 천천히 바뀌는 코드와
    드문드문 울리는 부드러운 음으로 만든 우주 앰비언트 */
 let musicNodes=null;
+/* 볼륨 100%에서 마스터 0.5. 예전 0.16 기준은 낮은 음역과 겹쳐 휴대폰에서 사실상 안 들렸다 */
+function musicTargetGain(){return .5*Math.max(0,Math.min(100,S.settings?.musicVol??60))/100}
+function musicLevel(){
+ if(!musicNodes?.analyser)return 0;
+ const buf=new Float32Array(musicNodes.analyser.fftSize);
+ musicNodes.analyser.getFloatTimeDomainData(buf);
+ let sum=0;for(const v of buf)sum+=v*v;
+ return Math.sqrt(sum/buf.length);
+}
 function setMusic(on){
+ if(on&&musicNodes){
+  /* 이미 켜져 있어도 중단된 컨텍스트를 깨우고 볼륨을 복원한다 */
+  const ctx=audioReady();if(!ctx)return false;
+  try{musicNodes.master.gain.cancelScheduledValues(ctx.currentTime);
+   musicNodes.master.gain.setTargetAtTime(musicTargetGain(),ctx.currentTime,.25)}catch(e){}
+  return true;
+ }
  if(on&&!musicNodes){
-  const ctx=audioReady();if(!ctx)return;
+  const ctx=audioReady();if(!ctx)return false;
   const master=ctx.createGain();master.gain.value=0;
-  master.gain.linearRampToValueAtTime(.16*((S.settings?.musicVol??60)/60),ctx.currentTime+3);
+  master.gain.linearRampToValueAtTime(musicTargetGain(),ctx.currentTime+.9);
+  const analyser=ctx.createAnalyser();analyser.fftSize=2048;
+  master.connect(analyser).connect(ctx.destination);
   const filter=ctx.createBiquadFilter();filter.type='lowpass';
-  filter.frequency.value=950;filter.Q.value=.4;
+  filter.frequency.value=1600;filter.Q.value=.4;
   /* 잔향 느낌의 짧은 딜레이 */
   const delay=ctx.createDelay(1);delay.delayTime.value=.38;
   const feedback=ctx.createGain();feedback.gain.value=.28;
   const wet=ctx.createGain();wet.gain.value=.22;
-  filter.connect(master).connect(ctx.destination);
+  filter.connect(master);
   filter.connect(delay);delay.connect(feedback).connect(delay);
   delay.connect(wet).connect(master);
   const live=new Set();
@@ -16443,7 +16542,7 @@ function setMusic(on){
     o.frequency.value=freq;o.detune.value=detune-2;
     const g=ctx.createGain();
     g.gain.setValueAtTime(0.0001,at);
-    g.gain.exponentialRampToValueAtTime(vol,at+dur*.32);
+    g.gain.exponentialRampToValueAtTime(vol,at+Math.min(1.1,dur*.2));
     g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
     o.connect(g).connect(filter);
     live.add(o);o.onended=()=>live.delete(o);
@@ -16462,13 +16561,15 @@ function setMusic(on){
    if(!musicNodes)return;
    const at=ctx.currentTime+.05;
    const chord=chords[step%chords.length];step++;
-   chord.forEach((f,i)=>note(f,at+i*.45,8.5,i===0?.16:.075));
-   /* 코드 위로 가끔 한 음만 부드럽게 */
-   if(step%2===0)note(chord[3]*2,at+3.4,3.6,.028);
+   chord.forEach((f,i)=>note(f,at+i*.45,8.5,i===0?.20:.105));
+   /* 휴대폰 스피커에서도 들리는 음역의 부드러운 상성부 */
+   note(chord[2]*2,at+1.6,5.5,.038);
+   note(chord[3]*2,at+3.4,3.6,.05);
   };
-  musicNodes={master,live,timer:null};
+  musicNodes={master,analyser,live,timer:null};
   playChord();
   musicNodes.timer=setInterval(playChord,8000);
+  return true;
  }else if(!on&&musicNodes){
   const ctx=audioCtx,{master,live,timer}=musicNodes;musicNodes=null;
   try{
@@ -18046,7 +18147,7 @@ function loop(now){
  }catch(e){/* 캔버스 한 프레임 실패로 전체 애니메이션을 죽이지 않는다 */}
 }
 setInterval(()=>{if(document.body.classList.contains('scope-full-open'))return;tickCountdowns();tickPlanetStatus()},1000);
-window.__FL={S,scope,enterHunt,openPlanet,captureSignal,enterEvent,drawEvent,renderEvent,startTour,enterShop}; /* 검증용 훅 */
+window.__FL={S,scope,enterHunt,openPlanet,captureSignal,enterEvent,drawEvent,renderEvent,startTour,enterShop,setMusic,musicLevel,musicState:()=>({on:!!musicNodes,ctx:audioCtx?.state||null,gain:musicNodes?.master?.gain?.value??null,level:musicLevel()})}; /* 검증용 훅 */
 document.addEventListener('click',e=>{
  const b=e.target.closest?.('button');
  if(b&&!b.disabled&&!b.closest('#tourRoot'))sfx('click');
@@ -18064,8 +18165,11 @@ function setBootProgress(p){
  $('offlineRetry').onclick=()=>{offlineDismissed=false;updateOfflineUI();
   if(navigator.onLine){routeFromHash()}else{notice(commT().offline)}};
  $('offlineClose').onclick=()=>{offlineDismissed=true;updateOfflineUI()};
- /* 배경음은 첫 사용자 제스처 이후에만 시작 (브라우저 정책) */
- addEventListener('pointerdown',()=>{if(S.settings?.music)setMusic(true)},{once:true});
+ /* 배경음은 사용자 제스처 이후에만 시작 (브라우저 정책).
+    계정 설정이 늦게 도착하거나 컨텍스트가 중단돼도 다음 조작에서 다시 깨운다 */
+ const armMusic=()=>{if(S.settings?.music&&(!musicNodes||audioCtx?.state!=='running'))setMusic(true)};
+ addEventListener('pointerdown',armMusic,{passive:true});
+ addEventListener('keydown',armMusic);
  if(storedRefCode()&&!S.user)setTimeout(()=>notice(commT().refWelcome('FIRST LIGHT')),1200);
  /* 행성 데이터와 로그인 복원을 병렬로 받아 로딩 시간을 줄인다 */
  const planetsP=fetch('data/planets.json').then(r=>r.json())
@@ -18274,9 +18378,11 @@ document.addEventListener('pointerdown',e=>{
   if(typeof haptic==='function')haptic(12);}
  b5LastTap=now;});
 /* 음성 나침반 (설정 켠 경우) */
-setInterval(()=>{if(!B5.compassVoice||S.route!=='hunt')return;
+let b5CompassLast='';
+setInterval(()=>{if(!B5.compassVoice||S.route!=='hunt'){b5CompassLast='';return}
  try{const locked=scope.locked;const msg=locked>=0?b5t('신호에 고정됐습니다','Signal locked')
-  :b5t('신호를 탐색 중입니다','Searching for signals');announce(msg);
+  :b5t('신호를 탐색 중입니다','Searching for signals');
+  if(msg===b5CompassLast)return;b5CompassLast=msg;announce(msg);
   if(window.speechSynthesis&&!speechSynthesis.speaking){
    const u=new SpeechSynthesisUtterance(msg);u.lang=S.lang==='ko'?'ko-KR':'en-US';u.volume=.7;
    speechSynthesis.speak(u)}}catch(e){}},6000);
@@ -18337,7 +18443,7 @@ document.addEventListener('pointerdown',e=>{
 function b5SettingsInject(){
  const grid=document.querySelector('.settings-grid,.settings-body');if(!grid||grid.querySelector('.b5-settings'))return;
  const box=document.createElement('div');box.className='b5-settings b5-panel';
- const row=(key,ko,en)=>`<label style="display:flex;justify-content:space-between;gap:12px;padding:8px 0">
+ const row=(key,ko,en)=>`<label class="b5-pref-row">
   <span>${b5t(ko,en)}</span><input type="checkbox" data-b5pref="${key}" ${B5[key]?'checked':''}></label>`;
  box.innerHTML=`<h3>${b5t('접근성·손맛','Accessibility & Feel')}</h3>`
   +row('colorblind','색약 보조 표시','Colorblind assist')
