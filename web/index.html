@@ -6136,6 +6136,26 @@ button.hub-tile:active{transform:translateY(1px)}
 .mine-acc-body .currency-bar{margin:0}
 .mine-acc-body .today-strip{margin:0!important}
 @media(max-width:760px){.collection-grades{grid-template-columns:repeat(3,minmax(0,1fr))}}
+button.collection-grade{appearance:none;width:100%;font:inherit;color:inherit;cursor:pointer;transition:border-color .18s,background .18s,transform .18s,box-shadow .18s}
+button.collection-grade:hover:not(:disabled),button.collection-grade:focus-visible{border-color:rgba(232,201,122,.85);outline:none;transform:translateY(-1px)}
+button.collection-grade:active:not(:disabled){transform:translateY(1px)}
+button.collection-grade.active{border-color:var(--gold);background:linear-gradient(180deg,rgba(232,201,122,.28),rgba(120,82,24,.34));box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 0 0 1px rgba(232,201,122,.35),0 10px 24px rgba(0,0,0,.38)}
+button.collection-grade:disabled{cursor:wait;opacity:.72}
+.collection-grade-busy{color:var(--gold)!important;font-weight:700}
+/* 보관함 필터: 펼치든 접든 검색·필터 버튼은 같은 첫 줄에 고정하고,
+   선택 항목은 아래 2열 균등 그리드로만 늘어난다. */
+@media(max-width:760px){
+#view-mine .mine-filter-bar .filter-row{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;align-items:stretch}
+#view-mine .mine-filter-bar .filter-field.grow{grid-column:1;min-width:0}
+#view-mine .mine-filter-bar .filter-expand{grid-column:2;width:96px;min-width:96px;height:48px;min-height:48px;justify-content:center;align-self:stretch}
+#view-mine .mine-filter-bar .filter-more{display:none}
+#view-mine .mine-filter-bar.open .filter-more{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+#view-mine .mine-filter-bar .filter-more .filter-field{min-width:0;width:100%}
+#view-mine .mine-filter-bar .filter-more .csel,#view-mine .mine-filter-bar .filter-more select{width:100%;min-width:0}
+#view-mine .mine-filter-bar .filter-more .csel-btn{height:48px;min-height:48px}
+#view-mine .mine-filter-bar .filter-reset{width:100%;height:48px;min-height:48px;align-self:stretch}
+}
+#view-mine .mine-filter-bar .csel>select{opacity:0!important}
 #view-catalog .cat-tabs,#view-shop .cat-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
  width:100%;box-sizing:border-box;margin:0}
 #view-catalog .cat-tabs button,#view-shop .cat-tabs button{min-width:0;white-space:nowrap;
@@ -11006,7 +11026,7 @@ S.mineOpen={};
 function mineAccOpen(id,fallback){
  if(id in S.mineOpen)return !!S.mineOpen[id];
  const f=S.mineFilter;
- if(f&&(f.q.trim()||f.rarity||f.origin||f.kind===id))return true;
+ if(f&&(f.q.trim()||f.rarity||f.origin||(f.grade&&id==='discoveries')||f.kind===id))return true;
  return !!fallback;
 }
 function mineAccordion(id,title,count,body,fallback=false){
@@ -11030,9 +11050,14 @@ function bindMineAccordions(root,rerender){
 function collectionSectionHTML(){
  const c=S.summary?.collection;
  if(!c)return'';
- const grades=(c.by_grade||[]).map(g=>`<div class="collection-grade">
+ const ko=S.lang==='ko',activeGrade=Number(S.mineFilter?.grade)||0;
+ const grades=(c.by_grade||[]).map(g=>{
+  const active=activeGrade===g.grade,busy=S.collectionGradeBusy===g.grade;
+  const label=ko?`등급 ${g.grade} 실측 발견 행성 ${fmtNum(g.discovered)}개 ${active?'필터 해제':'보기'}`
+   :`${active?'Clear':'Show'} grade ${g.grade} observed discoveries (${fmtNum(g.discovered)})`;
+  return`<button type="button" class="collection-grade${active?' active':''}" data-collection-grade="${g.grade}" aria-pressed="${active}" aria-label="${esc(label)}" title="${esc(label)}"${S.collectionGradeBusy?' disabled':''}>
   <label>${esc(t().collectionGrade(g.grade))}</label><b>${fmtNum(g.discovered)}</b>
-  <span>/ ${fmtNum(g.catalog)} · ${esc(t().rankHeld)} ${fmtNum(g.held)}</span></div>`).join('');
+  <span>/ ${fmtNum(g.catalog)} · ${esc(t().rankHeld)} ${fmtNum(g.held)}</span>${busy?`<span class="collection-grade-busy">${esc(t().loading)}</span>`:''}</button>`}).join('');
  return mineAccordion('collection',S.lang==='ko'?'도감 · 수집률':'Dex · Collection',
   `${fmtNum(c.discovered)} / ${fmtNum(c.catalog_total)} (${c.discovered_pct}%)`,
   `<div class="collection-panel">
@@ -11041,6 +11066,37 @@ function collectionSectionHTML(){
    <div class="collection-grades">${grades}</div>
    <div class="collection-head" style="margin:10px 0 0"><span>${esc(t().collectionHeld(fmtNum(c.held),c.held_pct))}</span></div>
   </div>`,true);
+}
+function bindCollectionGrades(root){
+ root.querySelectorAll('[data-collection-grade]').forEach(b=>b.onclick=async()=>{
+  if(S.collectionGradeBusy)return;
+  const grade=Number(b.dataset.collectionGrade);
+  if(Number(S.mineFilter?.grade)===grade){
+   S.mineFilter={...S.mineFilter,q:'',kind:'all',grade:'',origin:''};
+   S.mineTab='planets';S.mineOpen={collection:true};
+   S.mineScrollTarget='collection';S.mineScrollUntil=Date.now()+2500;
+   renderMine();return;
+  }
+  S.mineFilter={...S.mineFilter,q:'',kind:'discoveries',grade:String(grade),origin:'observed'};
+  S.mineTab='planets';S.mineOpen={collection:true,discoveries:true};
+  S.collectionGradeBusy=grade;renderMine();
+  try{
+   /* 발견 기록은 페이지 단위로 불러오므로, 등급 필터 결과가
+      첫 페이지만으로 누락되지 않게 남은 기록까지 모두 불러온다. */
+   let guard=0;
+   while(S.mineCache?.cursors?.discoveries&&guard++<100){
+    const cursor=S.mineCache.cursors.discoveries;
+    const d=await api(`/api/my/discoveries?cursor=${encodeURIComponent(cursor)}`);
+    S.mineCache.discoveries.push(...(d.items||[]).map(normItem));
+    S.mineCache.cursors.discoveries=d.next_cursor||null;
+    if(Number(S.mineFilter?.grade)!==grade)break;
+   }
+  }catch(e){notice(e.message)}
+  if(S.collectionGradeBusy===grade)S.collectionGradeBusy=null;
+  if(S.route==='mine'&&Number(S.mineFilter?.grade)===grade){
+   S.mineScrollTarget='discoveries';S.mineScrollUntil=Date.now()+2500;renderMine();
+  }
+ });
 }
 
 /* ════════════════ 보관함 ════════════════ */
@@ -11051,6 +11107,8 @@ function normItem(it){
   radius_earth:p.radius_earth,eq_temp_k:p.eq_temp_k,
   visual_seed:p.visual_seed??it.visual_seed,
   rarity:p.rarity_tier||p.rarity||it.rarity_tier||it.rarity,
+  rarity_score:p.rarity_score??it.rarity_score??null,
+  grade:signalGrade(p.rarity_score??it.rarity_score),
   discovered_at:it.discovered_at,window_ends_at:it.window_ends_at,
   owner_name:it.owner_name,discoverer_name:it.discoverer_name,
   claimed_at:it.claimed_at,nickname:it.nickname||p.nickname,
@@ -11131,22 +11189,26 @@ function paintThumbs(root,items){
  });
 }
 function sectionHTML(title,items,kind,emptyText,cursor,total,helpTopic='claim'){
- const filtered=!!mineQueryFor(kind)||!!S.mineFilter.rarity||!!S.mineFilter.origin;
- const body=items.length
+ const filtered=!!mineQueryFor(kind)||!!S.mineFilter.rarity||!!S.mineFilter.origin||!!S.mineFilter.grade;
+ const body=S.collectionGradeBusy&&kind==='discoveries'&&!items.length
+  ?`<div class="empty"><p>${esc(t().loading)}</p></div>`
+  :items.length
   ?`<div class="card-grid">${items.map(n=>mineRow(n,kind)).join('')}</div>`+
-   (cursor?`<div class="actions"><button class="btn" data-more="${kind}">${t().more}</button></div>`:'')
+   (S.collectionGradeBusy&&kind==='discoveries'?`<div class="empty"><p>${esc(t().loading)}</p></div>`
+    :cursor?`<div class="actions"><button class="btn" data-more="${kind}">${t().more}</button></div>`:'')
   :filtered?`<div class="empty"><p>${esc(filterT().noMatch)}</p></div>`
   :`<div class="empty"><p>${emptyText}</p>
      <div class="actions"><button class="btn" data-goto-hunt>${t().emptyCta}</button></div></div>`;
  /* 기본 펼침은 첫 번째 아코디언(도감·수집률)만. 수집률 데이터가
     없을 때만 그다음 첫 섹션인 항행 중을 펼친다. */
  const fallback=kind==='enroute'&&!S.summary?.collection;
+ const count=filtered?items.length:(total??items.length);
  return mineAccordion(kind,title,
-  `${total!=null&&total>items.length?items.length+' / '+total:items.length}${S.lang==='ko'?'개':''}`,
+  `${fmtNum(count)}${S.lang==='ko'?'개':''}`,
   body,fallback);
 }
 /* 보유 항목 검색·필터 상태와 적용 규칙 (도감과 같은 UX) */
-S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',sort:'recent'};
+S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
 S.mineTab='planets';
 const MINE_TAB_KINDS={planets:['enroute','claims','discoveries','past'],
  gear:['telescopes','rockets','items'],market:['market','planetMarket'],growth:[]};
@@ -11171,7 +11233,7 @@ function bindMineTabs(root,rerender){
  root.querySelectorAll('[data-mine-tab]').forEach(b=>b.onclick=()=>{
   if(mineTab()===b.dataset.mineTab&&S.mineFilter.kind==='all')return;
   S.mineTab=b.dataset.mineTab;
-  S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',sort:'recent'};
+  S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
   S.mineResetScroll=true;rerender();
  });
  const gearDex=root.querySelector('[data-goto-catalog]');
@@ -11179,7 +11241,7 @@ function bindMineTabs(root,rerender){
 }
 function mineFilterActive(){
  const f=S.mineFilter;
- return !!(f.q.trim()||f.kind!=='all'||f.tier||f.rarity||f.origin);
+ return !!(f.q.trim()||f.kind!=='all'||f.tier||f.rarity||f.origin||f.grade);
 }
 function mineKindVisible(kind){
  return mineTabForKind(kind)===mineTab()
@@ -11201,7 +11263,8 @@ function filterPlanets(items,kind){
  let list=items.filter(n=>
   matchQuery(q,n.name,n.nickname,n.host_name,n.owner_name,n.discoverer_name,n.rocket_name)
   &&(!f.rarity||n.rarity===f.rarity)
-  &&(!f.origin||(f.origin==='theoretical')===!!n.is_theoretical));
+  &&(!f.origin||(f.origin==='theoretical')===!!n.is_theoretical)
+  &&(!f.grade||n.grade===Number(f.grade)));
  const grade=n=>({common:1,rare:2,epic:3,legendary:4}[n.rarity]||0);
  if(f.sort==='dist')list=[...list].sort((a,b)=>(a.distance_ly??1e9)-(b.distance_ly??1e9));
  else if(f.sort==='grade')list=[...list].sort((a,b)=>grade(b)-grade(a));
@@ -11241,7 +11304,7 @@ function mineFilterBarHTML(counts){
   :!['claims','discoveries','enroute','past','items','planetMarket'].includes(f.kind);
  const originOff=f.kind==='all'?mineTab()!=='planets'&&mineTab()!=='market'
   :!['claims','discoveries','enroute','past','planetMarket'].includes(f.kind);
- const activeN=(f.kind!=='all')+(!!f.tier)+(!!f.rarity)+(!!f.origin)+(f.sort!=='recent');
+ const activeN=(f.kind!=='all')+(!!f.tier)+(!!f.rarity)+(!!f.origin)+(!!f.grade)+(f.sort!=='recent');
  /* 검색 범위를 placeholder로 알린다: 전체=행성 기록만, 종류 선택=그 종류만 */
  const ko=S.lang==='ko';
  const searchPh={
@@ -11258,7 +11321,7 @@ function mineFilterBarHTML(counts){
   items:ko?'아이템 이름 검색':'Search items',
   market:ko?'로켓 매물 검색':'Search rocket listings',
   planetMarket:ko?'탐사권 매물 검색':'Search claim listings'}[f.kind]||ownT().mineSearch;
- return`<div class="filter-bar${S.filterOpen.mine?' open':''}" role="search">
+ return`<div class="filter-bar mine-filter-bar${S.filterOpen.mine?' open':''}" role="search">
   <div class="filter-row">
    ${filterField('mineSearch',ft.search,
      `<input id="mineSearch" type="search" placeholder="${esc(searchPh)}" value="${esc(f.q)}">`,'grow')}
@@ -11291,7 +11354,7 @@ function bindMineFilter(root){
  const kindSel=$('mineKind');if(kindSel){const prev=kindSel.onchange;kindSel.onchange=e=>{prev?.(e);if(f.kind!=='all')S.mineTab=mineTabForKind(f.kind)};}
  bind('mineOrigin','origin');bind('mineSort','sort');
  const reset=$('mineReset');
- if(reset)reset.onclick=()=>{S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',sort:'recent'};renderMine()};
+ if(reset)reset.onclick=()=>{S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};renderMine()};
 }
 function inventorySectionHTML(){
  const f=S.mineFilter,q=mineQueryFor('items');
@@ -11716,7 +11779,7 @@ function gotoMineSection(name){
  S.mineTab=name==='telescopes'?'gear':name==='daily'?'growth':mineTabForKind(name);
  if(S.mineOpen)S.mineOpen[name]=true;
  /* 섹션이 검색·필터에 가려지지 않게 초기화한다 (정렬은 유지) */
- if(S.mineFilter)S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',
+ if(S.mineFilter)S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',grade:'',
   sort:S.mineFilter.sort||'recent'};
  const el=$('view-mine');
  if(el){const cancel=()=>{S.mineScrollTarget=null};
@@ -11780,7 +11843,7 @@ function renderMine(){
  /* 정보구조: 보관함 기본 탭은 행성 기록만 먼저 보여준다.
     장비·거래·성장/보상은 같은 메뉴 안의 별도 탭으로 분리해
     메뉴 이름과 내용이 어긋나지 않게 한다. */
- const growthSections=(mf.kind==='all'&&!mf.tier&&!mf.rarity&&!mf.origin)
+ const growthSections=(mf.kind==='all'&&!mf.tier&&!mf.rarity&&!mf.origin&&!mf.grade)
   ?mineAccordion('growth-onboard',ko?'신규 탐사대장 보상':'New captain rewards','',safe(onboardingSectionHTML))
    +mineAccordion('growth-daily',ko?'오늘의 과제':'Daily quests','',safe(dailySectionHTML),true)
    +mineAccordion('growth-attend',ko?'출석':'Attendance','',safe(attendanceSectionHTML))
@@ -11838,7 +11901,7 @@ function renderMine(){
  if(listForm)listForm.onsubmit=e=>{e.preventDefault();marketAction('list')};
  /* 바인딩 중 오류가 나도 이미 그린 화면을 오류 화면으로 교체하지 않는다 */
  try{
-  bindMineTabs(el,renderMine);bindMineAccordions(el,renderMine);bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindTeleport(el);bindDaily(el);
+  bindMineTabs(el,renderMine);bindMineAccordions(el,renderMine);bindCollectionGrades(el);bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindTeleport(el);bindDaily(el);
   bindMineFilter(el);bindAchievements(el);bindOutpost(el);bindItems(el);bindPlanetMarket(el);bindOnboarding(el);bindEnhance(el);bindRefine(el);tickCountdowns();
  }catch(e){}
  el.scrollTop=prevScroll;
