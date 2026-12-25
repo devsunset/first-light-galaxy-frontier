@@ -6243,9 +6243,9 @@ button.collection-grade::before{content:"";position:absolute;inset:0 0 auto;heig
 #view-station .station-dot span{display:none}
 #view-station .station-dot.mine span{display:block}
 #view-station .station-actions .btn,#view-station .actions .btn{height:52px}
-/* 탐사 장비: 중복 개수/완성도 제거, 탭 글자 맞춤 */
-#view-catalog .catalog-rarity-chips{display:none!important}
-#view-catalog .cat-tabs button{font-size:13px}
+/* 탐사 장비: 탭 글자 맞춤 (장비 본문을 감싸는 숨김 컨테이너 금지) */
+#view-catalog .cat-tabs button{font-size:12px;letter-spacing:0;line-height:1.15;
+ white-space:normal;word-break:keep-all;text-align:center}
 /* 이벤트: 설명 제거, 상태 카드 compact, 확률/기록 카드 2열 */
 #view-event .ev-status .sub{display:none}
 #view-event .ev-status>div{min-height:0;padding:12px}
@@ -13900,8 +13900,7 @@ function renderCatalog(){
   <div class="section-head"><h2>${esc(catT().title)}</h2><span class="count">${fmtNum(shown.length)} / ${fmtNum(total)}${S.lang==='ko'?'종':''}</span></div>
   ${c.fallback?`<p class="note" style="color:#ffb27a">${S.lang==='ko'?'서버 연결이 불안정해 보유 정보 없이 표시 중입니다.':'Showing exploration gear without ownership info (connection issue).'}
    <button type="button" class="today-chip" id="catRetry">${S.lang==='ko'?'다시 시도':'Retry'}</button></p>`:''}
-  <div class="today-strip catalog-rarity-chips">
-   <div class="cat-tabs" role="tablist">
+  <div class="cat-tabs" role="tablist">
    <button data-cat-tab="rockets" aria-selected="${c.tab==='rockets'}">${esc(catT().rockets)} ${c.rockets?.length??'—'}</button>
    <button data-cat-tab="telescopes" aria-selected="${c.tab==='telescopes'}">${esc(catT().telescopes)} ${S.telescopes.length||GUEST_TELESCOPES.length}</button>
    <button data-cat-tab="items" aria-selected="${c.tab==='items'}">${esc(catT().items)} ${c.items?.length??'—'}</button>
