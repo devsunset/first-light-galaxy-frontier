@@ -343,6 +343,64 @@ header #authBtn{color:#ffeec4;border-color:rgba(var(--accent-rgb),.82);
  .hunt-panel .scope-chip{grid-template-columns:80px minmax(0,1fr) auto}
  .scope-tele-art,.scope-tele-art img{min-height:88px}
 }
+
+/* 코스메틱 상점 compact 가로 카드 (2026-12-25): 2열 세로 카드 제거.
+   왼쪽 미리보기, 오른쪽 이름·설명·상태, 아래 전후 비교·미리보기·구매를
+   전체 폭 균등 버튼으로. 간격은 12px로 통일한다. */
+#view-shop .cos-grid{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:12px;margin-top:12px}
+#view-shop .cos-card{display:flex;flex-direction:column;gap:10px;padding:12px;height:auto}
+#view-shop .cos-main{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:stretch}
+#view-shop .cos-preview{height:auto;min-height:104px;margin:0;border-radius:12px;position:relative}
+#view-shop .cos-preview img{width:100%;height:100%;max-height:118px;object-fit:contain}
+#view-shop .cos-body{min-width:0;display:flex;flex-direction:column;gap:6px}
+#view-shop .cos-badges{margin:0;min-height:0}
+#view-shop .cos-name{margin:0!important;font-size:16px;line-height:1.3;word-break:keep-all}
+#view-shop .cos-desc{margin:0;min-height:0;font-size:12.5px;line-height:1.55}
+#view-shop .cos-status{margin-top:auto;padding:7px 9px;font-size:12px}
+#view-shop .cos-card .fx-compare{margin:0;padding:7px 10px;font-size:11px;line-height:1.45}
+#view-shop .cos-card .fx-vs{margin-top:4px;gap:6px}
+#view-shop .cos-card .fx-swatch{height:18px}
+#view-shop .cos-card .fx-vs small{margin-bottom:2px}
+#view-shop .cos-card .fx-vs img{height:40px}
+#view-shop .cos-preview-btn{margin:0;min-height:46px}
+#view-shop .cos-card .gc-note{margin:0}
+#view-shop .cos-foot{margin-top:auto;padding:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:stretch}
+#view-shop .cos-foot .cos-price{justify-content:center;align-items:center;min-height:48px;border-radius:12px;
+ background:rgba(6,10,18,.55);border:1px solid rgba(200,216,238,.2)}
+#view-shop .cos-foot .btn{width:100%;min-height:48px;margin:0}
+#view-shop .cos-foot.owned-foot{grid-template-columns:minmax(0,1fr)}
+#view-shop .cos-foot.equipped-foot{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* 행성 테마 미리보기: 테마마다 행성 색·고리·위성이 다르다 */
+.cos-planet{position:relative;flex:none}
+.cos-planet::before,.cos-planet::after{content:"";position:absolute;border-radius:50%}
+#view-shop [data-cos-id="theme_eclipse"] .cos-planet{background:radial-gradient(circle at 34% 28%,#fff3cf,#e8b64c 42%,#8a5a14 72%,#2a1a04);
+ box-shadow:0 0 30px rgba(255,215,106,.75),inset -12px -8px 22px rgba(0,0,0,.65)}
+#view-shop [data-cos-id="theme_eclipse"] .cos-planet::after{inset:-9px -16px;border:2px solid rgba(255,215,106,.75);
+ transform:rotate(-16deg) scaleY(.38)}
+#view-shop [data-cos-id="theme_void"] .cos-planet{background:radial-gradient(circle at 34% 28%,#e6dcff,#8f6fe8 42%,#3b2470 72%,#120826);
+ box-shadow:0 0 30px rgba(150,110,255,.7),inset -12px -8px 22px rgba(0,0,0,.7)}
+#view-shop [data-cos-id="theme_void"] .cos-planet::before{width:12px;height:12px;right:-16px;top:2px;
+ background:radial-gradient(circle at 35% 30%,#f2ecff,#9a86d8 60%,#3a2a66);box-shadow:0 0 10px rgba(179,161,255,.8)}
+#view-shop [data-cos-id="theme_reef"] .cos-planet{background:radial-gradient(circle at 34% 28%,#ffe3d3,#ff9d7a 38%,#2e8f86 72%,#0a2e33);
+ box-shadow:0 0 28px rgba(255,171,145,.65),inset -12px -8px 22px rgba(0,0,0,.6)}
+#view-shop [data-cos-id="theme_reef"] .cos-planet::after{inset:12px 4px auto;height:9px;
+ background:rgba(255,255,255,.28);transform:rotate(-8deg)}
+#view-shop [data-cos-id="theme_ember"] .cos-planet{background:radial-gradient(circle at 34% 28%,#ffd9b0,#ff7a3c 40%,#8f2d10 72%,#200a04);
+ box-shadow:0 0 32px rgba(255,120,60,.8),inset -12px -8px 22px rgba(0,0,0,.65)}
+#view-shop [data-cos-id="theme_ember"] .cos-planet::before{inset:auto 6px 8px;height:14px;
+ background:radial-gradient(ellipse at 50% 100%,rgba(255,200,90,.95),transparent 70%)}
+#view-shop [data-cos-id="theme_pulsar"] .cos-planet{width:42px;height:42px;
+ background:radial-gradient(circle at 40% 35%,#ffffff,#bdefff 45%,#2b7fb8 75%,#08263f);
+ box-shadow:0 0 34px rgba(159,227,242,.95),inset -8px -6px 16px rgba(0,0,0,.55)}
+#view-shop [data-cos-id="theme_pulsar"] .cos-planet::after{inset:-22px -6px;border:2px solid rgba(159,227,242,.8);
+ transform:rotate(24deg) scaleY(.3)}
+#view-shop [data-cos-id="theme_pulsar"] .cos-planet::before{inset:-6px -26px;border-top:2px solid rgba(159,227,242,.65);
+ transform:rotate(24deg)}
+@media(max-width:760px){
+ #view-shop .cos-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ #view-shop .shop-hero{padding:12px}
+ #view-shop .cos-equipped-summary{gap:8px;margin-top:10px}
+}
 </style>
 <script>try{var _s=JSON.parse(localStorage.getItem('fl-settings')||'{}');if(_s.theme)document.documentElement.dataset.theme=_s.theme;if(_s.font)document.documentElement.dataset.font=_s.font}catch(e){}try{var _savedLang=localStorage.getItem('fl-lang');document.documentElement.lang=(_savedLang==='ko'||_savedLang==='en')?_savedLang:((navigator.language||'').toLowerCase().startsWith('ko')?'ko':'en')}catch(e){document.documentElement.lang=(navigator.language||'').toLowerCase().startsWith('ko')?'ko':'en'}</script>
 <title>FIRST LIGHT: GALAXY FRONTIER</title>
@@ -16790,7 +16848,7 @@ function cosCardHTML(item){
  const preview=item.kind==='title_frame'
   ?`<span class="cos-frame-name" style="border:${FRAME_BORDER[item.id]||'1px solid #dcbd85'}">${esc(S.user?.name||'FIRST LIGHT')}</span>`
   :item.kind==='rocket_skin'
-   ?`<img src="assets/rocket-t3.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" style="height:82px;object-fit:contain;${{skin_crimson:'filter:hue-rotate(-52deg) saturate(1.35)',skin_void:'filter:hue-rotate(52deg) saturate(1.25)',skin_aurora:'filter:hue-rotate(96deg) saturate(1.2)',skin_solar:'filter:hue-rotate(-18deg) saturate(1.55) brightness(1.12)',skin_comet:'filter:hue-rotate(28deg) saturate(1.4)',skin_nova_prime:'filter:hue-rotate(-32deg) saturate(1.8) brightness(1.2)'}[item.id]||''}">`
+   ?`<img src="assets/${{skin_crimson:'rocket-v010.webp',skin_void:'rocket-v030.webp',skin_aurora:'rocket-v050.webp',skin_solar:'rocket-v070.webp',skin_comet:'rocket-v085.webp',skin_nova_prime:'rocket-v100.webp'}[item.id]||'rocket-t3.webp'}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="${{skin_crimson:'filter:hue-rotate(-52deg) saturate(1.35)',skin_void:'filter:hue-rotate(52deg) saturate(1.25)',skin_aurora:'filter:hue-rotate(96deg) saturate(1.2)',skin_solar:'filter:hue-rotate(-18deg) saturate(1.55) brightness(1.12)',skin_comet:'filter:hue-rotate(28deg) saturate(1.4)',skin_nova_prime:'filter:hue-rotate(-32deg) saturate(1.8) brightness(1.2)'}[item.id]||''}">`
    :`<span class="cos-planet"></span>`;
  const balance=shop.wallet?.credits??S.wallet?.credits??null;
  const price=Number(item.price)||0;
@@ -16818,12 +16876,16 @@ function cosCardHTML(item){
  const previewBtn=equipped?''
   :`<button type="button" class="btn cos-preview-btn" data-cos-preview="${item.id}" aria-pressed="${previewing}">${esc(previewing?(ko?'원래대로 되돌리기':'Revert preview'):(ko?'화면에 미리 적용해 보기':'Preview on screen'))}</button>`;
  return`<article class="cos-card${equipped?' equipped':''}${owned?' owned':''}${previewing?' previewing':''}${S.shopFocusId===item.id?' just-bought':''}" data-cos-card="${item.id}">
-  <div class="cos-preview" style="background:${COS_PREVIEW[item.id]||'rgba(255,255,255,.05)'}">${preview}</div>
-  <div class="cos-badges"><span class="tier-chip">${esc(rarityText(item.rarity))}</span>${item.season_slot!=null?`<span class="badge${item.available?' owned':''}">${esc(item.available?c.seasonNow:c.seasonLater)}</span>`:''}
-  ${equipped?`<span class="badge owned">${esc(c.equipped)}</span>`:owned?`<span class="badge">${esc(c.owned)}</span>`:''}</div>
-  <div class="cos-name" style="margin-top:8px">${esc(name)}</div>
-  <p class="cos-desc">${esc(desc)}</p>
-  ${status}
+  <div class="cos-main">
+   <div class="cos-preview" data-cos-id="${item.id}" style="background:${COS_PREVIEW[item.id]||'rgba(255,255,255,.05)'}">${preview}</div>
+   <div class="cos-body">
+    <div class="cos-badges"><span class="tier-chip">${esc(rarityText(item.rarity))}</span>${item.season_slot!=null?`<span class="badge${item.available?' owned':''}">${esc(item.available?c.seasonNow:c.seasonLater)}</span>`:''}
+    ${equipped?`<span class="badge owned">${esc(c.equipped)}</span>`:owned?`<span class="badge">${esc(c.owned)}</span>`:''}</div>
+    <div class="cos-name">${esc(name)}</div>
+    <p class="cos-desc">${esc(desc)}</p>
+    ${status}
+   </div>
+  </div>
   ${cosCompareHTML(item)}
   ${previewBtn}
   ${buyNote}
