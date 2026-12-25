@@ -6142,6 +6142,31 @@ button.hub-tile:active{transform:translateY(1px)}
 .shop-wallet{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;width:100%}
 .shop-wallet .today-chip{width:100%;min-width:0;justify-content:center;box-sizing:border-box}
 .section-head .help-btn,.filter-bar .help-btn{display:none}
+/* 탐사단 탐사 기준 재정리 (2026-12-25) */
+#view-guild .guild-weekly{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;
+ border:1px solid rgba(200,216,238,.22);border-radius:14px;font-size:14px;font-weight:700;
+ background:linear-gradient(160deg,rgba(34,47,68,.55),rgba(7,11,18,.92));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-guild .empty{flex:none;min-height:0;padding:18px 14px;display:grid;place-content:center;text-align:center}
+#view-guild .empty p{margin:0}
+#view-guild #guildSearchForm{margin:0!important}
+#view-guild #guildCreateForm{padding:12px!important;gap:8px!important}
+#view-guild .guild-emblems{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#view-guild .guild-emblem{width:100%;min-width:0;min-height:48px;height:48px;box-sizing:border-box;
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+#view-guild .guild-emblem input{position:absolute;opacity:0;width:1px;height:1px}
+#view-guild .guild-emblem:has(input:checked){border-color:var(--gold);color:var(--gold);
+ background:linear-gradient(160deg,rgba(212,175,55,.22),rgba(7,11,18,.9));box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+#view-guild .guild-emblem:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+#view-guild .b5-panel{margin:0;padding:0;border:1px solid rgba(200,216,238,.22);border-radius:18px;overflow:hidden;
+ background:linear-gradient(160deg,rgba(34,47,68,.55),rgba(7,11,18,.92))}
+#view-guild .b5-panel>h3{margin:0;padding:16px 14px;font-size:17px}
+#view-guild .guild-goal summary{list-style:none;cursor:pointer}
+#view-guild .guild-goal summary::-webkit-details-marker{display:none}
+#view-guild .guild-goal .b5-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 12px 12px}
+#view-guild .guild-goal .b5-stat{padding:10px;min-width:0;font-size:13px;line-height:1.5}
+#view-guild .guild-goal .b5-stat b{font-size:16px;margin-bottom:4px}
+#view-guild .guild-goal>p{margin:0;padding:0 12px 12px}
+#view-guild .guild-leave-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 
 </style>
 </head>
@@ -16362,10 +16387,18 @@ async function loadGuilds(){
 async function enterGuild(){
  showView('guild');
  const el=$('view-guild');if(!el)return;
- el.innerHTML=`<div class="list-page fade"><div class="kicker">FIRST LIGHT · GUILD</div>
+ el.innerHTML=`<div class="list-page fade">
   <h1>${esc(advT().guild)}</h1><p class="desc">${esc(t().loading)}</p></div>`;
  try{await loadGuilds()}catch(e){S.guildData={guilds:[],mine:null,error:e.message}}
  if(S.route==='guild')renderGuild();
+}
+S.guildOpen={};
+function guildAccordion(id,title,count,body,fallback=false){
+ const open=id in S.guildOpen?!!S.guildOpen[id]:!!fallback;
+ return`<section class="mine-acc${open?' open':''}" data-guild-section="${id}">
+  <button type="button" class="mine-acc-head" data-guild-acc="${id}" aria-expanded="${open}">
+   <h2>${title}</h2>${count?`<span class="count">${count}</span>`:''}<span class="chev" aria-hidden="true"></span></button>
+  ${open?`<div class="mine-acc-body">${body}</div>`:''}</section>`;
 }
 function renderGuild(){
  const el=$('view-guild');if(!el)return;
@@ -16387,7 +16420,7 @@ function renderGuild(){
      ${S.user&&!d.mine?`<button type="button" class="btn" data-guild-join="${g.id}" ${S.guildBusy||g.member_count>=(d.max_members||30)?'disabled':''}>${g.member_count>=(d.max_members||30)?(S.lang==='ko'?'정원 마감':'Full'):esc(c.guildJoin)}</button>`:''}
     </div>
    </div></article>`).join('');
- const mineHTML=d.mine?`<div class="section-head"><h2>${esc(c.guildMine)}${mineGuildName?' · '+esc(mineGuildName):''}</h2>
+ const mineHTML=d.mine?`<div class="guild-leave-row"><b>${esc(mineGuildName||c.guildMine)}</b>
    <button type="button" class="btn" data-guild-leave ${S.guildBusy?'disabled':''}>${esc(c.guildLeave)}</button></div>
   <div class="card-grid">${(d.mine.members||[]).map(m=>`<article class="gcard" style="padding:14px">
     <b>${esc(m.name)}</b>${m.role==='leader'?` <span class="badge ready">${esc(c.guildLeader)}</span>`:''}
@@ -16401,35 +16434,38 @@ function renderGuild(){
     <b>${esc(p.author_name)}</b> <span class="note">${esc(new Date(p.created_at).toLocaleString(S.lang==='ko'?'ko-KR':'en-US'))}</span>
     ${S.user&&(p.author_id===S.user.id||d.mine.role==='leader')?`<button type="button" class="btn" data-guild-post-del="${p.id}" style="float:right" aria-label="${esc(c.guildPostDelete)}" title="${esc(c.guildPostDelete)}">✕</button>`:''}
     <div style="margin-top:6px;white-space:pre-wrap">${esc(p.body)}</div></article>`).join('')}</div>`:`<div class="empty"><p>${esc(c.guildNoPosts)}</p></div>`}`
-  :S.user?`<div class="section-head"><h2>${esc(c.guildCreate)}</h2></div>
-   <form id="guildCreateForm" class="gcard" style="padding:16px;display:grid;gap:10px">
+  :S.user?`<form id="guildCreateForm" class="gcard" style="padding:16px;display:grid;gap:10px">
     <input id="guildNameInput" maxlength="16" required placeholder="${esc(c.guildName)}" aria-label="${esc(c.guildName)}" class="adv-input" value="${esc(S.guildDraft?.name||'')}">
     <input id="guildMottoInput" maxlength="60" placeholder="${esc(c.guildMotto)}" aria-label="${esc(c.guildMotto)}" class="adv-input" value="${esc(S.guildDraft?.motto||'')}">
-    <div style="display:flex;gap:6px;flex-wrap:wrap" role="radiogroup" aria-label="${esc(c.guildEmblem)}">${Object.entries(GUILD_EMBLEM_ICON).map(([k,v],i)=>
-      `<label class="today-chip" title="${esc((GUILD_EMBLEM_NAME[S.lang]||GUILD_EMBLEM_NAME.ko)[k]||k)}"><input type="radio" name="guildEmblem" value="${k}" aria-label="${esc(c.guildEmblem)}: ${esc((GUILD_EMBLEM_NAME[S.lang]||GUILD_EMBLEM_NAME.ko)[k]||k)}" ${(S.guildDraft?.emblem||Object.keys(GUILD_EMBLEM_ICON)[0])===k?'checked':''}> <span aria-hidden="true">${v}</span> ${esc((GUILD_EMBLEM_NAME[S.lang]||GUILD_EMBLEM_NAME.ko)[k]||k)}</label>`).join('')}</div>
+    <div class="guild-emblems" role="radiogroup" aria-label="${esc(c.guildEmblem)}">${Object.entries(GUILD_EMBLEM_ICON).map(([k,v],i)=>
+      `<label class="today-chip guild-emblem" title="${esc((GUILD_EMBLEM_NAME[S.lang]||GUILD_EMBLEM_NAME.ko)[k]||k)}"><input type="radio" name="guildEmblem" value="${k}" aria-label="${esc(c.guildEmblem)}: ${esc((GUILD_EMBLEM_NAME[S.lang]||GUILD_EMBLEM_NAME.ko)[k]||k)}" ${(S.guildDraft?.emblem||Object.keys(GUILD_EMBLEM_ICON)[0])===k?'checked':''}> <span aria-hidden="true">${v}</span> ${esc((GUILD_EMBLEM_NAME[S.lang]||GUILD_EMBLEM_NAME.ko)[k]||k)}</label>`).join('')}</div>
     ${S.wallet?`<p class="note" style="margin:0">${S.lang==='ko'?'보유':'Have'}: ${fmtNum(S.wallet.credits)} ${esc(t().curCredits)}${S.wallet.credits<(d.create_cost||1000)?' · '+esc(c.guildNeedCredits(fmtNum(d.create_cost||1000),fmtNum(S.wallet.credits))):''}</p>`:''}
     <button type="submit" class="btn" ${S.guildBusy||(S.wallet&&S.wallet.credits<(d.create_cost||1000))?'disabled':''}>${esc(c.guildCreate)} · ${fmtNum(d.create_cost||1000)} ${esc(t().curCredits)}</button>
    </form>`
   :`<div class="empty"><p>${esc(c.guildGuest)}</p>
      <div class="actions"><button type="button" class="btn gold" data-guild-login>${esc(c.loginFirst)}</button></div></div>`;
- el.innerHTML=`<div class="list-page fade">
-  <div class="kicker">FIRST LIGHT · GUILD</div>
-  <h1>${esc(c.guild)}</h1>
-  ${ev?`<p class="note">✦ ${esc(c.weekly)} · <b>${esc((S.lang==='ko'?ev.name_ko:ev.name_en)||ev.name_en||ev.name_ko||'')}</b>${(S.lang==='ko'?ev.desc_ko:ev.desc_en)||ev.desc_en||ev.desc_ko?' — '+esc((S.lang==='ko'?ev.desc_ko:ev.desc_en)||ev.desc_en||ev.desc_ko):''}${ev.next_event&&(ev.next_event.name_ko||ev.next_event.name_en)?`<br>${esc(c.nextWeek)}: ${esc((S.lang==='ko'?ev.next_event.name_ko:ev.next_event.name_en)||ev.next_event.name_en||ev.next_event.name_ko)}`:''}</p>`:''}
-  <form id="guildSearchForm" style="display:flex;gap:8px;margin:12px 0">
+ const rankBody=`<form id="guildSearchForm" style="display:flex;gap:8px">
    <input id="guildSearchInput" maxlength="40" placeholder="${esc(c.guildSearch)}" aria-label="${esc(c.guildSearch)}"
      class="adv-input" style="flex:1" value="${esc(S.guildQuery||'')}">
    <button type="submit" class="btn guild-search-btn">${S.lang==='ko'?'검색':'Search'}</button>
   </form>
-  <div class="section-head"><h2>${esc(S.guildQuery?c.guildSearchResult:c.guildList)}</h2><span class="count">${S.lang==='ko'?'탐사단':'Guilds'} ${d.guilds.length}${S.lang==='ko'?'곳':''}</span></div>
   ${d.error?`<div class="empty"><p>${esc(c.guildLoadFail)}${S.lang==='ko'&&d.error?' — '+esc(d.error):''}</p>
     <div class="actions"><button type="button" class="btn" data-guild-retry>${esc(c.guildRetry)}</button></div></div>`
    :rows?`<div style="display:grid;gap:10px">${rows}</div>`
    :S.guildQuery?`<div class="empty"><p>${esc(c.guildNoResult(S.guildQuery))}</p>
     <div class="actions"><button type="button" class="btn" data-guild-clear-search>${esc(c.guildClearSearch)}</button></div></div>`
-   :`<div class="empty"><p>${esc(c.guildEmpty)}</p></div>`}
-  ${mineHTML}
+   :`<div class="empty"><p>${esc(c.guildEmpty)}</p></div>`}`;
+ el.innerHTML=`<div class="list-page fade">
+  <h1>${esc(c.guild)}</h1>
+  ${ev?`<div class="guild-weekly">✦ ${esc(c.weekly)} · ${esc((S.lang==='ko'?ev.name_ko:ev.name_en)||ev.name_en||ev.name_ko||'')}</div>`:''}
+  ${guildAccordion('rank',esc(S.guildQuery?c.guildSearchResult:c.guildList),`${S.lang==='ko'?'탐사단':'Guilds'} ${d.guilds.length}${S.lang==='ko'?'곳':''}`,rankBody,true)}
+  ${guildAccordion('mine',esc(d.mine?c.guildMine:c.guildCreate),'',mineHTML,!!d.mine||!d.guilds.length)}
  </div>`;
+ el.querySelectorAll('[data-guild-acc]').forEach(b=>b.onclick=()=>{
+  const ni=$('guildNameInput'),mi=$('guildMottoInput'),pi=$('guildPostInput');
+  if(ni&&mi)S.guildDraft={name:ni.value,motto:mi.value,emblem:el.querySelector('input[name=guildEmblem]:checked')?.value||S.guildDraft?.emblem||'star'};
+  if(pi)S.guildPostDraft=pi.value;
+  S.guildOpen[b.dataset.guildAcc]=b.getAttribute('aria-expanded')!=='true';renderGuild();});
  el.querySelector('[data-guild-clear-search]')?.addEventListener('click',async()=>{
   S.guildQuery='';try{await loadGuilds()}catch(err){notice(S.lang==='ko'?err.message:c.guildLoadFail)}renderGuild()});
  el.querySelector('[data-guild-retry]')?.addEventListener('click',()=>enterGuild());
@@ -16701,11 +16737,11 @@ function b5DivisionHTML(d){const v=d.division||{};
  ${b5Bar(v.progress_pct,b5t('시즌 디비전 진행률','Season division progress'))}
  <p>${b5t('디비전 점수 (발견 1회 100점 · 선착 1회 250점, 주간 리그 점수와 별도)','Division score (100/discovery · 250/arrival, separate from league score)')} ${fmtNum(v.score||0)}${v.next?` · ${b5ko()?v.next.name_ko:v.next.name_en} ${b5t('까지','in')} ${fmtNum(v.next.remaining)}`:''}</p>
  <div class="b5-grid">${(d.divisions||[]).map(x=>`<div class="b5-stat"><b>${b5ko()?x.name_ko:x.name_en}</b>${fmtNum(x.min)}+</div>`).join('')}</div>`}
-function b5GuildGoalHTML(d){return `<h3>${b5t('탐사단 공동 목표','Guild Weekly Goal')}</h3>
+function b5GuildGoalHTML(d){return `<details class="guild-goal" open><summary class="mine-acc-head"><h2>${b5t('탐사단 공동 목표','Guild Weekly Goal')}</h2><span class="chev" aria-hidden="true"></span></summary>
  <div class="b5-grid">${(d.tiers||[]).map(g=>`<div class="b5-stat"><b>${g.tier}${b5t('단계','')} ${g.done?'✓':''}</b>
  ${b5t('발견','Discoveries')} ${g.discoveries_now}/${g.discoveries} · ${b5t('도착','Arrivals')} ${g.arrivals_now}/${g.arrivals}
  ${b5Bar(g.progress_pct,`${b5t('탐사단 공동 목표','Guild weekly goal')} ${g.tier}${b5t('단계','')} ${b5t('진행률','progress')}`)}</div>`).join('')}</div>
- ${d.guest?`<p>${b5t('로그인 후 탐사단에 가입하면 공동 목표가 시작됩니다.','Join a guild after login to start the goal.')}</p>`:''}`}
+ ${d.guest?`<p>${b5t('로그인 후 탐사단에 가입하면 공동 목표가 시작됩니다.','Join a guild after login to start the goal.')}</p>`:''}</details>`}
 function b5SetsHTML(d){return `<h3>🧩 ${b5t('수집 세트','Collection Sets')}</h3>
  <div class="b5-grid">${(d.sets||[]).map(s=>`<div class="b5-stat"><b>${b5ko()?s.name_ko:s.name_en} ${s.done?'✓':''}</b>
  ${s.now}/${s.need}${b5Bar(s.progress_pct,`${(b5ko()?s.name_ko:s.name_en)||s.name_en||s.name_ko||''} ${b5t('진행률','progress')}`)}</div>`).join('')}</div>`}
