@@ -3492,8 +3492,6 @@ input[type=search]::-webkit-search-cancel-button{cursor:pointer}
 .b5-fadein{animation:b5fade .5s}
 @keyframes b5fade{from{opacity:0;transform:translateY(8px)}}
 body.b5-colorblind .sig-grade,body.b5-colorblind .rar-badge{outline:2px dashed currentColor;outline-offset:2px}
-body.b5-large-text{font-size:18px}
-body.b5-large-text .btn{min-height:52px}
 body.b5-reduce-fx *{animation-duration:.01ms!important;transition-duration:.01ms!important}
 .b5-kbd{border:1px solid rgba(255,255,255,.35);border-bottom-width:3px;border-radius:6px;padding:1px 7px;font-family:monospace}
 .b5-search-hint{opacity:.65;font-size:11px}
@@ -7941,11 +7939,6 @@ function scopeStep(dt){
  }else if(scope.userAimed&&bestD<=lockIn)scope.locked=best;
  if(scope.locked!==prevLocked)onLockChange();
  scope.stage=scope.locked>=0?3:bestD<=150?2:bestD<=300?1:0;
- if(scope.stage>=1&&scope.stage<3&&!document.hidden){
-  const nowMs2=performance.now();
-  const gap=clamp(900-scope.snr*18,110,900);
-  if(nowMs2-(scope.lastTick||0)>gap){scope.lastTick=nowMs2;sfx('tick')}
- }
  /* SNR: 가까울수록 상승 + 미세 노이즈 */
  const target=2.1+40*Math.exp(-bestD/170);
  scope.snr+=(target-scope.snr)*Math.min(1,dt*7);
@@ -8654,7 +8647,7 @@ function showAttemptConfirm(index,errorMsg){
   ${curEnergy()<1?`<p class="teleport-note">${esc(t().noEnergy)}</p>`:''}
  </div>`;
  box.classList.add('on');
- if(typeof applySettings==='function')applySettings(); /* 새로 만든 모달에도 글자 배율 적용 */
+ if(typeof applySettings==='function')applySettings(); /* 새로 만든 모달에도 설정 적용 */
  const cancelAttempt=()=>{if(attemptBusy)return;box.classList.remove('on');scope.capturing=false;updateCaptureBtn()};
  $('attemptCancel').onclick=cancelAttempt;
  box.onclick=e=>{if(e.target===box)cancelAttempt()};
@@ -8745,7 +8738,7 @@ function showDiscoveryReveal(planet,detail,grade,reward,codeName){
   </div></div>`;
  back.classList.add('on');
  document.body.appendChild(back); /* 최상위 유지 */
- if(typeof applySettings==='function')applySettings(); /* 리빌 모달에도 글자 배율 적용 */
+ if(typeof applySettings==='function')applySettings(); /* 리빌 모달에도 설정 적용 */
  const cv=back.querySelector('canvas');
  if(cv)drawRevealPlanet(cv,planet);
  announce((ko?'발견했습니다 ':'Discovered ')+(planet.name||''));
@@ -13335,9 +13328,9 @@ document.addEventListener('click',e=>{
 });
 const matchQuery=(q,...fields)=>!q||fields.some(v=>(v||'').toString().toLowerCase().includes(q));
 
-/* ════════════════ 사용자 설정: 테마 · 폰트 · 글자 크기 · 사운드 · 연출 ════════════════ */
+/* ════════════════ 사용자 설정: 테마 · 폰트 · 사운드 · 연출 ════════════════ */
 const SETTINGS_KEY='fl-settings';
-const SETTINGS_DEFAULT={theme:'deep',font:'display',fontScale:1,sound:false,haptics:true,effects:'full',sfxVol:70};
+const SETTINGS_DEFAULT={theme:'deep',font:'display',sound:false,haptics:true,effects:'full',sfxVol:70};
 function loadSettings(){
  try{return{...SETTINGS_DEFAULT,...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}'),
   sound:localStorage.getItem('fl-sound')==='1'}}
@@ -13346,7 +13339,7 @@ function loadSettings(){
 S.settings=loadSettings();
 function applySettings(){
  const st=S.settings,root=document.documentElement;
- delete st.music;delete st.musicVol;
+ delete st.music;delete st.musicVol;delete st.fontScale;
  root.dataset.theme=st.theme;root.dataset.font=st.font;root.dataset.effects=st.effects;
  /* 연출 강도 표시(설정 버튼·접근성 체크박스·CSS 클래스)를 실제 적용값과 항상 일치시킨다 */
  if(document.body)document.body.classList.toggle('b5-reduce-fx',st.effects!=='full'||REDUCED);
@@ -13358,17 +13351,10 @@ function applySettings(){
  if(window.__b5StoreFx)window.__b5StoreFx(st.effects!=='full');
  const tc=document.querySelector('meta[name="theme-color"]');
  if(tc)tc.content={deep:'#040508',nebula:'#120826',solar:'#1c0e02',ocean:'#02181c'}[st.theme]||'#040508';
- const scale=(st.fontScale||1)*(window.__b5LargeText?1.12:1);
- const app=$('app');if(app){app.style.zoom=scale===1?'':String(scale);app.style.height=scale===1?'':`calc(100dvh / ${scale})`}
- document.querySelectorAll('.help-back,.modal-back,.detail-back,.profile-back,.confirm-back,.reg-back,#attemptBox,#discoverReveal,#celebration,#tourRoot').forEach(el=>{
-  el.style.zoom=scale===1?'':String(scale);
-  el.style.width=scale===1?'':`calc(100vw / ${scale})`;
-  el.style.height=scale===1?'':`calc(100dvh / ${scale})`});
- /* 설치 배너도 글자 배율을 따라간다 (위치 기준이라 크기 보정 없음) */
- document.querySelectorAll('#installBanner').forEach(el=>{
-  el.style.zoom=scale===1?'':String(scale)});
- const tb=$('tabbar');if(tb){tb.style.zoom=scale===1?'':String(scale);
-  tb.style.width=scale===1?'':`calc(100% / ${scale})`}
+ /* 글자 크기 배율 제거: 예전 설정이 남긴 인라인 줌이 있으면 기본 레이아웃으로 되돌린다 */
+ const app=$('app');if(app){app.style.zoom='';app.style.height=''}
+ document.querySelectorAll('.help-back,.modal-back,.detail-back,.profile-back,.confirm-back,.reg-back,#attemptBox,#discoverReveal,#celebration,#tourRoot,#installBanner,#tabbar').forEach(el=>{
+  el.style.zoom='';el.style.width='';el.style.height=''});
  try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(st));
      localStorage.setItem('fl-sound',st.sound?'1':'0')}catch(e){}
 }
@@ -13391,13 +13377,12 @@ async function syncSettingsFromAccount(){
  }catch(e){/* 구버전 서버: 로컬 설정 유지 */}
 }
 const SETTINGS_T={
- ko:{title:'사용자 설정',sub:'테마와 폰트, 글자 크기를 취향대로 바꾸세요. 로그인하면 계정에도 저장됩니다.',
-  theme:'색상 테마',font:'제목 폰트',fontScale:'글자 크기',sound:'축하 사운드',effects:'연출 강도',lang:'언어',
+ ko:{title:'사용자 설정',sub:'테마와 폰트를 취향대로 바꾸세요. 로그인하면 계정에도 저장됩니다.',
+  theme:'색상 테마',font:'제목 폰트',sound:'축하 사운드',effects:'연출 강도',lang:'언어',
   themes:[['deep','우주','기본 금빛 관측소'],['nebula','네뷸라 바이올렛','보라 성운'],
           ['solar','솔라 골드','태양의 주황빛'],['ocean','오션 시안','심해의 청록빛']],
   fonts:[['display','게임 디스플레이','굵고 강렬한 제목'],['serif','천문 세리프','고전 관측 기록 느낌'],
          ['sans','깔끔한 고딕','본문과 같은 서체']],
-  scales:[[0.9,'작게','한 화면에 더 많이'],[1,'기본',''],[1.1,'크게','읽기 편하게'],[1.2,'아주 크게','최대 가독성']],
   sounds:[[true,'켜기','희귀 발견 시 팡파레'],[false,'끄기','조용한 탐사']],
   effectsOpts:[['full','풀 연출','폭죽·전환 전부'],['reduced','줄이기','움직임 최소화'],
                ['minimal','최소','연출 없이 정보만']],
@@ -13406,13 +13391,12 @@ const SETTINGS_T={
   captainNameSave:'별명 저장',captainNameHint:'랭킹·발견자·소유자 등 이름이 표시되는 모든 곳에 적용됩니다. 기본값은 Google 이름입니다.',
   captainNameGuest:'로그인하시면 별명을 정할 수 있습니다. 기본값은 Google 이름 또는 이메일 앞부분입니다.',
   sfxVol:'효과음 볼륨',captainNameSaved:'별명이 저장됐습니다.',captainNameBad:'별명은 2자 이상 24자 이하로 입력해 주세요.'},
- en:{title:'Settings',sub:'Tune theme, fonts, and text size. Signed-in settings also save to your account.',
-  theme:'Color theme',font:'Title font',fontScale:'Text size',sound:'Celebration sound',effects:'Effects',lang:'Language',
+ en:{title:'Settings',sub:'Tune theme and fonts. Signed-in settings also save to your account.',
+  theme:'Color theme',font:'Title font',sound:'Celebration sound',effects:'Effects',lang:'Language',
   themes:[['deep','Space','Default golden observatory'],['nebula','Nebula Violet','Violet nebula'],
           ['solar','Solar Gold','Solar orange'],['ocean','Ocean Cyan','Deep-sea teal']],
   fonts:[['display','Game display','Bold, striking titles'],['serif','Astronomy serif','Classic observation log'],
          ['sans','Clean sans','Same face as body text']],
-  scales:[[0.9,'Small','More on one screen'],[1,'Default',''],[1.1,'Large','Easier to read'],[1.2,'Extra large','Maximum readability']],
   sounds:[[true,'On','Fanfare on rare discoveries'],[false,'Off','Quiet exploration']],
   effectsOpts:[['full','Full','Fireworks and transitions'],['reduced','Reduced','Minimal motion'],
                ['minimal','Minimal','Information only']],
@@ -13447,7 +13431,6 @@ function openSettings(keepPlace=false){
    </div>
    ${group('theme',h.theme,h.themes,([v,n,sub])=>opt('theme',v,n,sub,`<span class="theme-dot ${v}" aria-hidden="true"></span>`))}
    ${group('font',h.font,h.fonts,([v,n,sub])=>opt('font',v,n,sub))}
-   ${group('fontScale',h.fontScale,h.scales,([v,n,sub])=>opt('fontScale',v,n,sub))}
    ${group('sound',commT().soundGroup,commT().sounds2,([v,n,sub])=>opt('sound',v,n,sub))}
    <div class="settings-group"><h3><label for="volSfx">${esc(h.sfxVol)}</label></h3>
     <div class="settings-vol"><input type="range" id="volSfx" min="0" max="100" step="5" value="${st.sfxVol??70}" data-vol="sfxVol" aria-label="${esc(h.sfxVol)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${st.sfxVol??70}" aria-valuetext="${st.sfxVol??70}%"><output for="volSfx" data-vol-label="sfxVol" aria-live="off">${st.sfxVol??70}%</output></div></div>
@@ -13470,7 +13453,6 @@ function openSettings(keepPlace=false){
  back.querySelector('.help-close').onclick=closeHelp;
  back.querySelectorAll('[data-setting]').forEach(b=>b.onclick=()=>{
   const key=b.dataset.setting;let val=b.dataset.value;
-  if(key==='fontScale')val=Number(val);
   if(key==='sound'||key==='haptics')val=val==='true';
   if(key==='lang'){if(S.lang!==val)$('langBtn')?.click();openSettings(true);return}
   S.settings[key]=val;saveSettings();
@@ -16461,7 +16443,6 @@ function noiseBurst(dur=.5,vol=.14,delay=0,from=400,to=2400){
 }
 const SFX={
  click:()=>tone(880,.07,'sine',.045),
- tick:()=>tone(1560,.03,'sine',.018),
  lock:()=>{tone(1174,.14,'sine',.09);tone(1568,.2,'sine',.08,.07)},
  capture:()=>{noiseBurst(.34,.16,0,2600,500);tone(2093,.16,'triangle',.07,.05)},
  discover:()=>{[659,880,1174].forEach((f,i)=>tone(f,.42,'triangle',.11,i*.11))},
@@ -18118,8 +18099,8 @@ const b5ko=()=>S.lang==='ko';
 const b5t=(ko,en)=>b5ko()?ko:en;
 function b5ApplyPrefs(){
  document.body.classList.toggle('b5-colorblind',!!B5.colorblind);
- document.body.classList.toggle('b5-large-text',!!B5.largeText);
- window.__b5LargeText=!!B5.largeText;
+ if('largeText' in B5){delete B5.largeText;b5save()}
+ document.body.classList.remove('b5-large-text');
  /* 예전 '연출 줄이기' 체크박스만 켜져 있던 상태는 연출 강도 설정으로 옮겨
     표시(풀 연출)와 실제 적용(줄어듦)이 어긋나지 않게 한다 */
  if(B5.reduceFx&&S.settings?.effects==='full'){S.settings.effects='reduced';saveSettings()}
@@ -18342,7 +18323,6 @@ function b5SettingsInject(){
   <span>${b5t(ko,en)}</span><input type="checkbox" data-b5pref="${key}" ${B5[key]?'checked':''}></label>`;
  box.innerHTML=`<h3>${b5t('접근성·손맛','Accessibility & Feel')}</h3>`
   +row('colorblind','색약 보조 표시','Colorblind assist')
-  +row('largeText','큰 글자','Large text')
   +row('reduceFx','연출 줄이기','Reduce effects')
   +row('launchHold','발사 길게 누르기','Hold to launch')
   +row('compassVoice','음성 나침반 안내','Voice compass')

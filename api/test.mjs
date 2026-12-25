@@ -769,7 +769,7 @@ check('시즌 정보: 주 시작은 월요일, 종료는 7일 뒤', () => {
 check('사용자 설정 정제: 허용값만 통과', () => {
   assert.deepEqual(sanitizeSettings({ theme:'nebula', font:'serif', effects:'minimal',
     fontScale:1.1, sound:true, evil:'x' }),
-    { theme:'nebula', font:'serif', effects:'minimal', fontScale:1.1, sound:true });
+    { theme:'nebula', font:'serif', effects:'minimal', sound:true });
   assert.deepEqual(sanitizeSettings({ theme:'hack', fontScale:9, sound:'yes' }), {});
   assert.deepEqual(sanitizeSettings(null), {});
 });

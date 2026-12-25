@@ -5203,8 +5203,6 @@ export function sanitizeSettings(input) {
   const out = {};
   for (const [key, allowed] of Object.entries(SETTINGS_LIMITS))
     if (allowed.includes(src[key])) out[key] = src[key];
-  const scale = Number(src.fontScale);
-  if ([0.9, 1, 1.1, 1.2].includes(scale)) out.fontScale = scale;
   if (typeof src.sound === 'boolean') out.sound = src.sound;
   if (typeof src.music === 'boolean') out.music = src.music;
   if (typeof src.haptics === 'boolean') out.haptics = src.haptics;
