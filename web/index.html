@@ -32,7 +32,7 @@
 <meta name="theme-color" content="#040508">
 <link rel="preload" as="image" href="/assets/boot-art.webp" type="image/webp" fetchpriority="high">
 <link rel="preload" as="fetch" href="/data/planets.json" crossorigin>
-<style>html,body{background:#040508;margin:0}#bootSkeleton{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:18px;padding:24px 24px calc(46px + env(safe-area-inset-bottom,0px));box-sizing:border-box;background:linear-gradient(180deg,rgba(3,4,8,.16) 0%,rgba(3,4,8,0) 36%,rgba(3,4,8,.52) 70%,rgba(3,4,8,.93) 100%),url(/assets/boot-art.webp) center/cover no-repeat #030408;color:#ffe9bb;font-family:Georgia,serif}
+<style>html,body{background:#040508;margin:0}#bootSkeleton{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box;background:linear-gradient(180deg,rgba(3,4,8,.18) 0%,rgba(3,4,8,.08) 30%,rgba(3,4,8,.58) 50%,rgba(3,4,8,.08) 70%,rgba(3,4,8,.35) 100%),url(/assets/boot-art.webp) center/cover no-repeat #030408;color:#ffe9bb;font-family:Georgia,serif;text-align:center}
 /* 커스텀 드롭다운: 네이티브 옵션 팝업(흰색) 대체, 전 화면 다크 통일 */
 html{color-scheme:dark}
 .csel{position:relative;display:inline-flex;min-width:168px;max-width:100%;vertical-align:middle}
@@ -5163,11 +5163,11 @@ html,body{overscroll-behavior-x:none}
  #authModal .modal{width:calc(100vw - 20px)!important;padding:24px 16px calc(20px + env(safe-area-inset-bottom,0px))!important}
 }
 /* 44차: 로딩 화면 생성 이미지 배경 — 행성·고리·정거장·로켓·천체망원경 상용 게임 아트.
-   전체 배경 cover 중앙, 하단 그라데이션 스크림 위에 타이틀·로딩바 오버레이.
+   이미지는 그대로 두고 제목·문구·로딩바 묶음을 화면 정중앙에 배치한다.
    정적 이미지(애니메이션 없음)로 떨림 차단, 로딩바만 scaleX 전환 유지. */
-#bootSkeleton{justify-content:flex-end;gap:18px;
- padding:24px 24px calc(46px + env(safe-area-inset-bottom,0px));box-sizing:border-box;
- background:linear-gradient(180deg,rgba(3,4,8,.16) 0%,rgba(3,4,8,0) 36%,rgba(3,4,8,.52) 70%,rgba(3,4,8,.93) 100%),
+#bootSkeleton{justify-content:center;align-items:center;gap:18px;
+ padding:24px;box-sizing:border-box;text-align:center;
+ background:linear-gradient(180deg,rgba(3,4,8,.18) 0%,rgba(3,4,8,.08) 30%,rgba(3,4,8,.58) 50%,rgba(3,4,8,.08) 70%,rgba(3,4,8,.35) 100%),
  url(/assets/boot-art.webp) center/cover no-repeat #030408}
 #bootSkeleton .boot-title{font-size:clamp(24px,6.4vw,32px);letter-spacing:.4em;padding-left:.4em;
  color:#ffe9bb;text-align:center;text-shadow:0 2px 22px rgba(0,0,0,.85),0 0 34px rgba(255,205,120,.3)}
