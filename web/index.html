@@ -61,7 +61,7 @@ html{color-scheme:dark}
 .filter-field .csel,.market-form .csel{width:100%}
 .filter-more .csel{min-width:0}
 .filter-more .csel-btn{height:42px;min-height:42px;font-size:13.5px}
-.market-form .csel{min-width:min(340px,86vw)}
+.market-form .csel{min-width:0}
 #stationSort{width:100%}
 .filter-row>.csel{flex:none}
 @media(max-width:640px){.csel{min-width:148px}.csel-btn{font-size:15px}}
@@ -693,7 +693,7 @@ body.scope-full-open{overflow:hidden}
 .market-form{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-top:26px;border-top:1px solid var(--line);padding-top:22px}
 .market-form label{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--faint);text-transform:uppercase;margin-bottom:8px}
 .market-form select,.market-form input{background:rgba(8,11,17,.72);border:1px solid rgba(230,233,238,.4);color:var(--ink);font-family:var(--mono);font-size:14px;padding:13px 14px;border-radius:2px;min-height:50px;max-width:100%}
-.market-form select{min-width:min(320px,86vw)}
+.market-form select{min-width:0;width:100%;box-sizing:border-box}
 .market-form input{width:170px}
 .market-price{font-family:var(--mono);font-size:16px;color:var(--gold);white-space:nowrap}
 .confirm-meta{margin-top:18px;font-family:var(--mono);font-size:13px;line-height:2.1;color:#dde5f0;letter-spacing:.04em}
@@ -1629,6 +1629,13 @@ input,select,textarea{font-family:var(--sans)}
 .market-form{border-radius:18px;background:var(--panel);border-color:var(--panel-line);
  box-shadow:var(--panel-shadow)}
 .market-form label{font-weight:700;color:#c9d6e8}
+/* 판매 등록: 선택 박스는 패널 폭 안에서 줄고, 가격+등록 버튼은 한 줄 */
+.market-form>div{min-width:0}
+.market-form .market-select-field{flex:1 1 320px;min-width:0}
+.market-form .market-price-row{display:flex;gap:10px;align-items:flex-end;flex:1 1 280px;min-width:0}
+.market-form .market-price-field{flex:1 1 auto;min-width:0}
+.market-form .market-price-field input{width:100%;box-sizing:border-box}
+.market-form .market-price-row .btn{flex:none;height:48px;min-height:48px;padding:0 24px;white-space:nowrap}
 /* 이벤트 */
 .ev-status>div{border-radius:18px;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 18px 42px rgba(0,0,0,.5),0 0 28px rgba(var(--tc-rgb),.12)}
@@ -2311,6 +2318,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visibl
  .market-form{padding:15px;gap:11px}
  .market-form select,.market-form input{min-height:46px;width:100%}
  .market-form>div{flex:1 1 100%}
+ .market-form .market-price-row .btn{padding:0 22px}
  .event-entry .ee-row{gap:13px}
  .event-entry .ee-icon{width:56px;height:56px}
  .event-entry .ee-main .gc-name{font-size:19px}
@@ -11117,13 +11125,15 @@ function marketHTML(){
  }).join('');
  const listable=S.rockets.filter(rocketAvailable);
  const form=listable.length?`<form class="market-form" id="listForm" novalidate>
-   <div><label for="listRocketSel">${t().listRocket}</label>
+   <div class="market-select-field"><label for="listRocketSel">${t().listRocket}</label>
     <select id="listRocketSel">${listable.map(r=>
      `<option value="${r.id}">${esc(rocketTierLabel(r.tier))} ${esc(rocketName(r))} · ${esc(rocketStatsText(r))}</option>`).join('')}
     </select></div>
-   <div><label for="listPrice">${t().listPrice}</label>
-    <input id="listPrice" type="number" inputmode="decimal" min="10" max="10000000" step="10" value="1000" required></div>
-   <button class="btn gold" type="submit" ${S.marketBusy==='list'?'disabled':''}>${S.marketBusy==='list'?t().listing:t().listBtn}</button>
+   <div class="market-price-row">
+    <div class="market-price-field"><label for="listPrice">${t().listPrice}</label>
+     <input id="listPrice" type="number" inputmode="decimal" min="10" max="10000000" step="10" value="1000" required></div>
+    <button class="btn gold" type="submit" ${S.marketBusy==='list'?'disabled':''}>${S.marketBusy==='list'?t().listing:t().listBtn}</button>
+   </div>
   </form>`:`<p class="note">${t().noListable}</p>`;
  return mineAccordion('market',t().market,
   `${listings.length} / ${S.listings.length}`,
@@ -13792,13 +13802,15 @@ function planetMarketHTML(){
   const listedIds=new Set(S.planetListings.filter(l=>l.is_mine).map(l=>l.planet_id));
   const claims=(S.mineCache?.claims||[]).filter(c=>!listedIds.has(c.id));
   listForm=claims.length?`<form class="market-form" id="pmListForm" novalidate>
-    <div><label for="pmListPlanet">${esc(rt.pmListPlanet)}</label>
+    <div class="market-select-field"><label for="pmListPlanet">${esc(rt.pmListPlanet)}</label>
      <select id="pmListPlanet">${claims.map(c=>
       `<option value="${esc(c.id)}">${esc(c.name)}${c.nickname?` “${esc(c.nickname)}”`:''} · ${esc(rarityText(c.rarity)||'')}</option>`).join('')}
      </select></div>
-    <div><label for="pmListPrice">${esc(rt.pmListPrice)}</label>
-     <input id="pmListPrice" type="number" inputmode="decimal" min="10" max="100000000" step="10" value="5000" required></div>
-    <button class="btn gold" type="submit" ${S.pmBusy==='list'?'disabled':''}>${S.pmBusy==='list'?esc(rt.pmListing):esc(rt.pmListBtn)}</button>
+    <div class="market-price-row">
+     <div class="market-price-field"><label for="pmListPrice">${esc(rt.pmListPrice)}</label>
+      <input id="pmListPrice" type="number" inputmode="decimal" min="10" max="100000000" step="10" value="5000" required></div>
+     <button class="btn gold" type="submit" ${S.pmBusy==='list'?'disabled':''}>${S.pmBusy==='list'?esc(rt.pmListing):esc(rt.pmListBtn)}</button>
+    </div>
    </form>`
    :`<h3 class="road-subhead">${esc(rt.pmListTitle)}</h3><p class="note">${esc(rt.pmNoListable)}</p>`;
  }else listForm='';
