@@ -6176,6 +6176,151 @@ button.hub-tile:active{transform:translateY(1px)}
 #view-guild .guild-goal>p{margin:0;padding:0 12px 12px}
 #view-guild .guild-leave-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 
+/* ══ 전 화면 탐사 기준 재정리 2차 (2026-12-25) ══
+   핵심 상단 · 설명/중복 제거 · 칩/탭 전체 폭 균등 · 검색 한 줄
+   긴 목록 아코디언/2열 · 여백 12px · 버튼 48px 균등 */
+.list-page{display:flex;flex-direction:column;gap:12px}
+.list-page>*{margin-top:0!important;margin-bottom:0!important}
+.list-page h1{font-size:26px;margin:0}
+.list-page .kicker{display:none}
+.section-head{margin:0;min-height:44px}
+.actions{gap:8px}.actions .btn{flex:1 1 0;min-width:0;min-height:48px}
+/* 탐사: 망원경 카드 compact, 신호 카드 균등, 허브 잘림 방지 */
+#view-hunt .scope-chip{min-height:0;padding:10px 12px;gap:10px}
+#view-hunt .scope-tele-art{width:76px;height:76px;flex:none}
+#view-hunt .scope-tele-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-hunt .scope-tele-stats{display:flex;flex-wrap:wrap;gap:4px 10px}
+#teleChangeBtn{flex:none;width:auto;height:48px;min-height:48px;border-radius:14px;padding:0 18px}
+#view-hunt .clue-head{display:none}
+#view-hunt .sig-card{min-height:118px;height:100%}
+#view-hunt .hub-tile{min-width:0}
+#view-hunt .hub-tile b,#view-hunt .hub-tile span{white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all}
+/* 내 행성: 카드 2열, 장비 칩 균등, 게스트 빈 공간 축소 */
+@media(max-width:760px){
+ #view-mine .card-grid,#view-catalog .card-grid,#view-event .card-grid,
+ #view-notes .card-grid,#view-station .card-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #view-mine .gcard,#view-catalog .gcard{padding:10px;min-width:0}
+ #view-catalog .gc-art,#view-catalog .gcard img{max-height:120px;object-fit:contain}
+ #view-mine .today-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;width:100%}
+ #view-mine .today-chip{width:100%;min-width:0;justify-content:center;min-height:44px}
+}
+/* 정거장: 단계 칩 5열 한 줄, 검색 셀렉트 읽히게, 궤도 지도 축소 */
+#view-station .station-stage-chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%}
+#view-station .station-stage-chips>*{min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;
+ text-align:center;font-size:12px;padding:4px 2px;white-space:normal;word-break:keep-all}
+#view-station .filter-row{grid-template-columns:minmax(0,1fr) 104px 104px}
+#view-station .station-map{height:140px;min-height:140px;margin:0}
+#view-station .station-dot span{display:none}
+#view-station .station-dot.mine span{display:block}
+#view-station .station-actions .btn,#view-station .actions .btn{height:52px}
+/* 탐사 장비: 중복 개수/완성도 제거, 탭 글자 맞춤 */
+#view-catalog .catalog-rarity-chips{display:none!important}
+#view-catalog .cat-tabs button{font-size:13px}
+/* 이벤트: 설명 제거, 상태 카드 compact, 확률/기록 카드 2열 */
+#view-event .ev-status .sub{display:none}
+#view-event .ev-status>div{min-height:0;padding:12px}
+#view-event .clue-head{display:none}
+#view-event .grade-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#view-event .gc-desc{display:none}
+/* 랭킹: 히어로 축소, 설명 제거, 검색 한 줄 */
+#view-ranking .rank-hero{min-height:0;padding:16px}
+#view-ranking .rank-hero .desc,#view-ranking .list-page>.note{display:none}
+#view-ranking .filter-bar{padding:8px}
+#view-ranking .rank-podium{gap:8px}
+/* 상점: 지갑 균등 직사각, 준비 중 반쪽 칩 제거 */
+.shop-wallet{grid-template-columns:repeat(2,minmax(0,1fr))}
+.shop-wallet .today-chip{min-height:48px;border-radius:14px;white-space:nowrap}
+.shop-wallet .today-chip:last-child:nth-child(3){display:none}
+#view-shop .gc-desc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 탐사단: 검색 한 줄, 목록 행 compact */
+#view-guild #guildSearchForm{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px}
+#view-guild #guildSearchForm input{min-height:48px;min-width:0}
+#view-guild #guildSearchForm .btn{min-height:48px}
+#view-guild .guild-row,#view-guild .gcard{padding:12px}
+/* 유리병: 설명/사용법 제거, 히어로 compact, 버튼 나란히 */
+#view-notes .list-page>.note,#view-notes .board-summary{display:none}
+#view-notes .note-hero{padding:14px;gap:10px}
+#view-notes .note-bottle svg,#view-notes .note-bottle img{width:76px;height:76px}
+#view-notes .note-compose{min-height:64px}
+#view-notes .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* 게시판: 설명/사용법/최근 중복 제거, 현황 4열 */
+#view-board .list-page>.desc,#view-board .board-summary .recent-list,
+#view-board .board-summary .note{display:none}
+#view-board .board-summary .b5-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#view-board .board-summary .b5-stat{padding:8px 6px;font-size:12px;text-align:center}
+#view-board .board-summary .b5-stat b{font-size:16px}
+/* 설정/도움말/알림: 옵션 균등, 설명 축소, 도움말 주제 균등 그리드 */
+.settings-opt{height:64px;min-height:64px;overflow:hidden}
+.settings-opt small{display:none}
+.settings-group>p,.settings-head p{display:none}
+.help-nav{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible}
+.help-nav button{width:100%;min-width:0;min-height:44px;padding:6px 4px;font-size:12px;
+ white-space:normal;word-break:keep-all;line-height:1.25}
+.notif-panel .today-strip{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;overflow:visible}
+.notif-panel .today-chip{width:100%;min-width:0;padding:6px 4px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 신고 모달: 취소 왼쪽 · 접수 오른쪽, 균등 */
+.report-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.report-actions .btn{min-height:52px;width:100%}
+
+/* 재정리 2차 보정: 실측 캡쳐에서 확인한 깨짐 수정 */
+#view-station .station-stage-chips{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;overflow:visible!important}
+#view-station .station-stage-chips .today-chip{width:100%;border-radius:14px;font-size:11.5px;line-height:1.3}
+#view-notes .note-hero .actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px}
+#view-board .board-summary .b5-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#view-ranking .rank-hero{min-height:96px;display:flex;align-items:center}
+#view-ranking .rank-hero-copy{position:relative;z-index:1;padding:14px 16px}
+#view-ranking .rank-hero h1{font-size:28px;margin:0;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.8)}
+#view-ranking .rank-hero-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#view-event .tier-chip,#view-event .badge{white-space:nowrap;word-break:keep-all}
+@media(max-width:760px){
+ #view-mine .stat-grid{grid-template-columns:1fr;gap:4px}
+ #view-mine .stat-cell{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;min-height:36px}
+ #view-catalog .stat-grid{grid-template-columns:1fr;gap:4px}
+ #view-catalog .stat-cell{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;min-height:36px}
+ .b5-panel{padding:0;overflow:hidden}
+ .b5-acc summary{list-style:none;cursor:pointer}
+ .b5-acc summary::-webkit-details-marker{display:none}
+ .b5-acc .b5-grid{padding:0 12px 12px}
+ .b5-acc>p{padding:0 12px}
+ .mine-acc-body>.section-head:first-child{display:none}
+}
+
+.notif-panel .today-strip{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.report-actions .btn:last-child:nth-child(3){grid-column:1/-1}
+.settings-opts:has(>:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+.settings-opts:has(>:nth-child(3):last-child) .settings-opt{font-size:13px;padding:8px}
+#view-planet .actions .btn,#view-planet .detail-actions .btn{min-height:56px;height:100%;font-size:13.5px;line-height:1.35}
+
+
+/* ── 허브/감사 후속: 균등 타일·겹침·팝업 순서·아코디언 ── */
+.hunt-hub-grid{gap:12px}
+.hub-tile{height:68px;min-height:68px}
+.hub-label,.hub-value{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-notes .btn{width:100%}
+.hub-tile-reset{grid-column:auto;min-height:64px}
+.hub-tile-reset .hub-text{flex-direction:column;align-items:flex-start;gap:2px}
+.hunt-hub-grid>.hub-tile:last-child:nth-child(odd){grid-column:1/-1}
+.signals>*:last-child:nth-child(odd){grid-column:1/-1}
+.notif-item{flex:none;min-height:0}
+#helpBack{z-index:230}
+.help-topic{display:none}
+.help-topic.active{display:block}
+.flight-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.legal-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.legal-links button{width:100%}
+.settings-opts{grid-auto-rows:1fr}
+.settings-opt{min-height:64px;height:100%}
+.rank-hero{min-height:120px}
+.rank-hero-meta{display:flex!important}
+.board-summary{display:none!important}
+.fold-sec{border:1px solid rgba(220,189,133,.28);border-radius:16px;padding:0 12px 12px;background:rgba(10,16,30,.55)}
+.fold-sec>summary{list-style:none;cursor:pointer;min-height:52px;display:flex;align-items:center;gap:10px;font-weight:900;font-size:16px;color:#fff6e2}
+.fold-sec>summary::-webkit-details-marker{display:none}
+.fold-sec>summary::after{content:"▾";margin-left:auto;color:var(--accent-text)}
+.fold-sec:not([open]){padding-bottom:0}
+.fold-sec:not([open])>summary::after{content:"▸"}
+.fold-sec .section-head{display:none}
+@media(max-width:760px){.pass-cell.premium{display:none}}
 </style>
 </head>
 <body data-view="hunt">
@@ -7814,7 +7959,7 @@ function energyChipHTML(){
  const now=Math.floor(curEnergy()),max=S.energy?.energy_max||12,ko=S.lang==='ko';
  const title=ko?'발견 시도 1회당 1 소모 · 30분마다 1 재생 (게스트 데모 90초마다 1)'
   :'1 per discovery attempt · regenerates 1 per 30 min (guest demo: 90s)';
- return`<button type="button" class="b5-energy b5-chip" data-energy-val="${now}/${max}" title="${esc(title)}" aria-label="${esc(title)}"><span class="b5-energy-label">${ko?'관측 에너지':'Observation energy'}</span><span class="b5-energy-icon" aria-hidden="true">⚡</span><span class="b5-energy-pips" aria-hidden="true">${Array.from({length:max},(_,i)=>`<i class="${i<now?'on':''}"></i>`).join('')}</span> <b>${now}/${max}</b><span class="b5-energy-help" aria-hidden="true">?</span></button>`;
+ return`<button type="button" class="b5-energy b5-chip" data-energy-val="${now}/${max}" title="${esc(title)}" aria-label="${esc(title)}"><span class="b5-energy-label">${ko?'관측 에너지':'Observation energy'}</span><span class="b5-energy-icon" aria-hidden="true">⚡</span><span class="b5-energy-pips" aria-hidden="true">${Array.from({length:max},(_,i)=>`<i class="${i<now?'on':''}"></i>`).join('')}</span> <b>${now}/${max}</b></button>`;
 }
 function showAttemptConfirm(index,errorMsg){
  const sig=S.signals[index];if(!sig)return;
@@ -8664,7 +8809,7 @@ function loopHUDHTML(){
  const locked=typeof scope!=='undefined'&&scope.locked>=0&&S.signals?.[scope.locked];
  const energy=typeof curEnergy==='function'?curEnergy():12;
  let title,sub,btn,act;
- if(enroute){title=ko?`로켓 ${enroute}대 항행 중입니다`:`${enroute} rocket(s) en route`;
+ if(false&&enroute){title=ko?`로켓 ${enroute}대 항행 중입니다`:`${enroute} rocket(s) en route`;
   sub=ko?'비행 화면에서 도착 카운트다운과 현재 순위를 확인하세요.':'Check the countdown and your rank on the flight screen.';
   btn=ko?'비행 화면 보기':'View flight';act='flight';}
  else if(energy<=0){title=ko?'관측 에너지가 없습니다':'Out of observation energy';
@@ -8743,8 +8888,6 @@ function telescopeChipHTML(){
     <span>${esc(t().teleZoom(effectiveZoom(tele)))}</span>
     <span>${esc(t().teleSignals(tele.signal_bonus||0))}</span>
     <span>${esc(t().teleGradeBias(tele.grade_bias))}</span>
-    <span>${ko?`별 밀도 ×${observationProfile(S.sector,tele).density.toFixed(1)}`:`Star density ×${observationProfile(S.sector,tele).density.toFixed(1)}`}</span>
-    <span>${ko?`한계등급 ${observationProfile(S.sector,tele).limitingMag.toFixed(1)}`:`Limiting mag ${observationProfile(S.sector,tele).limitingMag.toFixed(1)}`}</span>
    </span>
   </div>
   <button id="teleChangeBtn" type="button"
@@ -8756,11 +8899,9 @@ function huntShell(inner){
  /* 순서: 조준 화면(상단, scope-side) → 망원경 → 섹터 선택 → 신호 목록(inner) */
  return`<div class="hunt-grid fade">
   <div class="hunt-panel">
-   <h1 aria-label="${S.lang==='ko'?'신호를 추적하세요':'Chase the signal'}">${t().huntTitle}</h1>
    ${loopHUDHTML()}
    <div class="hunt-panel-head">
     <span class="hunt-energy-slot" aria-live="polite">${energyChipHTML()}</span>
-    ${helpBtn('signal-grade',t().clueHead)}
    </div>
    ${telescopeChipHTML()}
    ${sectorNavHTML()}
@@ -11350,8 +11491,11 @@ function renderMine(){
     장비·거래·성장/보상은 같은 메뉴 안의 별도 탭으로 분리해
     메뉴 이름과 내용이 어긋나지 않게 한다. */
  const growthSections=(mf.kind==='all'&&!mf.tier&&!mf.rarity&&!mf.origin)
-  ?safe(onboardingSectionHTML)+safe(dailySectionHTML)+safe(attendanceSectionHTML)
-   +safe(achievementSectionHTML)+safe(eventSectionHTML):'';
+  ?mineAccordion('growth-onboard',ko?'신규 탐사대장 보상':'New captain rewards','',safe(onboardingSectionHTML))
+   +mineAccordion('growth-daily',ko?'오늘의 과제':'Daily quests','',safe(dailySectionHTML),true)
+   +mineAccordion('growth-attend',ko?'출석':'Attendance','',safe(attendanceSectionHTML))
+   +mineAccordion('growth-achieve',ko?'업적':'Achievements','',safe(achievementSectionHTML))
+   +mineAccordion('growth-event',ko?'우주 이벤트':'Space event','',safe(eventSectionHTML)):'';
  const planetSections=safe(collectionSectionHTML)
   +(mineKindVisible('enroute')?safe(()=>sectionHTML(t().secEnroute,filterPlanets(c.enroute,'enroute'),'enroute',t().emptyEnroute)):'')
   +(mineKindVisible('claims')?safe(()=>sectionHTML(t().secClaims,filterPlanets(c.claims,'claims'),'claims',t().emptyClaims,c.cursors.claims,sum?.claims)):'')
@@ -11514,6 +11658,28 @@ async function enterEvent(){
  updateHeader();
  if(S.route==='event')renderEvent();
 }
+
+function foldSections(viewId){
+ const root=$(viewId);if(!root)return;
+ const page=root.querySelector('.list-page')||root;
+ const heads=[...page.querySelectorAll(':scope > .section-head')];
+ if(heads.length<2)return;
+ heads.forEach((head,idx)=>{
+  if(head.closest('.fold-sec'))return;
+  const det=document.createElement('details');det.className='fold-sec';
+  if(idx===0)det.open=true;
+  const sum=document.createElement('summary');
+  sum.textContent=(head.querySelector('h2')?.textContent||'').trim();
+  const cnt=head.querySelector('.count')?.textContent?.trim();
+  if(cnt){const c=document.createElement('span');c.className='count';c.textContent=cnt;sum.appendChild(c)}
+  det.appendChild(sum);
+  head.before(det);
+  let node=head;
+  while(node&&!(node!==head&&node.classList?.contains('section-head'))){
+   const next=node.nextSibling;det.appendChild(node);node=next;
+  }
+ });
+}
 function renderEvent(){
  const el=$('view-event');if(!el)return;
  const scroll=el.scrollTop,guest=!S.user;
@@ -11615,6 +11781,7 @@ function renderEvent(){
  $('evTicket').onclick=()=>drawEvent('ticket');
  const loginBtn=$('evLogin');if(loginBtn)loginBtn.onclick=openAuth;
  el.scrollTop=scroll;
+ foldSections('view-event');
 }
 /* 내 행성 화면 진입 섹션 */
 function eventSectionHTML(){
@@ -12383,8 +12550,8 @@ function openReportModal(){
    <p class="report-meta">${esc(rt.autoNote)} · ${esc(S.route)} · ${innerWidth}×${innerHeight}</p>
    <div class="report-msg" id="reportMsg" role="status"></div>
    <div class="actions report-actions">
-    <button type="submit" class="btn gold" id="reportSubmit">${esc(rt.submit)}</button>
     <button type="button" class="btn" id="reportCancel">${esc(rt.cancel)}</button>
+    <button type="submit" class="btn gold" id="reportSubmit">${esc(rt.submit)}</button>
     ${S.user?`<button type="button" class="btn" id="reportMine">${esc(rt.myTitle)}</button>`:''}
    </div>
   </form></div></div>`;
@@ -12921,7 +13088,7 @@ const CAT_T={
 const catT=()=>CAT_T[S.lang]||CAT_T.ko;
 const CAT_RARITY_ORDER={common:0,rare:1,epic:2,legendary:3};
 S.catalog={tab:'rockets',q:'',tier:'',rarity:'',category:'',sort:'default',
- ownedOnly:false,rockets:null,items:null,loading:false,error:null,shown:48,craftBusy:null};
+ ownedOnly:false,rockets:null,items:null,loading:false,error:null,shown:12,craftBusy:null};
 function discountedCostUI(credits,shards){
  const pct=S.equipment?.craft_discount_pct||0;
  const f=1-Math.min(.25,Math.max(0,pct/100));
@@ -13150,25 +13317,7 @@ function renderCatalog(){
   ${c.fallback?`<p class="note" style="color:#ffb27a">${S.lang==='ko'?'서버 연결이 불안정해 보유 정보 없이 표시 중입니다.':'Showing exploration gear without ownership info (connection issue).'}
    <button type="button" class="today-chip" id="catRetry">${S.lang==='ko'?'다시 시도':'Retry'}</button></p>`:''}
   <div class="today-strip catalog-rarity-chips">
-   ${(()=>{const all=c.tab==='rockets'?c.rockets:c.tab==='items'?c.items:[];
-     if(!all?.length)return'';
-     return ['common','rare','epic','legendary'].map(r=>{
-      const tot=all.filter(x=>x.rarity===r).length;
-      const own=all.filter(x=>x.rarity===r&&x.owned_count>0).length;
-      return tot?`<span class="today-chip">${esc(rarityText(r))} ${S.lang==='ko'?'보유':'owned'} <b>${own}/${tot}</b></span>`:'';
-     }).join('')})()}
-  </div>
-  ${(()=>{const all=c.tab==='rockets'?c.rockets:c.tab==='items'?c.items
-      :(S.telescopes.length?S.telescopes:[]);
-     if(!all?.length)return'';
-     const own=all.filter(x=>(x.owned_count??(x.owned?1:0))>0).length;
-     const pct=Math.round(own/all.length*100);
-     return`<div><div class="note" style="margin:0 0 6px">
-       ${S.lang==='ko'?`${c.tab==='rockets'?'로켓':c.tab==='items'?'아이템':'망원경'} 수집 완성도 — 보유 ${own}종 / 전체 ${all.length}종 (${pct}%)`:`${c.tab} collection — owned ${own} of ${all.length} types (${pct}%)`}</div>
-      <div role="progressbar" aria-label="${S.lang==='ko'?'수집 완성도':'Collection progress'}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" style="height:10px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden">
-       <div style="height:100%;width:${pct}%;border-radius:999px;background:linear-gradient(90deg,var(--accent-lo),var(--accent-hi))"></div>
-      </div></div>`})()}
-  <div class="cat-tabs" role="tablist">
+   <div class="cat-tabs" role="tablist">
    <button data-cat-tab="rockets" aria-selected="${c.tab==='rockets'}">${esc(catT().rockets)} ${c.rockets?.length??'—'}</button>
    <button data-cat-tab="telescopes" aria-selected="${c.tab==='telescopes'}">${esc(catT().telescopes)} ${S.telescopes.length||GUEST_TELESCOPES.length}</button>
    <button data-cat-tab="items" aria-selected="${c.tab==='items'}">${esc(catT().items)} ${c.items?.length??'—'}</button>
@@ -13194,31 +13343,31 @@ function renderCatalog(){
    :c.error?`<p class="desc" style="margin-top:28px">${esc(catT().loadFail)}</p>`
    :list.length?`<div class="card-grid">${shown.map(x=>c.tab==='rockets'?catalogRocketCard(x):c.tab==='telescopes'?catalogTelescopeCard(x):catalogItemCard(x)).join('')}</div>
      ${list.length>c.shown?`<div class="actions" style="justify-content:center;margin-top:26px">
-       <button class="btn" id="catMore">${esc(catT().more)} (${esc(S.lang==='ko'?`남은 ${fmtNum(list.length-shown.length)}종 중 ${fmtNum(Math.min(48,list.length-shown.length))}종 더`:`${fmtNum(Math.min(48,list.length-shown.length))} more of ${fmtNum(list.length-shown.length)} remaining`)})</button></div>`:''}`
+       <button class="btn" id="catMore">${esc(catT().more)} (${esc(S.lang==='ko'?`남은 ${fmtNum(list.length-shown.length)}종 중 ${fmtNum(Math.min(12,list.length-shown.length))}종 더`:`${fmtNum(Math.min(12,list.length-shown.length))} more of ${fmtNum(list.length-shown.length)} remaining`)})</button></div>`:''}`
    :`<div class="empty"><p>${esc(catT().empty)}</p></div>`}
  </div>`;
  const shopTab=el.querySelector('[data-cat-shop]');
  if(shopTab)shopTab.onclick=()=>{location.hash='#/shop'};
  el.querySelectorAll('[data-cat-tab]').forEach(b=>b.onclick=()=>{
   if(c.tab===b.dataset.catTab)return;
-  c.tab=b.dataset.catTab;c.shown=48;try{localStorage.setItem('fl-cat-tab',c.tab)}catch(e){}
+  c.tab=b.dataset.catTab;c.shown=12;try{localStorage.setItem('fl-cat-tab',c.tab)}catch(e){}
   /* 탭 전환 시 이전 탭 필터·패널 상태 잔존 방지: 전부 초기화하고 필터 패널 닫기 */
   c.q='';c.tier='';c.rarity='';c.category='';c.sort='default';c.ownedOnly=false;
   if(S.filterOpen)S.filterOpen.catalog=false;
   renderCatalog();
  });
- bindFilterSearch('catSearch',v=>{c.q=v;c.shown=48;renderCatalog()});
- const bind=(id,key)=>{const n=$(id);if(n)n.onchange=()=>{c[key]=n.value;c.shown=48;renderCatalog()}};
+ bindFilterSearch('catSearch',v=>{c.q=v;c.shown=12;renderCatalog()});
+ const bind=(id,key)=>{const n=$(id);if(n)n.onchange=()=>{c[key]=n.value;c.shown=12;renderCatalog()}};
  bind('catTier','tier');bind('catCategory','category');bind('catRarity','rarity');bind('catSort','sort');
  const owned=$('catOwned');
- if(owned)owned.onchange=()=>{c.ownedOnly=owned.checked;c.shown=48;renderCatalog()};
+ if(owned)owned.onchange=()=>{c.ownedOnly=owned.checked;c.shown=12;renderCatalog()};
  const reset=$('catReset');
  if(reset)reset.onclick=()=>{c.q='';c.tier='';c.rarity='';c.category='';c.sort='default';
-  c.ownedOnly=false;c.shown=48;renderCatalog()};
+  c.ownedOnly=false;c.shown=12;renderCatalog()};
  const catRetry=$('catRetry');
  if(catRetry)catRetry.onclick=()=>{c.rockets=null;c.items=null;loadCatalog()};
  const more=$('catMore');
- if(more)more.onclick=()=>{c.shown+=48;renderCatalog()};
+ if(more)more.onclick=()=>{c.shown+=12;renderCatalog()};
  el.querySelectorAll('[data-craft-variant]').forEach(b=>
   b.onclick=()=>craftVariant(b.dataset.craftVariant));
  bindTeleport(el);bindTelescopes(el);
@@ -15564,8 +15713,9 @@ function renderShop(){
   if(sec){const top=Math.max(0,el.scrollTop+sec.getBoundingClientRect().top-el.getBoundingClientRect().top-12);
    el.scrollTo({top,behavior:fxReduced()?'auto':'smooth'});S.inviteScrollUntil=0;}
  }
+ foldSections('view-shop');
 }
-function gotoInvite(){
+function gotoInvite(){document.querySelectorAll('#view-shop details.fold-sec').forEach(d=>{if(d.querySelector('[data-invite],.invite-box,#inviteBox'))d.open=true});
  S.inviteScrollUntil=Date.now()+4000;
  if(S.route==='shop'){if(S.shop)renderShop();else refreshShop();}
  else location.hash='#/shop';
@@ -15664,6 +15814,7 @@ function openLegal(kind){
     <button type="button" data-legal="privacy">${esc(commT().legalPrivacy)}</button>
     <button type="button" data-report-open-modal>${esc(reportT().btn)}</button>
    </div></div></div>`;
+ syncHelpLayer(back);
  back.classList.add('on');
  back.querySelector('.help-close').onclick=closeHelp;
  requestAnimationFrame(()=>back.querySelector('.help-close')?.focus());
@@ -16188,6 +16339,7 @@ function renderNotes(){
    notice(c.blocked);S.notesData=await api('/api/notes');renderNotes();
   }catch(e){notice(e.message);b.disabled=false}
  });
+ foldSections('view-notes');
 }
 async function enterStation(){
  showView('station');
@@ -16711,7 +16863,7 @@ function b5EnergyPips(){
  const max=S.energy?.energy_max||12;
  const val=now+'/'+max;
  const paint=div=>{
-  div.innerHTML=`<span class="b5-energy-label">${b5t('관측 에너지','Observation energy')}</span><span class="b5-energy-icon" aria-hidden="true">⚡</span><span class="b5-energy-pips" aria-hidden="true">${Array.from({length:max},(_,i)=>`<i class="${i<now?'on':''}"></i>`).join('')}</span> <b>${val}</b><span class="b5-energy-help" aria-hidden="true">?</span>`;
+  div.innerHTML=`<span class="b5-energy-label">${b5t('관측 에너지','Observation energy')}</span><span class="b5-energy-icon" aria-hidden="true">⚡</span><span class="b5-energy-pips" aria-hidden="true">${Array.from({length:max},(_,i)=>`<i class="${i<now?'on':''}"></i>`).join('')}</span> <b>${val}</b>`;
   div.dataset.energyVal=val;
  };
  const existing=host.querySelector('.b5-energy');
@@ -16740,23 +16892,23 @@ async function b5Panel(viewId,path,render){
  const box=document.createElement('section');box.className='b5-panel b5-fadein';box.dataset.b5panel=path;
  box.innerHTML=`<h3>${b5t('불러오는 중…','Loading…')}</h3>`;
  page.appendChild(box);
- try{const d=await api(path);box.innerHTML=render(d)}catch(e){box.innerHTML=`<h3>${b5t('준비 중입니다','Coming soon')}</h3><p>${b5t('이 패널은 아직 서버에서 불러오지 못했습니다. 잠시 후 다시 확인해 주세요.','This panel could not be loaded yet. Please check again soon.')}</p>`}
+ try{const d=await api(path);box.innerHTML=render(d)}catch(e){box.remove()}
 }
 const b5Bar=(pct,label)=>{const n=Math.max(0,Math.min(100,Math.round(Number(pct)||0)));
  return `<div class="b5-bar" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${n}" aria-valuetext="${n}%"><i style="width:${n}%"></i></div>`};
 function b5DivisionHTML(d){const v=d.division||{};
- return `<h3>🏆 ${b5t('시즌 디비전','Season Division')} · ${esc((b5ko()?v.name_ko:v.name_en)||v.name_en||v.name_ko||'')}</h3>
+ return `<details class="b5-acc"><summary class="mine-acc-head"><h2>${b5t('시즌 디비전','Season Division')} · ${esc((b5ko()?v.name_ko:v.name_en)||v.name_en||v.name_ko||'')}</h2><span class="chev"></span></summary>
  ${b5Bar(v.progress_pct,b5t('시즌 디비전 진행률','Season division progress'))}
  <p>${b5t('디비전 점수 (발견 1회 100점 · 선착 1회 250점, 주간 리그 점수와 별도)','Division score (100/discovery · 250/arrival, separate from league score)')} ${fmtNum(v.score||0)}${v.next?` · ${b5ko()?v.next.name_ko:v.next.name_en} ${b5t('까지','in')} ${fmtNum(v.next.remaining)}`:''}</p>
- <div class="b5-grid">${(d.divisions||[]).map(x=>`<div class="b5-stat"><b>${b5ko()?x.name_ko:x.name_en}</b>${fmtNum(x.min)}+</div>`).join('')}</div>`}
+ <div class="b5-grid">${(d.divisions||[]).map(x=>`<div class="b5-stat"><b>${b5ko()?x.name_ko:x.name_en}</b>${fmtNum(x.min)}+</div>`).join('')}</div></details>`}
 function b5GuildGoalHTML(d){return `<details class="guild-goal" open><summary class="mine-acc-head"><h2>${b5t('탐사단 공동 목표','Guild Weekly Goal')}</h2><span class="chev" aria-hidden="true"></span></summary>
  <div class="b5-grid">${(d.tiers||[]).map(g=>`<div class="b5-stat"><b>${g.tier}${b5t('단계','')} ${g.done?'✓':''}</b>
  ${b5t('발견','Discoveries')} ${g.discoveries_now}/${g.discoveries} · ${b5t('도착','Arrivals')} ${g.arrivals_now}/${g.arrivals}
  ${b5Bar(g.progress_pct,`${b5t('탐사단 공동 목표','Guild weekly goal')} ${g.tier}${b5t('단계','')} ${b5t('진행률','progress')}`)}</div>`).join('')}</div>
  ${d.guest?`<p>${b5t('로그인 후 탐사단에 가입하면 공동 목표가 시작됩니다.','Join a guild after login to start the goal.')}</p>`:''}</details>`}
-function b5SetsHTML(d){return `<h3>🧩 ${b5t('수집 세트','Collection Sets')}</h3>
+function b5SetsHTML(d){return `<details class="b5-acc"><summary class="mine-acc-head"><h2>${b5t('수집 세트','Collection Sets')}</h2><span class="chev"></span></summary>
  <div class="b5-grid">${(d.sets||[]).map(s=>`<div class="b5-stat"><b>${b5ko()?s.name_ko:s.name_en} ${s.done?'✓':''}</b>
- ${s.now}/${s.need}${b5Bar(s.progress_pct,`${(b5ko()?s.name_ko:s.name_en)||s.name_en||s.name_ko||''} ${b5t('진행률','progress')}`)}</div>`).join('')}</div>`}
+ ${s.now}/${s.need}${b5Bar(s.progress_pct,`${(b5ko()?s.name_ko:s.name_en)||s.name_en||s.name_ko||''} ${b5t('진행률','progress')}`)}</div>`).join('')}</div></details>`}
 function b5InjectPanels(){
  if(S.route==='ranking')b5Panel('view-ranking','/api/season/division',b5DivisionHTML);
  if(S.route==='guild')b5Panel('view-guild','/api/guilds/goal',b5GuildGoalHTML);
@@ -16903,7 +17055,7 @@ let b5Frames=0,b5FrameT=performance.now();
 
 /* BATCH5 tools */
 function b5ToolsHTML(){
- return `<h3>🧭 ${b5t('탐사 도구','Explorer Tools')}</h3><div class="b5-grid">
+ return `<h3>${b5t('탐사 도구','Explorer Tools')}</h3><div class="b5-grid">
  <div class="b5-stat"><b>${b5t('항행 계산기','Voyage Calculator')}</b>
   <label>${b5t('거리(광년)','Distance (ly)')} <input id="b5Ly" type="number" inputmode="decimal" value="124" min="1" max="3000"></label>
   <label>${b5t('로켓 속도','Rocket speed')} <input id="b5Spd" type="number" inputmode="decimal" value="1.19" step="0.01" min="1" max="1.52"></label>
@@ -16937,6 +17089,7 @@ function b5BindTools(box){
  showC();q('b5ConstBtn').onclick=()=>{b5ConstIdx++;showC()};
 }
 function b5InjectTools(){
+ return; /* 반쪽 도구 패널 제거: 성장·보상 핵심만 */
  if(S.route!=='mine'||mineTab()!=='growth')return;
  const view=$('view-'+S.route);if(!view||view.querySelector('.b5-tools'))return;
  const page=view.querySelector('.list-page');
@@ -16962,7 +17115,7 @@ document.addEventListener('click',()=>b5Clicks++,true);
 setInterval(()=>{b5Routes.add(S.route)},1000);
 function b5SessionHTML(){
  const mins=Math.max(1,Math.round((Date.now()-b5Start)/60000));
- return `<h3>📊 ${b5t('이번 세션','This Session')}</h3><div class="b5-grid">
+ return `<h3>${b5t('이번 세션','This Session')}</h3><div class="b5-grid">
  <div class="b5-stat"><b>${mins}${b5t('분','m')}</b>${b5t('탐사 시간','Time')}</div>
  <div class="b5-stat"><b>${b5Clicks}</b>${b5t('조작 횟수','Actions')}</div>
  <div class="b5-stat"><b>${b5Routes.size}</b>${b5t('방문 화면','Screens visited')}</div>
@@ -16970,6 +17123,7 @@ function b5SessionHTML(){
  <button class="btn" id="b5Export">${b5t('내 기록 내보내기 (JSON)','Export my data (JSON)')}</button>`;
 }
 function b5InjectSession(){
+ return; /* 세션 통계 반쪽 패널 제거 */
  if(S.route!=='mine'||mineTab()!=='growth')return;const view=$('view-mine');
  if(!view||view.querySelector('.b5-session'))return;
  const page=view.querySelector('.list-page');
@@ -16991,7 +17145,7 @@ function b5CatalogChips(){
  const bar=document.createElement('div');bar.className='b5-cat-chips';bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:10px 0';
  const tab=view.querySelector('[data-cat-tab][aria-selected="true"]')?.dataset.catTab||'rockets';
  /* DOM 숨김이 아니라 실제 필터 상태를 바꾼다 — 표시 개수(48) 밖 항목도 걸린다 */
- const apply=patch=>{Object.assign(S.catalog,{shown:48,q:'',tier:'',category:'',rarity:'',ownedOnly:false,sort:'default'},patch);renderCatalog()}; /* 전체 칩이 이전 정렬(고속 등)을 남기지 않게 */
+ const apply=patch=>{Object.assign(S.catalog,{shown:12,tier:'',category:'',rarity:'',ownedOnly:false,sort:'default'},patch);renderCatalog()}; /* 전체 칩이 이전 정렬(고속 등)을 남기지 않게 */
  const base=[[b5t('전체','All'),()=>apply({rarity:'',ownedOnly:false})],
   [b5t('전설','Legendary'),()=>apply({rarity:'legendary',ownedOnly:false})],
   [b5t('보유 중','Owned'),()=>apply({ownedOnly:true})]];
@@ -16999,8 +17153,9 @@ function b5CatalogChips(){
   :tab==='telescopes'?[[b5t('고배율','High zoom'),()=>apply({sort:'zoom',shown:100})]]
   :[[b5t('에픽','Epic'),()=>apply({rarity:'epic',ownedOnly:false})]];
  const chips=[...base,...extra];
- chips.forEach(([label,fn])=>{const b=document.createElement('button');b.className='btn';b.textContent=label;
-  b.onclick=fn;bar.appendChild(b)});
+ const cur=S.catalog;const active=[!cur.rarity&&!cur.ownedOnly&&cur.sort==='default',cur.rarity==='legendary',!!cur.ownedOnly,cur.sort==='speed'||cur.sort==='zoom'||cur.rarity==='epic'];
+ chips.forEach(([label,fn],i)=>{const b=document.createElement('button');b.className='btn'+(active[i]?' gold':'');b.textContent=label;
+  b.setAttribute('aria-pressed',String(!!active[i]));b.onclick=fn;bar.appendChild(b)});
  const anchor=view.querySelector('.filter-bar');
  if(anchor)anchor.before(bar);
  else (view.querySelector('.list-page')||view).prepend(bar);
@@ -17037,6 +17192,7 @@ setInterval(()=>{if(S.route==='planet'&&S.current?.name){
  if(rec[0]!==S.current.name){rec=[S.current.name,...rec.filter(x=>x!==S.current.name)].slice(0,8);
   localStorage.setItem('fl-b5-recent',JSON.stringify(rec));}}},3000);
 function b5RecentInject(){
+ return; /* 눌리지 않는 최근 칩 제거 */
  if(S.route!=='mine'||mineTab()!=='planets')return;const view=$('view-mine');
  if(!view||view.querySelector('.b5-recent'))return;
  const page=view.querySelector('.list-page');
@@ -17044,7 +17200,7 @@ function b5RecentInject(){
  let rec=[];try{rec=JSON.parse(localStorage.getItem('fl-b5-recent')||'[]')}catch(e){}
  if(!rec.length)return;
  const box=document.createElement('section');box.className='b5-panel b5-recent';
- box.innerHTML=`<h3>🕘 ${b5t('최근 본 행성','Recently Viewed')}</h3>`+
+ box.innerHTML=`<h3>${b5t('최근 본 행성','Recently Viewed')}</h3>`+
   rec.map(n=>`<span class="b5-chip">${esc(n)}</span>`).join(' ');
  page.appendChild(box);
 }
