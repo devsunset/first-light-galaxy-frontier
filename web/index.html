@@ -946,7 +946,9 @@ body.scope-full-open{overflow:hidden}
 .gcard.tier-5{--tc:#e0a458;--tc-rgb:224,164,88}.gcard.tier-6{--tc:var(--accent);--tc-rgb:232,201,122}
 .gcard.rar-common{--tc:#9aa7b8;--tc-rgb:154,167,184}.gcard.rar-rare{--tc:#7cc4e8;--tc-rgb:124,196,232}
 .gcard.rar-epic{--tc:#a58fd6;--tc-rgb:165,143,214}.gcard.rar-legendary{--tc:#e8c97a;--tc-rgb:232,201,122}
-.gc-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.gc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+.gc-top .tier-chip{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.gc-top .badge{flex:0 0 auto}
 .tier-chip{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.18em;color:var(--tc);
  border:1px solid rgba(var(--tc-rgb),.75);background:rgba(var(--tc-rgb),.22);font-weight:600;border-radius:999px;padding:4px 10px;white-space:nowrap}
 .badge{font-family:var(--mono);font-size:11px;letter-spacing:.1em;border-radius:999px;padding:4px 10px;white-space:nowrap;
@@ -2622,6 +2624,9 @@ html[data-effects="minimal"] *{animation:none!important;transition:none!importan
  border-color:rgba(255,240,205,.8);box-shadow:0 7px 20px rgba(var(--accent-rgb),.38)}
 .settings-opt small{display:block;font-size:11.5px;font-weight:600;opacity:.75;margin-top:2px}
 .settings-opt>span{text-align:center}
+/* 테마 점은 왼쪽에 고정해 글자가 버튼 정중앙에 오게 한다 */
+.settings-opt:has(.theme-dot){position:relative}
+.settings-opt .theme-dot{position:absolute;left:14px;top:50%;transform:translateY(-50%)}
 .settings-actions .btn,.legal-links button{justify-content:center;text-align:center}
 .settings-grid>.b5-settings.b5-panel{grid-column:1/-1;margin:0;padding:15px 16px;border-radius:16px;height:auto}
 .settings-grid>.b5-settings h3{font-size:15px;font-weight:900;color:var(--accent-text);margin:0 0 6px}
@@ -6197,7 +6202,7 @@ button.hub-tile:active{transform:translateY(1px)}
 #view-mine .mine-stat-chips .cur{width:100%;min-width:0;min-height:48px;box-sizing:border-box;
  display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font:inherit;
  white-space:nowrap;overflow:hidden}
-#view-mine .mine-stat-chips .cur label{overflow:hidden;text-overflow:ellipsis}
+#view-mine .mine-stat-chips .cur label{overflow:hidden;text-overflow:ellipsis;font-size:10.5px;letter-spacing:.02em}
 .mine-tabs{margin:0;width:100%;box-sizing:border-box}
 .mine-tabs button{min-height:48px;display:flex;align-items:center;justify-content:center}
 .mine-tabs button small{display:none}
@@ -6477,6 +6482,7 @@ button.collection-grade.active .cg-stats{border-color:rgba(232,201,122,.5)}
 }
 
 .notif-panel .today-strip{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.notif-panel .today-chip:last-child:nth-child(odd){grid-column:auto}
 .report-actions .btn:last-child:nth-child(3){grid-column:1/-1}
 .settings-opts:has(>:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
 .settings-opts:has(>:nth-child(3):last-child) .settings-opt{font-size:13px;padding:8px}
@@ -6496,7 +6502,9 @@ button.collection-grade.active .cg-stats{border-color:rgba(232,201,122,.5)}
 #helpBack{z-index:230}
 .help-topic{display:none}
 .help-topic.active{display:block}
-.flight-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.flight-stats{grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,.85fr))}
+.flight-stat span{word-break:keep-all}
+@media(max-width:430px){.flight-stat strong{font-size:17px}}
 .legal-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .legal-links:has(>:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
 .legal-links button{width:100%}
@@ -6722,8 +6730,8 @@ body[data-view="market"] .scrim{opacity:.82}
  color:#ffe9bb;border:1px solid rgba(232,201,122,.42);
  background:linear-gradient(160deg,rgba(232,201,122,.16),rgba(7,11,18,.88))}
 .market-lead b{color:#fff}
-/* 하단 메뉴 7개(장터 추가): 탐사 장비 라벨이 잘리지 않게 */
-#tabbar button{font-size:11px!important;letter-spacing:0;padding-inline:1px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* 하단 메뉴 7개(장터 추가): 탐사 장비·RANKING 라벨이 잘리지 않게 */
+#tabbar button{font-size:10px!important;letter-spacing:0;padding-inline:1px;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #view-market .list-page{gap:8px}
 /* 거래소 매물 (2026-12-25): 로켓/탐사권을 바로 고르고, 매물은
    1열 가로 카드로 보여 가격·판매자·구매 버튼이 첫 화면에 들어오게 한다. */
@@ -7302,7 +7310,7 @@ html[data-font] #bootSkeleton .boot-logo .boot-logo-sub{letter-spacing:11px!impo
  border:1px solid rgba(200,216,238,.22);background:rgba(7,10,16,.96);
  box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 16px 38px rgba(0,0,0,.45)}
 #view-ranking .rank-col-head,#view-ranking .rank-row{display:grid;align-items:center;
- grid-template-columns:42px 42px minmax(0,1fr) 56px;gap:8px;padding:0 13px}
+ grid-template-columns:42px 42px minmax(0,1fr) minmax(68px,auto);gap:8px;padding:0 13px}
 #view-ranking .rank-col-head{min-height:36px;font-size:11px;font-weight:800;letter-spacing:.06em;
  color:var(--faint);background:rgba(255,255,255,.045);border-bottom:1px solid rgba(200,216,238,.16)}
 #view-ranking .rank-col-head span:first-child{text-align:center}
@@ -7355,9 +7363,9 @@ html[data-font] #bootSkeleton .boot-logo .boot-logo-sub{letter-spacing:11px!impo
 #view-ranking .rank-sub{margin-top:1px;font-size:11.5px;letter-spacing:-.02em;line-height:1.45;color:var(--muted);
  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #view-ranking .rank-score{text-align:right}
-#view-ranking .rank-score b{display:block;font-family:var(--mono);font-size:22px;line-height:1.15;
+#view-ranking .rank-score b{display:block;font-family:var(--mono);font-size:19px;white-space:nowrap;line-height:1.15;
  color:var(--tc);text-shadow:0 0 16px rgba(var(--tc-rgb),.35)}
-#view-ranking .rank-row.top1 .rank-score b{font-size:26px}
+#view-ranking .rank-row.top1 .rank-score b{font-size:22px}
 #view-ranking .rank-score span{display:block;margin-top:1px;font-size:10.5px;font-weight:700;
  letter-spacing:.05em;color:var(--faint);white-space:nowrap}
 #view-ranking .rank-more{margin-top:12px}
@@ -7367,7 +7375,7 @@ html[data-font] #bootSkeleton .boot-logo .boot-logo-sub{letter-spacing:11px!impo
  #view-ranking .ranking-page{padding-inline:20px}
  #view-ranking .rank-head-copy{padding:20px 22px 14px}
  #view-ranking .rank-head h1{font-size:38px}
- #view-ranking .rank-col-head,#view-ranking .rank-row{grid-template-columns:56px 52px minmax(0,1fr) 84px;padding-inline:18px}
+ #view-ranking .rank-col-head,#view-ranking .rank-row{grid-template-columns:56px 52px minmax(0,1fr) minmax(96px,auto);padding-inline:18px}
  #view-ranking .rank-avatar{width:48px;height:48px}
  #view-ranking .rank-name{font-size:18px}
 }
@@ -7769,7 +7777,7 @@ html,body{overflow-x:clip}
 <script>
 /* ════════════════ FIRST LIGHT — 조준 탐사 · 발사 상태 기계 · 보관함 ════════════════ */
 const I18N={
-ko:{nav:{hunt:"탐사",mine:"보관함",event:"이벤트",catalog:"탐사 장비",market:"장터",ranking:"랭킹",station:"정거장"},sector:"섹터 01",huntTitle:"신호를 추적하세요",
+ko:{nav:{hunt:"탐사",mine:"보관함",event:"이벤트",catalog:"탐사 장비",market:"장터",ranking:"순위",station:"정거장"},sector:"섹터 01",huntTitle:"신호를 추적하세요",
 gradeLabel:g=>`신호 등급 ${g}/12 — 높을수록 발견 보상 증가`,sectorName:n=>`섹터 ${String(n).padStart(2,"0")}${n>=4?" · 먼 우주":""}`,sectorLocked:(n,req,cur)=>`섹터 ${n}까지 발견 ${req-cur}회 더`,sectorDeep:"먼 우주 — 이론상 천체만 포착됩니다",sectorMix:"실측+이론 신호",badgeTheoretical:"이론상 천체",badgeObserved:"실측",descTheoretical:p=>`${p.host_name||'모항성'}를 도는 이론상 천체입니다. 실제 관측 목록 너머의 세계를, 외계행성 관측 분포를 따라 만들어 냈습니다.`,impressionTheoretical:"이론 모델 기반 상상도",
 aim:"조준",list:"목록",signal:"신호",dist:"거리",temp:"온도",method:"발견 방식",unknown:"미측정",
 clueHead:"신호 단서",clueWait:"거리·온도·발견 방식 단서는 처음부터 공개됩니다. 단서를 보고 신호를 골라 조준하세요. 화면을 드래그해 이동하고, 휠이나 두 손가락으로 확대할 수 있습니다.",
@@ -7890,9 +7898,9 @@ emptyDiscoveries:"아직 발견 기록이 없습니다. 신호를 포착해 발�
 emptyCta:"신호 탐사하러 가기",
 windowLeft:d=>`우선 발사 기간 ${d} 남음`,windowClosed:"우선 발사 기간 종료 — 누구나 발사할 수 있습니다",
 claimedAt:d=>`${d} 확보`,discoveredAt:d=>`${d} 발견`,etaShort:d=>`${d} 도착`,
-rankTitle:"랭킹",rankSub:"보유 행성의 희귀도가 높을수록 점수가 크게 오릅니다. 이론상 천체는 점수가 절반으로 반영됩니다.",
+rankTitle:"순위",rankSub:"보유 행성의 희귀도가 높을수록 점수가 크게 오릅니다. 이론상 천체는 점수가 절반으로 반영됩니다.",
 rankNums:(c,d,w)=>`<span class="unit">보유 <b>${c}</b></span> · <span class="unit">발견 <b>${d}</b></span> · <span class="unit">도착 승리 <b>${w}</b></span>`,
-rankEmpty:"아직 기록이 없습니다. 첫 발견자가 랭킹의 첫 줄에 오릅니다.",
+rankEmpty:"아직 기록이 없습니다. 첫 발견자가 순위 첫 줄에 오릅니다.",
 rankKicker:"GALAXY FRONTIER · 명예의 전당",rankCaptains:"탐사대장",rankTotalHeld:"확보된 세계",rankTotalFound:"발견 기록",
 rankChampion:"챔피언",rankPlace:n=>`${n}위`,rankPodium:"상위 탐사대장",rankRest:"전체 순위",rankRestCount:(n,total)=>total!=null&&total>n?`${n} / ${total}명의 탐사대장`:`${n}명의 탐사대장`,rankMyPlace:"내 순위",
 rankOpenSeat:"빈 자리",rankOpenSeatSub:"다음 탐사대장의 이름이 이곳에 새겨집니다.",
@@ -8212,7 +8220,7 @@ function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return
 function hashStr(str){let h=2166136261>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const fmtNum=v=>(v==null||isNaN(v))?'—':Number(v).toLocaleString(S.lang==='ko'?'ko-KR':'en-US');
-function etaText(sec){if(!Number.isFinite(sec))return'—';sec=Math.max(0,Math.round(sec));const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),s=sec%60;
+function etaText(sec){if(!Number.isFinite(sec))return'—';sec=sec>0?Math.max(1,Math.round(sec)):0;const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),s=sec%60;
  if(d)return`${d}${t().day} ${h}${t().hour}`;if(h)return`${h}${t().hour} ${m}${t().min}`;if(m)return`${m}${t().min} ${s}${t().sec}`;return`${s}${t().sec}`}
 function dateTimeText(ms){const d=new Date(ms);if(isNaN(d))return'—';
  return d.toLocaleString(S.lang==='ko'?'ko-KR':'en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})}
@@ -9541,8 +9549,8 @@ function signalCardHTML(sg,i,revealed,status){
    <span class="sig-rate" style="color:${gradeColor(sg.grade)}">${esc(t().successRateLabel(Math.round(signalRate(sg)*100)))}</span></span>
   <span class="sig-stats">
    <span class="sig-stat"><b class="sig-status-inline">${status}</b></span>
-   ${stat(t().dist,sg.distBand+' '+t().ly)}
-   ${stat(t().temp,sg.tempBand)}
+   ${stat(t().dist,(sg.distBand??t().unknown)+' '+t().ly)}
+   ${stat(t().temp,sg.tempBand??t().unknown)}
    ${stat(t().method,methodText(sg.method))}
   </span>
   <span class="sig-strength-wrap"><span class="sig-strength-label">${S.lang==='ko'?'신호 강도':'Signal strength'} <b class="sig-strength-pct">${Math.round(clamp(100-((sg._d==null?2.1:sg._d)/4.2),3,96))}%</b></span><span class="sig-strength" role="progressbar" aria-valuenow="${Math.round(clamp(100-((sg._d==null?2.1:sg._d)/4.2),3,96))}" aria-label="${S.lang==='ko'?'신호 강도':'Signal strength'}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.round(clamp(100-((sg._d==null?2.1:sg._d)/4.2),3,96))}%"></i></span></span>
@@ -9690,8 +9698,8 @@ function showAttemptConfirm(index,errorMsg){
   <div class="attempt-clues">
    <span>${esc(t().signal)} ${esc(sigLabel(index,sig))}</span>
    <span>${esc(t().gradeLabel(sig.grade||1).split(' —')[0])}</span>
-   <span>${esc(t().dist)} ${esc(sig.distBand)} ${esc(t().ly)}</span>
-   <span>${esc(t().temp)} ${esc(sig.tempBand)}</span>
+   <span>${esc(t().dist)} ${esc(sig.distBand??t().unknown)} ${esc(t().ly)}</span>
+   <span>${esc(t().temp)} ${esc(sig.tempBand??t().unknown)}</span>
    <span>${esc(t().method)} ${esc(methodText(sig.method))}</span>
   </div>
   <p>${esc(t().attemptDesc(rate,curEnergy()))}</p>
@@ -10222,7 +10230,7 @@ async function loadSignals(rescan=false){
    chart_x:typeof sg.chart_x==='number'?sg.chart_x:fallback[i].x,
    chart_y:typeof sg.chart_y==='number'?sg.chart_y:fallback[i].y,
    ra:sg.ra,dec:sg.dec,
-   distBand:sg.distance_band??t().unknown,tempBand:sg.temp_band??t().unknown,
+   distBand:sg.distance_band??null,tempBand:sg.temp_band??null,
    method:sg.discovery_method,grade:sg.signal_grade||1,success_rate:sg.success_rate,failCount:0,raw:sg})));
   scopeInitWorld('scan:'+d.scan_id);
   centerScopeNearFirstSignal();
@@ -10519,6 +10527,11 @@ function bindTelescopes(root){
  (root||document).querySelectorAll('[data-tele-craft]').forEach(b=>{
   b.onclick=async()=>{
    if(!S.user){openAuth();return}
+   const tx=(S.telescopes||[]).find(x=>x.id===b.dataset.teleCraft);
+   if(tx&&!await confirmDialog(S.lang==='ko'?'망원경 제작':'Craft telescope',
+    S.lang==='ko'?`${telescopeName(tx)}을(를) 크레딧 ${fmtNum(tx.craft_credits||0)} · 조각 ${fmtNum(tx.craft_shards||0)}에 제작하시겠습니까?`
+     :`Craft ${telescopeName(tx)} for ${fmtNum(tx.craft_credits||0)} credits · ${fmtNum(tx.craft_shards||0)} shards?`,
+    S.lang==='ko'?'제작':'Craft'))return;
    b.disabled=true;
    try{const d=await api('/api/telescopes/craft',{method:'POST',
      body:JSON.stringify({telescope_id:b.dataset.teleCraft,idempotency_key:crypto.randomUUID()})});
@@ -10879,6 +10892,8 @@ function bindModeToggle(){
 }
 function renderHuntLoading(){
  $('view-hunt').innerHTML=huntShell(`<p class="desc" style="margin-top:28px">${t().scanning}</p>`);
+ /* 로딩 중에도 조준경을 유지해 사라졌다 나타나는 떨림을 막는다 */
+ renderScopeSide();
  bindModeToggle();
 }
 function renderHuntError(e){
@@ -11636,7 +11651,9 @@ function nicknameHTML(){
  const by=claim?.nickname_by||disc?.discoverer_name||null;
  let html='';
  if(nick)html+=`<div class="nickname-line">${esc(t().nicknameBy(nick,by))}${by?`<span class="by">${esc(t().nicknameNamedBy(by))}</span>`:''}</div>`;
- if(S.user&&disc?.is_discoverer){
+ if(S.user?.is_test&&disc?.is_discoverer){
+  html+=`<p class="hint">${S.lang==='ko'?'테스트 계정은 발견·소유·별칭이 기록되지 않습니다.':'Test accounts do not record discoveries, ownership, or nicknames.'}</p>`;
+ }else if(S.user&&disc?.is_discoverer){
   html+=`<div class="nickname-edit">
    <input id="nicknameInput" type="text" maxlength="24" value="${esc(nick||'')}"
      placeholder="${esc(t().nicknamePlaceholder)}" aria-label="${esc(t().nicknamePlaceholder)}">
@@ -12250,6 +12267,19 @@ function updateFlightScreen(now=nowMs()){
   :`${rocketNameText} is flying toward the target planet.`;
  $('flightEtaLabel').textContent=ko?'도착까지':'ARRIVAL IN';
  $('flightEta').textContent=remain>0?etaText(remain):(ko?'판정 중':'Checking');
+ /* 도착 시각이 지나면 정산을 조회해 비행 화면이 판정 중에 고정되지 않게 한다 */
+ if(remain<=0&&S.user&&!updateFlightScreen._settling){
+  updateFlightScreen._settling=true;
+  pollMissions(true).catch(()=>{}).finally(()=>{
+   updateFlightScreen._settling=false;
+   const still=S.enroute.some(m=>m.id===flightMission?.id||m.body_id===flightTransit?.bodyId);
+   if(!still&&S.enrouteConfirmed&&!$('flightScreen').hidden){
+    hideFlightScreen();
+    notice(ko?'로켓이 도착했습니다. 결과를 확인해 주세요.':'Your rocket has arrived. Check the result.');
+    refreshSummary().catch(()=>{});
+   }
+  });
+ }
  $('flightArrival').textContent=ko?`도착 ${dateTimeText(tr.eta)}`:`Arrives ${dateTimeText(tr.eta)}`;
  $('flightRankLabel').textContent=ko?'현재 순위':'CURRENT RANK';
  $('flightRank').textContent=rank?(ko?`${rank}위`:`#${rank}`):(ko?'집계 중':'Pending');
@@ -13194,6 +13224,7 @@ function mineFilterBarHTML(counts){
   <div class="filter-row">
    ${filterField('mineSearch',ft.search,
      `<input id="mineSearch" type="search" placeholder="${esc(searchPh)}" value="${esc(f.q)}">`,'grow')}
+   ${f.grade?`<button type="button" class="chip grade-filter-chip" id="mineGradeClear" aria-label="${S.lang==='ko'?`등급 G${esc(f.grade)} 필터 해제`:`Clear grade G${esc(f.grade)} filter`}">${S.lang==='ko'?'등급':'Grade'} G${esc(f.grade)} ✕</button>`:''}
    ${filterExpandBtn('mine',activeN)}
    <div class="filter-more">
    ${mineTab()==='market'?'':filterField('mineKind',ft.kind,selectHTML('mineKind',kindOpts,f.kind),'half')}
@@ -13225,6 +13256,8 @@ function bindMineFilter(root){
  bind('mineKind','kind');bind('mineTier','tier');bind('mineRarity','rarity');
  const kindSel=$('mineKind');if(kindSel){const prev=kindSel.onchange;kindSel.onchange=e=>{prev?.(e);if(f.kind!=='all')S.mineTab=mineTabForKind(f.kind)};}
  bind('mineOrigin','origin');bind('mineSort','sort');
+ const gc=$('mineGradeClear');
+ if(gc)gc.onclick=()=>{f.grade='';rerenderMarketOrMine()};
  const reset=$('mineReset');
  if(reset)reset.onclick=()=>{S.mineFilter={q:'',kind:mineTab()==='market'?marketKind():'all',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
   if(mineTab()==='market'&&marketKind()==='planetMarket'&&typeof syncPlanetMarketFilter==='function')syncPlanetMarketFilter(true);
@@ -13537,6 +13570,10 @@ function hangarHTML(guest=false){
 }
 async function craftRocket(tier){
  if(S.craftBusy)return;
+ if(!await confirmDialog(S.lang==='ko'?'로켓 제작':'Craft rocket',
+  S.lang==='ko'?`T${tier} 로켓을 제작하시겠습니까? 제작 비용이 차감됩니다.`
+   :`Craft a T${tier} rocket? The craft cost will be charged.`,
+  S.lang==='ko'?'제작':'Craft'))return;
  S.craftBusy=tier;renderMine();
  try{
   const d=await api('/api/rockets/craft',{method:'POST',body:JSON.stringify({
@@ -13725,6 +13762,17 @@ async function itemMarketAction(kind,id){
   if(!itemId||!Number.isInteger(qty)||qty<1||qty>999||!Number.isFinite(price)||price<10){
    notice(ko?'수량은 1개 이상, 가격은 10크레딧 이상 입력해 주세요.'
     :'Enter a quantity of at least 1 and a price of at least 10 credits.',{replace:true});
+   return;
+  }
+  const inv=(S.inventory||[]).find(x=>x.item_id===itemId);
+  if(inv&&qty>(inv.quantity||0)){
+   notice(ko?`보유 수량 ${fmtNum(inv.quantity||0)}개까지만 등록할 수 있습니다.`
+    :`You can list at most ${fmtNum(inv.quantity||0)} (your owned quantity).`,{replace:true});
+   return;
+  }
+  if(inv?.equipped&&qty>=(inv.quantity||0)){
+   notice(ko?'장착 중인 마지막 1개는 등록할 수 없습니다. 다른 아이템을 장착하거나 수량을 줄여 주세요.'
+    :'Your last equipped copy cannot be listed. Equip another item or reduce the quantity.',{replace:true});
    return;
   }
   payload={item_id:itemId,quantity:qty,price_credits:Math.round(price)};
@@ -14189,7 +14237,7 @@ function eventOdds(){return S.user&&S.eventOdds?.length?S.eventOdds:EVENT_TABLE}
 function eventGradeOdds(){return S.user&&S.eventGradeOdds?S.eventGradeOdds:EVENT_GRADE_ODDS}
 function eventPityCfg(){return S.user&&S.eventPity?S.eventPity:EVENT_PITY}
 function eventViewState(){
- if(!S.user)return{tickets:0,free_available:false,pity_count:null,legendary_pity:null,
+ if(!S.user)return{tickets:0,free_available:null,pity_count:null,legendary_pity:null,
    total_draws:0,draws_until_epic_guarantee:null,draws_until_legendary_guarantee:null}
  if(S.eventState)return S.eventState;
  return{tickets:S.summary?.event_tickets??S.wallet?.event_tickets??null,
@@ -14244,7 +14292,12 @@ function foldSections(viewId){
  heads.forEach((head,idx)=>{
   if(head.closest('.fold-sec'))return;
   const det=document.createElement('details');det.className='fold-sec';
-  if(idx===0)det.open=true;
+  /* 재렌더(필터 클릭 등) 후에도 사용자가 펼친 섹션은 펼쳐진 채 유지한다 */
+  const saved=S._foldState?.[viewId]?.[idx];
+  det.open=saved!=null?saved:idx===0;
+  det.addEventListener('toggle',()=>{
+   S._foldState=S._foldState||{};S._foldState[viewId]=S._foldState[viewId]||{};
+   S._foldState[viewId][idx]=det.open;});
   const sum=document.createElement('summary');
   sum.textContent=(head.querySelector('h2')?.textContent||'').trim();
   const cnt=head.querySelector('.count')?.textContent?.trim();
@@ -14716,7 +14769,7 @@ ko:{title:'탐사 안내 · 용어 사전',sub:'등급과 조건이 무슨 뜻�
   <li><b>탐사권 보유자</b> — 로켓으로 먼저 도착한 탐사대입니다. 거래로 넘길 수 있습니다.</li>
   <li><b>발견자 우선 발사 기간</b> — 발견 직후 일정 시간은 발견자만 발사할 수 있습니다. 일반 2시간 · 희귀 6시간 · 에픽 12시간 · 전설 24시간.</li>
   <li>우선 발사 기간이 끝나면 누구나 발사할 수 있고, 먼저 도착한 쪽이 탐사권을 가져갑니다. 늦게 도착해도 위로 보상이 있습니다.</li>
-  <li>랭킹 점수는 보유 행성 등급의 제곱 합산입니다(이론상 천체는 절반). 고등급 세계를 확보할수록 순위가 오릅니다.</li></ul>`},
+  <li>순위 점수는 보유 행성 등급의 제곱 합산입니다(이론상 천체는 절반). 고등급 세계를 확보할수록 순위가 오릅니다.</li></ul>`},
  {id:'route',title:'항로 3종 — 안전 · 중력 도움 · 태양풍',body:`<ul>
   <li><b>안전 항로</b> — 예정대로 항행합니다. 변동 없음.</li>
   <li><b>중력 도움</b> — 행성 중력을 빌려 확실하게 조금 단축됩니다.</li>
@@ -15037,7 +15090,7 @@ const SETTINGS_T={
                ['minimal','최소','연출 없이 정보만']],
   note:'설정은 이 기기에 즉시 저장되고, 로그인 상태에서는 계정에도 동기화됩니다.',
   captainName:'탐사대장 별명',captainNamePh:'표시할 별명을 입력하세요 (2~24자)',
-  captainNameSave:'별명 저장',captainNameHint:'랭킹·발견자·소유자 등 이름이 표시되는 모든 곳에 적용됩니다. 기본값은 Google 이름입니다.',
+  captainNameSave:'별명 저장',captainNameHint:'순위·발견자·소유자 등 이름이 표시되는 모든 곳에 적용됩니다. 기본값은 Google 이름입니다.',
   captainNameGuest:'로그인하시면 별명을 정할 수 있습니다. 기본값은 Google 이름 또는 이메일 앞부분입니다.',
   sfxVol:'효과음 볼륨',captainNameSaved:'별명이 저장됐습니다.',captainNameBad:'별명은 2자 이상 24자 이하로 입력해 주세요.'},
  en:{title:'Settings',sub:'Tune theme and fonts. Signed-in settings also save to your account.',
@@ -15592,7 +15645,7 @@ const OWN_T={
   rivalAlert:(n,eta)=>`⚠ 경쟁 로켓 <b>${n}대</b>가 이 행성으로 항행 중입니다. 가장 빠른 경쟁 도착 ${eta}. 지금 발사하지 않으면 탐사권을 빼앗길 수 있습니다.`,
   rivalWarn:n=>`경쟁 로켓 ${n}대 항행 중 — 선착 경쟁이 붙었습니다.`,
   seasonTitle:s=>`주간 리그 ${s}`,seasonSub:d=>`이번 주 확보한 탐사권 점수로 겨룹니다. 리그 종료 ${d}. 상위 탐사대장에게 시즌 보상이 예고돼 있습니다.`,
-  seasonPlace:p=>p===10?'4~10위':`${p}위`,rankAll:'전체 랭킹',rankWeek:'주간 리그',
+  seasonPlace:p=>p===10?'4~10위':`${p}위`,rankAll:'전체 순위',rankWeek:'주간 리그',
   kindAll:'전체 종류',kindClaims:'보유 행성',kindDiscoveries:'발견 기록',kindEnroute:'항행 중',
   kindPast:'지난 항행',kindRockets:'로켓 격납고',kindTelescopes:'망원경',kindItems:'보유 아이템',kindMarket:'로켓 거래소',
   mineSearch:'행성·별칭 검색',loadedOnly:'검색은 현재 탭 안에서만 적용됩니다. 불러온 항목 안에서 찾습니다.'},
@@ -16022,7 +16075,8 @@ function catalogRocketCard(r){
   ${costRow}
   <div class="gc-spacer"></div>
   ${needsTier?`<div class="gc-notes"><div class="gc-note warn">${esc(t().craftNeedsTier(needsTier))}</div></div>`:''}
-  ${S.user&&r.craftable?`<div class="gc-cta"><button class="btn craft-btn" data-craft-variant="${r.id}" ${canCraftNow?'':'disabled'} aria-busy="${busy}">${busy?t().crafting:t().craft}</button></div>`:''}
+  ${S.user&&r.craftable?`<div class="gc-cta"><button class="btn craft-btn" data-craft-variant="${r.id}" ${canCraftNow?'':'disabled'} aria-busy="${busy}">${busy?t().crafting:t().craft}</button></div>`
+   :r.obtain==='event'?`<div class="gc-cta"><button class="btn" data-rocket-market-search="${esc(rocketName(r))}">${S.lang==='ko'?'장터에서 매물 찾기':'Find on the market'}</button></div>`:''}
  </article>`;
 }
 /* 아이템 구매 규칙 미러 (서버 ITEM_RARITY_UNLOCK/itemBuyPrice와 동일) */
@@ -16243,6 +16297,9 @@ function renderCatalog(){
   b.onclick=()=>openAuth());
  el.querySelectorAll('[data-item-sell]').forEach(b=>
   b.onclick=()=>gotoTradeRegister(b.dataset.itemSell));
+ el.querySelectorAll('[data-rocket-market-search]').forEach(b=>
+  b.onclick=()=>{S.mineFilter={...S.mineFilter,q:b.dataset.rocketMarketSearch,kind:'market'};
+   location.hash='#/market'});
  el.querySelectorAll('[data-item-market-search]').forEach(b=>
   b.onclick=()=>{S.marketSearchPreset=b.dataset.itemMarketSearch;
    if(location.hash==='#/market/items')routeFromHash();
@@ -16256,6 +16313,11 @@ function r0Factor(variantId){
 async function craftVariant(variantId){
  const c=S.catalog;
  if(c.craftBusy)return;
+ const v=(c.rockets||[]).find(x=>x.id===variantId);
+ if(v&&!await confirmDialog(S.lang==='ko'?'로켓 제작':'Craft rocket',
+  S.lang==='ko'?`${rocketName(v)}을(를) 크레딧 ${fmtNum(v.craft_credits||0)} · 조각 ${fmtNum(v.craft_shards||0)}에 제작하시겠습니까?`
+   :`Craft ${rocketName(v)} for ${fmtNum(v.craft_credits||0)} credits · ${fmtNum(v.craft_shards||0)} shards?`,
+  S.lang==='ko'?'제작':'Craft'))return;
  c.craftBusy=variantId;renderCatalog();
  try{
   const d=await api('/api/rockets/craft',{method:'POST',body:JSON.stringify({
@@ -16375,7 +16437,7 @@ function rankSortHTML(){
   ['rockets',ko?'로켓':'Rockets',ko?'로켓 많이 가진 순':'Sort by rockets owned'],
   ['telescopes',ko?'망원경':'Scopes',ko?'망원경 많이 가진 순':'Sort by telescopes owned'],
  ];
- return`<div class="rank-sort" role="group" aria-label="${ko?'랭킹 정렬':'Ranking sort'}">${opts.map(([v,label,aria])=>
+ return`<div class="rank-sort" role="group" aria-label="${ko?'순위 정렬':'Ranking sort'}">${opts.map(([v,label,aria])=>
   `<button type="button" data-rank-sort="${v}" aria-label="${esc(aria)}" aria-pressed="${(S.rankSort||'score')===v}">${esc(label)}</button>`).join('')}</div>`;
 }
 function rankRowHTML(r){
@@ -16498,6 +16560,7 @@ function renderRanking(){
      ?(S.lang==='ko'?'이번 주 로켓 선착으로 확보한 행성의 등급 점수로 겨룹니다. 발견만으로는 점수가 오르지 않습니다.'
        :'Ranked by grade points of planets won by first arrival this week. Discovery alone adds no points.')
      :t().rankSub,rows)}
+   ${S.user?.is_test?`<p class="note" role="note">${S.lang==='ko'?'테스트 계정 순위입니다. 테스트 계정끼리만 따로 표시되며 실계정 순위와 섞이지 않습니다.':'Test-account ranking. Shown only among test accounts, never mixed with real accounts.'}</p>`:''}
    ${rankControlsHTML()}
    ${rk.loading?`<div class="rank-loading" role="status"><i aria-hidden="true"></i><span>${esc(t().loading)}</span></div>`:''}
    ${rk.error?`<div class="rank-loading" role="alert"><span>${esc(rk.error)}</span>
@@ -17272,6 +17335,14 @@ function notifIcon(type){
  return curIcon(kind);
 }
 function notifText(n){
+ /* 서버 알림 문구는 한글로 저장되므로 EN에서는 종류별 영어 기본 문구로 보여준다 */
+ const hangul=s=>/[\u3131-\uD79D]/.test(s||'');
+ if(S.lang!=='ko'&&(hangul(n.message)||hangul(n.title))){
+  const base=roadT().notifDefault[n.type]||roadT().notifDefault.system;
+  const who=n.actor_name?`Captain ${n.actor_name} · `:'';
+  const where=n.planet_name?`${n.planet_name} · `:'';
+  return who+where+base;
+ }
  if(n.message)return n.message;
  if(n.title)return n.title;
  const base=roadT().notifDefault[n.type]||roadT().notifDefault.system;
@@ -17291,7 +17362,7 @@ function renderNotifPanel(){
   const types=[...new Set(S.notifications.map(n=>n.type))];
   const f=S.notifFilter||'all';
   const list=f==='all'?S.notifications:S.notifications.filter(n=>n.type===f);
-  body=`<div class="today-strip" style="margin:0 0 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px">
+  body=`<div class="today-strip" style="margin:0 0 10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">
    <button type="button" class="today-chip${f==='all'?' gold':''}" data-notif-filter="all">${S.lang==='ko'?'전체':'All'}</button>
    ${types.map(tp=>`<button type="button" class="today-chip${f===tp?' gold':''}" data-notif-filter="${esc(tp)}">${esc(rt.notifTypes[tp]||tp)}</button>`).join('')}
   </div><div class="notif-list">${list.map(n=>`
@@ -17847,7 +17918,7 @@ function updateAuthUI(){
  $('authDivider').textContent=ko?'또는':'or';
  $('testAuthBtn').textContent=ko?'테스트 계정으로 체험하기':'Try with a test account';
  $('testAuthNote').textContent=ko
-  ?'세션마다 별도의 “테스트 계정”이 새로 만들어집니다. 재화 차감은 이 세션에만 적용되고 다른 체험자와 공유되지 않으며, 발견·소유는 기록되지 않으며, 랭킹은 테스트 계정끼리만 따로 표시되고 실계정 랭킹에는 섞이지 않습니다.'
+  ?'세션마다 별도의 “테스트 계정”이 새로 만들어집니다. 재화 차감은 이 세션에만 적용되고 다른 체험자와 공유되지 않으며, 발견·소유는 기록되지 않으며, 순위는 테스트 계정끼리만 따로 표시되고 실계정 순위에는 섞이지 않습니다.'
   :'Each session gets its own “Test Account”. Currency spent applies only to this session and is not shared with other testers; discoveries and ownership are not recorded, and rankings are shown only among test accounts, never mixed with real accounts.';
  if(!$('googleSetupNote').hidden)$('googleSetupNote').textContent=t().googleSetup;
  updateHeader();
@@ -18103,7 +18174,7 @@ function showView(route){
   if(typeof applyCosmetics==='function')applyCosmetics(S.cosmeticsEquipped)}
  document.body.dataset.view=route;
  const titles=S.lang==='ko'
-  ?{hunt:'탐사',planet:'행성',mine:'보관함',ranking:'랭킹',event:'이벤트',catalog:'탐사 장비',market:'장터',board:'게시판',shop:'상점',guild:'탐사단',station:'우주정거장',notes:'유리병 편지'}
+  ?{hunt:'탐사',planet:'행성',mine:'보관함',ranking:'순위',event:'이벤트',catalog:'탐사 장비',market:'장터',board:'게시판',shop:'상점',guild:'탐사단',station:'우주정거장',notes:'유리병 편지'}
   :{hunt:'Explore',planet:'Planet',mine:'Vault',ranking:'Ranking',event:'Event',catalog:'Exploration Gear',market:'Market',board:'Feedback Board',shop:'Shop',guild:'Guild',station:'Space Station',notes:'Bottle Notes'};
  document.title=(titles[route]?titles[route]+' · ':'')+'FIRST LIGHT: GALAXY FRONTIER';
  if(route==='hunt')texture=getEarthTexture();
@@ -19013,7 +19084,7 @@ const LEGAL_T={
   <h3>7. 문의</h3><p>건의·버그 신고 기능으로 문의해 주세요. 신고 내용은 운영자만 확인할 수 있습니다.</p>`},
   privacy:{title:'개인정보처리방침',body:`
   <h3>1. 수집하는 정보</h3><ul><li>Google 로그인 시: Google이 제공하는 이메일, 이름, 계정 식별자 (비밀번호는 수집·저장하지 않습니다)</li><li>게임 이용 기록: 발견·항행·거래·보상 기록</li><li>신고 시: 작성 내용과 화면·기기 정보(자동 첨부)</li></ul>
-  <h3>2. 이용 목적</h3><p>계정 인증, 게임 진행 저장, 랭킹·연대기 표시, 부정 이용 방지, 문의 응대에만 사용합니다.</p>
+  <h3>2. 이용 목적</h3><p>계정 인증, 게임 진행 저장, 순위·연대기 표시, 부정 이용 방지, 문의 응대에만 사용합니다.</p>
   <h3>3. 보관과 파기</h3><p>계정이 유지되는 동안 보관하며, 삭제 요청 시 지체 없이 파기합니다. 로그인은 Google 계정으로만 이뤄지며 비밀번호는 수집·저장하지 않습니다.</p>
   <h3>4. 제3자 제공</h3><p>법령에 따른 경우를 제외하고 개인정보를 제3자에게 제공하지 않습니다. 인프라는 Cloudflare와 Neon을 사용합니다.</p>
   <h3>5. 쿠키</h3><p>로그인 세션 유지용 쿠키(HttpOnly)를 사용합니다. 광고·추적 쿠키는 사용하지 않습니다.</p>
@@ -19538,7 +19609,9 @@ function renderNotes(){
    const r=await api('/api/notes/pull',{method:'POST',body:'{}'});
    if(r.note){sfx('arrive');haptic([40,60,40]);notice(c.pulled);
     await api(`/api/notes/${r.note.id}/read`,{method:'POST',body:'{}'}).catch(()=>{});
-   }else notice(r.message||c.none);
+   }else notice(r.code==='note_daily_limit'
+    ?(S.lang==='ko'?'오늘 건질 수 있는 유리병 한도에 닿았습니다. 내일 다시 건져 보세요.':'Daily bottle limit reached. Try again tomorrow.')
+    :r.code==='note_pool_empty'?c.none:(r.message||c.none));
    S.notesData=await api('/api/notes');
   }catch(e){notice(e.message)}
   S.noteBusy=false;renderNotes();
@@ -19997,7 +20070,7 @@ function renderGuild(){
     <b>${esc(p.author_name)}</b> <span class="note">${esc(new Date(p.created_at).toLocaleString(S.lang==='ko'?'ko-KR':'en-US'))}</span>
     ${S.user&&(p.author_id===S.user.id||d.mine.role==='leader')?`<button type="button" class="btn" data-guild-post-del="${p.id}" style="float:right" aria-label="${esc(c.guildPostDelete)}" title="${esc(c.guildPostDelete)}">✕</button>`:''}
     <div style="margin-top:6px;white-space:pre-wrap">${esc(p.body)}</div></article>`).join('')}</div>`:`<div class="empty"><p>${esc(c.guildNoPosts)}</p></div>`}`
-  :S.user?`<form id="guildCreateForm" class="gcard" style="padding:16px;display:grid;gap:10px">
+  :S.user?`<form id="guildCreateForm" novalidate class="gcard" style="padding:16px;display:grid;gap:10px">
     <input id="guildNameInput" maxlength="16" required placeholder="${esc(c.guildName)}" aria-label="${esc(c.guildName)}" class="adv-input" value="${esc(S.guildDraft?.name||'')}">
     <input id="guildMottoInput" maxlength="60" placeholder="${esc(c.guildMotto)}" aria-label="${esc(c.guildMotto)}" class="adv-input" value="${esc(S.guildDraft?.motto||'')}">
     <div class="guild-emblems" role="radiogroup" aria-label="${esc(c.guildEmblem)}">${Object.entries(GUILD_EMBLEM_ICON).map(([k,v],i)=>
@@ -20710,7 +20783,7 @@ b5Style.textContent='.b5-compact .gcard{padding:8px}.b5-compact .b5-panel{paddin
 document.head.appendChild(b5Style);
 /* 브레드크럼 */
 setInterval(()=>{const names=S.lang==='ko'
- ?{hunt:'탐사',planet:'행성',mine:'보관함',ranking:'랭킹',event:'이벤트',catalog:'탐사 장비',board:'게시판',shop:'상점',guild:'탐사단',station:'우주정거장',notes:'유리병 편지'}
+ ?{hunt:'탐사',planet:'행성',mine:'보관함',ranking:'순위',event:'이벤트',catalog:'탐사 장비',board:'게시판',shop:'상점',guild:'탐사단',station:'우주정거장',notes:'유리병 편지'}
  :{hunt:'Explore',planet:'Planet',mine:'Vault',ranking:'Ranking',event:'Event',catalog:'Exploration Gear',board:'Feedback Board',shop:'Shop',guild:'Guild',station:'Space Station',notes:'Bottle Notes'};
  document.title=(names[S.route]||'FIRST LIGHT')+' · FIRST LIGHT: GALAXY FRONTIER';},2000);
 
