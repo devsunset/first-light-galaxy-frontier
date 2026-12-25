@@ -6224,6 +6224,44 @@ button.hub-tile:active{transform:translateY(1px)}
 .mine-acc-body .collection-panel::before{display:none}
 .mine-acc-body .currency-bar{margin:0}
 .mine-acc-body .today-strip{margin:0!important}
+/* 내가 산 장비: 탐사 장비에서 산 것을 보관함에서 바로 확인하는 가로형 목록 */
+.owned-buy-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.owned-buy-summary button{min-width:0;min-height:52px;padding:7px 4px;border-radius:14px;
+ border:1px solid rgba(220,189,133,.38);cursor:pointer;font:inherit;color:var(--ink);
+ background:linear-gradient(160deg,rgba(220,189,133,.16),rgba(10,15,24,.88));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.14);display:flex;flex-direction:column;
+ align-items:center;justify-content:center;gap:1px}
+.owned-buy-summary button small{font-size:11px;color:var(--muted);white-space:nowrap}
+.owned-buy-summary button b{font-size:16px;line-height:1.15;color:#ffe9bb}
+.owned-buy-list{display:flex;flex-direction:column;gap:8px}
+.owned-buy-row{width:100%;min-width:0;display:grid;grid-template-columns:58px minmax(0,1fr) auto;
+ align-items:center;gap:11px;padding:8px 10px 8px 8px;border-radius:16px;text-align:left;
+ border:1px solid rgba(200,216,238,.2);cursor:pointer;font:inherit;color:inherit;
+ background:linear-gradient(120deg,rgba(255,255,255,.07),rgba(8,12,20,.88) 62%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.12);transition:border-color .18s,transform .18s}
+.owned-buy-row:hover,.owned-buy-row:focus-visible{border-color:rgba(232,201,122,.8);outline:none;transform:translateY(-1px)}
+.owned-buy-row:active{transform:translateY(1px)}
+.owned-buy-thumb{width:58px;height:58px;border-radius:13px;overflow:hidden;flex:none;
+ display:grid;place-items:center;border:1px solid rgba(220,189,133,.35);
+ background:radial-gradient(circle at 35% 25%,rgba(125,211,252,.28),rgba(8,12,20,.95) 72%)}
+.owned-buy-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.owned-buy-thumb .cos-planet{width:38px;height:38px}
+.owned-buy-thumb .cos-frame-name{max-width:52px;padding:4px 5px;font-size:10px;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:8px}
+.owned-buy-main{min-width:0;display:flex;flex-direction:column;gap:2px}
+.owned-buy-kind{font-size:10.5px;font-weight:800;letter-spacing:.08em;color:var(--accent-text)}
+.owned-buy-name{font-size:15.5px;font-weight:800;line-height:1.25;white-space:nowrap;
+ overflow:hidden;text-overflow:ellipsis}
+.owned-buy-sub{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.owned-buy-status{flex:none;font-size:11px;font-weight:800;white-space:nowrap;color:#c3cede;
+ border:1px solid rgba(200,216,238,.28);border-radius:999px;padding:5px 9px;background:rgba(255,255,255,.06)}
+.owned-buy-status.on{color:#241806;border-color:rgba(255,240,205,.85);
+ background:linear-gradient(180deg,var(--accent-hi),var(--accent) 58%,var(--accent-lo))}
+.owned-buy-empty{text-align:center;padding:18px 12px;border:1px dashed rgba(220,189,133,.4);
+ border-radius:16px;background:rgba(255,255,255,.03)}
+.owned-buy-empty p{margin:0 0 12px;color:var(--muted);line-height:1.6}
+@media(max-width:760px){.owned-buy-summary{gap:6px}.owned-buy-row{grid-template-columns:52px minmax(0,1fr) auto;gap:9px}
+ .owned-buy-thumb{width:52px;height:52px}.owned-buy-name{font-size:14.5px}}
 @media(max-width:760px){.collection-grades{grid-template-columns:repeat(3,minmax(0,1fr))}}
 button.collection-grade{appearance:none;width:100%;font:inherit;color:inherit;cursor:pointer;transition:border-color .18s,background .18s,transform .18s,box-shadow .18s}
 button.collection-grade:hover:not(:disabled),button.collection-grade:focus-visible{border-color:rgba(232,201,122,.85);outline:none;transform:translateY(-1px)}
@@ -12936,6 +12974,90 @@ function bindMineFilter(root){
  const reset=$('mineReset');
  if(reset)reset.onclick=()=>{S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};renderMine()};
 }
+/* 내가 산 장비: 탐사 장비(로켓·망원경·아이템·코스메틱 상점)에서
+   산 것을 보관함 보유 장비 탭 맨 위에서 한눈에 확인한다.
+   아래 상세 섹션(장착·사용)은 기존 그대로 두고, 행을 누르면 그 섹션으로 이동한다. */
+function purchasedGearHTML(){
+ const ko=S.lang==='ko',f=S.mineFilter,q=f.q.trim().toLowerCase();
+ const rows=[];
+ const push=(group,kindLabel,name,sub,status,on,thumb,jump)=>{
+  if(q&&!matchQuery(q,name,sub,kindLabel))return;
+  rows.push({group,kindLabel,name,sub,status,on,thumb,jump});
+ };
+ if(!f.rarity)(S.telescopes||[]).filter(x=>x.owned&&(!f.tier||x.tier===Number(f.tier)))
+  .sort((a,b)=>(b.equipped-a.equipped)||a.tier-b.tier)
+  .forEach(x=>push('telescopes',ko?'망원경':'Telescope',telescopeName(x),
+   `${teleTierLabel(x.tier)} · ${ko?x.maker_ko:x.maker_en}`,
+   x.equipped?(ko?'장착 중':'Equipped'):(ko?'보유':'Owned'),!!x.equipped,
+   `<img src="${telescopeArtSrc(x)}" alt="" aria-hidden="true" loading="lazy" decoding="async">`,'telescopes'));
+ if(!f.rarity)(S.rockets||[]).filter(r=>!f.tier||r.tier===Number(f.tier))
+  .sort((a,b)=>a.tier-b.tier)
+  .forEach(r=>push('rockets',ko?'로켓':'Rocket',rocketName(r),
+   `${rocketTierLabel(r.tier)} · ${rocketStatusText(r)}`,
+   ko?'보유':'Owned',false,
+   `<img src="${rocketArtSrc(r.variant_id,r.tier)}" alt="" aria-hidden="true" loading="lazy" decoding="async">`,'rockets'));
+ if(!f.tier)(S.inventory||[]).filter(it=>!f.rarity||it.rarity===f.rarity)
+  .sort((a,b)=>(b.equipped-a.equipped)||(b.quantity-a.quantity))
+  .forEach(it=>push('items',ko?'아이템':'Item',ko?it.name_ko:it.name_en,
+   `${catT().category[it.category]||it.category||''} · ${rarityText(it.rarity)}`,
+   it.equipped?(ko?'장착 중':'Equipped'):(ko?`보유 ${fmtNum(it.quantity)}개`:`×${fmtNum(it.quantity)}`),
+   !!it.equipped,
+   `<img src="${itemArtSrc(it)}" alt="" aria-hidden="true" loading="lazy" decoding="async">`,'items'));
+ if(!f.tier&&S.shop?.cosmetics){
+  const owned=new Set(S.shop.owned||[]);
+  const equipped=S.shop.equipped||S.cosmeticsEquipped||{};
+  const kindLabel={planet_theme:ko?'행성 테마':'Planet theme',
+   rocket_skin:ko?'로켓 스킨':'Rocket skin',title_frame:ko?'칭호 프레임':'Title frame'};
+  S.shop.cosmetics.filter(x=>owned.has(x.id)&&(!f.rarity||x.rarity===f.rarity))
+   .sort((a,b)=>((equipped[b.kind]===b.id)-(equipped[a.kind]===a.id))||a.price-b.price)
+   .forEach(x=>{
+    const vis=cosVis(x.id),on=equipped[x.kind]===x.id;
+    const thumb=x.kind==='rocket_skin'
+     ?`<img src="assets/${vis.art||'rocket-t3.webp'}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="filter:${vis.filter||''}">`
+     :x.kind==='title_frame'
+      ?`<span class="cos-frame-name" style="border:${cosFrameBorder(x.id)};box-shadow:0 0 12px ${vis.c1}66">${esc(S.user?.name||'FIRST LIGHT')}</span>`
+      :`<span class="cos-planet motif-${vis.motif||'ring'}" style="--cos-c1:${vis.c1};--cos-c2:${vis.c2};background:radial-gradient(circle at 34% 28%,${vis.c2},${vis.c1} 42%,rgba(10,14,22,.95) 78%);box-shadow:0 0 22px ${vis.c1}99,inset -10px -7px 18px rgba(0,0,0,.65)"></span>`;
+    push('cosmetics',ko?'코스메틱':'Cosmetic',ko?x.name_ko:x.name_en,
+     `${kindLabel[x.kind]||x.kind} · ${rarityText(x.rarity)}`,
+     on?(ko?'장착 중':'Equipped'):(ko?'보유':'Owned'),on,thumb,'cosmetics');
+   });
+ }
+ const counts={telescopes:0,rockets:0,items:0,cosmetics:0};
+ rows.forEach(r=>counts[r.group]++);
+ const summary=[['telescopes',ko?'망원경':'Scopes'],['rockets',ko?'로켓':'Rockets'],
+  ['items',ko?'아이템':'Items'],['cosmetics',ko?'코스메틱':'Cosmetics']]
+  .map(([id,label])=>`<button type="button" data-owned-jump="${id}"><small>${esc(label)}</small><b>${fmtNum(counts[id])}</b></button>`).join('');
+ const body=rows.length
+  ?`<div class="owned-buy-summary">${summary}</div>
+    <div class="owned-buy-list">${rows.map(r=>`<button type="button" class="owned-buy-row" data-owned-jump="${r.jump}" aria-label="${esc(r.kindLabel+' '+r.name+' '+r.status)}">
+     <span class="owned-buy-thumb">${r.thumb}</span>
+     <span class="owned-buy-main"><span class="owned-buy-kind">${esc(r.kindLabel)}</span>
+      <span class="owned-buy-name">${esc(r.name)}</span>
+      <span class="owned-buy-sub">${esc(r.sub)}</span></span>
+     <span class="owned-buy-status${r.on?' on':''}">${esc(r.status)}</span></button>`).join('')}</div>`
+  :`<div class="owned-buy-summary">${summary}</div>
+    <div class="owned-buy-empty"><p>${esc(q||f.tier||f.rarity
+      ?filterT().noMatch
+      :(ko?'아직 산 장비가 없습니다. 탐사 장비에서 로켓·망원경·아이템·코스메틱을 사면 여기에 모입니다.'
+          :'Nothing bought yet. Rockets, scopes, items and cosmetics from Exploration Gear will gather here.'))}</p>
+     <button type="button" class="btn gold" data-owned-catalog="1">${esc(ko?'탐사 장비에서 보기':'Browse Exploration Gear')}</button></div>`;
+ return mineAccordion('purchases',ko?'내가 산 장비':'My purchases',
+  `${fmtNum(rows.length)}${ko?'개':''}`,body,true);
+}
+function bindPurchasedGear(root){
+ root.querySelectorAll('[data-owned-jump]').forEach(b=>b.onclick=()=>{
+  const id=b.dataset.ownedJump;
+  if(id==='cosmetics'){
+   S.cosFilter={kind:'',rarity:'',owned:true};
+   location.hash='#/shop';return;
+  }
+  S.mineOpen=S.mineOpen||{};S.mineOpen[id]=true;renderMine();
+  requestAnimationFrame(()=>{const t=root.querySelector(`[data-mine-section="${id}"]`);
+   if(t){const top=Math.max(0,root.scrollTop+t.getBoundingClientRect().top-root.getBoundingClientRect().top-12);
+    root.scrollTo({top,behavior:fxReduced()?'auto':'smooth'});}});
+ });
+ root.querySelectorAll('[data-owned-catalog]').forEach(b=>b.onclick=()=>{location.hash='#/catalog'});
+}
 function inventorySectionHTML(){
  const f=S.mineFilter,q=mineQueryFor('items');
  const all=S.inventory||[];
@@ -13320,7 +13442,9 @@ async function enterMine(){
    api('/api/my/discoveries').catch(()=>null),
    api('/api/rockets').catch(()=>null),
    api('/api/market/rockets').catch(()=>null),loadTelescopes(),loadDaily(),loadAchievements(),loadAttendanceCalendar(),loadPlanetMarketData(),loadOnboarding(),
-   api('/api/inventory').then(d=>{S.inventory=d.inventory||[];S.equipment=d.equipment||null}).catch(()=>{S.inventory=[]})]);
+   api('/api/inventory').then(d=>{S.inventory=d.inventory||[];S.equipment=d.equipment||null}).catch(()=>{S.inventory=[]}),
+   /* 코스메틱 구매분도 보관함 '내가 산 장비'에 보이게 상점 보유 목록을 함께 불러온다 */
+   api('/api/shop').then(d=>{S.shop=d;if(d.equipped)applyCosmetics(d.equipped)}).catch(()=>{})]);
   if(!enroute&&!claims&&!disc&&!summary)throw new Error(t().loadFail);
   const enrouteD=enroute||{},claimsD=claims||{},discD=disc||{};
   if(summary)applySummary(summary);
@@ -13456,7 +13580,8 @@ function renderMine(){
   +(mineKindVisible('discoveries')?safe(()=>sectionHTML(t().secDiscoveries,filterPlanets(c.discoveries,'discoveries'),'discoveries',t().emptyDiscoveries,c.cursors.discoveries,sum?.discoveries)):'')
   +(mineKindVisible('past')&&c.past?.length?safe(()=>sectionHTML(t().secPast,filterPlanets(c.past,'past'),'past','',c.cursors.past)):'');
  const gearSections=
-  (mineKindVisible('telescopes')?safe(()=>telescopeSectionHTML(false)):'')
+  (mf.kind==='all'?safe(purchasedGearHTML):'')
+  +(mineKindVisible('telescopes')?safe(()=>telescopeSectionHTML(false)):'')
   +(mineKindVisible('rockets')?safe(()=>hangarHTML(false)):'')
   +(mineKindVisible('items')?safe(inventorySectionHTML):'');
  const marketSections=
@@ -13503,7 +13628,7 @@ function renderMine(){
  if(listForm)listForm.onsubmit=e=>{e.preventDefault();marketAction('list')};
  /* 바인딩 중 오류가 나도 이미 그린 화면을 오류 화면으로 교체하지 않는다 */
  try{
-  bindMineTabs(el,renderMine);bindMineAccordions(el,renderMine);bindCollectionGrades(el);bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindTeleport(el);bindDaily(el);
+  bindMineTabs(el,renderMine);bindMineAccordions(el,renderMine);bindPurchasedGear(el);bindCollectionGrades(el);bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindTeleport(el);bindDaily(el);
   bindMineFilter(el);bindAchievements(el);bindOutpost(el);bindItems(el);bindPlanetMarket(el);bindOnboarding(el);bindEnhance(el);bindRefine(el);tickCountdowns();
  }catch(e){}
  el.scrollTop=prevScroll;
