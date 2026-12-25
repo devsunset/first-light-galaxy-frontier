@@ -6814,6 +6814,15 @@ body[data-frame="frame_eclipse"] #authBtn{border-color:rgba(255,240,200,.98)!imp
 .ev-applied .fx-grid>div{background:rgba(4,8,14,.65)}
 .ev-applied .fx-grid>div:last-child:nth-child(odd){grid-column:1/-1}
 .confirm-meta .unit.ticket-line{white-space:normal;word-break:keep-all;line-height:1.7}
+/* 폰트 설정: 제목만이 아니라 본문·버튼·입력창·메뉴·카드 등 모든 글자에 적용 */
+html[data-font="display"]{--app-font:"Black Han Sans","Pretendard Variable",Pretendard,sans-serif}
+html[data-font="serif"]{--app-font:"Noto Serif KR","Cormorant Garamond",serif}
+html[data-font="sans"]{--app-font:"Pretendard Variable",Pretendard,-apple-system,sans-serif}
+html[data-font]{--sans:var(--app-font);--serif:var(--app-font);--display:var(--app-font);--mono:var(--app-font)}
+html[data-font] body,html[data-font] body *,html[data-font] body *::before,
+html[data-font] body *::after,html[data-font] ::placeholder,html[data-font] svg text{
+ font-family:var(--app-font)!important}
+html[data-font="display"] body *,html[data-font="serif"] body *{letter-spacing:0!important}
 </style>
 </head>
 <body data-view="hunt">
@@ -8121,7 +8130,7 @@ function drawScope(now){
   const spike=st.mag<=(lite&&scope.dragging?1.8:2.6)?r*(5+Math.log2(1+scope.zoom)*2.2):0;
   drawVectorStar(x,px,py,r,st.col,Math.min(1,st.a*tw*prof.brightness),spike);starBudget--;
   if(st.name&&st.mag<=1.25&&scope.zoom>=.9&&py>118&&py<H-118&&px>72&&px<W-112&&!(Math.abs(px-CX)<84&&Math.abs(py-CY)<46)&&drawnLabels.length<(lite?4:99)){
-   x.font='11px "IBM Plex Mono",monospace';
+   x.font=canvasFont(400,11);
    const lx=px>W-118?px-8-x.measureText(st.name).width:px+8,ly=py-6;
    if(!drawnLabels.some(([ax,ay])=>Math.abs(ax-lx)<86&&Math.abs(ay-ly)<16)){
     drawnLabels.push([lx,ly]);
@@ -8135,7 +8144,7 @@ function drawScope(now){
  const gridSteps=[60,30,15,5,2,1,.5,.2,.1,.05,.02];
  const gStep=gridSteps.find(s=>viewDeg*2/s<=9)||60;
  x.strokeStyle='rgba(190,205,228,.08)';x.lineWidth=1;
- x.fillStyle='rgba(205,220,240,.62)';x.font='11px "IBM Plex Mono",monospace';
+ x.fillStyle='rgba(205,220,240,.62)';x.font=canvasFont(400,11);
  const fmtDeg=v=>gStep>=1?`${Math.round(v)}°`:`${v.toFixed(gStep<.1?2:1)}°`;
  for(let ra=Math.floor((cRa-viewDeg)/gStep)*gStep;ra<=cRa+viewDeg;ra+=gStep){
   const dx=-wrapDeg(ra-cRa)*Math.cos(cDec*Math.PI/180);
@@ -8233,7 +8242,7 @@ function drawScope(now){
      코드명은 G로 시작하지 않아 G1~G12 등급 표기와 혼동되지 않는다.
      링보다 나중에 그려 라벨이 가려지지 않게 한다. */
   const gradeY=py<48?py+24:py-14;
-  x.font='700 11px "IBM Plex Mono",monospace';
+  x.font=canvasFont(700,11);
   if(isNear||isLock){
    const code=ensureSignalCode(sig),codeY=py<48?py+38:py-28;
    const lw=Math.max(x.measureText(code).width,x.measureText('G'+(sig.grade||1)).width);
@@ -8254,9 +8263,9 @@ function drawScope(now){
   const dx=-wrapDeg(st.ra-cRa)*Math.cos(st.dec*Math.PI/180),dy=st.dec-cDec;
   const px=CX+dx*ppd,py=CY-dy*ppd;
   const label=st.name,coord=`RA ${st.ra.toFixed(1)}° · DEC ${st.dec.toFixed(1)}°`;
-  x.font='800 12px "IBM Plex Sans KR",sans-serif';
+  x.font=canvasFont(800,12);
   const labelW=Math.max(x.measureText(label).width,
-   (()=>{x.font='600 10px "IBM Plex Mono",monospace';return x.measureText(coord).width})())+20;
+   (()=>{x.font=canvasFont(600,10);return x.measureText(coord).width})())+20;
   const inside=px>=-20&&px<=W+20&&py>=-20&&py<=H+20;
   let mx=px,my=py;
   if(!inside){
@@ -8292,9 +8301,9 @@ function drawScope(now){
   x.beginPath();x.roundRect(lx,ly,labelW,40,10);x.fill();
   x.strokeStyle='rgba(232,201,122,.68)';x.lineWidth=1;x.stroke();
   x.textAlign='center';
-  x.font='800 12px "IBM Plex Sans KR",sans-serif';x.fillStyle='#ffe2a8';
+  x.font=canvasFont(800,12);x.fillStyle='#ffe2a8';
   x.fillText(label,lx+labelW/2,ly+16);
-  x.font='600 10px "IBM Plex Mono",monospace';x.fillStyle='rgba(205,220,240,.82)';
+  x.font=canvasFont(600,10);x.fillStyle='rgba(205,220,240,.82)';
   x.fillText(coord,lx+labelW/2,ly+31);
   x.textAlign='left';
  }
@@ -8346,7 +8355,7 @@ function drawScope(now){
   x.lineTo(CX+Math.cos(a)*r2,CY+Math.sin(a)*r2);x.stroke();
  }
  if(!rect){
-  x.fillStyle='rgba(220,232,248,.85)';x.font='600 11px "IBM Plex Mono",monospace';x.textAlign='center';
+  x.fillStyle='rgba(220,232,248,.85)';x.font=canvasFont(600,11);x.textAlign='center';
   x.fillText('0',CX,34);x.fillText('90',W-68,CY+3);x.fillText('180',CX,H-24);x.fillText('270',68,CY+3);
   x.textAlign='left';
  }
@@ -8354,7 +8363,7 @@ function drawScope(now){
  if(!lite){
   const[dLo,dHi]=sectorDistanceRange(S.sector);
   const label=`SECTOR ${String(S.sector).padStart(2,'0')} · ${fmtLyShort(dLo)}–${fmtLyShort(dHi)} ly · ★×${prof.density.toFixed(1)}`;
-  x.font='700 11px "IBM Plex Mono",monospace';
+  x.font=canvasFont(700,11);
   const tw2=x.measureText(label).width;
   x.fillStyle='rgba(3,6,11,.72)';
   x.beginPath();x.roundRect(CX-tw2/2-10,H-98,tw2+20,22,11);x.fill();
@@ -10088,7 +10097,7 @@ function drawShip(x,px,py,angle,size,tier,glow,now,mine){
  x.restore();x.shadowBlur=0;
 }
 function drawLabel(x,px,py,text,gold){
- x.font='600 12px "IBM Plex Mono",monospace';
+ x.font=canvasFont(600,12);
  const w=x.measureText(text).width+22,h=24;
  const lx=clamp(px-w/2,8,innerWidth-w-8),ly=Math.max(8,py-h-10);
  x.beginPath();x.roundRect(lx,ly,w,h,12);
@@ -11480,11 +11489,11 @@ function downloadShareCard(){
  x.fillStyle=pg;x.beginPath();x.arc(980,265,175,0,7);x.fill();
  x.strokeStyle='rgba(232,201,122,.75)';x.lineWidth=3;
  x.beginPath();x.ellipse(980,265,245,62,-.32,0,7);x.stroke();
- x.fillStyle='#e8c97a';x.font='700 27px monospace';
+ x.fillStyle='#e8c97a';x.font=canvasFont(700,27);
  x.fillText(lines[0],70,105);
- x.fillStyle='#ffffff';x.font='800 64px sans-serif';
+ x.fillStyle='#ffffff';x.font=canvasFont(800,64);
  x.fillText(lines[1],68,190,680);
- x.font='400 31px sans-serif';x.fillStyle='#dbe7f5';
+ x.font=canvasFont(400,31);x.fillStyle='#dbe7f5';
  lines.slice(2).forEach((line,i)=>x.fillText(line,70,262+i*52,700));
  const a=document.createElement('a');
  a.download=(S.current?.name||'first-light').replace(/[^\w-]+/g,'_')+'-share-card.png';
@@ -13329,6 +13338,13 @@ document.addEventListener('click',e=>{
 const matchQuery=(q,...fields)=>!q||fields.some(v=>(v||'').toString().toLowerCase().includes(q));
 
 /* ════════════════ 사용자 설정: 테마 · 폰트 · 사운드 · 연출 ════════════════ */
+function appFontFamily(){
+ return{display:'"Black Han Sans","Pretendard Variable",Pretendard,sans-serif',
+  serif:'"Noto Serif KR","Cormorant Garamond",serif',
+  sans:'"Pretendard Variable",Pretendard,sans-serif'}[document.documentElement.dataset.font]
+  ||'"Pretendard Variable",Pretendard,sans-serif';
+}
+function canvasFont(weight,size){return `${weight} ${size}px ${appFontFamily()}`}
 const SETTINGS_KEY='fl-settings';
 const SETTINGS_DEFAULT={theme:'deep',font:'display',sound:false,haptics:true,effects:'full',sfxVol:70};
 function loadSettings(){
@@ -13378,11 +13394,11 @@ async function syncSettingsFromAccount(){
 }
 const SETTINGS_T={
  ko:{title:'사용자 설정',sub:'테마와 폰트를 취향대로 바꾸세요. 로그인하면 계정에도 저장됩니다.',
-  theme:'색상 테마',font:'제목 폰트',sound:'축하 사운드',effects:'연출 강도',lang:'언어',
+  theme:'색상 테마',font:'전체 폰트',sound:'축하 사운드',effects:'연출 강도',lang:'언어',
   themes:[['deep','우주','기본 금빛 관측소'],['nebula','네뷸라 바이올렛','보라 성운'],
           ['solar','솔라 골드','태양의 주황빛'],['ocean','오션 시안','심해의 청록빛']],
-  fonts:[['display','게임 디스플레이','굵고 강렬한 제목'],['serif','천문 세리프','고전 관측 기록 느낌'],
-         ['sans','깔끔한 고딕','본문과 같은 서체']],
+  fonts:[['display','게임 디스플레이','굵고 강렬한 전체 글자'],['serif','천문 세리프','고전 관측 기록 느낌'],
+         ['sans','깔끔한 고딕','깔끔한 전체 글자']],
   sounds:[[true,'켜기','희귀 발견 시 팡파레'],[false,'끄기','조용한 탐사']],
   effectsOpts:[['full','풀 연출','폭죽·전환 전부'],['reduced','줄이기','움직임 최소화'],
                ['minimal','최소','연출 없이 정보만']],
@@ -13392,11 +13408,11 @@ const SETTINGS_T={
   captainNameGuest:'로그인하시면 별명을 정할 수 있습니다. 기본값은 Google 이름 또는 이메일 앞부분입니다.',
   sfxVol:'효과음 볼륨',captainNameSaved:'별명이 저장됐습니다.',captainNameBad:'별명은 2자 이상 24자 이하로 입력해 주세요.'},
  en:{title:'Settings',sub:'Tune theme and fonts. Signed-in settings also save to your account.',
-  theme:'Color theme',font:'Title font',sound:'Celebration sound',effects:'Effects',lang:'Language',
+  theme:'Color theme',font:'Font',sound:'Celebration sound',effects:'Effects',lang:'Language',
   themes:[['deep','Space','Default golden observatory'],['nebula','Nebula Violet','Violet nebula'],
           ['solar','Solar Gold','Solar orange'],['ocean','Ocean Cyan','Deep-sea teal']],
-  fonts:[['display','Game display','Bold, striking titles'],['serif','Astronomy serif','Classic observation log'],
-         ['sans','Clean sans','Same face as body text']],
+  fonts:[['display','Game display','Bold, striking everywhere'],['serif','Astronomy serif','Classic observation log'],
+         ['sans','Clean sans','Clean type everywhere']],
   sounds:[[true,'On','Fanfare on rare discoveries'],[false,'Off','Quiet exploration']],
   effectsOpts:[['full','Full','Fireworks and transitions'],['reduced','Reduced','Minimal motion'],
                ['minimal','Minimal','Information only']],
