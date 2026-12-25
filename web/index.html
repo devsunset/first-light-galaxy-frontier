@@ -28,7 +28,10 @@
 {"@context":"https://schema.org","@type":"VideoGame","name":"FIRST LIGHT: GALAXY FRONTIER","url":"https://first-light-galaxy-frontier.pages.dev/","genre":["Simulation","Strategy"],"gamePlatform":"Web Browser","applicationCategory":"Game","operatingSystem":"Any","inLanguage":["ko","en"],"description":"실제 외계행성 데이터로 탐사하고 로켓 선착 경쟁으로 탐사권을 확보하는 우주 탐사 게임","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}
 </script>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#040508">
 <link rel="preload" as="image" href="/assets/boot-art.webp" type="image/webp" fetchpriority="high">
 <link rel="preload" as="fetch" href="/data/planets.json" crossorigin>
@@ -6234,6 +6237,41 @@ button.collection-grade:disabled{cursor:wait;opacity:.72}
 .collection-grade-icon svg{width:30px;height:30px;overflow:visible;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--gc) 65%,transparent))}
 button.collection-grade{position:relative;overflow:hidden;background:linear-gradient(180deg,color-mix(in srgb,var(--gc) 13%,rgba(255,255,255,.05)),rgba(0,0,0,.42))}
 button.collection-grade::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,var(--gc),transparent);opacity:.85}
+/* 도감 등급 카드: 숫자마다 라벨을 붙여 발견/전체/보유가 바로 읽히게 한다.
+   발견 칸은 "발견 7 / 446", 보유 칸은 금색 숫자, 아래 바는 수집 진행률. */
+.collection-grades{gap:8px}
+button.collection-grade{display:flex;flex-direction:column;align-items:center;padding:9px 7px 8px;border-radius:16px;text-align:center;
+ background:radial-gradient(130% 95% at 50% 0%,color-mix(in srgb,var(--gc) 24%,transparent),transparent 58%),
+ linear-gradient(180deg,color-mix(in srgb,var(--gc) 12%,rgba(255,255,255,.05)),rgba(0,0,0,.46));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 22px rgba(0,0,0,.32)}
+button.collection-grade .collection-grade-icon{width:36px;height:36px;margin:0 auto 5px}
+button.collection-grade .collection-grade-icon svg{width:25px;height:25px}
+button.collection-grade.none .collection-grade-icon{filter:grayscale(.7);opacity:.5}
+.collection-grade .cg-name{display:inline-block;padding:2px 11px;border-radius:999px;font-size:12px;font-weight:800;
+ letter-spacing:.06em;line-height:1.45;color:var(--ink);white-space:nowrap;
+ background:color-mix(in srgb,var(--gc) 18%,rgba(0,0,0,.35));
+ border:1px solid color-mix(in srgb,var(--gc) 55%,transparent);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.collection-grade .cg-stats{display:grid;grid-template-columns:1.4fr .8fr;width:100%;margin-top:7px;border-radius:11px;overflow:hidden;
+ border:1px solid rgba(255,255,255,.11);background:rgba(2,5,10,.5);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.collection-grade .cg-stat{padding:6px 3px 7px;min-width:0}
+.collection-grade .cg-stat+.cg-stat{border-left:1px solid rgba(255,255,255,.1)}
+.collection-grade .cg-stat small{display:block;font-size:10px;font-weight:800;letter-spacing:.16em;line-height:1.25;color:var(--faint)}
+.collection-grade .cg-stat b{display:block;margin-top:2px;font-size:16px;font-weight:800;line-height:1.15;
+ font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
+.collection-grade .cg-stat b i{font-style:normal;font-size:11px;font-weight:600;color:var(--muted)}
+.collection-grade .cg-found.none b{color:var(--faint)}
+.collection-grade .cg-held b{color:var(--faint)}
+.collection-grade .cg-held.has{background:linear-gradient(180deg,rgba(232,201,122,.16),rgba(232,201,122,.04))}
+.collection-grade .cg-held.has small{color:var(--gold)}
+.collection-grade .cg-held.has b{color:var(--gold);text-shadow:0 0 11px rgba(232,201,122,.5)}
+.collection-grade .cg-bar{width:100%;height:4px;margin-top:7px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.collection-grade .cg-bar i{display:block;height:100%;border-radius:99px;
+ background:linear-gradient(90deg,color-mix(in srgb,var(--gc) 50%,transparent),var(--gc));
+ box-shadow:0 0 8px color-mix(in srgb,var(--gc) 70%,transparent)}
+button.collection-grade.active .cg-stats{border-color:rgba(232,201,122,.5)}
+.collection-grade-busy{display:block;margin-top:7px;font-size:11px}
 /* 보관함 필터: 펼치든 접든 검색·필터 버튼은 같은 첫 줄에 고정하고,
    선택 항목은 아래 2열 균등 그리드로만 늘어난다. */
 @media(max-width:760px){
@@ -12592,11 +12630,14 @@ function collectionSectionHTML(){
  const ko=S.lang==='ko',activeGrade=Number(S.mineFilter?.grade)||0;
  const grades=(c.by_grade||[]).map(g=>{
   const active=activeGrade===g.grade,busy=S.collectionGradeBusy===g.grade;
-  const label=ko?`등급 ${g.grade} 실측 발견 행성 ${fmtNum(g.discovered)}개 ${active?'필터 해제':'보기'}`
-   :`${active?'Clear':'Show'} grade ${g.grade} observed discoveries (${fmtNum(g.discovered)})`;
-  return`<button type="button" class="collection-grade${active?' active':''}" style="--gc:${gradeColor(g.grade)}" data-collection-grade="${g.grade}" aria-pressed="${active}" aria-label="${esc(label)}" title="${esc(label)}"${S.collectionGradeBusy?' disabled':''}>
-  ${collectionGradeIcon(g.grade)}<label>${esc(t().collectionGrade(g.grade))}</label><b>${fmtNum(g.discovered)}</b>
-  <span>/ ${fmtNum(g.catalog)} · ${esc(t().rankHeld)} ${fmtNum(g.held)}</span>${busy?`<span class="collection-grade-busy">${esc(t().loading)}</span>`:''}</button>`}).join('');
+  const pct=g.catalog>0?g.discovered/g.catalog*100:0;
+  const pctText=(pct>0&&pct<0.1?'<0.1':pct.toFixed(pct<1?2:1))+'%';
+  const label=ko?`등급 ${g.grade} 발견 ${fmtNum(g.discovered)} / 전체 ${fmtNum(g.catalog)} (${pctText}) · 보유 ${fmtNum(g.held)} ${active?'필터 해제':'보기'}`
+   :`${active?'Clear':'Show'} grade ${g.grade}: found ${fmtNum(g.discovered)} of ${fmtNum(g.catalog)} (${pctText}), held ${fmtNum(g.held)}`;
+  return`<button type="button" class="collection-grade${active?' active':''}${g.discovered?'':' none'}" style="--gc:${gradeColor(g.grade)}" data-collection-grade="${g.grade}" aria-pressed="${active}" aria-label="${esc(label)}" title="${esc(label)}"${S.collectionGradeBusy?' disabled':''}>
+  ${collectionGradeIcon(g.grade)}<span class="cg-name">${esc(t().collectionGrade(g.grade))}</span>
+  <span class="cg-stats"><span class="cg-stat cg-found${g.discovered?'':' none'}"><small>${esc(t().rankFound)}</small><b>${fmtNum(g.discovered)}<i> / ${fmtNum(g.catalog)}</i></b></span><span class="cg-stat cg-held${g.held?' has':''}"><small>${esc(t().rankHeld)}</small><b>${fmtNum(g.held)}</b></span></span>
+  <span class="cg-bar" aria-hidden="true"><i style="width:${g.discovered?Math.max(6,Math.min(100,pct)):0}%"></i></span>${busy?`<span class="collection-grade-busy">${esc(t().loading)}</span>`:''}</button>`}).join('');
  return mineAccordion('collection',S.lang==='ko'?'도감 · 수집률':'Dex · Collection',
   `${fmtNum(c.discovered)} / ${fmtNum(c.catalog_total)} (${c.discovered_pct}%)`,
   `<div class="collection-panel">
