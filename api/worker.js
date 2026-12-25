@@ -4117,11 +4117,13 @@ const LEADERBOARD_SQL = `
            (SELECT COALESCE(sum(${PLANET_SCORE_SQL}), 0)::int
               FROM claims c JOIN celestial_bodies b ON b.id = c.body_id
              WHERE c.owner_id = p.id) AS score,
-           (SELECT count(*)::int FROM missions m WHERE m.user_id = p.id AND m.status = 'arrived_won') AS arrivals_won
+           (SELECT count(*)::int FROM missions m WHERE m.user_id = p.id AND m.status = 'arrived_won') AS arrivals_won,
+           (SELECT count(*)::int FROM user_rockets ur WHERE ur.user_id = p.id) AS rockets,
+           (SELECT count(*)::int FROM user_telescopes ut WHERE ut.user_id = p.id) AS telescopes
     FROM profiles p
   ), ranked AS (
     SELECT *, ROW_NUMBER() OVER (
-             ORDER BY score DESC, claims_held DESC, discoveries DESC, arrivals_won DESC, created_at ASC
+             ORDER BY __RANK_ORDER__
            )::int AS rank,
            COUNT(*) OVER ()::int AS total
     FROM stats
@@ -4132,6 +4134,7 @@ function leaderboardOut(r) {
     score: int(r.score) ?? 0,
     discoveries: int(r.discoveries), claims_held: int(r.claims_held),
     arrivals_won: int(r.arrivals_won),
+    rockets: int(r.rockets) ?? 0, telescopes: int(r.telescopes) ?? 0,
     title: titleOut(r.title_id),
   };
 }
@@ -4151,11 +4154,13 @@ const LEADERBOARD_WEEKLY_SQL = `
              WHERE m.user_id = p.id AND m.status = 'arrived_won'
                AND m.arrived_at >= ${WEEK_START_SQL}) AS score,
            (SELECT count(*)::int FROM missions m WHERE m.user_id = p.id AND m.status = 'arrived_won'
-              AND m.arrived_at >= ${WEEK_START_SQL}) AS arrivals_won
+              AND m.arrived_at >= ${WEEK_START_SQL}) AS arrivals_won,
+           (SELECT count(*)::int FROM user_rockets ur WHERE ur.user_id = p.id) AS rockets,
+           (SELECT count(*)::int FROM user_telescopes ut WHERE ut.user_id = p.id) AS telescopes
     FROM profiles p
   ), ranked AS (
     SELECT *, ROW_NUMBER() OVER (
-             ORDER BY score DESC, claims_held DESC, discoveries DESC, arrivals_won DESC, created_at ASC
+             ORDER BY __RANK_ORDER__
            )::int AS rank,
            COUNT(*) OVER ()::int AS total
     FROM stats
@@ -4435,7 +4440,19 @@ async function handleLeaderboard(request, env, url) {
   const period = url.searchParams.get('period') || 'all';
   if (!['all', 'week'].includes(period))
     throw new HttpError(400, 'bad_period', '기간은 전체(all) 또는 이번 주(week) 중에서 골라 주세요.');
-  const boardSql = period === 'week' ? LEADERBOARD_WEEKLY_SQL : LEADERBOARD_SQL;
+  const sort = url.searchParams.get('sort') || 'score';
+  const RANK_ORDERS = {
+    score: 'score DESC, claims_held DESC, discoveries DESC, arrivals_won DESC, rockets DESC, telescopes DESC, created_at ASC',
+    held: 'claims_held DESC, score DESC, discoveries DESC, arrivals_won DESC, created_at ASC',
+    found: 'discoveries DESC, score DESC, claims_held DESC, arrivals_won DESC, created_at ASC',
+    won: 'arrivals_won DESC, score DESC, claims_held DESC, discoveries DESC, created_at ASC',
+    rockets: 'rockets DESC, score DESC, claims_held DESC, discoveries DESC, created_at ASC',
+    telescopes: 'telescopes DESC, score DESC, claims_held DESC, discoveries DESC, created_at ASC',
+  };
+  if (!RANK_ORDERS[sort])
+    throw new HttpError(400, 'bad_sort', '정렬은 점수·보유 행성·발견·도착 승리·로켓·망원경 중에서 골라 주세요.');
+  const boardSql = (period === 'week' ? LEADERBOARD_WEEKLY_SQL : LEADERBOARD_SQL)
+    .replace('__RANK_ORDER__', RANK_ORDERS[sort]);
   const user = await currentUser(request, env);
   // 지난 주 시즌 보상 lazy 정산 (실패해도 랭킹 조회는 계속된다)
   const seasonPaid = await settlePreviousSeason(env);
@@ -4460,7 +4477,7 @@ async function handleLeaderboard(request, env, url) {
     limit,
     has_more: rows.length > limit,
     me: meRows.length ? leaderboardOut(meRows[0]) : null,
-    period,
+    period, sort,
     season: seasonInfo(),
     season_rewards: [
       { place: 1, reward: seasonRewardForPlace(1) },
