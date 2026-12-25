@@ -396,6 +396,16 @@ header #authBtn{color:#ffeec4;border-color:rgba(var(--accent-rgb),.82);
  transform:rotate(24deg) scaleY(.3)}
 #view-shop [data-cos-id="theme_pulsar"] .cos-planet::before{inset:-6px -26px;border-top:2px solid rgba(159,227,242,.65);
  transform:rotate(24deg)}
+/* 코스메틱 확장: 모티프별 행성 미리보기 (색은 인라인 그라데이션) */
+#view-shop .cos-planet.motif-ring::after{inset:-9px -16px;border:2px solid var(--cos-c1,#ffd76a);opacity:.75;transform:rotate(-16deg) scaleY(.38)}
+#view-shop .cos-planet.motif-moon::before{width:12px;height:12px;right:-16px;top:2px;background:radial-gradient(circle at 35% 30%,#fff,var(--cos-c1,#9a86d8) 60%,#222);box-shadow:0 0 10px var(--cos-c1,#9a86d8)}
+#view-shop .cos-planet.motif-band::after{inset:12px 4px auto;height:9px;background:rgba(255,255,255,.3);transform:rotate(-8deg)}
+#view-shop .cos-planet.motif-glow::before{inset:auto 6px 8px;height:14px;background:radial-gradient(ellipse at 50% 100%,var(--cos-c2,#ffc85a),transparent 70%)}
+#view-shop .cos-planet.motif-orbit::after{inset:-22px -6px;border:2px solid var(--cos-c1,#9fe3f2);opacity:.8;transform:rotate(24deg) scaleY(.3)}
+#view-shop .cos-planet.motif-orbit::before{inset:-6px -26px;border-top:2px solid var(--cos-c1,#9fe3f2);opacity:.65;transform:rotate(24deg)}
+/* 확장 코스메틱 실제 적용: 색·필터는 applyCosmetics가 CSS 변수로 넣는다 */
+body[data-rocket-skin] .rocket-art:not(.item-art) img,body[data-rocket-skin] .rk-thumb{filter:var(--skin-filter,none)}
+body[data-frame] .captain{border:1.5px solid var(--frame-c1,rgba(255,215,106,.9));box-shadow:0 0 20px var(--frame-glow,rgba(255,215,106,.4)),inset 0 1px 0 rgba(255,255,255,.25)}
 @media(max-width:760px){
  #view-shop .cos-grid{grid-template-columns:minmax(0,1fr);gap:12px}
  #view-shop .shop-hero{padding:12px}
@@ -16739,33 +16749,52 @@ document.addEventListener('click',e=>{
 
 /* ── 코스메틱 상점 · 시즌패스 · 초대 ── */
 S.shop=null;S.shopBusy=false;S.shopFocusId=null;S.shopScrollFocus=false;
-const COS_PREVIEW={
- theme_eclipse:'radial-gradient(circle at 50% 0%,rgba(255,215,106,.5),rgba(60,44,14,.9) 70%)',
- theme_void:'radial-gradient(circle at 50% 0%,rgba(179,161,255,.5),rgba(34,22,70,.92) 70%)',
- theme_reef:'radial-gradient(circle at 50% 0%,rgba(255,171,145,.5),rgba(80,36,26,.9) 70%)',
- theme_ember:'radial-gradient(circle at 50% 0%,rgba(255,138,92,.55),rgba(74,30,14,.92) 70%)',
- skin_crimson:'linear-gradient(150deg,rgba(255,90,90,.45),rgba(50,10,14,.92))',
- skin_void:'linear-gradient(150deg,rgba(170,130,255,.45),rgba(24,14,54,.92))',
- skin_aurora:'linear-gradient(150deg,rgba(110,240,205,.42),rgba(8,44,40,.92))',
- skin_solar:'linear-gradient(150deg,rgba(255,215,106,.6),rgba(84,52,8,.92))',
- frame_gold:'linear-gradient(150deg,rgba(255,215,106,.32),rgba(30,24,10,.92))',
- frame_void:'linear-gradient(150deg,rgba(179,161,255,.36),rgba(22,16,48,.92))',
- frame_aurora:'linear-gradient(150deg,rgba(110,240,205,.34),rgba(8,40,36,.92))',
- frame_prism:'linear-gradient(130deg,rgba(255,215,106,.4),rgba(255,154,213,.36),rgba(159,227,242,.4),rgba(20,18,36,.92))',
- theme_pulsar:'radial-gradient(circle at 50% 0%,rgba(159,227,242,.55),rgba(10,24,48,.92) 70%)',
- skin_comet:'linear-gradient(150deg,rgba(120,200,255,.5),rgba(8,30,54,.92))',
- frame_eclipse:'linear-gradient(150deg,rgba(255,240,200,.4),rgba(16,14,20,.95))',
- skin_nova_prime:'linear-gradient(150deg,rgba(255,190,90,.65),rgba(80,26,8,.92))',
+/* 코스메틱 비주얼: 상품마다 색·모티프·로켓 아트·필터가 다르다.
+   c1=주색, c2=밝은 색. 미리보기와 실제 장착 적용이 같은 값을 쓴다. */
+const COS_VISUAL={
+ theme_eclipse:{c1:'#ffd76a',c2:'#fff3cf',motif:'ring'},
+ theme_void:{c1:'#b3a1ff',c2:'#e6dcff',motif:'moon'},
+ theme_reef:{c1:'#ffab91',c2:'#ffe0d2',motif:'band'},
+ theme_ember:{c1:'#ff8a5c',c2:'#ffd2b8',motif:'glow'},
+ theme_pulsar:{c1:'#9fe3f2',c2:'#e2f8ff',motif:'orbit'},
+ theme_dawn:{c1:'#ff9eb8',c2:'#ffe3ec',motif:'moon'},
+ theme_glacier:{c1:'#7fd8ff',c2:'#e0f6ff',motif:'band'},
+ theme_forest:{c1:'#5fe3a1',c2:'#dcffe9',motif:'moon'},
+ theme_rose_nebula:{c1:'#ff7ad9',c2:'#ffe0f4',motif:'ring'},
+ theme_supernova:{c1:'#ffb347',c2:'#fff0d6',motif:'glow'},
+ theme_event_horizon:{c1:'#ff5ce1',c2:'#ffe0f8',motif:'orbit'},
+ theme_first_light:{c1:'#f5d76e',c2:'#fffbe8',motif:'ring'},
+ skin_crimson:{c1:'#ff6a6a',c2:'#ffd9d9',art:'rocket-v010.webp',filter:'hue-rotate(-52deg) saturate(1.35)'},
+ skin_void:{c1:'#b3a1ff',c2:'#e6dcff',art:'rocket-v030.webp',filter:'hue-rotate(52deg) saturate(1.25)'},
+ skin_aurora:{c1:'#6ef0cd',c2:'#dcfff4',art:'rocket-v050.webp',filter:'hue-rotate(96deg) saturate(1.2)'},
+ skin_solar:{c1:'#ffd76a',c2:'#fff3cf',art:'rocket-v070.webp',filter:'hue-rotate(-18deg) saturate(1.55) brightness(1.12)'},
+ skin_comet:{c1:'#78c8ff',c2:'#e0f2ff',art:'rocket-v085.webp',filter:'hue-rotate(28deg) saturate(1.4)'},
+ skin_nova_prime:{c1:'#ffbe5a',c2:'#fff0d6',art:'rocket-v100.webp',filter:'hue-rotate(-32deg) saturate(1.8) brightness(1.2)'},
+ skin_graphite:{c1:'#9aa7b8',c2:'#e6ecf4',art:'rocket-v020.webp',filter:'grayscale(.75) brightness(.92) contrast(1.12)'},
+ skin_sandstorm:{c1:'#e0b878',c2:'#f7e8cc',art:'rocket-v025.webp',filter:'sepia(.65) saturate(1.25) hue-rotate(-8deg)'},
+ skin_emerald:{c1:'#3fe08f',c2:'#d8ffe9',art:'rocket-v035.webp',filter:'hue-rotate(72deg) saturate(1.45)'},
+ skin_sapphire:{c1:'#5a8cff',c2:'#dbe7ff',art:'rocket-v040.webp',filter:'hue-rotate(18deg) saturate(1.5) brightness(1.05)'},
+ skin_magenta:{c1:'#ff5ce1',c2:'#ffe0f8',art:'rocket-v055.webp',filter:'hue-rotate(-78deg) saturate(1.7) brightness(1.1)'},
+ skin_amber:{c1:'#ffb347',c2:'#fff0d6',art:'rocket-v060.webp',filter:'sepia(.45) saturate(1.7) hue-rotate(-16deg) brightness(1.1)'},
+ frame_gold:{c1:'#ffd76a',c2:'#fff3cf'},
+ frame_void:{c1:'#b3a1ff',c2:'#e6dcff'},
+ frame_aurora:{c1:'#6ef0cd',c2:'#dcfff4'},
+ frame_prism:{c1:'#ff9ad5',c2:'#9fe3f2'},
+ frame_eclipse:{c1:'#fff0c8',c2:'#ffd76a'},
+ frame_silver:{c1:'#d7e0ec',c2:'#ffffff'},
+ frame_copper:{c1:'#e08a5a',c2:'#ffd9c4'},
+ frame_emerald:{c1:'#3fe08f',c2:'#d8ffe9'},
+ frame_sapphire:{c1:'#5a8cff',c2:'#dbe7ff'},
+ frame_ruby:{c1:'#ff5a6e',c2:'#ffd9de'},
+ frame_amethyst:{c1:'#9a6bff',c2:'#e9e0ff'},
+ frame_celestial:{c1:'#9fe3f2',c2:'#ffd76a'},
 };
-const FRAME_BORDER={
- frame_gold:'1.5px solid rgba(255,215,106,.9)',frame_void:'1.5px solid rgba(179,161,255,.95)',
- frame_aurora:'1.5px solid rgba(110,240,205,.95)',frame_prism:'1.5px solid rgba(255,190,230,.95)',
- frame_eclipse:'1.5px solid rgba(255,240,200,.95)'};
-const SKIN_FILTER={skin_crimson:'hue-rotate(-52deg) saturate(1.35)',skin_void:'hue-rotate(52deg) saturate(1.25)',
- skin_aurora:'hue-rotate(96deg) saturate(1.2)',skin_solar:'hue-rotate(-18deg) saturate(1.55) brightness(1.12)',
- skin_comet:'hue-rotate(28deg) saturate(1.4)',skin_nova_prime:'hue-rotate(-32deg) saturate(1.8) brightness(1.2)'};
-const THEME_ACCENT={theme_eclipse:'#ffd76a',theme_void:'#b3a1ff',theme_reef:'#ffab91',
- theme_ember:'#ff8a5c',theme_pulsar:'#9fe3f2'};
+function cosVis(id){return COS_VISUAL[id]||{c1:'#dcbd85',c2:'#fff3cf'}}
+function cosPreviewBg(item){const v=cosVis(item.id);
+ return item.kind==='planet_theme'
+  ?`radial-gradient(circle at 50% 0%,${v.c1}88,rgba(10,14,22,.92) 72%)`
+  :`linear-gradient(150deg,${v.c1}66,rgba(10,14,22,.92))`}
+function cosFrameBorder(id){const v=cosVis(id);return `1.5px solid ${v.c1}`}
 function cosWhere(kind){
  const ko=S.lang==='ko';
  return{planet_theme:ko?'화면 전체 강조색(버튼·칩·제목)이 이 색으로 바뀝니다. 지금 미리보기로 바로 확인할 수 있습니다.'
@@ -16783,10 +16812,10 @@ function cosVisual(kind,id){
    ?`<img src="assets/rocket-t3.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">`
    :`<span class="fx-plate" style="border:1px solid rgba(200,216,238,.4)">${name}</span>`;
  if(kind==='planet_theme')
-  return`<span class="fx-swatch" style="background:linear-gradient(90deg,${THEME_ACCENT[id]||'#ffd76a'},rgba(10,14,22,.9))"></span>`;
+  return`<span class="fx-swatch" style="background:linear-gradient(90deg,${cosVis(id).c1},${cosVis(id).c2},rgba(10,14,22,.9))"></span>`;
  if(kind==='rocket_skin')
-  return`<img src="assets/rocket-t3.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" style="filter:${SKIN_FILTER[id]||''}">`;
- return`<span class="fx-plate" style="border:${FRAME_BORDER[id]||'1px solid #dcbd85'}">${name}</span>`;
+  return`<img src="assets/${cosVis(id).art||'rocket-t3.webp'}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="filter:${cosVis(id).filter||''}">`;
+ return`<span class="fx-plate" style="border:${cosFrameBorder(id)};box-shadow:0 0 14px ${cosVis(id).c1}66">${name}</span>`;
 }
 function cosCompareHTML(item){
  const ko=S.lang==='ko',shop=S.shop;
@@ -16813,12 +16842,21 @@ function applyCosmetics(equipped){
  S.cosmeticsEquipped=base;
  /* 미리보기 중이면 새로고침·재렌더에도 임시 적용이 유지된다 */
  const eq=S.cosPreview?{...base,[S.cosPreview.kind]:S.cosPreview.id}:base;
- if(eq.rocket_skin)document.body.dataset.rocketSkin=eq.rocket_skin;
- else delete document.body.dataset.rocketSkin;
- if(eq.title_frame)document.body.dataset.frame=eq.title_frame;
- else delete document.body.dataset.frame;
- if(eq.planet_theme)document.body.dataset.planetTheme=eq.planet_theme;
- else delete document.body.dataset.planetTheme;
+ const bs=document.body.style;
+ if(eq.rocket_skin){document.body.dataset.rocketSkin=eq.rocket_skin;
+  bs.setProperty('--skin-filter',cosVis(eq.rocket_skin).filter||'none')}
+ else{delete document.body.dataset.rocketSkin;bs.removeProperty('--skin-filter')}
+ if(eq.title_frame){document.body.dataset.frame=eq.title_frame;
+  bs.setProperty('--frame-c1',cosVis(eq.title_frame).c1);
+  bs.setProperty('--frame-glow',cosVis(eq.title_frame).c1+'66')}
+ else{delete document.body.dataset.frame;bs.removeProperty('--frame-c1');bs.removeProperty('--frame-glow')}
+ if(eq.planet_theme){document.body.dataset.planetTheme=eq.planet_theme;
+  const v=cosVis(eq.planet_theme);
+  bs.setProperty('--accent',v.c1);bs.setProperty('--accent-hi',v.c2);
+  bs.setProperty('--accent-lo',v.c1);bs.setProperty('--accent-text',v.c2);
+  bs.setProperty('--accent-bright',v.c1);bs.setProperty('--gold',v.c1)}
+ else{delete document.body.dataset.planetTheme;
+  for(const k of['--accent','--accent-hi','--accent-lo','--accent-text','--accent-bright','--gold'])bs.removeProperty(k)}
 }
 async function enterShop(){
  S.shopBusy=false; /* 이전 구매/수령이 중단돼 busy가 남으면 구매 버튼이 전부 비활성으로 굳는다 */
@@ -16845,11 +16883,12 @@ function cosCardHTML(item){
  const equipped=shop.equipped?.[item.kind]===item.id;
  const name=S.lang==='ko'?item.name_ko:item.name_en;
  const desc=S.lang==='ko'?item.desc_ko:item.desc_en;
+ const vis=cosVis(item.id);
  const preview=item.kind==='title_frame'
-  ?`<span class="cos-frame-name" style="border:${FRAME_BORDER[item.id]||'1px solid #dcbd85'}">${esc(S.user?.name||'FIRST LIGHT')}</span>`
+  ?`<span class="cos-frame-name" style="border:${cosFrameBorder(item.id)};box-shadow:0 0 16px ${vis.c1}66">${esc(S.user?.name||'FIRST LIGHT')}</span>`
   :item.kind==='rocket_skin'
-   ?`<img src="assets/${{skin_crimson:'rocket-v010.webp',skin_void:'rocket-v030.webp',skin_aurora:'rocket-v050.webp',skin_solar:'rocket-v070.webp',skin_comet:'rocket-v085.webp',skin_nova_prime:'rocket-v100.webp'}[item.id]||'rocket-t3.webp'}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="${{skin_crimson:'filter:hue-rotate(-52deg) saturate(1.35)',skin_void:'filter:hue-rotate(52deg) saturate(1.25)',skin_aurora:'filter:hue-rotate(96deg) saturate(1.2)',skin_solar:'filter:hue-rotate(-18deg) saturate(1.55) brightness(1.12)',skin_comet:'filter:hue-rotate(28deg) saturate(1.4)',skin_nova_prime:'filter:hue-rotate(-32deg) saturate(1.8) brightness(1.2)'}[item.id]||''}">`
-   :`<span class="cos-planet"></span>`;
+   ?`<img src="assets/${vis.art||'rocket-t3.webp'}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="filter:${vis.filter||''}">`
+   :`<span class="cos-planet motif-${vis.motif||'ring'}" style="--cos-c1:${vis.c1};--cos-c2:${vis.c2};background:radial-gradient(circle at 34% 28%,${vis.c2},${vis.c1} 42%,rgba(10,14,22,.95) 78%);box-shadow:0 0 30px ${vis.c1}99,inset -12px -8px 22px rgba(0,0,0,.65)"></span>`;
  const balance=shop.wallet?.credits??S.wallet?.credits??null;
  const price=Number(item.price)||0;
  const shortBy=(S.user&&!owned&&balance!=null)?Math.max(0,price-balance):0;
@@ -16877,7 +16916,7 @@ function cosCardHTML(item){
   :`<button type="button" class="btn cos-preview-btn" data-cos-preview="${item.id}" aria-pressed="${previewing}">${esc(previewing?(ko?'원래대로 되돌리기':'Revert preview'):(ko?'화면에 미리 적용해 보기':'Preview on screen'))}</button>`;
  return`<article class="cos-card${equipped?' equipped':''}${owned?' owned':''}${previewing?' previewing':''}${S.shopFocusId===item.id?' just-bought':''}" data-cos-card="${item.id}">
   <div class="cos-main">
-   <div class="cos-preview" data-cos-id="${item.id}" style="background:${COS_PREVIEW[item.id]||'rgba(255,255,255,.05)'}">${preview}</div>
+   <div class="cos-preview" data-cos-id="${item.id}" style="background:${cosPreviewBg(item)}">${preview}</div>
    <div class="cos-body">
     <div class="cos-badges"><span class="tier-chip">${esc(rarityText(item.rarity))}</span>${item.season_slot!=null?`<span class="badge${item.available?' owned':''}">${esc(item.available?c.seasonNow:c.seasonLater)}</span>`:''}
     ${equipped?`<span class="badge owned">${esc(c.equipped)}</span>`:owned?`<span class="badge">${esc(c.owned)}</span>`:''}</div>
@@ -16949,7 +16988,7 @@ function renderShop(){
    return`<div class="${it?'is-on':''}"><span>${esc(c.kinds[kind])}</span><b>${esc(it?(S.lang==='ko'?it.name_ko:it.name_en):c.noneEquipped)}</b></div>`}).join('')}</div>`:'';
  const sections=Object.keys(c.kinds).map(kind=>`
   <div class="section-head" data-cos-kind="${kind}"><h2>${esc(c.kinds[kind])}</h2></div>
-  <div class="cos-grid">${shop.cosmetics.filter(x=>x.kind===kind).map(cosCardHTML).join('')}</div>`).join('');
+  <div class="cos-grid">${shop.cosmetics.filter(x=>x.kind===kind).slice().sort((a,b)=>({common:0,rare:1,epic:2,legendary:3}[a.rarity]??9)-({common:0,rare:1,epic:2,legendary:3}[b.rarity]??9)||a.price-b.price).map(cosCardHTML).join('')}</div>`).join('');
  el.innerHTML=`<div class="list-page fade">
   <div class="kicker">FIRST LIGHT · ${esc(catT().title)}</div>
   <h1>${esc(c.shop)}</h1>

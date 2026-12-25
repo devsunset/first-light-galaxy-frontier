@@ -1110,8 +1110,10 @@ check('신고: 스키마 테이블·인덱스 멱등 + 알림 종류 등록', ()
 });
 
 check('코스메틱 상점: 종류·가격·고유 ID, 성능 판매 없음', () => {
-  assert.equal(COSMETICS.length, 16); // 상시 12 + 시즌 한정 4
-  assert.equal(new Set(COSMETICS.map(c => c.id)).size, 16);
+  assert.equal(COSMETICS.length, 36); // 종류마다 12종 (시즌 한정 4 포함)
+  assert.equal(new Set(COSMETICS.map(c => c.id)).size, 36);
+  for (const kind of COSMETIC_KINDS)
+    assert.equal(COSMETICS.filter(c => c.kind === kind).length, 12, kind);
   assert.equal(COSMETICS.filter(c => c.season_slot != null).length, 4);
   assert.deepEqual(COSMETICS.filter(c => c.season_slot != null)
     .map(c => c.season_slot).sort(), [0, 1, 2, 3]);
@@ -1122,7 +1124,7 @@ check('코스메틱 상점: 종류·가격·고유 ID, 성능 판매 없음', ()
   assert.equal(cosmeticDef('skin_solar').kind, 'rocket_skin');
   assert.equal(cosmeticDef('nope'), null);
   // 희귀도가 높을수록 비싸다 (종류 안에서)
-  const rank = { rare: 1, epic: 2, legendary: 3 };
+  const rank = { common: 0, rare: 1, epic: 2, legendary: 3 };
   for (const kind of COSMETIC_KINDS) {
     const items = COSMETICS.filter(c => c.kind === kind)
       .sort((a, b) => rank[a.rarity] - rank[b.rarity]);
