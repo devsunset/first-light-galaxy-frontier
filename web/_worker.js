@@ -5945,12 +5945,19 @@ async function handleProfileName(request, env) {
   }
   const name = sanitizeCaptainName(raw, user.email, env);
   if (!name) throw new HttpError(400, 'bad_name', '사용할 수 없는 별명입니다. 다른 별명을 입력해 주세요.');
-  const dup = await sql(env,
-    `SELECT id FROM profiles WHERE lower(name) = lower($1) AND id <> $2
-       AND ${sameWorldSql('email', isTestUser(user))} LIMIT 1`, [name, user.id]);
-  if (dup.length) throw new HttpError(409, 'name_taken', '이미 사용 중인 별명입니다. 다른 별명을 입력해 주세요.');
+  let finalName = name;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const dup = await sql(env,
+      `SELECT id FROM profiles WHERE lower(name) = lower($1) AND id <> $2
+         AND ${sameWorldSql('email', isTestUser(user))} LIMIT 1`, [finalName, user.id]);
+    if (!dup.length) break;
+    if (!isTestUser(user)) {
+      throw new HttpError(409, 'name_taken', '이미 사용 중인 별명입니다. 다른 별명을 입력해 주세요.');
+    }
+    finalName = testNameSuffix(name, 24); // 테스트 월드는 409 대신 접미사 자동 부여
+  }
   const rows = await sql(env,
-    `UPDATE profiles SET name = $2 WHERE id = $1 RETURNING id, email, name`, [user.id, name]);
+    `UPDATE profiles SET name = $2 WHERE id = $1 RETURNING id, email, name`, [user.id, finalName]);
   return json({ ok: true, id: rows[0].id, email: rows[0].email, name: rows[0].name });
 }
 
@@ -9046,20 +9053,21 @@ async function handleNoteReport(request, env, noteId) {
     const rows = await sql(env,
       `WITH rep AS (
          INSERT INTO space_note_reports (note_id, reporter_id)
-         SELECT $1, $2 WHERE EXISTS (
+         SELECT $1::uuid, $2::uuid WHERE EXISTS (
            SELECT 1 FROM space_notes n JOIN profiles ap ON ap.id = n.author_id
-           WHERE n.id = $1 AND n.recipient_id = $2 AND n.author_id <> $2
+           WHERE n.id = $1::uuid AND n.recipient_id = $2::uuid AND n.author_id <> $2::uuid
              AND ${sameWorldSql('ap.email', isTestUser(user))})
          ON CONFLICT DO NOTHING RETURNING note_id
        ), upd AS (
          UPDATE space_notes SET status = 'reported'
-         WHERE id = $1 AND recipient_id = $2
+         WHERE id = $1::uuid AND recipient_id = $2::uuid
            AND status IN ('delivered','read')
-           AND EXISTS (SELECT 1 FROM space_note_reports WHERE note_id = $1 AND reporter_id = $2)
+           AND EXISTS (SELECT 1 FROM rep)
          RETURNING id
        )
-       SELECT (SELECT count(*)::int FROM space_note_reports
-               WHERE note_id = $1 AND reporter_id = $2) AS reported`,
+       SELECT ((SELECT count(*)::int FROM space_note_reports
+               WHERE note_id = $1::uuid AND reporter_id = $2::uuid)
+              + (SELECT count(*)::int FROM rep)) AS reported`,
       [noteId, user.id]);
     if (!rows[0]?.reported) {
       throw new HttpError(404, 'note_not_found', '신고할 수 있는 편지를 찾을 수 없습니다.');
@@ -9078,15 +9086,16 @@ async function handleNoteBlock(request, env, noteId) {
     const rows = await sql(env,
       `WITH ins AS (
          INSERT INTO space_note_blocks (blocker_id, blocked_id)
-         SELECT $2, n.author_id FROM space_notes n
+         SELECT $2::uuid, n.author_id FROM space_notes n
          JOIN profiles ap ON ap.id = n.author_id
-         WHERE n.id = $1 AND n.recipient_id = $2 AND n.author_id <> $2
+         WHERE n.id = $1::uuid AND n.recipient_id = $2::uuid AND n.author_id <> $2::uuid
            AND ${sameWorldSql('ap.email', isTestUser(user))}
          ON CONFLICT DO NOTHING RETURNING blocked_id
        )
-       SELECT (SELECT count(*)::int FROM space_note_blocks b
+       SELECT ((SELECT count(*)::int FROM space_note_blocks b
                JOIN space_notes n ON n.author_id = b.blocked_id
-               WHERE n.id = $1 AND n.recipient_id = $2 AND b.blocker_id = $2) AS blocked`,
+               WHERE n.id = $1::uuid AND n.recipient_id = $2::uuid AND b.blocker_id = $2::uuid)
+              + (SELECT count(*)::int FROM ins)) AS blocked`,
       [noteId, user.id]);
     if (!rows[0]?.blocked) {
       throw new HttpError(404, 'note_not_found', '차단할 수 있는 편지를 찾을 수 없습니다.');
@@ -9281,11 +9290,12 @@ let lastTestCleanupAt = 0;
 async function handleApi(request, env, url, ctx) {
   const path = url.pathname.replace(/\/+$/, '') || '/';
   const method = request.method;
-  /* Pages 배포에는 크론이 없어, 목록 조회 때 10분에 한 번 비활성
+  /* Pages 배포에는 크론이 없어, 목록 조회 때 5분에 한 번 비활성
      테스트 계정(24시간) 정리를 백그라운드로 돌린다. */
   if (method === 'GET' && (path === '/api/stations' || path === '/api/guilds'
-      || path.startsWith('/api/market/'))
-      && Date.now() - lastTestCleanupAt > 600_000) {
+      || path.startsWith('/api/market/') || path === '/api/leaderboard'
+      || path === '/api/notes' || path === '/api/auth/me')
+      && Date.now() - lastTestCleanupAt > 300_000) {
     lastTestCleanupAt = Date.now();
     const cleanup = cleanupStaleTestAccounts(env)
       .catch(e => console.error('test account cleanup failed', e.message));

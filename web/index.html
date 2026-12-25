@@ -416,6 +416,54 @@ body[data-frame] .captain{border:1.5px solid var(--frame-c1,rgba(255,215,106,.9)
  #view-shop .shop-hero{padding:12px}
  #view-shop .cos-equipped-summary{gap:8px;margin-top:10px}
 }
+
+/* ══ 3기기 v2 재검증 보정 (2026-12-26) ══ */
+/* HDR-02: 태블릿 2행 헤더에 짧은 계정명 노출 */
+@media(min-width:761px) and (max-width:1024px){
+ header .captain{display:inline-flex!important;order:9;max-width:118px;min-width:0;
+  padding:3px 8px;gap:5px}
+ header .captain .cap-avatar{width:22px;height:22px;font-size:11px}
+ header .captain .cap-name{display:block!important;max-width:76px;font-size:11px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ header .captain .cap-role,header .captain .title-chip{display:none!important}
+ header .header-actions .wallet{flex:1 1 auto}
+}
+/* SHOP-01 fx-plate 잘림 */
+.fx-plate{max-width:100%;white-space:normal!important;overflow:visible!important;
+ text-overflow:clip!important;overflow-wrap:anywhere;font-size:11px;line-height:1.25;
+ text-align:center;box-sizing:border-box}
+/* EN-04 라벨 잔존 */
+.csel-btn .csel-label{overflow:visible;text-overflow:clip;white-space:normal;
+ overflow-wrap:anywhere;line-height:1.2}
+#view-station .csel-btn{min-width:max-content}
+.scope-tele-name{white-space:normal!important;overflow:visible!important;
+ text-overflow:clip!important;overflow-wrap:anywhere;line-height:1.3}
+#view-ranking .rank-sort button{white-space:normal;overflow:visible;
+ text-overflow:clip;overflow-wrap:anywhere;line-height:1.15}
+.cos-badges .badge,.cos-badges .tier-chip{white-space:normal;overflow:visible;
+ text-overflow:clip;overflow-wrap:anywhere;line-height:1.25;text-align:center}
+.badge,.tier-chip{overflow-wrap:anywhere}
+/* A11Y-01 터치 타깃 잔존 */
+#brandBtn{min-width:44px;min-height:44px}
+@media(max-width:760px){#brandBtn{width:44px;height:44px;flex:0 0 44px}}
+@media(min-width:1025px){header .main-nav button{min-height:44px}}
+/* A11Y-02 정보성 텍스트 최소 11px */
+.sig-grade,.sig-status-inline,.sig-strength-label,.sig-strength-pct,
+.sig-stat label,.sig-stat b{font-size:11px!important}
+#tabbar button{font-size:11px!important}
+small{font-size:max(11px,.85em)}
+.station-dot-coord{font-size:11px!important}
+/* PLANET-03 실제 관측 데이터 설명 잘림 해제 */
+#view-planet .real-story p{display:block!important;-webkit-line-clamp:unset!important;
+ max-height:none!important;overflow:visible!important}
+/* STATION-04 궤도 지도 넘침·라벨 겹침 */
+#view-station .station-map{overflow:hidden}
+#view-station .station-dot{max-width:104px;box-sizing:border-box}
+#view-station .station-dot-main{max-width:104px;overflow:hidden;
+ text-overflow:ellipsis;white-space:nowrap}
+#view-station .station-map.many .station-dot{max-width:76px}
+#view-station .station-map.many .station-dot-main{max-width:76px;font-size:11px}
+#view-station .station-map.many .station-dot-coord{display:none}
 </style>
 <script>try{var _s=JSON.parse(localStorage.getItem('fl-settings')||'{}');if(_s.theme)document.documentElement.dataset.theme=_s.theme;if(_s.font)document.documentElement.dataset.font=_s.font}catch(e){}try{var _savedLang=localStorage.getItem('fl-lang');document.documentElement.lang=(_savedLang==='ko'||_savedLang==='en')?_savedLang:((navigator.language||'').toLowerCase().startsWith('ko')?'ko':'en')}catch(e){document.documentElement.lang=(navigator.language||'').toLowerCase().startsWith('ko')?'ko':'en'}</script>
 <title>FIRST LIGHT: GALAXY FRONTIER</title>
@@ -8068,9 +8116,9 @@ discoveredByGuest:"탐사대 최초 포착 — 당신 (게스트 탐사)",
 ownerName:n=>`탐사권 보유 — ${n}`,arrived:"도착 완료 — 탐사권 확보",
 launch:"로켓 발사",launchEta:d=>`로켓 발사 — 예상 항행 ${d}`,
 launchEtaRocket:(n,d,a)=>`로켓 발사 — ${n} · ${d} · ${a} 도착`,again:"다른 신호 탐사하기",toMine:"보관함 보기",
-confirmTitle:"발사 확인",confirmSub:"항로를 고르고 도착 시각을 확인해 주세요.",
+confirmTitle:"발사 확인",confirmSub:"항로를 고르고 도착 시각을 확인해 주세요. 아래 ETA는 우주 날씨 반영 전 예상입니다.",
 rocket:"로켓",route:"항로",propellant:"추진제",shards:"조각",credits:"크레딧",
-routes:{safe:["안전 항로","예정대로 항행합니다. 변동이 없습니다."],
+routes:{safe:["안전 항로","기준 항로입니다. 발사 순간 우주 날씨에 따라 0.05~2.3배로 달라질 수 있습니다."],
 gravity:["중력 도움","행성 중력을 이용해 항행 시간을 조금 줄입니다."],
 solar:["태양풍 항로","대개 빠르지만, 가끔 역풍으로 지연될 수 있습니다."]},
 expectedArrival:"예상 도착",rivals:n=>`경쟁 로켓 ${n}대 항행 중`,noRivals:"경쟁 로켓이 없습니다 — 지금이 기회입니다",
@@ -8098,7 +8146,7 @@ lost:"간발의 차이로 놓쳤습니다. 항행 기록과 위로 보상이 지
 noRocket:"준비된 로켓이 없습니다 (항행 중이거나 정비 대기 중입니다).",
 rocketReady:(n,f)=>`${n} · 속도 ×${f}`,accel:"데모 가속 ×3600",
 chooseRocket:"로켓 선택 — 빠를수록 먼저 도착합니다",speedFactor:f=>`속도 ×${f}`,
-launchPickerTitle:"보유 로켓별 도달 시간",launchPickerGuestTitle:"데모 로켓별 도달 시간",launchPickerSub:"안전 항로 기준 예상입니다. 로켓을 고르면 발사 버튼의 항행 시간과 도착 일시가 바뀝니다.",
+launchPickerTitle:"보유 로켓별 도달 시간",launchPickerGuestTitle:"데모 로켓별 도달 시간",launchPickerSub:"안전 항로·우주 날씨 반영 전 예상입니다. 로켓을 고르면 발사 버튼의 항행 시간과 도착 일시가 바뀝니다.",
 launchPickerGuestSub:"게스트 데모 로켓별 예상입니다. 로켓을 고르면 발사 버튼의 항행 시간과 도착 일시가 바뀝니다.",
 fastestRocket:"가장 빠름",selectedRocket:"선택됨",ownedRockets:n=>`보유 ${n}대`,demoRockets:n=>`데모 ${n}종`,
 fasterBy:d=>`${d} 단축`,durability:n=>`내구도 ${n}%`,
@@ -8247,9 +8295,9 @@ discoveredByGuest:"First captured by you (guest expedition)",
 ownerName:n=>`Claim held by ${n}`,arrived:"ARRIVED — CLAIM SECURED",
 launch:"LAUNCH ROCKET",launchEta:d=>`LAUNCH — EST. ${d}`,
 launchEtaRocket:(n,d,a)=>`LAUNCH — ${n} · ${d} · ARRIVES ${a}`,again:"HUNT ANOTHER SIGNAL",toMine:"VAULT",
-confirmTitle:"Confirm launch",confirmSub:"Choose a route and check the arrival time.",
+confirmTitle:"Confirm launch",confirmSub:"Choose a route and check the arrival time. ETAs below are before space weather.",
 rocket:"ROCKET",route:"ROUTE",propellant:"PROPELLANT",shards:"SHARDS",credits:"CREDITS",
-routes:{safe:["SAFE ROUTE","Flies as planned. No variance."],
+routes:{safe:["SAFE ROUTE","Baseline route. Space weather at launch can scale time 0.05–2.3×."],
 gravity:["GRAVITY ASSIST","Borrows planetary gravity. A sure, small shortcut."],
 solar:["SOLAR WIND","Usually faster — sometimes the wind turns against you."]},
 expectedArrival:"EXPECTED ARRIVAL",rivals:n=>`${n} rival rockets in transit`,noRivals:"No rivals in transit — this is your opening",
@@ -8336,7 +8384,7 @@ claimedAt:d=>`Claimed ${d}`,discoveredAt:d=>`Discovered ${d}`,etaShort:d=>`Arriv
 rankTitle:"Ranking",rankSub:"Ordered by grade-weighted score of held worlds (grade squared, theoretical bodies count half). Higher-grade worlds raise your rank.",
 rankNums:(c,d,w)=>`<span class="unit">HELD <b>${c}</b></span> · <span class="unit">FOUND <b>${d}</b></span> · <span class="unit">WON <b>${w}</b></span>`,
 rankEmpty:"No record yet. The first capture becomes the first line.",
-rankKicker:"GALAXY FRONTIER · HALL OF FAME",rankCaptains:"CAPTAINS",rankTotalHeld:"WORLDS HELD",rankTotalFound:"DISCOVERIES",
+rankKicker:"GALAXY FRONTIER · HALL OF FAME",rankCaptains:"CAPTAINS",rankTotalHeld:"HELD",rankTotalFound:"DISCOVERIES",
 rankChampion:"CHAMPION",rankPlace:n=>`NO. ${n}`,rankPodium:"TOP CAPTAINS",rankRest:"FULL RANKING",rankRestCount:(n,total)=>total!=null&&total>n?`${n} / ${total} CAPTAINS`:`${n} CAPTAINS`,rankMyPlace:"MY RANK",
 rankOpenSeat:"OPEN SEAT",rankOpenSeatSub:"The next captain's name will be carved here.",
 loadFail:"Could not load.",retry:"RETRY",loading:"Loading…",
@@ -12233,7 +12281,7 @@ function confirmHTML(launching){
    <span class="r-desc">${t().routes[r][1]}</span>
    <span class="r-range" style="display:block;margin-top:7px">
     <span style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)">
-     <span>${etaText(est.rangeLo)}</span><span>${S.lang==='ko'?'도착 구간':'Arrival range'}</span><span>${etaText(est.rangeHi)}</span></span>
+     <span>${etaText(est.rangeLo)}</span><span>${S.lang==='ko'?'우주 날씨 포함 도착 구간':'Arrival range incl. weather'}</span><span>${etaText(est.rangeHi)}</span></span>
     <span style="display:block;height:6px;border-radius:99px;background:rgba(255,255,255,.12);margin-top:3px;position:relative">
      <i style="position:absolute;left:8%;right:8%;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,var(--accent-lo),var(--accent-bright))"></i>
      <i style="position:absolute;left:50%;top:-3px;width:12px;height:12px;border-radius:50%;background:#fff;transform:translateX(-50%)"></i>
@@ -13434,7 +13482,7 @@ function mineFilterBarHTML(counts){
   ['past',ownT().kindPast],['rockets',ownT().kindRockets],
   ['telescopes',ownT().kindTelescopes],['items',ownT().kindItems],['itemMarket',S.lang==='ko'?'아이템 매물':'Item listings'],['market',ownT().kindMarket],['planetMarket',roadT().kindPlanetMarket]];
  const tabKinds=MINE_TAB_KINDS[mineTab()]||[];
- const kindOpts=[['all',S.lang==='ko'?'이 탭 전체':'All in this tab'],
+ const kindOpts=[['all',S.lang==='ko'?'이 탭 전체':'All'],
   ...allKindOpts.filter(([v])=>tabKinds.includes(v))]
   .map(([v,label])=>`<option value="${v}">${esc(label)}</option>`).join('');
  const tierOpts=['',1,2,3,4,5,6].map(v=>`<option value="${v}">${v
@@ -15030,7 +15078,7 @@ ko:{title:'탐사 안내 · 용어 사전',sub:'등급과 조건이 무슨 뜻�
   <li>우선 발사 기간이 끝나면 누구나 발사할 수 있고, 먼저 도착한 쪽이 탐사권을 가져갑니다. 늦게 도착해도 위로 보상이 있습니다.</li>
   <li>순위 점수는 보유 행성 등급의 제곱 합산입니다(이론상 천체는 절반). 고등급 세계를 확보할수록 순위가 오릅니다.</li></ul>`},
  {id:'route',title:'항로 3종 — 안전 · 중력 도움 · 태양풍',body:`<ul>
-  <li><b>안전 항로</b> — 예정대로 항행합니다. 변동 없음.</li>
+  <li><b>안전 항로</b> — 기준 항로이며, 발사 순간 우주 날씨에 따라 항행 시간이 0.05~2.3배로 달라질 수 있습니다.</li>
   <li><b>중력 도움</b> — 행성 중력을 빌려 확실하게 조금 단축됩니다.</li>
   <li><b>태양풍 항로</b> — 대개 빠르지만 가끔 바람이 거슬러 지연됩니다.</li></ul>
   <p>발사 추진제 비용은 행성 희귀도에 따라 100~800입니다. 실제 거리와 빛 도달 시간은 관측 데이터이고, 게임 항행 시간은 가상의 워프 항행으로 압축한 값입니다.</p>`},
@@ -15113,7 +15161,7 @@ en:{title:'Expedition Guide · Glossary',sub:'What every grade and condition mea
   <li>After the window anyone may launch; first arrival takes the claim. Late arrivals still earn consolation rewards.</li>
   <li>Ranking score is the sum of held planet grades squared (theoretical bodies count half).</li></ul>`},
  {id:'route',title:'Three routes — safe · gravity · solar wind',body:`<ul>
-  <li><b>Safe route</b> — flies as planned, no variance.</li>
+  <li><b>Safe route</b> — baseline route; space weather at launch can scale voyage time 0.05–2.3×.</li>
   <li><b>Gravity assist</b> — borrows planetary gravity for a sure, small shortcut.</li>
   <li><b>Solar wind</b> — usually faster, sometimes delayed by headwinds.</li></ul>
   <p>Launch propellant costs 100–800 by planet rarity. Distance and light-travel time are real observations; in-game transit compresses time via fictional warp travel.</p>`},
@@ -15617,7 +15665,8 @@ async function enterBoard(){
  const prev=S.board||{};
  S.board={rows:[],total:0,hasMore:false,admin:!!S.user.is_admin,
   status:prev.status||'',category:prev.category||'',q:prev.q||'',
-  openId:prev.openId||null,busy:false,counts:null,error:null};
+  openId:prev.openId||null,busy:false,counts:null,error:null,loaded:false};
+ renderBoard();
  await loadBoard(false);
 }
 async function loadBoard(more){
@@ -15639,8 +15688,8 @@ async function loadBoard(more){
   }
   const rows=d.reports||[];
   b.rows=more?[...b.rows,...rows.filter(r=>!b.rows.some(x=>x.id===r.id))]:rows;
-  b.total=d.total??b.rows.length;b.hasMore=!!d.has_more;b.error=null;
- }catch(e){b.error=e}
+  b.total=d.total??b.rows.length;b.hasMore=!!d.has_more;b.error=null;b.loaded=true;
+ }catch(e){b.error=e;b.loaded=true}
  b.busy=false;
  if(S.route==='board')renderBoard();
 }
@@ -15709,7 +15758,8 @@ function renderBoard(){
   </div>`;
  }
  const boardFiltered=b.admin&&!!(b.q||b.status||b.category);
- const empty=b.guest?`<div class="empty"><p>${esc(S.lang==='ko'?'로그인하면 본인이 접수한 신고의 처리 상태와 운영자 답변을 확인할 수 있습니다. 게스트 신고는 접수만 가능합니다.':'Log in to track your reports and operator replies. Guests can only submit.')}</p></div>`:`<div class="empty"><p>${esc(b.admin?(boardFiltered?rt.boardEmpty:rt.boardEmptyNone):rt.myEmpty)}</p>${boardFiltered?`<div class="actions"><button type="button" class="btn" id="boardClearFilters">${esc(rt.clearFilters)}</button></div>`:''}</div>`;
+ const empty=!b.loaded&&!b.error?`<div class="empty" role="status" aria-live="polite"><p>${esc(rt.loading)}</p></div>`
+  :b.guest?`<div class="empty"><p>${esc(S.lang==='ko'?'로그인하면 본인이 접수한 신고의 처리 상태와 운영자 답변을 확인할 수 있습니다. 게스트 신고는 접수만 가능합니다.':'Log in to track your reports and operator replies. Guests can only submit.')}</p></div>`:`<div class="empty"><p>${esc(b.admin?(boardFiltered?rt.boardEmpty:rt.boardEmptyNone):rt.myEmpty)}</p>${boardFiltered?`<div class="actions"><button type="button" class="btn" id="boardClearFilters">${esc(rt.clearFilters)}</button></div>`:''}</div>`;
  const koB=S.lang==='ko';
  const statN=(label,val)=>`<div class="b5-stat"><b>${val}</b>${label}</div>`;
  /* 요약 수치의 기준을 하나로 맞춘다: 조건에 맞는 전부를 불러왔으면 현재 조건 기준,
@@ -18574,7 +18624,7 @@ const COMM_T={
  en:{shop:'Cosmetic Shop',shopSub:'Dress up your expedition with planet themes, rocket skins, and title frames. Looks only — speed, performance, and discovery odds are never sold.',
     kinds:{planet_theme:'Planet Themes',rocket_skin:'Rocket Skins',title_frame:'Title Frames'},
   buy:'Buy',owned:'Owned',equip:'Equip now',equipped:'Equipped',unequip:'Remove',ownedNotEquipped:'Owned · not equipped',equippedNow:'Equipped · active',noneEquipped:'Not equipped',myEquipped:'Currently equipped',
-  seasonNow:'Seasonal · on sale this week',seasonLater:'Seasonal · returns in rotation',seasonWait:'Awaiting rotation',
+  seasonNow:'Seasonal · this week',seasonLater:'Seasonal · later',seasonWait:'Awaiting rotation',
   credits:'credits',novaSoon:'Premium currency Nova · payments coming soon',
   bought:n=>`Purchased ${n}. Tap “Equip now” on its card.`,equipDone:'Equipped.',unequipDone:'Removed.',
   pass:'Season Pass',passSub:s=>`${s} · earn free rewards with this week's activity points. Discovery 10 pts · first arrival 25 pts · plus claim grade score.`,
@@ -19729,7 +19779,7 @@ const stationT=()=>S.lang==='ko'?{
  level:n=>'Level '+n,owner:'Owner',launches:'Station launches',cut:p=>`Voyage −${p}%`,
  name:'Station name (2–20 chars)',motto:'One-line motto (optional)',
  empty:'No stations yet. Build the first one.',search:'Search stations',noResult:'No stations match. Try another keyword or level filter.',
- sortLevel:'By level',sortRecent:'Recent',sortLaunches:'Most launches',allLevels:'All levels',tour:'Tour',close:'Close',rename:'Rename',
+ sortLevel:'Level',sortRecent:'Recent',sortLaunches:'Most launches',allLevels:'Levels',tour:'Tour',close:'Close',rename:'Rename',
  max:'Max level',cost:'Cost',have:'Have',built:'Station built!',upgraded:'Station upgraded!',
  benefit:'Benefit',pending:'Station system is being prepared. Please check again soon.',
  addBuild:'Build another station',selected:'Selected · launch base',select:'Select',mineCount:(n,m)=>`My stations ${n} / ${m}`,maxStations:m=>`You can build up to ${m} stations.`,buildMore:'Each station grants its own daily supply. Launch and repair use the station you select.',
@@ -20106,7 +20156,7 @@ function renderStation(){
   ${mineHTML}
   <div class="section-head"><h2>${esc(c.map)}</h2>
    <span class="count station-map-hint">${S.lang==='ko'?'정거장을 누르면 조준 화면으로 이동':'Tap a station to aim at it'}</span></div>
-  <div class="station-map" title="${S.lang==='ko'?'정거장을 누르면 조준 화면에서 그 위치로 이동합니다':'Tap a station to move the scope to its position'}">
+  <div class="station-map${(d.stations||[]).length>6?' many':''}" title="${S.lang==='ko'?'정거장을 누르면 조준 화면에서 그 위치로 이동합니다':'Tap a station to move the scope to its position'}">
    ${[0,90,180,270].map(ra=>`<span class="station-map-axis ra" style="left:${ra/360*100}%">${ra}°</span>`).join('')}
    ${[60,0,-60].map(dec=>`<span class="station-map-axis dec" style="top:${50-dec/90*44}%">${dec>0?'+':''}${dec}°</span>`).join('')}
    ${dots||`<p class="note" style="position:absolute;inset:auto 0 12px;text-align:center">${esc(c.empty)}</p>`}</div>

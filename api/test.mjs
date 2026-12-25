@@ -1667,7 +1667,7 @@ check('재검토: 시즌 정산 전 도착 정산 + 편지 신고 당사자 제�
   const seg = worker.slice(worker.indexOf('async function settleSeasonWeek'),
     worker.indexOf('async function settlePreviousSeason'));
   assert.ok(seg.indexOf('settleBody') < seg.indexOf('seasonRankingQuery(prev'));
-  assert.ok(worker.includes('n.recipient_id = $2 AND n.author_id <> $2'));
+  assert.ok(worker.includes('n.recipient_id = $2::uuid AND n.author_id <> $2::uuid'));
 });
 console.log('full review regression checks passed');
 
@@ -1832,5 +1832,20 @@ check('3기기 QA: 신호 3행·태블릿 헤더·행성 펼침·inert·순위/�
   assert.ok(!schema.includes('CREATE UNIQUE INDEX IF NOT EXISTS space_stations_name_lower_key'));
 });
 console.log('3-device QA checks passed');
+
+check('v2 재검증: 유리병 신고·차단 CTE 가시성·닉네임 접미사·ETA 날씨 표기', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  const index = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 데이터 변경 CTE 삽입분은 같은 문장의 일반 count에 보이지 않으므로 RETURNING분을 더한다
+  assert.ok(worker.includes('+ (SELECT count(*)::int FROM rep)) AS reported'));
+  assert.ok(worker.includes('+ (SELECT count(*)::int FROM ins)) AS blocked'));
+  assert.ok(worker.includes('finalName = testNameSuffix(name, 24)'));
+  assert.ok(!index.includes('변동이 없습니다') && !index.includes('No variance'));
+  assert.ok(index.includes('우주 날씨 반영 전 예상'));
+  assert.ok(index.includes('0.05~2.3배') || index.includes('0.05–2.3'));
+  assert.ok(index.includes('rt.loading') && index.includes('loaded:false'));
+  assert.ok(index.includes('.fx-plate{max-width:100%;white-space:normal!important'));
+  assert.ok(index.includes('#view-planet .real-story p{display:block!important'));
+});
 
 console.log(`${passed} checks passed`);
