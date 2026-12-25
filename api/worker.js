@@ -76,6 +76,34 @@ export function stationSpeedFactor(level) {
 export function stationTimeCutPct(level) {
   return Math.round((1 - 1 / stationSpeedFactor(level)) * 100);
 }
+/** 두 하늘 좌표(RA/DEC, 도) 사이의 각거리. 좌표가 없으면 null. */
+export function angularSeparationDeg(ra1, dec1, ra2, dec2) {
+  const vals = [ra1, dec1, ra2, dec2].map(v => v == null || v === '' ? NaN : Number(v));
+  if (vals.some(v => !Number.isFinite(v))) return null;
+  const rad = Math.PI / 180;
+  const [a1, d1, a2, d2] = vals;
+  const cosSep = Math.sin(d1 * rad) * Math.sin(d2 * rad)
+    + Math.cos(d1 * rad) * Math.cos(d2 * rad) * Math.cos((a1 - a2) * rad);
+  return Math.acos(Math.min(1, Math.max(-1, cosSep))) / rad;
+}
+/**
+ * 근접 항로 보너스: 정거장 궤도 좌표와 행성 좌표가 가까울수록
+ * 정거장 기본 단축에 추가로 속도가 붙는다. 정거장 근처 하늘에서
+ * 발견한 행성을 그 정거장에서 발사할 이유를 만드는 규칙이다.
+ * 클라이언트 stationProximityFactor 미러와 같은 구간을 쓴다.
+ */
+export function stationProximityFactor(separationDeg) {
+  const sep = separationDeg == null || separationDeg === '' ? NaN : Number(separationDeg);
+  if (!Number.isFinite(sep) || sep < 0) return 1;
+  if (sep <= 15) return 1.30;
+  if (sep <= 30) return 1.22;
+  if (sep <= 60) return 1.14;
+  if (sep <= 90) return 1.07;
+  return 1;
+}
+export function stationProximityCutPct(separationDeg) {
+  return Math.round((1 - 1 / stationProximityFactor(separationDeg)) * 100);
+}
 /** targetLevel(1=건설, 2~5=업그레이드) 비용 */
 export function stationCost(targetLevel) {
   return {
@@ -1323,6 +1351,10 @@ async function currentUser(request, env) {
   }
 }
 
+export function isTestAccountEmail(email) {
+  return String(email || '').toLowerCase().endsWith('@test.first-light.invalid');
+}
+export function isTestUser(user) { return isTestAccountEmail(user?.email); }
 async function requireUser(request, env) {
   const user = await currentUser(request, env);
   if (!user) throw new HttpError(401, 'unauthorized', '로그인이 필요합니다.');
@@ -1682,6 +1714,48 @@ async function handleGoogleAuth(request, env) {
     isNew ? 201 : 200, { 'Set-Cookie': cookie });
 }
 
+/* 테스트 계정 체험: 게스트 시뮬레이션 대신 실제 로그인 세션을 발급한다.
+   포착·발사·이벤트 등 모든 기능이 일반 계정과 같은 서버 경로를 탄다.
+   초대 보상은 주지 않아 테스트 계정으로 초대 파밍을 할 수 없다. */
+async function handleTestAuth(request, env) {
+  rateLimit('test-auth:' + (request.headers.get('CF-Connecting-IP') || 'local'), 60, 3600_000);
+  /* 테스트 계정은 세션 전용이다. 로그인할 때마다 새 계정을 발급해
+     재화 차감·장비·정거장 등 모든 상태가 그 세션에만 유지되고,
+     다른 체험자와 공유되지 않는다. 새 세션은 기본 재화로 시작한다.
+     계정명만 봐도 테스트 계정인 것을 알 수 있게 표기한다. */
+  const body = await readJson(request).catch(() => ({}));
+  const profileId = crypto.randomUUID();
+  const suffix = profileId.replace(/-/g, '').slice(0, 6).toUpperCase();
+  const email = `test-${profileId}@test.first-light.invalid`;
+  const name = body?.lang === 'en' ? `Test Account ${suffix}` : `테스트 계정 ${suffix}`;
+  const passwordHash = await hashPassword(
+    generateTempPassword() + generateTempPassword(), pbkdf2Iterations(env));
+  const batch = await sqlBatch(env, [
+    { query: `INSERT INTO profiles (id, email, password_hash, name)
+              VALUES ($1,$2,$3,$4)
+              RETURNING id, email, name, session_version`,
+      params: [profileId, email, passwordHash, name] },
+    { query: `INSERT INTO wallets (user_id) VALUES ($1) ON CONFLICT DO NOTHING`, params: [profileId] },
+    { query: `INSERT INTO user_rockets (user_id, tier, crafted_by) VALUES ($1, 1, $1)`, params: [profileId] },
+  ]);
+  const profile = batch[0][0];
+  await applyGrant(env, {
+    userId: profile.id, source: 'signup_bonus',
+    payload: { credits: SIGNUP_BONUS.credits, data_shards: SIGNUP_BONUS.data_shards,
+               propellant: SIGNUP_BONUS.propellant, items: {} },
+    key: `signup:${profile.id}`,
+  });
+  await grantEventTickets(env, {
+    userId: profile.id, amount: SIGNUP_BONUS.tickets, source: 'signup',
+    key: `event-ticket:signup:${profile.id}`,
+  });
+  const inviteCode = await ensureInviteCode(env, profile.id).catch(() => null);
+  const cookie = await sessionCookie(env, profile, request);
+  return json({ id: profile.id, email: profile.email, name: profile.name,
+    invite_code: inviteCode, is_new: true, is_test: true },
+    201, { 'Set-Cookie': cookie });
+}
+
 async function handleLogin(request, env) {
   rateLimit('login:' + (request.headers.get('CF-Connecting-IP') || 'local'), 20, 900_000);
   const body = await readJson(request);
@@ -1846,6 +1920,7 @@ async function handleMe(request, env) {
     event_free_available: !es?.last_free_date
       || String(es.last_free_date).slice(0, 10) < new Date().toISOString().slice(0, 10),
     season_rewards_paid: seasonPaid,
+    is_test: isTestAccountEmail(profiles[0].email),
     is_admin: isAdminUser(
       { email: profiles[0].email, name: profiles[0].name }, env),
     notifications_unread: await unreadNotificationCount(env, user.id),
@@ -2965,7 +3040,7 @@ async function handleDiscover(request, env) {
   if (!prevAttempt.length) {
     const roll = env.CAPTURE_FORCE_SUCCESS === '1' ? 0 : Math.random();
     const success = roll < rate;
-    const ticketCost = success && !planet.existing_discoverer ? rareTicketCost(grade, 'discover') : 0;
+    const ticketCost = success && !planet.existing_discoverer && !isTestUser(user) ? rareTicketCost(grade, 'discover') : 0;
     await sql(env, `INSERT INTO user_energy (user_id) VALUES ($1) ON CONFLICT DO NOTHING`,
       [user.id]);
     await sql(env, `INSERT INTO event_state (user_id) VALUES ($1) ON CONFLICT DO NOTHING`,
@@ -3044,6 +3119,15 @@ async function handleDiscover(request, env) {
         signal_grade: grade, energy: await currentEnergy(env, user.id),
         message: '신호 분석에 실패했습니다. 에너지를 소모했지만 분석이 쌓여 다음 시도 성공률이 오릅니다.' });
     }
+  }
+  if (isTestUser(user)) {
+    /* 체험 전용: 포착 연출은 보여주되 발견·소유 기록과 보상은 남기지 않는다. */
+    const detail = await planetDetail(env, bodyId, user.id);
+    return json({ ...detail, success: true, success_rate: rate, signal_grade: grade,
+      energy: await currentEnergy(env, user.id), is_first_discoverer: false,
+      test_mode: true, tickets_spent: 0, tickets_granted: 0,
+      tickets_remaining: SIGNUP_BONUS.tickets, reward: null,
+      message: '테스트 계정은 기능 체험 전용이라 발견·소유가 기록되지 않습니다.' });
   }
   const windowEnd = new Date(Date.now() + windowHours(planet.rarity_tier) * 3600_000).toISOString();
 
@@ -3517,7 +3601,7 @@ async function handleLaunch(request, env) {
   await settleBody(env, bodyId);
 
   const rows = await sql(env,
-    `SELECT b.id, b.name, b.distance_ly, b.rarity_tier, b.rarity_score,
+    `SELECT b.id, b.name, b.distance_ly, b.rarity_tier, b.rarity_score, b.ra, b.dec,
             d.discoverer_id, d.window_ends_at,
             c.owner_id, c.status AS claim_status, c.nickname
      FROM celestial_bodies b
@@ -3526,11 +3610,12 @@ async function handleLaunch(request, env) {
      WHERE b.id = $1`, [bodyId]);
   if (!rows.length) throw new HttpError(404, 'planet_not_found', '행성을 찾을 수 없습니다.');
   const planet = rows[0];
-  if (!planet.discoverer_id) throw new HttpError(409, 'undiscovered', '아직 발견되지 않은 행성입니다. 먼저 신호를 분석하세요.');
-  if (planet.owner_id) throw new HttpError(409, 'already_claimed', '이미 탐사권이 확보된 행성입니다.');
+  const testMode = isTestUser(user);
+  if (!testMode && !planet.discoverer_id) throw new HttpError(409, 'undiscovered', '아직 발견되지 않은 행성입니다. 먼저 신호를 분석하세요.');
+  if (!testMode && planet.owner_id) throw new HttpError(409, 'already_claimed', '이미 탐사권이 확보된 행성입니다.');
   const now = new Date();
-  const inWindow = new Date(planet.window_ends_at) > now;
-  if (inWindow && planet.discoverer_id !== user.id) {
+  const inWindow = planet.window_ends_at ? new Date(planet.window_ends_at) > now : false;
+  if (!testMode && inWindow && planet.discoverer_id !== user.id) {
     throw new HttpError(403, 'discoverer_window',
       `발견자 전용 발사 윈도우입니다. ${planet.window_ends_at} 이후 공개됩니다.`);
   }
@@ -3567,7 +3652,7 @@ async function handleLaunch(request, env) {
   if (launchSite === 'station') {
     const wantedId = validStationId(body.station_id);
     const st = await sql(env,
-      `SELECT id, name, level FROM space_stations
+      `SELECT id, name, level, orbit_ra, orbit_dec FROM space_stations
        WHERE owner_id = $1 AND ($2::uuid IS NULL OR id = $2)
        ORDER BY is_active DESC, level DESC, created_at ASC LIMIT 1`,
       [user.id, wantedId])
@@ -3578,7 +3663,12 @@ async function handleLaunch(request, env) {
     }
     station = st[0];
   }
-  const stationFactor = station ? stationSpeedFactor(station.level) : 1;
+  const stationSeparationDeg = station
+    ? angularSeparationDeg(station.orbit_ra, station.orbit_dec, planet.ra, planet.dec)
+    : null;
+  const stationProximity = station ? stationProximityFactor(stationSeparationDeg) : 1;
+  const stationFactor = station
+    ? stationSpeedFactor(station.level) * stationProximity : 1;
   const speedFactor = enhanceSpeedFactor(num(rocket.race_speed_factor) || 1, int(rocket.enhance_level))
     * rFactor * discovererBonus * stationFactor;
   // 첫 항행 훈련 부스트: 계정 첫 발사(기존 미션 0건)는 최대 30분으로 압축.
@@ -3593,6 +3683,46 @@ async function handleLaunch(request, env) {
   const voyage = voyageDurationSec(num(planet.distance_ly), planet.rarity_tier, speedFactor);
   const durationSec = trainingBoostDurationSec(voyage.sec, trainingBoost);
   const eta = new Date(now.getTime() + durationSec * 1000).toISOString();
+  if (testMode) {
+    /* 체험 전용 발사: 추진제·티켓은 소모하되(다음 요청에서 기본값으로
+       재충전) 실제 미션·소유 기록은 만들지 않는다. */
+    const paid = await sql(env,
+      `UPDATE wallets SET propellant = propellant - $2, updated_at = now()
+       WHERE user_id = $1 AND propellant >= $2 RETURNING propellant`,
+      [user.id, cost]);
+    if (!paid.length) throw new HttpError(402, 'insufficient_propellant', `추진제가 부족합니다. 필요: ${cost}`);
+    if (ticketCost > 0) {
+      await sql(env,
+        `UPDATE event_state SET tickets = GREATEST(0, tickets - $2), updated_at = now()
+         WHERE user_id = $1`, [user.id, ticketCost]).catch(() => {});
+    }
+    if (station) {
+      await sql(env, `UPDATE space_stations SET launches = launches + 1, updated_at = now()
+                      WHERE id = $1`, [station.id]).catch(() => {});
+    }
+    return json({
+      mission: { id: 'test-' + crypto.randomUUID(), body_id: bodyId, body_name: planet.name,
+        user_rocket_id: rocketId, status: 'enroute', route,
+        launched_at: now.toISOString(), eta_at: eta, arrived_at: null,
+        distance_ly: num(planet.distance_ly), speed_factor: speedFactor,
+        duration_seconds: durationSec, propellant_cost: cost,
+        formula_version: FORMULA_VERSION, training_boost: trainingBoost, test_mode: true },
+      training_boost: trainingBoost, test_mode: true,
+      rank: null, rivals_enroute: 0, discoverer_bonus: false,
+      voyage_event: voyage.event, launch_site: launchSite,
+      station: station ? { id: station.id, name: station.name, level: station.level,
+        speed_factor: stationFactor,
+        base_speed_factor: stationSpeedFactor(station.level),
+        time_cut_pct: Math.round((1 - 1 / stationFactor) * 100),
+        base_time_cut_pct: stationTimeCutPct(station.level),
+        separation_deg: stationSeparationDeg == null
+          ? null : Math.round(stationSeparationDeg * 10) / 10,
+        proximity_factor: stationProximity,
+        proximity_cut_pct: stationProximityCutPct(stationSeparationDeg) } : null,
+      voyage_sec: durationSec, planet_grade: planetGrade, tickets_spent: ticketCost,
+      message: '테스트 계정은 기능 체험 전용이라 도착해도 행성을 소유하지 않습니다.',
+    }, 201);
+  }
 
   // 로켓 잠금 + 추진제 차감 + 미션 생성 + 원장/연대기를 한 문장으로 원자 처리.
   // 어느 가드든 실패하면 전체가 롤백되어 로켓만 잠기거나 추진제만 빠지지 않는다.
@@ -3659,7 +3789,10 @@ async function handleLaunch(request, env) {
        rFactor, cost, durationSec, FORMULA_VERSION, idempotencyKey,
        JSON.stringify({ route, eta_at: eta, speed_factor: speedFactor,
                         training_boost: trainingBoost, ticket_cost: ticketCost,
-                        planet_grade: planetGrade }), ticketCost]);
+                        planet_grade: planetGrade,
+                        station_id: station?.id || null,
+                        station_separation_deg: stationSeparationDeg,
+                        station_proximity_factor: stationProximity }), ticketCost]);
     mission = inserted[0];
   } catch (e) {
     if (e.pgCode !== '22P02' && e.pgCode !== '23505') throw e;
@@ -3755,7 +3888,14 @@ async function handleLaunch(request, env) {
     voyage_event: voyage.event,
     launch_site: launchSite,
     station: station ? { id: station.id, name: station.name, level: station.level,
-      speed_factor: stationFactor, time_cut_pct: stationTimeCutPct(station.level) } : null,
+      speed_factor: stationFactor,
+      base_speed_factor: stationSpeedFactor(station.level),
+      time_cut_pct: Math.round((1 - 1 / stationFactor) * 100),
+      base_time_cut_pct: stationTimeCutPct(station.level),
+      separation_deg: stationSeparationDeg == null
+        ? null : Math.round(stationSeparationDeg * 10) / 10,
+      proximity_factor: stationProximity,
+      proximity_cut_pct: stationProximityCutPct(stationSeparationDeg) } : null,
     voyage_sec: durationSec,
     planet_grade: planetGrade,
     tickets_spent: ticketCost,
@@ -4121,6 +4261,7 @@ const LEADERBOARD_SQL = `
            (SELECT count(*)::int FROM user_rockets ur WHERE ur.user_id = p.id) AS rockets,
            (SELECT count(*)::int FROM user_telescopes ut WHERE ut.user_id = p.id) AS telescopes
     FROM profiles p
+    WHERE p.email NOT LIKE '%@test.first-light.invalid'
   ), ranked AS (
     SELECT *, ROW_NUMBER() OVER (
              ORDER BY __RANK_ORDER__
@@ -4158,6 +4299,7 @@ const LEADERBOARD_WEEKLY_SQL = `
            (SELECT count(*)::int FROM user_rockets ur WHERE ur.user_id = p.id) AS rockets,
            (SELECT count(*)::int FROM user_telescopes ut WHERE ut.user_id = p.id) AS telescopes
     FROM profiles p
+    WHERE p.email NOT LIKE '%@test.first-light.invalid'
   ), ranked AS (
     SELECT *, ROW_NUMBER() OVER (
              ORDER BY __RANK_ORDER__
@@ -4329,6 +4471,7 @@ export function seasonRankingQuery(weekStartIso, weekEndsIso) {
                   AND m.status = 'arrived_won'
                   AND m.arrived_at >= $1 AND m.arrived_at < $2) AS arrivals_won
         FROM profiles p
+        WHERE p.email NOT LIKE '%@test.first-light.invalid'
       )
       SELECT * FROM stats WHERE score > 0
       ORDER BY score DESC, claims_held DESC, discoveries DESC, arrivals_won DESC, created_at ASC
@@ -4434,11 +4577,12 @@ async function settlePreviousSeason(env, nowMs = Date.now()) {
   }
 }
 
-/** GET /api/leaderboard?limit=&offset= — 기본 20, 상한 50. total·has_more·me(로그인 시 내 순위) 포함.
+/** GET /api/leaderboard?limit=&offset= — 기본 100, 상한 100(100건씩 더보기). total·has_more·me 포함.
  * 지난 주 시즌 정산은 응답을 막지 않고 백그라운드(waitUntil)로 돌린다.
  * 정산 조회 4회가 순차로 붙어 랭킹이 수 초씩 늦어지던 문제 방지. */
 async function handleLeaderboard(request, env, url, ctx) {
-  const { limit, offset } = parseLimitOffset(url.searchParams);
+  const { limit, offset } = parseLimitOffset(url.searchParams,
+    { defaultLimit: 100, maxLimit: 100 });
   const period = url.searchParams.get('period') || 'all';
   if (!['all', 'week'].includes(period))
     throw new HttpError(400, 'bad_period', '기간은 전체(all) 또는 이번 주(week) 중에서 골라 주세요.');
@@ -4480,7 +4624,7 @@ async function handleLeaderboard(request, env, url, ctx) {
   let total = rows.length ? int(rows[0].total)
     : (meRows.length ? int(meRows[0].total) : null);
   if (total === null) {
-    const counts = await sql(env, `SELECT count(*)::int AS n FROM profiles`);
+    const counts = await sql(env, `SELECT count(*)::int AS n FROM profiles WHERE email NOT LIKE '%@test.first-light.invalid'`);
     total = counts[0]?.n ?? 0;
   }
   return json({
@@ -6090,6 +6234,8 @@ async function runPlanetTrade(env, fnSql, params) {
 /** POST /api/market/planets/:id/buy — 고정가 등록 원자 구매 */
 async function handlePlanetMarketBuy(request, env, listingId) {
   const user = await requireUser(request, env);
+  if (isTestUser(user)) throw new HttpError(403, 'test_account',
+    '테스트 계정은 기능 체험 전용이라 행성을 소유할 수 없습니다.');
   rateLimit('planet-market-buy:' + user.id, 30, 3600_000);
   const trade = await runPlanetTrade(env,
     `SELECT * FROM buy_planet_listing($1, $2)`, [listingId, user.id]);
@@ -6144,6 +6290,8 @@ const PLANET_OFFER_SELECT = `
 /** POST /api/market/planets/offers {body_id, price_credits} — 매수 제안 */
 async function handlePlanetOfferCreate(request, env) {
   const user = await requireUser(request, env);
+  if (isTestUser(user)) throw new HttpError(403, 'test_account',
+    '테스트 계정은 기능 체험 전용이라 행성을 소유할 수 없습니다.');
   rateLimit('planet-offer:' + user.id, 30, 3600_000);
   const body = await readJson(request);
   const bodyId = String(body.body_id || '');
@@ -6229,6 +6377,13 @@ async function handlePlanetOffersList(request, env, url) {
 /** POST /api/market/planets/offers/:id/accept — 제안 수락 (원자 거래) */
 async function handlePlanetOfferAccept(request, env, offerId) {
   const user = await requireUser(request, env);
+  const buyerRows = await sql(env,
+    `SELECT bp.email AS buyer_email FROM planet_offers o
+     JOIN profiles bp ON bp.id = o.buyer_id WHERE o.id = $1`, [offerId]);
+  if (isTestAccountEmail(buyerRows[0]?.buyer_email)) {
+    throw new HttpError(403, 'test_account',
+      '테스트 계정은 기능 체험 전용이라 행성을 소유할 수 없습니다.');
+  }
   rateLimit('planet-offer-accept:' + user.id, 30, 3600_000);
   const trade = await runPlanetTrade(env,
     `SELECT * FROM accept_planet_offer($1, $2)`, [offerId, user.id]);
@@ -8387,6 +8542,7 @@ async function handleApi(request, env, url, ctx) {
   if (method === 'POST' && path === '/api/auth/signup') return json({ error: 'google_only', message: '이메일 로그인은 종료되었습니다. Google 계정으로 로그인해 주세요.' }, 410);
   if (method === 'POST' && path === '/api/auth/login') return json({ error: 'google_only', message: '이메일 로그인은 종료되었습니다. Google 계정으로 로그인해 주세요.' }, 410);
   if (method === 'POST' && path === '/api/auth/google') return handleGoogleAuth(request, env);
+  if (method === 'POST' && path === '/api/auth/test') return handleTestAuth(request, env);
   if (method === 'GET' && path === '/api/config') {
     return json({ google_client_id: env.GOOGLE_CLIENT_ID || null });
   }

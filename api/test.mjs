@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import {
   durationHours, softCapHours, windowHours, propellantCost, routeFactor,
   voyageBaseSec, voyageDurationSec, rollVoyageEvent, VOYAGE_MIN_SEC, VOYAGE_MAX_SEC,
-  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL, stationListQuery, stationSupply, stationRepair, STATION_MAX_COUNT, stationBuildCost, pickActiveStation,
+  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL, stationListQuery, stationSupply, stationRepair, STATION_MAX_COUNT, stationBuildCost, pickActiveStation, angularSeparationDeg, stationProximityFactor, stationProximityCutPct, isTestAccountEmail,
   validateNoteInput, NOTE_MAX_LENGTH, NOTE_DAILY_SEND, NOTE_DAILY_RECEIVE,
   divisionForScore, guildGoalState, collectionSetState, setBonusForEquipped, voyageRiskLabel, streakMilestone,
   decideArrivals, rewardFor, hashPassword, verifyPassword, signJwt, verifyJwt,
@@ -1458,6 +1458,39 @@ check('multiple stations: active station is picked, else highest level', () => {
   assert.equal(pickActiveStation(list).id, 'b');
   assert.equal(pickActiveStation(list.map(x => ({ ...x, is_active: false }))).id, 'a');
   assert.equal(pickActiveStation([]), null);
+});
+check('station proximity: nearer planet gets bigger launch bonus', () => {
+  assert.ok(Math.abs(angularSeparationDeg(10, 20, 10, 20)) < 1e-9);
+  assert.ok(Math.abs(angularSeparationDeg(0, 0, 90, 0) - 90) < 1e-9);
+  assert.ok(Math.abs(angularSeparationDeg(350, 0, 10, 0) - 20) < 1e-9);
+  assert.equal(angularSeparationDeg(null, 0, 10, 0), null);
+  assert.equal(stationProximityFactor(0), 1.30);
+  assert.equal(stationProximityFactor(30), 1.22);
+  assert.equal(stationProximityFactor(60), 1.14);
+  assert.equal(stationProximityFactor(90), 1.07);
+  assert.equal(stationProximityFactor(91), 1);
+  assert.equal(stationProximityFactor(null), 1);
+  assert.ok(stationProximityCutPct(10) > stationProximityCutPct(80));
+  // 가까운 정거장(기본+근접)이 먼 정거장(기본만)보다 실제로 빨리 도착한다
+  const near = voyageDurationSec(500, 'rare',
+    stationSpeedFactor(3) * stationProximityFactor(10), 0.5).sec;
+  const far = voyageDurationSec(500, 'rare',
+    stationSpeedFactor(3) * stationProximityFactor(170), 0.5).sec;
+  assert.ok(near < far);
+});
+check('leaderboard pagination allows 100 per page', () => {
+  const page = parseLimitOffset(new URLSearchParams('limit=100&offset=200'),
+    { defaultLimit: 100, maxLimit: 100 });
+  assert.deepEqual(page, { limit: 100, offset: 200 });
+  const capped = parseLimitOffset(new URLSearchParams('limit=500'),
+    { defaultLimit: 100, maxLimit: 100 });
+  assert.equal(capped.limit, 100);
+});
+check('test account email is explicit and ranking query excludes it', () => {
+  assert.equal(isTestAccountEmail('test-abc@test.first-light.invalid'), true);
+  assert.equal(isTestAccountEmail('space@example.com'), false);
+  assert.ok(seasonRankingQuery('2026-01-01', '2026-01-08').query
+    .includes("p.email NOT LIKE '%@test.first-light.invalid'"));
 });
 console.log('station checks passed');
 
