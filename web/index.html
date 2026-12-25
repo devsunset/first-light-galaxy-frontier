@@ -6394,6 +6394,58 @@ button.collection-grade::before{content:"";position:absolute;inset:0 0 auto;heig
  #view-mine .mine-planet-card .gc-cta .btn{min-height:48px;padding:10px 14px}
 }
 
+/* 격납고 compact (2026-12-25): 재화 칩 2열 균등, 로켓 카드 1열 가로 카드.
+   2열 세로 카드는 이름·장단점·상태·바가 쌓여 한 화면을 넘겼다. */
+@media(max-width:760px){
+ .hangar-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
+ .hangar-bar .cur{width:100%;min-height:44px;padding:8px 12px;gap:7px;font-size:14px;
+  justify-content:flex-start;min-width:0}
+ .hangar-bar .cur label{font-size:11px;letter-spacing:.02em;white-space:nowrap}
+ .hangar-bar .cur b{margin-left:auto;font-size:15px;white-space:nowrap}
+ .hangar-bar #refineBtn{grid-column:1/-1;width:100%;min-height:48px;height:48px;justify-content:center}
+ #view-mine .card-grid.hangar-grid,.card-grid.hangar-grid{grid-template-columns:minmax(0,1fr);gap:10px;margin-top:0}
+ #view-mine .gcard.hangar-card,.gcard.hangar-card{display:grid;grid-template-columns:104px minmax(0,1fr);
+  column-gap:12px;row-gap:4px;align-items:start;padding:11px;height:auto}
+ .hangar-card .gc-art.rocket-art{grid-column:1;grid-row:1/span 6;width:104px;height:auto;
+  min-height:168px;margin:0;border-radius:10px;position:relative}
+ .hangar-card .gc-art.rocket-art img{position:absolute;inset:0;object-fit:cover;transform:none}
+ .hangar-card:hover .gc-art.rocket-art img{transform:none}
+ .hangar-card .gc-art.rocket-art .gc-top{position:absolute!important;top:8px;left:8px;right:8px;
+  margin:0;flex-direction:column;align-items:flex-start;gap:6px;flex-wrap:nowrap!important}
+ .hangar-card .gc-top .tier-chip{white-space:normal!important;max-width:100%;overflow:visible!important}
+ .hangar-card .tier-chip,.hangar-card .badge{font-size:10px;letter-spacing:.02em;
+  padding:3px 7px;max-width:100%;white-space:normal;text-align:center;line-height:1.3;border-radius:10px}
+ .hangar-card .gc-name{grid-column:2;font-size:18px;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+ .hangar-card .gc-trait{grid-column:2;margin-top:0;min-height:0;gap:2px}
+ .hangar-card .gc-trait span{font-size:12px;line-height:1.4;white-space:normal}
+ .hangar-card .gc-sub{grid-column:2;margin-top:0;font-size:11.5px;line-height:1.45}
+ .hangar-card .stat{grid-column:2;margin-top:2px;min-width:0}
+ .hangar-card .stat-head{margin-bottom:3px;font-size:10px}
+ .hangar-card .stat-head b{font-size:13px}
+ .hangar-card .bar{height:6px}
+ #view-mine .hangar-card .stat-grid,.hangar-card .stat-grid{grid-column:1/-1;
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+ #view-mine .hangar-card .stat-cell,.hangar-card .stat-cell{height:auto;min-height:44px;padding:5px 4px;
+  display:flex;flex-direction:column;justify-content:center;gap:2px}
+ .hangar-card .stat-cell label{font-size:10px;margin:0}
+ .hangar-card .stat-cell output{font-size:14px}
+ .hangar-card .cost-label{grid-column:1/-1;margin-top:4px}
+ .hangar-card .cost-row{grid-column:1/-1;gap:6px;margin-top:0;flex-wrap:nowrap}
+ .hangar-card .cost{flex:1 1 0;min-width:0;justify-content:center;padding:6px 8px;
+  font-size:11.5px;white-space:normal;text-align:center;line-height:1.35}
+ .hangar-card .cost .have{display:none}
+ .hangar-card .gc-spacer{display:none}
+ .hangar-card .gc-notes{grid-column:1/-1;min-height:0;margin-top:0}
+ .hangar-card .gc-notes:empty{display:none}
+ .hangar-card .gc-note{margin-top:6px;font-size:11.5px;line-height:1.5}
+ .hangar-card .gc-note:has(>.btn){display:grid!important;grid-template-columns:minmax(0,1fr) auto;
+  gap:8px;align-items:center}
+ .hangar-card .gc-note:has(>.btn) span small:first-of-type{display:none}
+ .hangar-card .gc-notes .btn{min-height:44px;padding:8px 14px;margin-top:0}
+ .hangar-card .gc-cta{grid-column:1/-1;margin-top:6px;padding-top:0}
+ .hangar-card .gc-cta .btn{min-height:48px;padding:10px 14px;margin-top:0}
+}
+
 /* ═══ 최상단 헤더 버튼 재디자인 (2026-12-25, 입체) ═══
    캡슐 바(너무 심플)와 젬 타일(과한 장식) 사이: 로고와 같은 원형
    동전 버튼에 두꺼운 금속 테, 볼록한 유리 돔, 아래쪽 두께 그림자를
@@ -11545,7 +11597,7 @@ function hangarHTML(guest=false){
   if(needsTier)notes.push(`<div class="gc-note warn">${esc(t().craftNeedsTier(needsTier))}</div>`);
   if(totalDist>0)notes.push(`<div class="gc-note">${esc(t().statTotalDist)} ${fmtNum(Math.round(totalDist))} ${t().ly}</div>`);
   if(history.length)notes.push(`<div class="gc-note">${history.slice(0,3).map(esc).join('<br>')}${history.length>3?'<br>'+esc(t().andMore(history.length-3)):''}</div>`);
-  return`<article class="gcard tier-${d.tier}${mine.length||guest?'':' locked'}" data-detail="${detailKey('rocket',d)}">
+  return`<article class="gcard hangar-card tier-${d.tier}${mine.length||guest?'':' locked'}" data-detail="${detailKey('rocket',d)}">
    ${rocketArtHTML(d.tier,`<div class="gc-top"><span class="tier-chip">${esc(rocketTierLabel(d.tier))}</span>${badge}</div>`,0,mine[0]?.variant_id||d.variant_id||null)}
    <div class="gc-name">${esc(rocketName(d))}</div>
    ${rocketTraitHTML(d.tier)}
@@ -11566,14 +11618,14 @@ function hangarHTML(guest=false){
  const tickets=S.eventState?.tickets??S.summary?.event_tickets??w.event_tickets??null;
  return mineAccordion('rockets',t().hangar,
   guest?'':`${S.rockets.length}${S.lang==='ko'?'대':''}`,
-  `${guest?'':`<div class="currency-bar">
+  `${guest?'':`<div class="currency-bar hangar-bar">
    ${curChip('credits',t().curCredits,fmtNum(w.credits||0))}
    ${curChip('data_shards',t().curShards,fmtNum(w.data_shards||0))}
    ${curChip('propellant',t().curPropellant,fmtNum(w.propellant||0))}
    ${tickets!=null?curChip('event_ticket',t().curTickets,fmtNum(tickets)):''}
    <button type="button" class="today-chip" id="refineBtn" title="${S.lang==='ko'?'크레딧 2 = 추진제 1, 하루 최대 800':'2 credits = 1 propellant, max 800/day'}">⛽ ${S.lang==='ko'?'추진제 정제':'Refine propellant'}</button>
   </div>`}
-  ${cards?`<div class="card-grid">${cards}</div>`:`<div class="empty"><p>${esc(filterT().noMatch)}</p></div>`}`,false);
+  ${cards?`<div class="card-grid hangar-grid">${cards}</div>`:`<div class="empty"><p>${esc(filterT().noMatch)}</p></div>`}`,false);
 }
 async function craftRocket(tier){
  if(S.craftBusy)return;
