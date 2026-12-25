@@ -11039,7 +11039,7 @@ function collectionSectionHTML(){
     <i style="width:${Math.min(100,Math.max(0,c.discovered_pct))}%"></i></div>
    <div class="collection-grades">${grades}</div>
    <div class="collection-head" style="margin:10px 0 0"><span>${esc(t().collectionHeld(fmtNum(c.held),c.held_pct))}</span></div>
-  </div>`,false);
+  </div>`,true);
 }
 
 /* ════════════════ 보관함 ════════════════ */
@@ -11137,11 +11137,9 @@ function sectionHTML(title,items,kind,emptyText,cursor,total,helpTopic='claim'){
   :filtered?`<div class="empty"><p>${esc(filterT().noMatch)}</p></div>`
   :`<div class="empty"><p>${emptyText}</p>
      <div class="actions"><button class="btn" data-goto-hunt>${t().emptyCta}</button></div></div>`;
- const cache=S.mineCache||{};
- const fallback=kind==='enroute'?items.length>0
-  :kind==='claims'?!cache.enroute?.length&&items.length>0
-  :kind==='discoveries'?!cache.enroute?.length&&!cache.claims?.length
-  :false;
+ /* 기본 펼침은 첫 번째 아코디언(도감·수집률)만. 수집률 데이터가
+    없을 때만 그다음 첫 섹션인 항행 중을 펼친다. */
+ const fallback=kind==='enroute'&&!S.summary?.collection;
  return mineAccordion(kind,title,
   `${total!=null&&total>items.length?items.length+' / '+total:items.length}${S.lang==='ko'?'개':''}`,
   body,fallback);
