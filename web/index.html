@@ -6730,6 +6730,21 @@ header #langBtn{--gem1:#5450a8;--gem2:#302b73;--gem3:#19163f;--glow-rgb:129,140,
 #view-station .station-svc-sub{display:block;margin-top:3px;font-size:11px;font-weight:600;
  line-height:1.35;opacity:.86;white-space:normal;word-break:keep-all}
 #view-station .station-svc-sub svg{width:11px;height:11px;vertical-align:-1px;margin-right:1px}
+/* 내 정거장 목록: 선택 칩 균등 2열, 추가 건설은 전체 폭 */
+#view-station .station-mine-head{display:flex;align-items:center;justify-content:space-between;
+ gap:8px;margin:12px 0 8px}
+#view-station .station-mine-head h3{margin:0;font-size:16px}
+#view-station .station-mine-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:8px;margin-bottom:12px}
+#view-station .station-mine-list .btn{width:100%;min-width:0;min-height:56px;height:auto;
+ padding:8px 6px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+#view-station .station-mine-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;font-size:13.5px;font-weight:800;line-height:1.25}
+#view-station .station-mine-sub{font-size:11px;font-weight:700;opacity:.84;line-height:1.25}
+#view-station .station-add-build{width:100%;min-height:56px;margin-bottom:12px;
+ display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+#view-station .station-build-panel{padding:18px;margin-bottom:12px}
+#view-station .station-build-panel .station-build-form{max-width:none!important}
 #view-station .filter-row{grid-template-columns:minmax(0,1fr) 92px 92px;gap:8px}
 #view-station .filter-row .csel{min-width:0;width:100%}
 #view-station .filter-row .csel-btn{padding-inline:10px;font-size:13px}
@@ -10855,13 +10870,18 @@ function confirmHTML(launching){
     data-site="ground" ${launching?'disabled':''}>
     <span class="r-name">${S.lang==='ko'?'지상 발사':'Ground launch'}</span>
     <span class="r-desc">${S.lang==='ko'?'기본 항행 시간':'Standard voyage time'}</span></button>
-   <button type="button" class="route-opt" role="radio" aria-checked="${S.launchSite==='station'}"
-    data-site="station" ${launching||!S.myStation?'disabled':''}>
-    <span class="r-name">${S.myStation?esc(S.myStation.name):(S.lang==='ko'?'내 정거장 없음':'No station')}</span>
-    <span class="r-desc">${S.myStation
-      ?(S.lang==='ko'?`정거장 ${S.myStation.level}단계 · 항행 시간 −${S.myStation.time_cut_pct}%`
-                     :`Level ${S.myStation.level} · voyage −${S.myStation.time_cut_pct}%`)
-      :(S.lang==='ko'?'정거장 탭에서 건설하면 단축됩니다':'Build one in the Station tab')}</span></button>
+   ${(S.myStations&&S.myStations.length?S.myStations:(S.myStation?[S.myStation]:[])).map(st=>`
+   <button type="button" class="route-opt" role="radio"
+    aria-checked="${S.launchSite==='station'&&S.myStation?.id===st.id}"
+    data-site="station" data-station-launch="${st.id}" ${launching?'disabled':''}>
+    <span class="r-name">${esc(st.name)}</span>
+    <span class="r-desc">${S.lang==='ko'
+      ?`정거장 ${st.level}단계 · 항행 시간 −${st.time_cut_pct}%`
+      :`Level ${st.level} · voyage −${st.time_cut_pct}%`}</span></button>`).join('')
+    ||`<button type="button" class="route-opt" role="radio" aria-checked="false"
+    data-site="station" disabled>
+    <span class="r-name">${S.lang==='ko'?'내 정거장 없음':'No station'}</span>
+    <span class="r-desc">${S.lang==='ko'?'정거장 탭에서 건설하면 단축됩니다':'Build one in the Station tab'}</span></button>`}
   </div>
   <div class="c-label">${t().route}</div>
   <div class="route-list" role="radiogroup" aria-label="${t().route}">${routes}</div>
@@ -10890,7 +10910,16 @@ function bindConfirm(){
   b.onclick=()=>{S.routeChoice=b.dataset.route;renderLaunchZone()};
  });
  document.querySelectorAll('[data-site]').forEach(b=>{
-  b.onclick=()=>{S.launchSite=b.dataset.site;sfx('tap');renderLaunchZone()};
+  b.onclick=async()=>{
+   S.launchSite=b.dataset.site;sfx('tap');
+   const sid=b.dataset.stationLaunch;
+   if(sid&&S.myStation?.id!==sid){
+    const st=(S.myStations||[]).find(x=>x.id===sid);
+    if(st){S.myStation=st;S.selectedStationId=sid;
+     try{await api('/api/stations/select',{method:'POST',body:JSON.stringify({station_id:sid})})}
+     catch(e){notice(e.message)}}
+   }
+   renderLaunchZone()};
  });
  const hangar=$('hangarBtn');
  if(hangar)hangar.onclick=()=>{location.hash='#/mine'};
@@ -10908,7 +10937,8 @@ async function doLaunch(){
    S.detail._idem=S.detail._idem||crypto.randomUUID();
    const d=await api('/api/launch',{method:'POST',body:JSON.stringify({
     body_id:S.current.id,rocket_id:selectedRocket()?.id||S.rocketId,
-    idempotency_key:S.detail._idem,route:S.routeChoice,launch_site:S.launchSite})});
+    idempotency_key:S.detail._idem,route:S.routeChoice,launch_site:S.launchSite,
+    station_id:S.launchSite==='station'?S.myStation?.id||null:null})});
    mission=d.mission;rank=d.rank??null;rivalsCount=d.rivals_enroute??rivalsCount;
    mission.rank=rank;
    if(d.voyage_event)setTimeout(()=>notice((S.lang==='ko'?'우주 날씨: ':'Space weather: ')
@@ -16310,7 +16340,7 @@ $('authBtn').onclick=async()=>{
   S.eventHistory=[];S.eventError=null;S.daily=null;hideEventFx();
   S.rockets=[];S.rocketDefs=[];S.rocketId=null;S.rocketsLoaded=false;S.rocketsLoadError=null;S.listings=[];
   S.notifications=[];S.notifUnread=0;S.planetOffers=[];closeNotifPanel();updateNotifBadge();
-  S.title=null;S.board=null;S.guildData=null;S.stationData=null;S.myStation=null;S.notesData=null;
+  S.title=null;S.board=null;S.guildData=null;S.stationData=null;S.myStation=null;S.myStations=[];S.selectedStationId=null;S.notesData=null;
   S.huntDirty=true;updateAuthUI();renderBanner();
   location.hash='#/hunt';enterHunt(true);
   return;
@@ -17655,9 +17685,9 @@ function bindEnhance(root){
 /* 탐사단 화면 */
 
 /* ════════════════ 우주정거장 ════════════════ */
-S.stationData=null;S.stationBusy=false;S.launchSite='ground';S.myStation=null;
+S.stationData=null;S.stationBusy=false;S.launchSite='ground';S.myStation=null;S.myStations=[];S.selectedStationId=null;S.stationBuildOpen=false;
 const stationT=()=>S.lang==='ko'?{
- title:'우주정거장',sub:'나만의 정거장을 건설하세요. 정거장에서 발사하면 항행 시간이 단계별로 단축됩니다. 모든 탐사대의 정거장은 공개 목록과 궤도 지도에서 볼 수 있습니다.',
+ title:'우주정거장',sub:'정거장을 최대 5곳까지 건설하세요. 선택한 정거장에서 발사하면 항행 시간이 단계별로 단축됩니다. 모든 탐사대의 정거장은 공개 목록과 궤도 지도에서 볼 수 있습니다.',
  mine:'내 정거장',list:'공개 정거장',map:'궤도 지도',build:'정거장 건설',upgrade:'업그레이드',
  level:n=>n+'단계',owner:'소유자',launches:'정거장 발사',cut:p=>`항행 시간 −${p}%`,
  name:'정거장 이름 (2~20자)',motto:'한 줄 소개 (선택)',guest:'건설은 로그인 후 가능합니다. 공개 정거장은 누구나 둘러볼 수 있습니다.',
@@ -17665,6 +17695,7 @@ const stationT=()=>S.lang==='ko'?{
  sortLevel:'단계순',sortRecent:'최신순',sortLaunches:'발사 많은 순',allLevels:'전체 단계',tour:'둘러보기',close:'닫기',rename:'이름 변경',
  max:'최고 단계',cost:'비용',have:'보유',built:'정거장 건설 완료!',upgraded:'정거장 업그레이드 완료!',
  benefit:'베네핏',pending:'정거장 시스템 준비 중입니다. 잠시 후 다시 확인해 주세요.',
+ addBuild:'정거장 추가 건설',selected:'선택 중 · 발사 거점',select:'선택하기',mineCount:(n,m)=>`내 정거장 ${n} / ${m}곳`,maxStations:m=>`정거장은 최대 ${m}곳까지 건설할 수 있습니다.`,buildMore:'새 정거장을 추가하면 곳마다 궤도 보급을 따로 받고, 선택한 정거장에서 발사·정비할 수 있습니다.',
  rooms:[['도킹 베이','로켓이 정거장에 도킹해 궤도에서 바로 출발합니다.',1],
   ['추진제 탱크','궤도에서 추진제를 보충해 더 빠른 항로를 잡습니다.',2],
   ['항법 코어','정밀 궤도 계산으로 항행 경로를 최적화합니다.',3],
@@ -17672,7 +17703,7 @@ const stationT=()=>S.lang==='ko'?{
   ['워프 게이트','워프 창을 인공적으로 열어 단숨에 출발합니다.',5]],
  lockedRoom:n=>n+'단계에서 개방',
 }:{
- title:'Space Station',sub:'Build your own station. Launching from it cuts voyage time by level. Every station is public on the list and orbit map.',
+ title:'Space Station',sub:'Build up to 5 stations. Launching from the selected one cuts voyage time by level. Every station is public on the list and orbit map.',
  mine:'My station',list:'Public stations',map:'Orbit map',build:'Build station',upgrade:'Upgrade',
  level:n=>'Level '+n,owner:'Owner',launches:'Station launches',cut:p=>`Voyage −${p}%`,
  name:'Station name (2–20 chars)',motto:'One-line motto (optional)',guest:'Log in to build. Anyone can browse public stations.',
@@ -17680,6 +17711,7 @@ const stationT=()=>S.lang==='ko'?{
  sortLevel:'By level',sortRecent:'Recent',sortLaunches:'Most launches',allLevels:'All levels',tour:'Tour',close:'Close',rename:'Rename',
  max:'Max level',cost:'Cost',have:'Have',built:'Station built!',upgraded:'Station upgraded!',
  benefit:'Benefit',pending:'Station system is being prepared. Please check again soon.',
+ addBuild:'Build another station',selected:'Selected · launch base',select:'Select',mineCount:(n,m)=>`My stations ${n} / ${m}`,maxStations:m=>`You can build up to ${m} stations.`,buildMore:'Each station grants its own daily supply. Launch and repair use the station you select.',
  rooms:[['Docking Bay','Rockets dock and depart straight from orbit.',1],
   ['Propellant Tanks','Refuel in orbit for a faster route.',2],
   ['Navigation Core','Precision orbit math optimizes the route.',3],
@@ -17690,7 +17722,11 @@ const stationT=()=>S.lang==='ko'?{
 const stationCostText=c=>c?`${fmtNum(c.credits)} ${t().curCredits} · ${fmtNum(c.data_shards)} ${t().curShards} · ${fmtNum(c.propellant)} ${t().curPropellant}`:'—';
 async function loadStations(q='',sort='level',level=''){
  const d=await api('/api/stations?q='+encodeURIComponent(q)+'&sort='+sort+(level?'&level='+encodeURIComponent(level):''));
- S.stationData=d;S.myStation=d.mine||null;
+ S.stationData=d;
+ S.myStations=d.mine_stations||(d.mine?[d.mine]:[]);
+ S.myStation=S.myStations.find(x=>x.id===S.selectedStationId)
+  ||S.myStations.find(x=>x.is_active)||d.mine||S.myStations[0]||null;
+ S.selectedStationId=S.myStation?.id||null;
  if(!S.myStation)S.launchSite='ground';
  return d;
 }
@@ -17923,7 +17959,7 @@ function applyPendingStationAim(){
 }
 function aimAtStation(id){
  const st=(S.stationData?.stations||[]).find(x=>x.id===id)
-  ||(S.stationData?.mine?.id===id?S.stationData.mine:null);
+  ||(S.myStations||[]).find(x=>x.id===id)||(S.stationData?.mine?.id===id?S.stationData.mine:null);
  if(!st)return;
  S.pendingStationAim={id:st.id,name:st.name,level:st.level,is_mine:!!st.is_mine,
   ra:((Number(st.orbit_ra)||0)%360+360)%360,
@@ -17935,9 +17971,34 @@ function aimAtStation(id){
 function renderStation(){
  const el=$('view-station');if(!el)return;
  const c=stationT(),d=S.stationData||{stations:[]};
- const mine=d.mine,w=d.wallet;
+ const mineList=d.mine_stations||(d.mine?[d.mine]:[]);
+ const mine=mineList.find(x=>x.id===S.selectedStationId)||d.mine||mineList[0]||null;
+ const maxStations=d.max_stations||5;
+ const w=d.wallet;
  const canAfford=cost=>w&&cost&&w.credits>=cost.credits&&w.data_shards>=cost.data_shards&&w.propellant>=cost.propellant;
  const levels=(d.levels||[]).map(l=>`<span class="today-chip${mine&&mine.level===l.level?' gold':''}" title="${esc(c.level(l.level))} · ${esc(c.cut(l.time_cut_pct))}"><b>${esc(c.level(l.level))}</b><span>${S.lang==='ko'?'항행':'Voyage'} −${esc(l.time_cut_pct)}%</span></span>`).join('');
+ const buildFormHTML=`<form id="stationBuildForm" class="station-build-form" style="display:grid;gap:10px;max-width:480px;margin-top:14px">
+    <input id="stationName" maxlength="20" placeholder="${esc(c.name)}" required value="${esc(S.stationDraft?.name||'')}">
+    <input id="stationMotto" maxlength="80" placeholder="${esc(c.motto)}" value="${esc(S.stationDraft?.motto||'')}">
+    <button type="submit" class="btn gold" ${S.stationBusy||!canAfford(d.build_cost)?'disabled':''}>${curIcon('station')} ${esc(mineList.length?c.addBuild:c.build)}</button>
+   </form>`;
+ const mineListHTML=mineList.length?`<div class="station-mine-head"><h3>${esc(c.mineCount(mineList.length,maxStations))}</h3></div>
+  <div class="station-mine-list" role="radiogroup" aria-label="${esc(c.mine)}">
+   ${mineList.map(st=>`<button type="button" class="btn${mine&&st.id===mine.id?' gold':''}"
+     data-station-select="${st.id}" role="radio" aria-checked="${!!(mine&&st.id===mine.id)}"
+     ${S.stationBusy?'disabled':''}>
+     <span class="station-mine-name">${esc(st.name)}</span>
+     <span class="station-mine-sub">${esc(c.level(st.level))} · −${esc(st.time_cut_pct)}%${mine&&st.id===mine.id?' · '+(S.lang==='ko'?'선택 중':'Selected'):''}</span>
+    </button>`).join('')}
+  </div>
+  ${mineList.length<maxStations
+   ?`<button type="button" class="btn station-add-build" id="stationAddBuild" aria-expanded="${!!S.stationBuildOpen}"><span class="station-btn-main">${curIcon('station')} ${esc(c.addBuild)}</span><small class="station-svc-sub">${esc(c.cost)} ${esc(stationCostText(d.build_cost))}</small></button>
+     ${S.stationBuildOpen?`<div class="station-hero station-build-panel">
+       <div class="detail-kicker">${curIcon('station')} ${esc(c.addBuild)}</div>
+       <p class="detail-sub">${esc(c.buildMore)}</p>
+       <p class="detail-sub">${esc(c.cost)}: ${esc(stationCostText(d.build_cost))}${w?` · ${esc(c.have)}: ${fmtNum(w.credits)} / ${fmtNum(w.data_shards)} / ${fmtNum(w.propellant)}`:''}</p>
+       ${buildFormHTML}</div>`:''}`
+   :`<p class="note" style="text-align:center;margin:0 0 12px">${esc(c.maxStations(maxStations))}</p>`}`:'';
  let mineHTML='';
  if(d.schema_pending){
   mineHTML=`<div class="empty"><p>${esc(c.pending)}</p></div>`;
@@ -17964,7 +18025,7 @@ function renderStation(){
      <small class="station-svc-sub">${koS?`항행 −${mine.time_cut_pct}% 적용`:`Voyage −${mine.time_cut_pct}%`}</small></button>
    </div>`;
   mineHTML=`<div class="station-hero"><div class="station-orbit" aria-hidden="true"></div>
-   <div class="detail-kicker">${curIcon('station')} ${esc(c.mine)} · ${esc(c.level(mine.level))}</div>
+   <div class="detail-kicker">${curIcon('station')} ${esc(c.mine)} · ${esc(c.level(mine.level))} · ${esc(c.selected)}</div>
    <div class="detail-name">${esc(mine.name)}</div>
    ${mine.motto?`<p class="detail-sub">${esc(mine.motto)}</p>`:''}
    <div class="station-levels" style="max-width:420px">${[1,2,3,4,5].map(i=>`<i class="${i<=mine.level?'on':''}"></i>`).join('')}</div>
@@ -17993,11 +18054,7 @@ function renderStation(){
    <div class="detail-name">${S.lang==='ko'?'궤도에 내 거점을':'Your orbital base'}</div>
    <p class="detail-sub">${esc(c.cost)}: ${esc(stationCostText(d.build_cost))}
     ${w?` · ${esc(c.have)}: ${fmtNum(w.credits)} / ${fmtNum(w.data_shards)} / ${fmtNum(w.propellant)}`:''}</p>
-   <form id="stationBuildForm" style="display:grid;gap:10px;max-width:480px;margin-top:14px">
-    <input id="stationName" maxlength="20" placeholder="${esc(c.name)}" required value="${esc(S.stationDraft?.name||'')}">
-    <input id="stationMotto" maxlength="80" placeholder="${esc(c.motto)}" value="${esc(S.stationDraft?.motto||'')}">
-    <button type="submit" class="btn gold" ${S.stationBusy||!canAfford(d.build_cost)?'disabled':''}>${curIcon('station')} ${esc(c.build)}</button>
-   </form></div>`;
+   ${buildFormHTML}</div>`;
  }else{
   mineHTML=`<div class="empty"><p>${esc(c.guest)}</p>
    <div class="actions"><button type="button" class="btn gold" id="stationLogin">${esc(t().login)}</button></div></div>`;
@@ -18019,6 +18076,7 @@ function renderStation(){
   <div class="section-head" style="margin-top:8px"><h2>${curIcon('station')} ${esc(c.title)}</h2>
    <span class="count">${S.lang==='ko'?'공개 정거장':'Public stations'} ${(d.stations||[]).length}${S.lang==='ko'?'곳':''}</span></div>
   <div class="today-strip station-stage-chips">${levels}</div>
+  ${mineListHTML}
   ${mineHTML}
   <div class="section-head"><h2>${esc(c.map)}</h2>
    <span class="count station-map-hint">${S.lang==='ko'?'정거장을 누르면 조준 화면으로 이동':'Tap a station to aim at it'}</span></div>
@@ -18049,9 +18107,10 @@ function renderStation(){
   form.onsubmit=async e=>{e.preventDefault();
   if(S.stationBusy)return;saveDraft();S.stationBusy=true;renderStation();
   try{
-   await api('/api/stations',{method:'POST',body:JSON.stringify({
+   const built=await api('/api/stations',{method:'POST',body:JSON.stringify({
     name:S.stationDraft.name,motto:S.stationDraft.motto})});
-   S.stationDraft=null;
+   S.stationDraft=null;S.stationBuildOpen=false;
+   if(built.station_id)S.selectedStationId=built.station_id;
    sfx('reward');haptic([40,60,40,60,90]);notice(c.built);
    await loadStations(S.stationQ||'',S.stationSort||'level',S.stationLevel||'');refreshSummary?.().catch(()=>{});
   }catch(err){notice(err.message)}
@@ -18061,7 +18120,7 @@ function renderStation(){
  if(up)up.onclick=async()=>{if(S.stationBusy)return;
   if(!await confirmDialog(c.upgrade,`${c.level(mine.level+1)} · ${stationCostText(mine.next_cost)}`,c.upgrade))return;
   S.stationBusy=true;renderStation();
-  try{await api('/api/stations/upgrade',{method:'POST',body:'{}'});
+  try{await api('/api/stations/upgrade',{method:'POST',body:JSON.stringify({station_id:mine.id})});
    sfx('reward');notice(c.upgraded);
    await loadStations(S.stationQ||'',S.stationSort||'level',S.stationLevel||'');refreshSummary?.().catch(()=>{});
   }catch(err){notice(err.message)}
@@ -18086,7 +18145,7 @@ function renderStation(){
    const motto=form.querySelector('#stationRenameMotto').value.trim();
    if(!name)return;
    const submit=form.querySelector('[type="submit"]');submit.disabled=true;
-   try{await api('/api/stations/rename',{method:'POST',body:JSON.stringify({name,motto})});
+   try{await api('/api/stations/rename',{method:'POST',body:JSON.stringify({station_id:mine.id,name,motto})});
     await loadStations(S.stationQ||'',S.stationSort||'level',S.stationLevel||'');renderStation();
    }catch(err){notice(err.message);submit.disabled=false}
   };
@@ -18095,7 +18154,7 @@ function renderStation(){
   refreshSummary?.().catch(()=>{})};
  const supBtn=$('stationSupply');
  if(supBtn)supBtn.onclick=async()=>{if(S.stationBusy)return;S.stationBusy=true;renderStation();
-  try{const d=await api('/api/stations/supply',{method:'POST',body:'{}'});
+  try{const d=await api('/api/stations/supply',{method:'POST',body:JSON.stringify({station_id:mine.id})});
    sfx('reward');haptic(30);
    notice(S.lang==='ko'
     ?`궤도 보급 수령: 크레딧 +${fmtNum(d.supply.credits)} · 조각 +${fmtNum(d.supply.data_shards)} · 추진제 +${fmtNum(d.supply.propellant)}`
@@ -18111,7 +18170,7 @@ function renderStation(){
     :`Restore +${rp.amount} hull on your most damaged rocket for ${fmtNum(rp.credits)} credits.`,
    S.lang==='ko'?'정비하기':'Repair'))return;
   S.stationBusy=true;renderStation();
-  try{const d=await api('/api/stations/repair',{method:'POST',body:'{}'});
+  try{const d=await api('/api/stations/repair',{method:'POST',body:JSON.stringify({station_id:mine.id})});
    sfx('reward');haptic(30);
    notice(S.lang==='ko'
     ?`도킹 정비 완료: 내구도 ${d.durability_before} → ${d.durability_after}`
@@ -18122,8 +18181,8 @@ function renderStation(){
  const prepBtn=$('stationLaunchPrep');
  if(prepBtn)prepBtn.onclick=()=>{S.launchSite='station';S.mineTab='planets';sfx('tap');
   notice(S.lang==='ko'
-   ?`정거장 발사로 설정했습니다. 행성을 골라 발사하면 항행 시간이 −${mine?.time_cut_pct??0}% 단축됩니다.`
-   :`Station launch set. Pick a world to launch with voyage −${mine?.time_cut_pct??0}%.`);
+   ?`${mine?.name||''} 정거장 발사로 설정했습니다. 행성을 골라 발사하면 항행 시간이 −${mine?.time_cut_pct??0}% 단축됩니다.`
+   :`Launch from ${mine?.name||'station'} set. Pick a world to launch with voyage −${mine?.time_cut_pct??0}%.`);
   location.hash='#/mine';};
  /* 조회 실패 시 낡은 목록을 새 조건의 결과처럼 보여주지 않는다:
     이전 조건으로 되돌리고 오류를 알린다 */
@@ -18143,6 +18202,19 @@ function renderStation(){
  const levelSel=$('stationLevel');
  if(levelSel)levelSel.onchange=async()=>{const prev={stationLevel:S.stationLevel};
   S.stationLevel=levelSel.value;await reloadStations(prev)};
+ const addBuildBtn=$('stationAddBuild');
+ if(addBuildBtn)addBuildBtn.onclick=()=>{S.stationBuildOpen=!S.stationBuildOpen;sfx('tap');renderStation();
+  if(S.stationBuildOpen)$('stationName')?.focus()};
+ el.querySelectorAll('[data-station-select]').forEach(b=>b.onclick=async()=>{
+  const id=b.dataset.stationSelect;
+  if(S.stationBusy||id===mine?.id)return;
+  S.stationBusy=true;renderStation();
+  try{await api('/api/stations/select',{method:'POST',body:JSON.stringify({station_id:id})});
+   S.selectedStationId=id;sfx('tap');
+   await loadStations(S.stationQ||'',S.stationSort||'level',S.stationLevel||'');
+  }catch(err){notice(err.message)}
+  S.stationBusy=false;renderStation();
+ });
  el.querySelectorAll('[data-station-tour]').forEach(b=>
   b.onclick=()=>openStationTour(b.dataset.stationTour));
  el.querySelectorAll('[data-station-aim]').forEach(b=>
@@ -18161,7 +18233,7 @@ function renderStation(){
  };
 }
 function openStationTour(id){
- const st=(S.stationData?.stations||[]).find(x=>x.id===id)||(S.myStation?.id===id?S.myStation:null);
+ const st=(S.stationData?.stations||[]).find(x=>x.id===id)||(S.myStations||[]).find(x=>x.id===id)||(S.myStation?.id===id?S.myStation:null);
  if(!st)return;
  const c=stationT();
  let back=$('detailBack');

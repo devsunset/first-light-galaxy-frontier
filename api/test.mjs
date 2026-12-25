@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import {
   durationHours, softCapHours, windowHours, propellantCost, routeFactor,
   voyageBaseSec, voyageDurationSec, rollVoyageEvent, VOYAGE_MIN_SEC, VOYAGE_MAX_SEC,
-  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL, stationListQuery, stationSupply, stationRepair,
+  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL, stationListQuery, stationSupply, stationRepair, STATION_MAX_COUNT, stationBuildCost, pickActiveStation,
   validateNoteInput, NOTE_MAX_LENGTH, NOTE_DAILY_SEND, NOTE_DAILY_RECEIVE,
   divisionForScore, guildGoalState, collectionSetState, setBonusForEquipped, voyageRiskLabel, streakMilestone,
   decideArrivals, rewardFor, hashPassword, verifyPassword, signJwt, verifyJwt,
@@ -1445,6 +1445,19 @@ check('station supply and repair scale with level', () => {
   assert.deepEqual(stationSupply(99), stationSupply(STATION_MAX_LEVEL));
   assert.deepEqual(stationRepair(1), { amount: 20, credits: 350 });
   assert.ok(stationRepair(5).amount > stationRepair(1).amount);
+});
+check('multiple stations: build cost rises per station and caps at max count', () => {
+  assert.equal(STATION_MAX_COUNT, 5);
+  assert.deepEqual(stationBuildCost(0), stationCost(1));
+  assert.equal(stationBuildCost(1).credits, stationCost(1).credits * 2);
+  assert.equal(stationBuildCost(4).credits, stationCost(1).credits * 5);
+  assert.deepEqual(stationBuildCost(99), stationBuildCost(STATION_MAX_COUNT - 1));
+});
+check('multiple stations: active station is picked, else highest level', () => {
+  const list = [{ id: 'a', level: 5, is_active: false }, { id: 'b', level: 1, is_active: true }];
+  assert.equal(pickActiveStation(list).id, 'b');
+  assert.equal(pickActiveStation(list.map(x => ({ ...x, is_active: false }))).id, 'a');
+  assert.equal(pickActiveStation([]), null);
 });
 console.log('station checks passed');
 

@@ -1630,19 +1630,26 @@ UPDATE rocket_variants SET race_speed_factor = 1.418, nominal_factor = 1.418 WHE
 -- 망원경 유일 지배 해소: 같은 가격 2등급에 전 수치 열세였던 1등급 가격 인하
 UPDATE telescope_defs SET craft_credits = 480, craft_shards = 48 WHERE id = 'scope_eye_ultra';
 
--- 우주정거장: 유저당 1개, 단계 1~5, 공개 목록, 정거장 발사 시 항행 단축
+-- 우주정거장: 유저당 최대 5개, 단계 1~5, 공개 목록, 선택한 정거장에서 발사 시 항행 단축
 CREATE TABLE IF NOT EXISTS space_stations (
   id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  owner_id    uuid NOT NULL UNIQUE REFERENCES profiles(id),
+  owner_id    uuid NOT NULL REFERENCES profiles(id),
   name        text NOT NULL,
   motto       text NOT NULL DEFAULT '',
   level       int NOT NULL DEFAULT 1 CHECK (level BETWEEN 1 AND 5),
   orbit_ra    numeric NOT NULL DEFAULT 0,
   orbit_dec   numeric NOT NULL DEFAULT 0,
   launches    int NOT NULL DEFAULT 0,
+  is_active   boolean NOT NULL DEFAULT false,
   created_at  timestamptz NOT NULL DEFAULT now(),
   updated_at  timestamptz NOT NULL DEFAULT now()
 );
+-- 기존 라이브 DB 마이그레이션: 유저당 1개 제한 해제 + 선택(활성) 정거장 컬럼
+ALTER TABLE space_stations DROP CONSTRAINT IF EXISTS space_stations_owner_id_key;
+ALTER TABLE space_stations ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS space_stations_owner_idx ON space_stations (owner_id, created_at ASC);
+CREATE UNIQUE INDEX IF NOT EXISTS space_stations_one_active_key
+  ON space_stations (owner_id) WHERE is_active;
 CREATE UNIQUE INDEX IF NOT EXISTS space_stations_name_lower_key ON space_stations (lower(name));
 CREATE INDEX IF NOT EXISTS space_stations_level_idx ON space_stations (level DESC, created_at ASC);
 

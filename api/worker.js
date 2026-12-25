@@ -68,6 +68,7 @@ export function voyageDurationSec(distanceLy, rarityTier, speedFactor, rand = Ma
 
 /** 우주정거장: 단계별 항행 단축과 건설/업그레이드 비용 */
 export const STATION_MAX_LEVEL = 5;
+export const STATION_MAX_COUNT = 5;
 export const STATION_SPEED = { 1: 1.10, 2: 1.18, 3: 1.27, 4: 1.37, 5: 1.50 };
 export function stationSpeedFactor(level) {
   return STATION_SPEED[Math.min(STATION_MAX_LEVEL, Math.max(0, int(level) || 0))] || 1;
@@ -85,7 +86,21 @@ export function stationCost(targetLevel) {
     5: { credits: 48000, data_shards: 4800, propellant: 3200 },
   }[targetLevel] || null;
 }
-/** 정거장 일일 궤도 보급: 단계가 오를수록 보급량이 는다 (하루 1회) */
+/** 추가 건설 비용: 보유 정거장이 늘수록 비싸진다 (1번째 기본, 2번째 ×2 … 5번째 ×5) */
+export function stationBuildCost(existingCount) {
+  const n = Math.min(STATION_MAX_COUNT - 1, Math.max(0, int(existingCount) || 0));
+  const base = stationCost(1);
+  return { credits: base.credits * (n + 1), data_shards: base.data_shards * (n + 1),
+    propellant: base.propellant * (n + 1) };
+}
+/** 내 정거장 중 선택(활성)된 것, 없으면 최고 단계·먼저 지은 것 */
+export function pickActiveStation(list) {
+  const rows = Array.isArray(list) ? list : [];
+  return rows.find(r => r && r.is_active)
+    || [...rows].sort((a, b) => (int(b.level) || 0) - (int(a.level) || 0))[0]
+    || null;
+}
+/** 정거장 일일 궤도 보급: 단계가 오를수록 보급량이 는다 (정거장별 하루 1회) */
 export function stationSupply(level) {
   const lv = Math.min(STATION_MAX_LEVEL, Math.max(1, int(level) || 1));
   return { credits: 150 + 50 * lv, data_shards: 15 + 5 * lv, propellant: 100 + 50 * lv };
@@ -3550,8 +3565,12 @@ async function handleLaunch(request, env) {
   const discovererBonus = inWindow && planet.discoverer_id === user.id ? 1.05 : 1;
   let station = null;
   if (launchSite === 'station') {
+    const wantedId = validStationId(body.station_id);
     const st = await sql(env,
-      `SELECT id, name, level FROM space_stations WHERE owner_id = $1`, [user.id])
+      `SELECT id, name, level FROM space_stations
+       WHERE owner_id = $1 AND ($2::uuid IS NULL OR id = $2)
+       ORDER BY is_active DESC, level DESC, created_at ASC LIMIT 1`,
+      [user.id, wantedId])
       .catch(() => []);
     if (!st.length) {
       throw new HttpError(409, 'no_station',
@@ -7455,6 +7474,7 @@ function stationOut(r, myId) {
     owner_id: r.owner_id, owner_name: r.owner_name ?? null,
     orbit_ra: num(r.orbit_ra), orbit_dec: num(r.orbit_dec),
     launches: int(r.launches) ?? 0,
+    is_active: !!r.is_active,
     speed_factor: stationSpeedFactor(level),
     time_cut_pct: stationTimeCutPct(level),
     is_mine: !!myId && r.owner_id === myId,
@@ -7489,28 +7509,34 @@ async function handleStations(request, env, url) {
   const user = await optionalUser(request, env);
   const query = stationListQuery(url.searchParams.get('q'),
     url.searchParams.get('sort'), url.searchParams.get('level'));
-  let list = [], mine = null, wallet = null;
+  let list = [], mine = null, mineStations = [], wallet = null;
   try {
     list = await sql(env, query.text, query.params);
     if (user) {
       const today = new Date().toISOString().slice(0, 10);
       const [m, w, sup, dmg] = await sqlBatch(env, [
-        { query: `${STATION_SELECT} WHERE st.owner_id = $1`, params: [user.id] },
+        { query: `${STATION_SELECT} WHERE st.owner_id = $1
+                   ORDER BY st.is_active DESC, st.level DESC, st.created_at ASC`,
+          params: [user.id] },
         { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`,
           params: [user.id] },
-        { query: `SELECT id FROM reward_grants WHERE idempotency_key = $1`,
-          params: [`station_supply:${user.id}:${today}`] },
+        { query: `SELECT idempotency_key FROM reward_grants
+                   WHERE user_id = $1 AND idempotency_key LIKE $2`,
+          params: [user.id, `station\_supply:%:${today}`] },
         { query: `SELECT count(*)::int AS n, min(durability)::int AS worst
                     FROM user_rockets WHERE user_id = $1 AND durability < 100`,
           params: [user.id] },
       ]);
-      mine = m.length ? stationOut(m[0], user.id) : null;
-      if (mine) mine.services = {
-        supply: { ...stationSupply(mine.level), claimed_today: sup.length > 0 },
-        repair: { ...stationRepair(mine.level),
+      const claimedKeys = new Set(sup.map(r => r.idempotency_key));
+      mineStations = m.map(r => stationOut(r, user.id));
+      for (const st of mineStations) st.services = {
+        supply: { ...stationSupply(st.level),
+          claimed_today: claimedKeys.has(`station_supply:${st.id}:${today}`) },
+        repair: { ...stationRepair(st.level),
           damaged_count: int(dmg[0]?.n) ?? 0,
           worst_durability: dmg[0]?.worst == null ? null : int(dmg[0].worst) },
       };
+      mine = pickActiveStation(mineStations);
       wallet = w[0] ? { credits: int(w[0].credits) ?? 0,
         data_shards: int(w[0].data_shards) ?? 0,
         propellant: int(w[0].propellant) ?? 0 } : null;
@@ -7518,27 +7544,55 @@ async function handleStations(request, env, url) {
   } catch (e) {
     if (!/space_stations/.test(String(e.message || ''))) throw e;
     // 스키마 적용 전: 빈 목록으로 정직하게 응답
-    return json({ stations: [], mine: null, wallet: null,
-      build_cost: stationCost(1), max_level: STATION_MAX_LEVEL, schema_pending: true });
+    return json({ stations: [], mine: null, mine_stations: [], wallet: null,
+      build_cost: stationBuildCost(0), max_level: STATION_MAX_LEVEL,
+      max_stations: STATION_MAX_COUNT, schema_pending: true });
   }
   return json({
     stations: list.map(r => stationOut(r, user?.id)),
-    mine, wallet,
-    build_cost: stationCost(1), max_level: STATION_MAX_LEVEL,
+    mine, mine_stations: mineStations,
+    active_station_id: mine?.id ?? null,
+    mine_count: mineStations.length,
+    can_build: !!user && mineStations.length < STATION_MAX_COUNT,
+    wallet,
+    build_cost: stationBuildCost(mineStations.length),
+    max_level: STATION_MAX_LEVEL, max_stations: STATION_MAX_COUNT,
     levels: [1, 2, 3, 4, 5].map(lv => ({ level: lv,
       speed_factor: stationSpeedFactor(lv), time_cut_pct: stationTimeCutPct(lv),
       cost: stationCost(lv) })),
   });
 }
 
-/** POST /api/stations {name, motto} — 건설 (1단계, 원자 차감) */
+const STATION_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function validStationId(raw) {
+  const id = String(raw || '').trim();
+  return STATION_UUID_RE.test(id) ? id : null;
+}
+/** 내 정거장 한 곳: station_id가 있으면 그곳, 없으면 선택(활성)·최고 단계 순 */
+async function myStationRow(env, userId, stationIdRaw) {
+  const rows = await sql(env,
+    `SELECT id, name, level, is_active FROM space_stations
+     WHERE owner_id = $1 AND ($2::uuid IS NULL OR id = $2)
+     ORDER BY is_active DESC, level DESC, created_at ASC LIMIT 1`,
+    [userId, validStationId(stationIdRaw)]);
+  return rows[0] || null;
+}
+
+/** POST /api/stations {name, motto} — 추가 건설 (최대 5곳, 보유 수만큼 비용 증가, 원자 차감) */
 async function handleStationBuild(request, env) {
   const user = await requireUser(request, env);
   rateLimit('station-build:' + user.id, 5, 3600_000);
   const body = await readJson(request);
   const v = validateStationInput(body);
   if (!v.ok) throw new HttpError(400, 'bad_station', v.error);
-  const cost = stationCost(1);
+  const cnt = await sql(env,
+    `SELECT count(*)::int AS n FROM space_stations WHERE owner_id = $1`, [user.id]);
+  const existing = int(cnt[0]?.n) ?? 0;
+  if (existing >= STATION_MAX_COUNT) {
+    throw new HttpError(409, 'station_limit',
+      `정거장은 최대 ${STATION_MAX_COUNT}곳까지 건설할 수 있습니다.`);
+  }
+  const cost = stationBuildCost(existing);
   const ra = Math.round(Math.random() * 3600) / 10;
   const dec = Math.round((Math.random() * 120 - 60) * 10) / 10;
   let rows;
@@ -7548,11 +7602,11 @@ async function handleStationBuild(request, env) {
          UPDATE wallets SET credits = credits - $4, data_shards = data_shards - $5,
            propellant = propellant - $6, updated_at = now()
          WHERE user_id = $1 AND credits >= $4 AND data_shards >= $5 AND propellant >= $6
-           AND NOT EXISTS (SELECT 1 FROM space_stations WHERE owner_id = $1)
+           AND (SELECT count(*) FROM space_stations WHERE owner_id = $1) = $9
          RETURNING user_id
        ), st AS (
-         INSERT INTO space_stations (owner_id, name, motto, level, orbit_ra, orbit_dec)
-         SELECT $1, $2, $3, 1, $7, $8 FROM paid
+         INSERT INTO space_stations (owner_id, name, motto, level, orbit_ra, orbit_dec, is_active)
+         SELECT $1, $2, $3, 1, $7, $8, ($9 = 0) FROM paid
          RETURNING id
        ), led AS (
          INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
@@ -7565,27 +7619,31 @@ async function handleStationBuild(request, env) {
        SELECT (SELECT id FROM st) AS id,
               CASE WHEN (SELECT id FROM st) IS NULL
                    THEN fl_fail('station_build_failed') ELSE 1 END AS ok`,
-      [user.id, v.name, v.motto, cost.credits, cost.data_shards, cost.propellant, ra, dec]);
+      [user.id, v.name, v.motto, cost.credits, cost.data_shards, cost.propellant, ra, dec,
+       existing]);
   } catch (e) {
     if (e.pgCode === '23505') {
-      throw new HttpError(409, 'station_exists_or_name_taken',
-        '이미 정거장이 있거나 사용 중인 정거장 이름입니다.');
+      throw new HttpError(409, 'name_taken',
+        '이미 사용 중인 정거장 이름입니다. 다른 이름을 골라 주세요.');
     }
     if (e.pgCode !== '22P02') throw e;
     throw new HttpError(409, 'insufficient_resources',
       `정거장 건설에는 크레딧 ${cost.credits.toLocaleString()}, 데이터 조각 ${cost.data_shards}, 추진제 ${cost.propellant}가 필요합니다.`);
   }
-  return json({ ok: true, station_id: rows[0].id, name: v.name, level: 1 }, 201);
+  return json({ ok: true, station_id: rows[0].id, name: v.name, level: 1,
+    station_count: existing + 1, max_stations: STATION_MAX_COUNT,
+    next_build_cost: existing + 1 < STATION_MAX_COUNT
+      ? stationBuildCost(existing + 1) : null }, 201);
 }
 
-/** POST /api/stations/upgrade — 단계 업그레이드 (원자 차감) */
+/** POST /api/stations/upgrade {station_id} — 선택한 정거장 단계 업그레이드 (원자 차감) */
 async function handleStationUpgrade(request, env) {
   const user = await requireUser(request, env);
   rateLimit('station-upgrade:' + user.id, 10, 3600_000);
-  const cur = await sql(env,
-    `SELECT id, level FROM space_stations WHERE owner_id = $1`, [user.id]);
-  if (!cur.length) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
-  const level = int(cur[0].level) || 1;
+  const body = await readJson(request).catch(() => ({}));
+  const cur = await myStationRow(env, user.id, body.station_id);
+  if (!cur) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
+  const level = int(cur.level) || 1;
   if (level >= STATION_MAX_LEVEL) {
     throw new HttpError(409, 'station_max', '이미 최고 단계 정거장입니다.');
   }
@@ -7599,7 +7657,7 @@ async function handleStationUpgrade(request, env) {
          RETURNING user_id
        ), up AS (
          UPDATE space_stations SET level = level + 1, updated_at = now()
-         WHERE owner_id = $1 AND level = $2 AND EXISTS (SELECT 1 FROM paid)
+         WHERE id = $6 AND owner_id = $1 AND level = $2 AND EXISTS (SELECT 1 FROM paid)
          RETURNING id, level
        ), led AS (
          INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
@@ -7611,29 +7669,32 @@ async function handleStationUpgrade(request, env) {
        )
        SELECT CASE WHEN (SELECT id FROM up) IS NULL
                    THEN fl_fail('station_upgrade_failed') ELSE 1 END AS ok`,
-      [user.id, level, cost.credits, cost.data_shards, cost.propellant]);
+      [user.id, level, cost.credits, cost.data_shards, cost.propellant, cur.id]);
   } catch (e) {
     if (e.pgCode !== '22P02') throw e;
     throw new HttpError(409, 'insufficient_resources',
       `업그레이드에는 크레딧 ${cost.credits.toLocaleString()}, 데이터 조각 ${cost.data_shards}, 추진제 ${cost.propellant}가 필요합니다.`);
   }
-  return json({ ok: true, level: level + 1,
+  return json({ ok: true, station_id: cur.id, level: level + 1,
     speed_factor: stationSpeedFactor(level + 1),
     time_cut_pct: stationTimeCutPct(level + 1) });
 }
 
-/** POST /api/stations/rename {name, motto} */
+/** POST /api/stations/rename {station_id, name, motto} — 선택한 정거장 이름 변경 */
 async function handleStationRename(request, env) {
   const user = await requireUser(request, env);
   rateLimit('station-rename:' + user.id, 10, 3600_000);
   const body = await readJson(request);
   const v = validateStationInput(body);
   if (!v.ok) throw new HttpError(400, 'bad_station', v.error);
+  const cur = await myStationRow(env, user.id, body.station_id);
+  if (!cur) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
   let rows;
   try {
     rows = await sql(env,
       `UPDATE space_stations SET name = $2, motto = $3, updated_at = now()
-       WHERE owner_id = $1 RETURNING id`, [user.id, v.name, v.motto]);
+       WHERE owner_id = $1 AND id = $4 RETURNING id`,
+      [user.id, v.name, v.motto, cur.id]);
   } catch (e) {
     if (e.pgCode === '23505') {
       throw new HttpError(409, 'name_taken', '이미 사용 중인 정거장 이름입니다.');
@@ -7641,19 +7702,19 @@ async function handleStationRename(request, env) {
     throw e;
   }
   if (!rows.length) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
-  return json({ ok: true, name: v.name });
+  return json({ ok: true, station_id: cur.id, name: v.name });
 }
 
-/** POST /api/stations/supply — 일일 궤도 보급 수령 (하루 1회, 단계별 보급량) */
+/** POST /api/stations/supply {station_id} — 정거장별 일일 궤도 보급 (곳마다 하루 1회) */
 async function handleStationSupply(request, env) {
   const user = await requireUser(request, env);
-  rateLimit('station-supply:' + user.id, 10, 3600_000);
-  const cur = await sql(env,
-    `SELECT id, level FROM space_stations WHERE owner_id = $1`, [user.id]);
-  if (!cur.length) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
-  const supply = stationSupply(cur[0].level);
+  rateLimit('station-supply:' + user.id, 30, 3600_000);
+  const body = await readJson(request).catch(() => ({}));
+  const cur = await myStationRow(env, user.id, body.station_id);
+  if (!cur) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
+  const supply = stationSupply(cur.level);
   const today = new Date().toISOString().slice(0, 10);
-  const key = `station_supply:${user.id}:${today}`;
+  const key = `station_supply:${cur.id}:${today}`;
   const rows = await sql(env,
     `WITH ins AS (
        INSERT INTO reward_grants (user_id, source, payload, idempotency_key, applied_at)
@@ -7677,21 +7738,21 @@ async function handleStationSupply(request, env) {
     [user.id, supply.credits, supply.data_shards, supply.propellant,
      JSON.stringify(supply), key]);
   if (!rows.length) {
-    throw new HttpError(409, 'supply_claimed', '오늘 궤도 보급은 이미 받았습니다. 내일 다시 오세요.');
+    throw new HttpError(409, 'supply_claimed', '이 정거장의 오늘 궤도 보급은 이미 받았습니다. 내일 다시 오세요.');
   }
-  return json({ ok: true, supply,
+  return json({ ok: true, station_id: cur.id, supply,
     wallet: { credits: int(rows[0].credits), data_shards: int(rows[0].data_shards),
               propellant: int(rows[0].propellant) } });
 }
 
-/** POST /api/stations/repair — 도킹 정비: 가장 손상된 로켓 내구도 회복 (크레딧 비용) */
+/** POST /api/stations/repair {station_id} — 선택한 정거장에서 도킹 정비 */
 async function handleStationRepair(request, env) {
   const user = await requireUser(request, env);
   rateLimit('station-repair:' + user.id, 30, 3600_000);
-  const cur = await sql(env,
-    `SELECT id, level FROM space_stations WHERE owner_id = $1`, [user.id]);
-  if (!cur.length) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
-  const repair = stationRepair(cur[0].level);
+  const body = await readJson(request).catch(() => ({}));
+  const cur = await myStationRow(env, user.id, body.station_id);
+  if (!cur) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
+  const repair = stationRepair(cur.level);
   const damaged = await sql(env,
     `SELECT id, durability FROM user_rockets
      WHERE user_id = $1 AND durability < 100 ORDER BY durability ASC LIMIT 1`, [user.id]);
@@ -7722,11 +7783,36 @@ async function handleStationRepair(request, env) {
     throw new HttpError(409, 'insufficient_credits',
       `도킹 정비에는 크레딧 ${repair.credits}가 필요합니다.`);
   }
-  return json({ ok: true, repaired: repair.amount, cost: repair.credits,
+  return json({ ok: true, station_id: cur.id, repaired: repair.amount, cost: repair.credits,
     durability_before: int(damaged[0].durability),
     durability_after: int(rows[0].durability),
     wallet: { credits: int(rows[0].credits), data_shards: int(rows[0].data_shards),
               propellant: int(rows[0].propellant) } });
+}
+
+/** POST /api/stations/select {station_id} — 발사·서비스에 쓸 정거장 선택 (활성 지정) */
+async function handleStationSelect(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('station-select:' + user.id, 30, 3600_000);
+  const body = await readJson(request).catch(() => ({}));
+  const stationId = validStationId(body.station_id);
+  if (!stationId) throw new HttpError(400, 'bad_station', '정거장을 선택해 주세요.');
+  const rows = await sql(env,
+    `WITH target AS (
+       SELECT id FROM space_stations WHERE id = $2 AND owner_id = $1
+     ), upd AS (
+       UPDATE space_stations
+       SET is_active = (id = (SELECT id FROM target)), updated_at = now()
+       WHERE owner_id = $1 AND EXISTS (SELECT 1 FROM target)
+       RETURNING id, name, level, is_active
+     )
+     SELECT id, name, level FROM upd WHERE is_active`,
+    [user.id, stationId]);
+  if (!rows.length) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
+  const level = int(rows[0].level) || 1;
+  return json({ ok: true, station_id: rows[0].id, name: rows[0].name, level,
+    speed_factor: stationSpeedFactor(level),
+    time_cut_pct: stationTimeCutPct(level) });
 }
 
 function guildOut(r, myGuildId) {
@@ -8311,6 +8397,7 @@ async function handleApi(request, env, url) {
   if (method === 'POST' && path === '/api/stations/rename') return handleStationRename(request, env);
   if (method === 'POST' && path === '/api/stations/supply') return handleStationSupply(request, env);
   if (method === 'POST' && path === '/api/stations/repair') return handleStationRepair(request, env);
+  if (method === 'POST' && path === '/api/stations/select') return handleStationSelect(request, env);
   if (method === 'GET' && path === '/api/guilds') return handleGuilds(request, env, url);
   if (method === 'POST' && path === '/api/guilds') return handleGuildCreate(request, env);
   if (method === 'POST' && path === '/api/guilds/leave') return handleGuildLeave(request, env);
