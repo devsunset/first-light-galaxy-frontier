@@ -348,6 +348,91 @@ CREATE TABLE IF NOT EXISTS inventory (
   PRIMARY KEY (user_id, item_id)
 );
 
+-- ───────────────────────── 아이템 장터 (고정가 매매) ─────────────────────────
+-- 보관함에서 등록하면 수량을 인벤토리에서 떼어 에스크로로 잡고, 취소하면
+-- 되돌리고, 구매하면 구매자 인벤토리로 옮긴다. 이벤트 보상·장터 전용
+-- 아이템은 탐사 장비에서 직접 살 수 없고 이 매물로만 살 수 있다.
+-- 거래 수수료 5%는 소각 (로켓 장터와 동일).
+CREATE TABLE IF NOT EXISTS item_listings (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  item_id        text NOT NULL REFERENCES item_defs(id),
+  seller_id      uuid NOT NULL REFERENCES profiles(id),
+  quantity       integer NOT NULL CHECK (quantity BETWEEN 1 AND 999),
+  price_credits  bigint NOT NULL CHECK (price_credits BETWEEN 10 AND 100000000),
+  status         text NOT NULL DEFAULT 'active'
+                 CHECK (status IN ('active','sold','cancelled')),
+  buyer_id       uuid REFERENCES profiles(id),
+  fee_credits    bigint,
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  sold_at        timestamptz,
+  cancelled_at   timestamptz
+);
+CREATE INDEX IF NOT EXISTS item_listings_active_created_idx
+  ON item_listings (created_at DESC, id DESC) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS item_listings_seller_idx
+  ON item_listings (seller_id, created_at DESC) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS item_listings_item_idx
+  ON item_listings (item_id) WHERE status = 'active';
+
+-- 구매 원자 처리: 등록 행 잠금 → 지갑 잠금(user_id 순) → 잔액 검사 →
+-- 구매자 차감/판매자 지급(수수료 제외)/인벤토리 이전/원장/알림.
+CREATE OR REPLACE FUNCTION buy_item_listing(p_listing_id uuid, p_buyer_id uuid)
+RETURNS TABLE (item_id text, seller_id uuid, quantity integer,
+               price_credits bigint, fee_credits bigint)
+LANGUAGE plpgsql AS $$
+DECLARE
+  v_listing item_listings%ROWTYPE;
+  v_fee     bigint;
+  v_buyer_credits bigint;
+  v_item_name text;
+BEGIN
+  SELECT * INTO v_listing FROM item_listings WHERE id = p_listing_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'listing_not_found' USING ERRCODE = 'P0001'; END IF;
+  IF v_listing.status <> 'active' THEN RAISE EXCEPTION 'listing_not_active' USING ERRCODE = 'P0001'; END IF;
+  IF v_listing.seller_id = p_buyer_id THEN RAISE EXCEPTION 'own_listing' USING ERRCODE = 'P0001'; END IF;
+
+  PERFORM 1 FROM wallets WHERE user_id IN (p_buyer_id, v_listing.seller_id)
+    ORDER BY user_id FOR UPDATE;
+  SELECT credits INTO v_buyer_credits FROM wallets WHERE user_id = p_buyer_id;
+  IF v_buyer_credits IS NULL OR v_buyer_credits < v_listing.price_credits THEN
+    RAISE EXCEPTION 'insufficient_credits' USING ERRCODE = 'P0001';
+  END IF;
+
+  v_fee := floor(v_listing.price_credits * 0.05)::bigint;
+
+  UPDATE wallets SET credits = credits - v_listing.price_credits, updated_at = now()
+    WHERE user_id = p_buyer_id;
+  INSERT INTO wallets (user_id) VALUES (v_listing.seller_id) ON CONFLICT DO NOTHING;
+  UPDATE wallets SET credits = credits + (v_listing.price_credits - v_fee), updated_at = now()
+    WHERE user_id = v_listing.seller_id;
+  INSERT INTO inventory (user_id, item_id, quantity)
+    VALUES (p_buyer_id, v_listing.item_id, v_listing.quantity)
+    ON CONFLICT (user_id, item_id)
+    DO UPDATE SET quantity = inventory.quantity + EXCLUDED.quantity;
+  UPDATE item_listings
+    SET status = 'sold', buyer_id = p_buyer_id, fee_credits = v_fee, sold_at = now()
+    WHERE id = v_listing.id;
+  INSERT INTO ledger (user_id, currency, delta, reason, ref_id) VALUES
+    (p_buyer_id, 'credits', -v_listing.price_credits, 'item_market_buy', v_listing.id::text),
+    (v_listing.seller_id, 'credits', v_listing.price_credits, 'item_market_sell', v_listing.id::text),
+    (v_listing.seller_id, 'credits', -v_fee, 'item_trade_fee', v_listing.id::text);
+
+  SELECT name_ko INTO v_item_name FROM item_defs WHERE id = v_listing.item_id;
+  INSERT INTO notifications (user_id, kind, title, body, ref_id) VALUES
+    (v_listing.seller_id, 'item_sold', '아이템이 팔렸습니다',
+     COALESCE(v_item_name, v_listing.item_id) || ' ' || v_listing.quantity || '개가 '
+       || (v_listing.price_credits - v_fee) || ' 크레딧(수수료 제외)에 팔렸습니다.',
+     v_listing.id::text),
+    (p_buyer_id, 'item_bought', '아이템을 구매했습니다',
+     COALESCE(v_item_name, v_listing.item_id) || ' ' || v_listing.quantity
+       || '개를 보관함에 넣었습니다.',
+     v_listing.id::text);
+
+  RETURN QUERY SELECT v_listing.item_id, v_listing.seller_id, v_listing.quantity,
+                      v_listing.price_credits, v_fee;
+END;
+$$;
+
 -- ───────────────────────── 출석/보상 ─────────────────────────
 CREATE TABLE IF NOT EXISTS attendance (
   user_id       uuid NOT NULL REFERENCES profiles(id),

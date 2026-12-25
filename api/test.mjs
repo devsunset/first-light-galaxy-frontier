@@ -38,6 +38,7 @@ import {
   enhanceSpeedFactor, ONBOARDING_DAYS, onboardingState, COMEBACK_REWARD,
   comebackEligible, validateGuildInput, GUILD_CREATE_COST, GUILD_MAX_MEMBERS,
   telescopeTierUnlocked, ITEM_RARITY_UNLOCK, itemUnlockDiscoveries, itemBuyPrice, rareTicketCost,
+  itemMarketOnly, validateItemListing,
 } from './worker.js';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -1655,3 +1656,55 @@ check('재검토: 시즌 정산 전 도착 정산 + 편지 신고 당사자 제�
   assert.ok(worker.includes('n.recipient_id = $2 AND n.author_id <> $2'));
 });
 console.log('full review regression checks passed');
+
+// 장터 루틴 (2026-12-25): 보관함에서 등록, 장터에서 남의 매물 구매,
+// 이벤트 아이템은 탐사 장비에서 살 수 없고 장터 매물로만 산다.
+check('장터 루틴: 이벤트·장터 전용 아이템은 직접 구매 가격 없음', () => {
+  const mk = obtain => ({ id: 'x', category: 'lens', rarity: 'epic',
+    effect_ko: '신호 포착 범위 +6%', obtain });
+  assert.equal(itemMarketOnly('event'), true);
+  assert.equal(itemMarketOnly('market'), true);
+  assert.equal(itemMarketOnly('craft'), false);
+  assert.equal(itemBuyPrice(mk('event')), null);
+  assert.equal(itemBuyPrice(mk('market')), null);
+  assert.ok(itemBuyPrice(mk('craft')).credits > 0);
+  assert.ok(itemBuyPrice(mk('discovery')).credits > 0);
+});
+check('장터 루틴: 아이템 등록 입력 검증', () => {
+  assert.deepEqual(
+    validateItemListing({ item_id: 'nova_core', quantity: 2, price_credits: 5000 }),
+    { itemId: 'nova_core', quantity: 2, price: 5000 });
+  assert.equal(validateItemListing({ item_id: 'teleport_core', quantity: 1, price_credits: 100 }), null);
+  assert.equal(validateItemListing({ item_id: 'x', quantity: 0, price_credits: 100 }), null);
+  assert.equal(validateItemListing({ item_id: 'x', quantity: 1000, price_credits: 100 }), null);
+  assert.equal(validateItemListing({ item_id: 'x', quantity: 1, price_credits: 9 }), null);
+  assert.equal(validateItemListing({ item_id: 'x', quantity: 1.5, price_credits: 100 }), null);
+  assert.equal(validateItemListing(null), null);
+});
+check('장터 루틴: 탐사권 매물은 남의 것/내 것 분리', () => {
+  const others = planetMarketListQuery(21, 0, { viewerId: 'me' });
+  assert.ok(others.query.includes('pl.seller_id <> $1'));
+  assert.ok(others.countQuery.includes('pl.seller_id <> $1'));
+  const mine = planetMarketListQuery(21, 0, { viewerId: 'me', mineOnly: true });
+  assert.ok(mine.query.includes('pl.seller_id = $1'));
+  assert.deepEqual(mine.countParams, ['me']);
+});
+check('장터 루틴: 서버·스키마·화면 연결', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  const schema = readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8');
+  const index = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.ok(worker.includes("path === '/api/market/items'"));
+  assert.ok(worker.includes('buy_item_listing($1, $2)'));
+  assert.ok(worker.includes("'market_only'"));
+  assert.ok(worker.includes("searchParams.get('mine') === '1'"));
+  assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS item_listings'));
+  assert.ok(schema.includes('CREATE OR REPLACE FUNCTION buy_item_listing'));
+  assert.ok(index.includes('거래소 등록'));
+  assert.ok(index.includes("itemMarketHTML('buy')"));
+  assert.ok(index.includes("itemMarketHTML('sell')"));
+  assert.ok(index.includes("marketHTML(true,'sell')"));
+  assert.ok(index.includes("planetMarketHTML(true,'sell')"));
+  assert.ok(!index.includes('직접 구매도 가능'));
+});
+console.log('market routine checks passed');
+console.log(`${passed} checks passed`);

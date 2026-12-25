@@ -5657,7 +5657,7 @@ body:not([data-view="planet"]) #traj{display:none!important}
 @media(max-width:760px){.loop-next{grid-template-columns:1fr}.loop-next .btn{width:100%}.quick-dock{grid-template-columns:repeat(2,1fr)}}
 @media(prefers-reduced-motion:reduce){.quick-dock button:active,.dr-nick-chip:active,.btn:active{transform:none}}
 /* 메뉴 정보구조: 보관함=행성 기록, 보유 장비/거래소/성장 분리, 도감=탐사 장비 */
-.mine-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 8px;padding:6px;border-radius:20px;border:1px solid rgba(200,216,238,.24);background:linear-gradient(160deg,rgba(34,47,68,.72),rgba(7,11,18,.92));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 38px rgba(0,0,0,.42)}
+.mine-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0 8px;padding:6px;border-radius:20px;border:1px solid rgba(200,216,238,.24);background:linear-gradient(160deg,rgba(34,47,68,.72),rgba(7,11,18,.92));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 38px rgba(0,0,0,.42)}
 .mine-tabs button{min-width:0;min-height:52px;padding:8px 4px;border-radius:15px;border:1px solid transparent;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.015));color:#c3cede;font:inherit;font-size:13px;font-weight:800;letter-spacing:.01em;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
 .mine-tabs button small{display:block;margin-top:2px;font-size:10.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mine-tabs button[aria-selected="true"]{color:#241806;background:linear-gradient(180deg,var(--accent-hi),var(--accent) 55%,var(--accent-lo));border-color:rgba(255,240,205,.85);box-shadow:0 10px 26px rgba(var(--accent-rgb),.34),inset 0 1px 0 rgba(255,255,255,.85)}
@@ -6706,7 +6706,8 @@ button.collection-grade.active .cg-stats{border-color:rgba(232,201,122,.5)}
  #view-mine .item-card .gc-notes{grid-column:1/-1;min-height:0;margin-top:0}
  #view-mine .item-card .gc-notes:empty{display:none}
  #view-mine .item-card .gc-note{margin-top:6px;font-size:11.5px;line-height:1.5}
- #view-mine .item-card .gc-cta{grid-column:1/-1;margin-top:6px;padding-top:0}
+ #view-mine .item-card .gc-cta{grid-column:1/-1;margin-top:6px;padding-top:0;display:flex;gap:6px}
+ #view-mine .item-card .gc-cta .btn{flex:1 1 0;min-width:0}
  #view-mine .item-card .gc-cta .btn,#view-mine .tele-card>.btn{grid-column:1/-1;width:100%;
   min-height:48px;padding:10px 14px;margin-top:6px}
 }
@@ -6724,7 +6725,7 @@ body[data-view="market"] .scrim{opacity:.82}
 #view-market .list-page{gap:8px}
 /* 거래소 매물 (2026-12-25): 로켓/탐사권을 바로 고르고, 매물은
    1열 가로 카드로 보여 가격·판매자·구매 버튼이 첫 화면에 들어오게 한다. */
-.market-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+.market-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
 .market-switch button{min-width:0;min-height:56px;padding:8px 10px;border-radius:16px;cursor:pointer;
  font:inherit;color:#c3cede;border:1px solid rgba(200,216,238,.28);
  background:linear-gradient(160deg,rgba(34,47,68,.72),rgba(7,11,18,.92));
@@ -6751,7 +6752,7 @@ body[data-view="market"] .scrim{opacity:.82}
 .market-card .gc-art.rocket-art,.market-card>.gc-art{grid-column:1;grid-row:1/span 5;
  width:104px;height:100%;min-height:150px;max-height:none;margin:0;align-self:stretch;
  border-radius:10px;position:relative}
-.market-card .gc-art.rocket-art img{position:absolute;inset:0;width:100%;height:100%;
+.market-card .gc-art.rocket-art img,.market-card .gc-art.item-art img{position:absolute;inset:0;width:100%;height:100%;
  max-height:none;object-fit:cover;transform:none}
 .market-card:hover .gc-art.rocket-art img{transform:none}
 .market-card .gc-art canvas.thumb{width:96px;height:96px}
@@ -6812,7 +6813,7 @@ body[data-view="market"] .scrim{opacity:.82}
 :is(#view-mine,#view-market) .market-card .market-seller,:is(#view-mine,#view-market) .market-card .pm-people{text-align:left}
 @media(max-width:760px){
  :is(#view-mine,#view-market) .card-grid.market-grid{grid-template-columns:minmax(0,1fr)}
- .market-switch button{min-height:52px;padding-inline:6px;font-size:14px}
+ .market-switch{gap:6px}.market-switch button{min-height:52px;padding-inline:4px;font-size:13px;gap:5px}.market-switch button b{min-width:24px;padding:2px 6px}
  :is(#view-mine,#view-market) .mine-filter-bar.market-filter-bar.open .filter-reset{grid-column:1/-1}
 }
 
@@ -7819,12 +7820,12 @@ rocketStats:(l,w,rate,dist)=>`발사 ${l}회 · 선착 ${w}회${rate!=null?` · 
 craftedBy:n=>`최초 제작 — ${n}`,prevOwners:n=>`이전 소유자 ${n}명`,
 listedAt:p=>`거래소 등록 중 — ${p}크레딧`,
 market:"로켓 거래소",marketSub:"탐사대끼리 로켓을 사고팔 수 있습니다. 수수료 5%는 사라지며, 이력과 통계는 로켓에 남습니다.",
-marketEmpty:"아직 등록된 로켓이 없습니다. 첫 판매자가 되어 보세요.",
+marketEmpty:"아직 로켓 매물이 없습니다. 다른 탐사대장이 올리면 여기서 살 수 있습니다.",
 sellerIs:n=>`판매자 — ${n} 탐사대장`,priceCredits:p=>`${p} 크레딧`,
 buy:"구매",buying:"구매 중…",cancelListing:"등록 취소",myListing:"내 등록",
 shortCredits:p=>`크레딧 ${p} 부족`,
 listRocket:"내 로켓 판매 등록",listPrice:"가격 (크레딧)",listBtn:"등록",listing:"등록 중…",
-listDone:"거래소에 등록했습니다.",buyDone:n=>`${n} 구매 완료 — 격납고에 들어왔습니다.`,
+listDone:"장터에 등록했습니다. 다른 탐사대장이 장터에서 살 수 있습니다.",buyDone:n=>`${n} 구매 완료 — 격납고에 들어왔습니다.`,
 cancelDone:"등록을 취소했습니다.",marketFail:"거래에 실패했습니다",
 noListable:"등록할 수 있는 로켓이 없습니다 (준비 완료 상태이고 아직 등록되지 않은 로켓만 가능합니다).",
 warp:"실제 거리와 빛 도달 시간은 관측 데이터입니다. 게임 항행은 가상의 워프 항행으로 시간을 압축합니다.",
@@ -7998,7 +7999,7 @@ rocketStats:(l,w,rate,dist)=>`${l} launches · ${w} first arrivals${rate!=null?`
 craftedBy:n=>`First crafted by ${n}`,prevOwners:n=>`${n} previous owner${n>1?'s':''}`,
 listedAt:p=>`LISTED — ${p} credits`,
 market:"Rocket market",marketSub:"Captains trade rockets here. A 5% fee is burned. History and stats stay with the rocket.",
-marketEmpty:"No rockets listed. Be the first seller.",
+marketEmpty:"No rocket listings yet. When other captains list one, you can buy it here.",
 sellerIs:n=>`Seller — ${n}`,priceCredits:p=>`${p} CREDITS`,
 buy:"BUY",buying:"BUYING…",cancelListing:"CANCEL LISTING",myListing:"YOUR LISTING",
 shortCredits:p=>`${p} credits short`,
@@ -8103,7 +8104,7 @@ const S={lang:(()=>{try{const v=localStorage.getItem('fl-lang');
  current:null,detail:null,launchState:'idle',myMission:null,rivals:[],rivalsCount:0,
  rockets:[],rocketDefs:[],rocketId:null,guestRocketTier:6,craftBusy:null,
  rocketsLoaded:false,rocketsLoading:false,rocketsLoadError:null,
- listings:[],marketBusy:null,planetListings:[],planetOffers:[],pmBusy:null,pmShown:12,pmLoaded:false,pmError:null,
+ listings:[],myListings:[],itemListings:[],myItemListings:[],itemMarketBusy:null,marketBusy:null,planetListings:[],myPlanetListings:[],planetOffers:[],pmBusy:null,pmShown:12,pmLoaded:false,pmError:null,
  notifications:[],notifUnread:0,notifOpen:false,profile:null,planetTrades:null,chronicleExpanded:false,
  routeChoice:'safe',accel:false,transit:null,pollTimer:null,
  mineCache:null,authMode:'login',
@@ -12496,10 +12497,14 @@ function openDetail(kind,o){
   stats.push([ko?'희귀도':'Rarity',rarityText(o.rarity)]);
   stats.push([ko?'획득처':'Source',catT().obtain[o.obtain]||o.obtain||'—']);
   if(o.id!=='teleport_core'&&typeof itemBuyPriceUI==='function'){
-   const pr=itemBuyPriceUI(o);
-   if(pr)stats.push([ko?'구매 가격':'Buy price',fmtNum(pr.credits)+' '+t().evCredits+' + '+fmtNum(pr.data_shards)+' '+t().evShards]);
-   const need=itemUnlockNeed(o);
-   if(need>0)stats.push([ko?'구매 해금':'Buy unlock',ko?`누적 발견 ${need}회부터`:`At ${need} discoveries`]);}
+   if(typeof itemMarketOnlyUI==='function'&&itemMarketOnlyUI(o)){
+    stats.push([ko?'구매 방법':'How to buy',ko?'탐사 장비에서 살 수 없음 · 장터 매물로만 구매':'Not sold in Exploration Gear · Market listings only']);
+   }else{
+    const pr=itemBuyPriceUI(o);
+    if(pr)stats.push([ko?'구매 가격':'Buy price',fmtNum(pr.credits)+' '+t().evCredits+' + '+fmtNum(pr.data_shards)+' '+t().evShards]);
+    const need=itemUnlockNeed(o);
+    if(need>0)stats.push([ko?'구매 해금':'Buy unlock',ko?`누적 발견 ${need}회부터`:`At ${need} discoveries`]);
+   }}
   if(o.equipped)stats.push([ko?'상태':'Status',ko?'장착 중':'Equipped']);
  }
  back.innerHTML=`<div class="detail-card detail-split">
@@ -12998,7 +13003,7 @@ function sectionHTML(title,items,kind,emptyText,cursor,total,helpTopic='claim'){
 S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
 S.mineTab='planets';
 const MINE_TAB_KINDS={planets:['enroute','claims','discoveries','past'],
- gear:['telescopes','rockets','items'],market:['market','planetMarket'],growth:[]};
+ gear:['telescopes','rockets','items'],trade:[],market:['itemMarket','market','planetMarket'],growth:[]};
 function mineTabForKind(kind){
  for(const [tab,kinds] of Object.entries(MINE_TAB_KINDS))if(kinds.includes(kind))return tab;
  return 'planets';
@@ -13018,14 +13023,16 @@ function mineTabsHTML(){
  const ko=S.lang==='ko',active=mineTab();
  const tabs=[['planets',ko?'행성 기록':'Worlds',ko?'발견·보유·항행':'Found · held · flying'],
   ['gear',ko?'보유 장비':'Owned Gear',ko?'망원경·아이템':'Scopes · items'],
+  ['trade',ko?'거래소 등록':'Sell',ko?'내 매물 등록·관리':'List · manage'],
   ['growth',ko?'성장·보상':'Growth',ko?'과제·업적':'Quests · rewards']];
  return`<div class="mine-tabs" role="tablist" aria-label="${ko?'보관함 메뉴 구분':'Vault sections'}">${tabs.map(([id,label,sub])=>
   `<button type="button" role="tab" data-mine-tab="${id}" aria-selected="${active===id}" title="${esc(sub)}">${esc(label)}</button>`).join('')}</div>`;
 }
-function marketKind(){return S.mineFilter?.kind==='planetMarket'?'planetMarket':'market'}
+function marketKind(){return ['itemMarket','planetMarket'].includes(S.mineFilter?.kind)?S.mineFilter.kind:'market'}
 function marketSwitchHTML(){
  const ko=S.lang==='ko',active=marketKind();
- const opts=[['market',ko?'로켓 매물':'Rocket listings',S.listings?.length||0],
+ const opts=[['itemMarket',ko?'아이템 매물':'Item listings',S.itemListings?.length||0],
+  ['market',ko?'로켓 매물':'Rocket listings',S.listings?.length||0],
   ['planetMarket',ko?'탐사권 매물':'Claim listings',S.pmTotal??S.planetListings?.length??0]];
  return`<div class="market-switch" role="tablist" aria-label="${ko?'거래소 매물 종류':'Market listing type'}">${opts.map(([id,label,count])=>
   `<button type="button" role="tab" data-market-kind="${id}" aria-selected="${active===id}"><span>${esc(label)}</span><b>${fmtNum(count)}</b></button>`).join('')}</div>`;
@@ -13037,7 +13044,8 @@ function bindMarketSwitch(root){
   S.mineFilter={...S.mineFilter,kind:b.dataset.marketKind,tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
   if(b.dataset.marketKind==='planetMarket'&&typeof syncPlanetMarketFilter==='function')syncPlanetMarketFilter(false);
   S.mineResetScroll=true;
-  const target=b.dataset.marketKind==='planetMarket'?'#/market/planets':'#/market/rockets';
+  const target=b.dataset.marketKind==='planetMarket'?'#/market/planets'
+   :b.dataset.marketKind==='itemMarket'?'#/market/items':'#/market/rockets';
   if(location.hash!==target)history.replaceState(null,'',target);
   rerenderMarketOrMine();
  });
@@ -13089,7 +13097,7 @@ function mineFilterBarHTML(counts){
  const allKindOpts=[['claims',ownT().kindClaims],
   ['discoveries',ownT().kindDiscoveries],['enroute',ownT().kindEnroute],
   ['past',ownT().kindPast],['rockets',ownT().kindRockets],
-  ['telescopes',ownT().kindTelescopes],['items',ownT().kindItems],['market',ownT().kindMarket],['planetMarket',roadT().kindPlanetMarket]];
+  ['telescopes',ownT().kindTelescopes],['items',ownT().kindItems],['itemMarket',S.lang==='ko'?'아이템 매물':'Item listings'],['market',ownT().kindMarket],['planetMarket',roadT().kindPlanetMarket]];
  const tabKinds=MINE_TAB_KINDS[mineTab()]||[];
  const kindOpts=[['all',S.lang==='ko'?'이 탭 전체':'All in this tab'],
   ...allKindOpts.filter(([v])=>tabKinds.includes(v))]
@@ -13104,7 +13112,8 @@ function mineFilterBarHTML(counts){
   claims:['recent','dist','grade','name'],discoveries:['recent','dist','grade','name'],
   enroute:['recent','dist','grade','name'],past:['recent','dist','grade','name'],
   rockets:['recent','name','priceLow','priceHigh'],telescopes:['recent','name','priceLow','priceHigh'],
-  items:['recent','qty','name','grade'],market:['recent','priceLow','priceHigh','name'],
+  items:['recent','qty','name','grade'],itemMarket:['recent','priceLow','priceHigh','name'],
+  market:['recent','priceLow','priceHigh','name'],
   planetMarket:['recent','priceLow','priceHigh','grade','name']};
  const sortAllowed=sortSets[f.kind]||sortSets.all;
  const sortOpts=[['recent',ft.sortRecent],['dist',ft.sortDist],['grade',ft.sortGrade],
@@ -13114,7 +13123,7 @@ function mineFilterBarHTML(counts){
  const tierOff=f.kind==='all'?!['gear','market'].includes(mineTab())
   :!['rockets','telescopes','market'].includes(f.kind);
  const rarityOff=f.kind==='all'?mineTab()==='growth'
-  :!['claims','discoveries','enroute','past','items','planetMarket'].includes(f.kind);
+  :!['claims','discoveries','enroute','past','items','itemMarket','planetMarket'].includes(f.kind);
  const originOff=f.kind==='all'?mineTab()!=='planets'&&mineTab()!=='market'
   :!['claims','discoveries','enroute','past','planetMarket'].includes(f.kind);
  const activeN=((f.kind!=='all'&&mineTab()!=='market'))+(!!f.tier)+(!!f.rarity)+(!!f.origin)+(!!f.grade)+(f.sort!=='recent');
@@ -13124,7 +13133,7 @@ function mineFilterBarHTML(counts){
   all:{planets:ko?'행성·별칭 검색':'Search worlds · nicknames',
    gear:ko?'망원경·로켓·아이템 검색':'Search scopes · rockets · items',
    market:ko?'매물 검색':'Search listings',
-   growth:ko?'검색':'Search'}[mineTab()],
+   trade:ko?'검색':'Search',growth:ko?'검색':'Search'}[mineTab()],
   claims:ko?'보유 행성 검색':'Search claimed worlds',
   discoveries:ko?'발견 행성 검색':'Search discovered worlds',
   enroute:ko?'항행 중 행성 검색':'Search worlds en route',
@@ -13132,6 +13141,7 @@ function mineFilterBarHTML(counts){
   rockets:ko?'로켓 이름 검색':'Search rockets',
   telescopes:ko?'망원경 이름 검색':'Search telescopes',
   items:ko?'아이템 이름 검색':'Search items',
+  itemMarket:ko?'아이템 매물 검색':'Search item listings',
   market:ko?'로켓 매물 검색':'Search rocket listings',
   planetMarket:ko?'탐사권 매물 검색':'Search claim listings'}[f.kind]||ownT().mineSearch;
  return`<div class="filter-bar mine-filter-bar${mineTab()==='market'?' market-filter-bar':''}${S.filterOpen.mine?' open':''}" role="search">
@@ -13161,7 +13171,7 @@ function bindMineFilter(root){
    const sets={claims:['recent','dist','grade','name'],discoveries:['recent','dist','grade','name'],
     enroute:['recent','dist','grade','name'],past:['recent','dist','grade','name'],
     rockets:['recent','name','priceLow','priceHigh'],telescopes:['recent','name','priceLow','priceHigh'],
-    items:['recent','qty','name','grade'],market:['recent','priceLow','priceHigh','name'],planetMarket:['recent','priceLow','priceHigh','grade','name']};
+    items:['recent','qty','name','grade'],itemMarket:['recent','priceLow','priceHigh','name'],market:['recent','priceLow','priceHigh','name'],planetMarket:['recent','priceLow','priceHigh','grade','name']};
    if(sets[f.kind]&&!sets[f.kind].includes(f.sort))f.sort='recent';
   }
   if(mineTab()==='market'&&marketKind()==='planetMarket'&&typeof syncPlanetMarketFilter==='function')syncPlanetMarketFilter(true);
@@ -13279,8 +13289,12 @@ function inventorySectionHTML(){
    <div class="gc-sub">${esc(S.lang==='ko'?it.effect_ko:it.effect_en)}${itemRealEffect(it)?' · '+esc(itemRealEffect(it)):''}</div>
    ${itemCompareHTML(it)}
    <div class="gc-spacer"></div>
-   <div class="gc-notes"><div class="gc-note">${esc(it.id==='teleport_core'?(catT().obtain[it.obtain]||it.obtain||''):(S.lang==='ko'?'직접 구매 가능 · ':'Buyable directly · ')+(catT().obtain[it.obtain]||it.obtain||''))}</div></div>
-   <div class="gc-cta">${itemActionHTML(it)}</div>
+   <div class="gc-notes"><div class="gc-note">${esc(it.id==='teleport_core'?(catT().obtain[it.obtain]||it.obtain||'')
+     :['event','market'].includes(it.obtain)
+      ?(S.lang==='ko'?'장터에서만 거래 가능 · ':'Market trade only · ')+(catT().obtain[it.obtain]||it.obtain||'')
+      :(S.lang==='ko'?'직접 구매 가능 · ':'Buyable directly · ')+(catT().obtain[it.obtain]||it.obtain||''))}</div></div>
+   <div class="gc-cta">${itemActionHTML(it)}${it.item_id!=='teleport_core'
+     ?`<button class="btn gold" data-item-sell="${esc(it.item_id)}">${S.lang==='ko'?'장터에 등록':'List for sale'}</button>`:''}</div>
   </article>`;
  }).join('');
  const body=list.length?`<div class="card-grid item-grid">${cards}</div>`
@@ -13345,6 +13359,7 @@ async function refreshInventory(){
 }
 function bindItems(root){
  root.querySelectorAll('[data-inv-cat]').forEach(b=>b.onclick=()=>{S.invCat=b.dataset.invCat;renderMine()});
+ root.querySelectorAll('[data-item-sell]').forEach(b=>b.onclick=()=>gotoTradeRegister(b.dataset.itemSell));
  const run=async(id,fn)=>{
   if(S.itemBusy)return;S.itemBusy=id;renderMine();
   try{await fn()}catch(e){notice(e.message)}
@@ -13494,11 +13509,11 @@ async function craftRocket(tier){
   if(S.route==='mine')renderMine();
  }
 }
-function marketHTML(bare=false){
+function marketHTML(bare=false,mode='buy'){
  const w=S.wallet||{credits:0};
  const shown=S.marketShown||12;
- let listings=S.listings;
- if(mineFilterActive()){
+ let listings=mode==='sell'?(S.myListings||[]):S.listings;
+ if(mode==='buy'&&mineFilterActive()){
   const f=S.mineFilter,q=mineQueryFor('market');
   listings=listings.filter(l=>(!f.tier||l.rocket.tier===Number(f.tier))
    &&matchQuery(q,l.rocket.name_ko,l.rocket.name_en,l.seller_name,rocketTierLabel(l.rocket.tier)));
@@ -13542,8 +13557,8 @@ function marketHTML(bare=false){
    <div class="gc-cta">${cta}</div>
   </article>`;
  }).join('');
- const listable=S.rockets.filter(rocketAvailable);
- const form=listable.length?`<form class="market-form" id="listForm" novalidate>
+ const listable=mode==='sell'?S.rockets.filter(rocketAvailable):[];
+ const form=mode!=='sell'?'':listable.length?`<form class="market-form" id="listForm" novalidate>
    <div class="market-select-field"><label for="listRocketSel">${t().listRocket}</label>
     <select id="listRocketSel">${listable.map(r=>
      `<option value="${r.id}">${esc(rocketTierLabel(r.tier))} ${esc(rocketName(r))} · ${esc(rocketStatsText(r))}</option>`).join('')}
@@ -13554,22 +13569,169 @@ function marketHTML(bare=false){
     <button class="btn gold" type="submit" ${S.marketBusy==='list'?'disabled':''}>${S.marketBusy==='list'?t().listing:t().listBtn}</button>
    </div>
   </form>`:`<p class="note">${t().noListable}</p>`;
- const body=`<div class="currency-bar">${curChip('credits',t().curCredits,fmtNum(w.credits||0))}</div>
+ const ko=S.lang==='ko';
+ const emptyText=mode==='sell'
+  ?(ko?'등록한 로켓 매물이 없습니다. 아래에서 보유 로켓을 장터에 등록하세요.':'No rocket listings yet. List one of your rockets below.')
+  :((mineQueryFor('market')||S.mineFilter.tier)?filterT().noMatch:t().marketEmpty);
+ const body=`${mode==='buy'?`<div class="currency-bar">${curChip('credits',t().curCredits,fmtNum(w.credits||0))}</div>`:''}
   ${listings.length?`<div class="card-grid market-grid">${cards}</div>`+
     (listings.length>shown?`<div class="actions"><button class="btn" data-market-more>${t().more} (${shown} / ${listings.length})</button></div>`:'')
-    :`<div class="empty"><p>${(mineQueryFor('market')||S.mineFilter.tier)?esc(filterT().noMatch):t().marketEmpty}</p></div>`}
+    :`<div class="empty"><p>${esc(emptyText)}</p></div>`}
   ${form}`;
  if(bare)return`<section class="market-panel" data-mine-section="market" aria-label="${esc(t().market)}">${body}</section>`;
- return mineAccordion('market',t().market,`${listings.length} / ${S.listings.length}`,body,true);
+ return mineAccordion('market',t().market,`${listings.length}`,body,true);
 }
 async function refreshMarketData(){
- const [rd,md]=await Promise.all([
+ const [rd,md,myMd,im,myIm,inv]=await Promise.all([
   api('/api/rockets').catch(()=>null),
-  api('/api/market/rockets').catch(()=>null)]);
+  api('/api/market/rockets').catch(()=>null),
+  api('/api/market/rockets?mine=1').catch(()=>null),
+  api('/api/market/items').catch(()=>null),
+  api('/api/market/items?mine=1').catch(()=>null),
+  api('/api/inventory').catch(()=>null)]);
  if(rd){S.rockets=rd.rockets||S.rockets;S.rocketsLoaded=true;ensureRocketSelection();S.rocketDefs=rd.defs||S.rocketDefs;
   if(rd.wallet)S.wallet=rd.wallet}
  if(md){S.listings=md.listings||[];if(md.wallet)S.wallet=md.wallet}
+ if(myMd)S.myListings=myMd.listings||[];
+ if(im){S.itemListings=im.listings||[];if(im.wallet)S.wallet=im.wallet}
+ if(myIm)S.myItemListings=myIm.listings||[];
+ if(inv){S.inventory=inv.inventory||[];S.equipment=inv.equipment||S.equipment}
  updateHeader();
+}
+/* 아이템 매물: 장터에서는 다른 사람 매물 구매만, 보관함에서는
+   내 아이템 등록·취소만 한다. 이벤트 보상 아이템도 여기서만 산다. */
+function itemMarketHTML(mode='buy'){
+ const ko=S.lang==='ko',w=S.wallet||{credits:0};
+ const shown=S.itemMarketShown||12;
+ let listings=mode==='sell'?(S.myItemListings||[]):(S.itemListings||[]);
+ if(mode==='buy'&&mineFilterActive()){
+  const f=S.mineFilter,q=mineQueryFor('itemMarket');
+  listings=listings.filter(l=>(!f.rarity||l.item.rarity===f.rarity)
+   &&matchQuery(q,l.item.name_ko,l.item.name_en,l.seller_name,
+     catT().category[l.item.category],catT().obtain[l.item.obtain]));
+ }
+ if(S.mineFilter.sort==='priceLow')listings=[...listings].sort((a,b)=>a.price_credits-b.price_credits);
+ else if(S.mineFilter.sort==='priceHigh')listings=[...listings].sort((a,b)=>b.price_credits-a.price_credits);
+ else if(S.mineFilter.sort==='name')listings=[...listings].sort((a,b)=>
+  (ko?a.item.name_ko:a.item.name_en).localeCompare(ko?b.item.name_ko:b.item.name_en));
+ const cards=listings.slice(0,shown).map(l=>{
+  const it=l.item,short=Math.max(0,l.price_credits-(w.credits||0));
+  const busy=S.itemMarketBusy===l.id;
+  const cta=mode==='sell'
+   ?`<button class="btn" data-cancel-item-listing="${l.id}" ${busy?'disabled':''}>${ko?'등록 취소 · 아이템 반환':'Cancel · return item'}</button>`
+   :`<button class="btn craft-btn" data-buy-item-listing="${l.id}" ${busy||short?'disabled':''} aria-busy="${busy}">${busy?(ko?'구매 중…':'Buying…'):(ko?'아이템 구매하기':'Buy item')}</button>`;
+  return`<article class="gcard market-card item-market-card rar-${esc(it.rarity||'common')}">
+   <div class="gc-art rocket-art item-art"><img src="${itemArtSrc(it)}" alt="" aria-hidden="true" loading="lazy" decoding="async">
+    <div class="gc-top"><span class="tier-chip">${esc(catT().category[it.category]||it.category||'')} · ${esc(rarityText(it.rarity))}</span>
+    ${mode==='sell'?`<span class="badge owned">${esc(t().badgeMine)}</span>`:''}</div></div>
+   <div class="gc-name">${esc(ko?it.name_ko:it.name_en)}</div>
+   <div class="market-seller">${mode==='sell'?esc(ko?'내 매물':'Your listing'):esc(t().sellerIs(l.seller_name||'—'))}</div>
+   <div class="gc-sub">${esc(ko?it.effect_ko:it.effect_en)}${itemRealEffect(it)?' · '+esc(itemRealEffect(it)):''}</div>
+   <div class="stat-grid">
+    ${statCell(ko?'수량':'Qty',fmtNum(l.quantity)+(ko?'<small>개</small>':''))}
+    ${statCell(ko?'개당 가격':'Per item',fmtNum(Math.round(l.price_credits/Math.max(1,l.quantity))))}
+    ${statCell(ko?'획득 경로':'Source',esc(catT().obtain[it.obtain]||it.obtain||'—'))}
+   </div>
+   <div class="price-row"><span class="p-label">${esc(t().listPrice)}</span>
+    <span class="p-val">${curIcon('credits')}${fmtNum(l.price_credits)} <small>${esc(t().evCredits)}</small></span></div>
+   ${mode==='buy'&&short?`<div class="gc-notes"><div class="gc-note warn">${esc(t().shortCredits(fmtNum(short)))}</div></div>`:''}
+   <div class="gc-cta">${cta}</div>
+  </article>`;
+ }).join('');
+ let form='';
+ if(mode==='sell'){
+  const own=(S.inventory||[]).filter(it=>it.item_id!=='teleport_core'&&(it.quantity||0)>0);
+  form=own.length?`<form class="market-form" id="itemListForm" novalidate>
+    <div class="market-select-field"><label for="itemListSel">${ko?'등록할 아이템':'Item to list'}</label>
+     <select id="itemListSel">${own.map(it=>
+      `<option value="${esc(it.item_id)}" ${S.tradePreselectItem===it.item_id?'selected':''}>${esc(ko?it.name_ko:it.name_en)} · ${ko?'보유':'Owned'} ${fmtNum(it.quantity)}${ko?'개':''}${it.equipped?(ko?' · 장착 중':' · Equipped'):''} · ${esc(catT().obtain[it.obtain]||it.obtain||'')}</option>`).join('')}
+     </select></div>
+    <div class="market-price-row">
+     <div class="market-price-field"><label for="itemListQty">${ko?'수량':'Qty'}</label>
+      <input id="itemListQty" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" required></div>
+     <div class="market-price-field"><label for="itemListPrice">${ko?'전체 가격 (크레딧)':'Total price (credits)'}</label>
+      <input id="itemListPrice" type="number" inputmode="decimal" min="10" max="100000000" step="10" value="1000" required></div>
+     <button class="btn gold" type="submit" ${S.itemMarketBusy==='list'?'disabled':''}>${S.itemMarketBusy==='list'?t().listing:t().listBtn}</button>
+    </div>
+    <p class="note">${ko?'등록하면 그 수량만큼 보관함에서 빠져 장터에 올라갑니다. 팔리면 수수료 5%를 뺀 금액을 받고, 취소하면 아이템이 그대로 돌아옵니다. 장착 중인 마지막 1개는 등록할 수 없습니다.':'Listed quantity leaves your vault until sold or cancelled. Sales pay out minus a 5% fee; cancelling returns the items. Your last equipped copy cannot be listed.'}</p>
+   </form>`
+   :`<p class="note">${ko?'등록할 아이템이 없습니다. 이벤트·탐사에서 아이템을 얻으면 여기서 장터에 올릴 수 있습니다.':'No items to list yet. Earn items from events and exploration, then list them here.'}</p>`;
+ }
+ const emptyText=mode==='sell'
+  ?(ko?'등록한 아이템 매물이 없습니다. 아래에서 보유 아이템을 장터에 등록하세요.':'No item listings yet. List one of your items below.')
+  :((mineQueryFor('itemMarket')||S.mineFilter.rarity)?filterT().noMatch
+    :(ko?'아직 아이템 매물이 없습니다. 다른 탐사대장이 이벤트·탐사 아이템을 올리면 여기서 살 수 있습니다.':'No item listings yet. When other captains list event or exploration items, you can buy them here.'));
+ const body=`${mode==='buy'?`<div class="currency-bar">${curChip('credits',t().curCredits,fmtNum(w.credits||0))}</div>`:''}
+  ${listings.length?`<div class="card-grid market-grid">${cards}</div>`+
+    (listings.length>shown?`<div class="actions"><button class="btn" data-item-market-more>${t().more} (${shown} / ${listings.length})</button></div>`:'')
+    :`<div class="empty"><p>${esc(emptyText)}</p></div>`}
+  ${form}`;
+ if(mode==='buy')return`<section class="market-panel" data-mine-section="itemMarket" aria-label="${ko?'아이템 매물':'Item listings'}">${body}</section>`;
+ return body;
+}
+async function itemMarketAction(kind,id){
+ if(S.itemMarketBusy)return;
+ const ko=S.lang==='ko';
+ let payload=null;
+ if(kind==='list'){
+  const itemId=$('itemListSel')?.value;
+  const qty=Number($('itemListQty')?.value),price=Number($('itemListPrice')?.value);
+  if(!itemId||!Number.isInteger(qty)||qty<1||qty>999||!Number.isFinite(price)||price<10){
+   notice(ko?'수량은 1개 이상, 가격은 10크레딧 이상 입력해 주세요.'
+    :'Enter a quantity of at least 1 and a price of at least 10 credits.',{replace:true});
+   return;
+  }
+  payload={item_id:itemId,quantity:qty,price_credits:Math.round(price)};
+ }
+ S.itemMarketBusy=id||'list';rerenderMarketOrMine();
+ try{
+  if(kind==='buy'){
+   const l=(S.itemListings||[]).find(x=>x.id===id);
+   const name=l?(ko?l.item.name_ko:l.item.name_en):'';
+   if(l&&!await confirmDialog(ko?'아이템 구매':'Buy item',ko
+     ?`${name} ${fmtNum(l.quantity)}개를 ${fmtNum(l.price_credits)} 크레딧에 구매하시겠습니까? 구매하면 보관함에 들어갑니다.`
+     :`Buy ${fmtNum(l.quantity)} × ${name} for ${fmtNum(l.price_credits)} credits? It goes to your vault.`,ko?'구매':'Buy')){
+    S.itemMarketBusy=null;rerenderMarketOrMine();return;
+   }
+   const d=await api(`/api/market/items/${id}/buy`,{method:'POST',body:'{}'});
+   if(d.wallet)S.wallet=d.wallet;
+   await refreshMarketData();
+   sfx('reward');haptic([30,40,30]);
+   notice(ko?`${name} 구매 완료 — 보관함에 넣었습니다.`:`Purchased ${name} — added to your vault.`);
+  }else if(kind==='cancel'){
+   await api(`/api/market/items/${id}`,{method:'DELETE'});
+   await refreshMarketData();
+   notice(ko?'등록을 취소하고 아이템을 보관함으로 되돌렸습니다.':'Listing cancelled; items returned to your vault.');
+  }else if(kind==='list'){
+   await api('/api/market/items',{method:'POST',body:JSON.stringify(payload)});
+   await refreshMarketData();
+   notice(ko?'장터에 등록했습니다. 다른 탐사대장이 장터에서 살 수 있습니다.':'Listed. Other captains can buy it in the Market.');
+  }
+ }catch(e){
+  notice(t().marketFail+' — '+e.message);
+  await refreshMarketData().catch(()=>{});
+ }
+ S.itemMarketBusy=null;
+ rerenderMarketOrMine();
+}
+function gotoTradeRegister(itemId){
+ S.mineTab='trade';
+ S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
+ S.mineOpen=S.mineOpen||{};S.mineOpen['trade-items']=true;
+ if(itemId)S.tradePreselectItem=itemId;
+ S.mineResetScroll=true;
+ if(S.route==='mine'&&S.mineCache)renderMine();
+ else location.hash='#/mine';
+}
+function bindItemMarket(root){
+ root.querySelectorAll('[data-buy-item-listing]').forEach(b=>{
+  b.onclick=()=>itemMarketAction('buy',b.dataset.buyItemListing)});
+ root.querySelectorAll('[data-cancel-item-listing]').forEach(b=>{
+  b.onclick=()=>itemMarketAction('cancel',b.dataset.cancelItemListing)});
+ const more=root.querySelector('[data-item-market-more]');
+ if(more)more.onclick=()=>{S.itemMarketShown=(S.itemMarketShown||12)+12;rerenderMarketOrMine()};
+ const form=root.querySelector('#itemListForm');
+ if(form)form.onsubmit=e=>{e.preventDefault();itemMarketAction('list')};
 }
 async function marketAction(kind,id){
  if(S.marketBusy)return;
@@ -13618,7 +13780,7 @@ async function marketAction(kind,id){
 }
 async function enterMine(){
  /* 장터 필터가 보관함에 남아 행성 기록이 비어 보이지 않게 초기화한다 */
- if(['market','planetMarket'].includes(S.mineFilter?.kind))
+ if(['itemMarket','market','planetMarket'].includes(S.mineFilter?.kind))
   S.mineFilter={q:'',kind:'all',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
  if(S.mineTab==='market')S.mineTab='planets';
  showView('mine');
@@ -13639,13 +13801,15 @@ async function enterMine(){
  try{
   /* 일부 API가 실패해도 화면 전체를 오류로 교체하지 않는다.
      실패한 섹션만 비우고 나머지는 그대로 표시한다. */
-  const [summary,enroute,claims,disc,rocketData,marketData]=await Promise.all([
+  const [summary,enroute,claims,disc,rocketData,marketData,itemMarketData]=await Promise.all([
    api('/api/my/summary').catch(()=>null),
    api('/api/my/missions?status=enroute&limit=50').catch(()=>null),
    api('/api/my/claims').catch(()=>null),
    api('/api/my/discoveries').catch(()=>null),
    api('/api/rockets').catch(()=>null),
-   api('/api/market/rockets').catch(()=>null),loadTelescopes(),loadDaily(),loadAchievements(),loadAttendanceCalendar(),loadPlanetMarketData(),loadOnboarding(),
+   api('/api/market/rockets?mine=1').catch(()=>null),
+   api('/api/market/items?mine=1').catch(()=>null),
+   loadTelescopes(),loadDaily(),loadAchievements(),loadAttendanceCalendar(),loadPlanetMarketData(true),loadOnboarding(),
    api('/api/inventory').then(d=>{S.inventory=d.inventory||[];S.equipment=d.equipment||null}).catch(()=>{S.inventory=[]}),
    /* 코스메틱 구매분도 보관함 '내가 산 장비'에 보이게 상점 보유 목록을 함께 불러온다 */
    api('/api/shop').then(d=>{S.shop=d;if(d.equipped)applyCosmetics(d.equipped)}).catch(()=>{})]);
@@ -13657,7 +13821,8 @@ async function enterMine(){
    S.rocketDefs=rocketData.defs||[];
    if(rocketData.wallet)S.wallet=rocketData.wallet;
   }
-  if(marketData)S.listings=marketData.listings||[];
+  if(marketData)S.myListings=marketData.listings||[];
+  if(itemMarketData)S.myItemListings=itemMarketData.listings||[];
   /* 실패한 섹션은 이전 캐시를 유지해 보이던 내용이 사라지지 않게 한다 */
   const prevCache=S.mineCache;
   S.mineCache={
@@ -13749,6 +13914,9 @@ function mineFilterCounts(){
  add('items',(S.inventory||[]).filter(it=>matchQuery(mineQueryFor('items'),it.name_ko,it.name_en,it.category)
    &&(!f.rarity||it.rarity===f.rarity)
    &&(invCat==='all'||(invCat==='equipped'?it.equipped:it.category===invCat))).length,(S.inventory||[]).length);
+ add('itemMarket',(S.itemListings||[]).filter(l=>(!f.rarity||l.item.rarity===f.rarity)
+   &&matchQuery(mineQueryFor('itemMarket'),l.item.name_ko,l.item.name_en,l.seller_name)).length,
+  (S.itemListings||[]).length);
  add('market',S.listings.filter(l=>(!f.tier||l.rocket.tier===Number(f.tier))
    &&matchQuery(mineQueryFor('market'),l.rocket.name_ko,l.rocket.name_en,l.seller_name,rocketTierLabel(l.rocket.tier))).length,
   S.listings.length);
@@ -13788,11 +13956,27 @@ function renderMine(){
   +(mineKindVisible('telescopes')?safe(()=>telescopeSectionHTML(false)):'')
   +(mineKindVisible('rockets')?safe(()=>hangarHTML(false)):'')
   +(mineKindVisible('items')?safe(inventorySectionHTML):'');
+ /* 거래소 등록: 내 보유물을 장터에 올리고 내 매물·받은 제안을 관리한다.
+    장터 메뉴에서는 다른 사람 매물을 사기만 한다. */
+ const tradeSections=
+  `<p class="market-lead">${ko
+    ?'<b>내 보유물을 장터에 등록</b>합니다. 등록한 매물은 다른 탐사대장이 장터 메뉴에서 삽니다. 이벤트로 얻은 아이템도 여기서 올려야 팔립니다.'
+    :'<b>List your own gear</b> for the Market. Other captains buy it there. Event items sell only when you list them here.'}</p>`
+  +mineAccordion('trade-items',ko?'아이템 등록':'List items',
+    `${fmtNum((S.myItemListings||[]).length)}${ko?'건 등록 중':' listed'}`,
+    safe(()=>itemMarketHTML('sell')),true)
+  +mineAccordion('trade-rockets',ko?'로켓 등록':'List rockets',
+    `${fmtNum((S.myListings||[]).length)}${ko?'건 등록 중':' listed'}`,
+    safe(()=>marketHTML(true,'sell')))
+  +mineAccordion('trade-planets',ko?'탐사권 등록 · 제안':'List claims · offers',
+    `${fmtNum((S.myPlanetListings||[]).length)}${ko?'건 등록 중':' listed'}`,
+    safe(()=>planetMarketHTML(true,'sell')));
  const tabNote={
   planets:ko?`<b>행성 기록</b>입니다. 발견·보유·항행 중인 행성과 행성 수집률이 여기에 모입니다.`:`<b>World records</b>: discovered, held and in-transit worlds plus planet collection progress.`,
   gear:ko?`<b>보유 장비</b>입니다. 내가 가진 망원경·로켓·아이템을 장착하고 사용합니다. 전체 장비 목록은 탐사 장비에서 비교하세요.`:`<b>Owned gear</b>: equip and use your scopes, rockets and items. Compare the full set under Exploration Gear.`,
+  trade:ko?`<b>거래소 등록</b>입니다. 내 아이템·로켓·탐사권을 장터에 올리고 내 매물을 관리합니다.`:`<b>Sell</b>: list your items, rockets and claims on the Market and manage your listings.`,
   growth:ko?`<b>성장·보상</b>입니다. 과제·출석·업적 보상을 여기서 챙깁니다.`:`<b>Growth & rewards</b>: quests, attendance and achievements.`}[tab];
- const tabBody={planets:planetSections,gear:gearSections,growth:growthSections}[tab];
+ const tabBody={planets:planetSections,gear:gearSections,trade:tradeSections,growth:growthSections}[tab];
  el.innerHTML=`<div class="list-page fade">
   ${menuHeadHTML(t().mineTitle)}
   ${fxAppliedHTML()}
@@ -13803,7 +13987,7 @@ function renderMine(){
      .map(([id,icon,label,val,hot])=>`<button type="button" class="cur${hot?' hot':''}" data-mine-jump="${id}" aria-label="${esc(label)} ${esc(fmtNum(val))}">${curIcon(icon)}<label>${esc(label)}</label><b>${fmtNum(val)}</b></button>`).join('')}
   </div>`:''}
   ${mineTabsHTML()}
-  ${tab==='growth'?'':safe(()=>mineFilterBarHTML(mineFilterCounts()))}
+  ${tab==='growth'||tab==='trade'?'':safe(()=>mineFilterBarHTML(mineFilterCounts()))}
   ${tabBody}
  </div>`;
  try{paintThumbs(el,[...c.enroute,...c.claims,...c.discoveries,...(c.past||[])])}catch(e){}
@@ -13829,15 +14013,14 @@ function renderMine(){
  /* 바인딩 중 오류가 나도 이미 그린 화면을 오류 화면으로 교체하지 않는다 */
  try{
   bindMineTabs(el,renderMine);bindMarketSwitch(el);bindMineAccordions(el,renderMine);bindPurchasedGear(el);bindCollectionGrades(el);bindGotoHunt(el);bindGotoEvent(el);bindTelescopes(el);bindTeleport(el);bindDaily(el);
-  bindMineFilter(el);bindAchievements(el);bindOutpost(el);bindItems(el);bindPlanetMarket(el);bindOnboarding(el);bindEnhance(el);bindRefine(el);tickCountdowns();
+  bindMineFilter(el);bindAchievements(el);bindOutpost(el);bindItems(el);bindItemMarket(el);bindPlanetMarket(el);bindOnboarding(el);bindEnhance(el);bindRefine(el);tickCountdowns();
  }catch(e){}
  el.scrollTop=prevScroll;
  scrollMineSection(el);
 }
 /* ════════════════ 장터 (최상위 메뉴) ════════════════
-   다른 탐사대장이 올린 로켓·탐사권 매물을 보관함을 거치지 않고
-   하단 메뉴 장터에서 바로 보고 산다. 매물 카드·구매·등록·제안은
-   기존 거래소 구현을 그대로 재사용한다. */
+   다른 탐사대장이 올린 아이템·로켓·탐사권 매물을 여기서 산다.
+   내 매물 등록·취소·제안 관리는 보관함 거래소 등록 탭에서 한다. */
 function renderMarket(){
  const el=$('view-market');if(!el)return;
  if(S.route==='market'&&!el.classList.contains('on')){
@@ -13847,28 +14030,25 @@ function renderMarket(){
  const prevScroll=S.mineResetScroll?0:el.scrollTop;
  S.mineResetScroll=false;
  const safe=fn=>{try{return fn()}catch(e){return''}};
- const total=(S.listings?.length||0)+(S.pmTotal??S.planetListings?.length??0);
+ const total=(S.itemListings?.length||0)+(S.listings?.length||0)+(S.pmTotal??S.planetListings?.length??0);
  el.innerHTML=`<div class="list-page fade">
   ${menuHeadHTML(ko?'장터':'Market',`${fmtNum(total)}${ko?'개 매물':' listings'}`)}
   <p class="market-lead">${ko
-   ?'<b>다른 탐사대장이 올린 로켓·탐사권 매물</b>을 여기서 삽니다.'
-   :'<b>Buy rocket and claim listings</b> from other captains here.'}</p>
+   ?'<b>다른 탐사대장이 올린 아이템·로켓·탐사권 매물</b>을 여기서 삽니다. 이벤트 아이템은 탐사 장비에서 살 수 없고, 장터에 매물이 나와야 살 수 있습니다. 내 물건은 보관함 거래소 등록에서 올립니다.'
+   :'<b>Buy item, rocket and claim listings</b> from other captains here. Event items are not sold in Exploration Gear — they appear here when someone lists them. List your own gear from the Vault.'}</p>
   ${marketSwitchHTML()}
   ${safe(()=>mineFilterBarHTML(mineFilterCounts()))}
-  ${marketKind()==='planetMarket'?safe(()=>planetMarketHTML(true)):safe(()=>marketHTML(true))}
+  ${marketKind()==='planetMarket'?safe(()=>planetMarketHTML(true))
+   :marketKind()==='itemMarket'?safe(()=>itemMarketHTML('buy'))
+   :safe(()=>marketHTML(true))}
  </div>`;
  el.querySelectorAll('[data-buy-listing]').forEach(b=>{
   b.onclick=()=>marketAction('buy',b.dataset.buyListing);
  });
- el.querySelectorAll('[data-cancel-listing]').forEach(b=>{
-  b.onclick=()=>marketAction('cancel',b.dataset.cancelListing);
- });
  const mm=el.querySelector('[data-market-more]');
  if(mm)mm.onclick=()=>{S.marketShown=(S.marketShown||12)+12;renderMarket()};
- const listForm=$('listForm');
- if(listForm)listForm.onsubmit=e=>{e.preventDefault();marketAction('list')};
  try{
-  bindMarketSwitch(el);bindMineFilter(el);bindPlanetMarket(el);tickCountdowns();
+  bindMarketSwitch(el);bindMineFilter(el);bindItemMarket(el);bindPlanetMarket(el);tickCountdowns();
  }catch(e){}
  el.scrollTop=prevScroll;
 }
@@ -13888,23 +14068,13 @@ async function enterMarket(){
   el.scrollTop=0;
  }
  try{
-  const [rocketData,marketData,claims]=await Promise.all([
-   api('/api/rockets').catch(()=>null),
+  const [marketData,itemMarketData]=await Promise.all([
    api('/api/market/rockets').catch(()=>null),
-   api('/api/my/claims').catch(()=>null),
+   api('/api/market/items').catch(()=>null),
    loadPlanetMarketData()]);
-  if(rocketData){
-   S.rockets=rocketData.rockets||[];S.rocketsLoaded=true;ensureRocketSelection();
-   S.rocketDefs=rocketData.defs||[];
-   if(rocketData.wallet)S.wallet=rocketData.wallet;
-  }
   if(marketData){S.listings=marketData.listings||[];if(marketData.wallet)S.wallet=marketData.wallet}
-  if(claims){
-   const prev=S.mineCache||{enroute:[],claims:[],discoveries:[],past:null,
-    cursors:{claims:null,discoveries:null,past:null}};
-   S.mineCache={...prev,claims:(claims.items||[]).map(normItem),
-    cursors:{...prev.cursors,claims:claims.next_cursor||null}};
-  }
+  if(itemMarketData){S.itemListings=itemMarketData.listings||[];
+   if(itemMarketData.wallet)S.wallet=itemMarketData.wallet}
   S.marketLoadedOnce=true;
   updateHeader();renderBanner();
   if(seq===S.marketEnterSeq&&S.route==='market')renderMarket();
@@ -15708,9 +15878,12 @@ function itemTraits(it){
  const ko=S.lang==='ko';
  const real=itemRealEffect(it);
  const pro=(ko?it.effect_ko:it.effect_en)+(real?` · ${real}`:'');
- const con=it.rarity==='legendary'?(ko?'전설 등급 — 구하기 극히 어려움':'Legendary — extremely hard to obtain')
+ const con=['event','market'].includes(it.obtain)
+  ?(it.obtain==='event'
+    ?(ko?'이벤트 보상 전용 · 탐사 장비에서 살 수 없음 · 장터 매물로만 구매':'Event reward only · not sold here · buy it in the Market')
+    :(ko?'장터 전용 · 장터 매물로만 구매':'Market only · buy it in the Market'))
+  :it.rarity==='legendary'?(ko?'전설 등급 — 구하기 극히 어려움':'Legendary — extremely hard to obtain')
   :it.rarity==='epic'?(ko?'에픽 등급 — 획득 경로가 제한적':'Epic — limited sources')
-  :it.obtain==='event'?(ko?'이벤트 보상 · 직접 구매도 가능':'Event reward · also buyable directly')
   :(ko?'등급이 낮아 효과는 소폭':'Low tier, modest effect');
  return traitHTML(pro,con);
 }
@@ -15798,7 +15971,11 @@ function catalogRocketCard(r){
 }
 /* 아이템 구매 규칙 미러 (서버 ITEM_RARITY_UNLOCK/itemBuyPrice와 동일) */
 const ITEM_RARITY_UNLOCK={common:0,rare:5,epic:15,legendary:40};
+function itemMarketOnlyUI(it){
+ return it.market_only===true||['event','market'].includes(it.obtain);
+}
 function itemBuyPriceUI(it){
+ if(itemMarketOnlyUI(it))return null; /* 이벤트·장터 전용은 직접 구매 불가 */
  if(it.buy_credits!=null)return{credits:it.buy_credits,data_shards:it.buy_shards};
  if(it.id==='teleport_core')return null;
  const base={lens:500,sensor:500,filter:500,mount:500,analyzer:500,antenna:500,
@@ -15859,9 +16036,17 @@ function catalogItemCard(it){
   ${itemTraits(it)}
   ${itemCompareHTML(it)}
   <div class="gc-spacer"></div>
-  <div class="gc-notes"><div class="gc-note">${esc(catT().obtain[it.obtain]||it.obtain||'')}</div></div>
+  <div class="gc-notes"><div class="gc-note">${esc(itemMarketOnlyUI(it)
+    ?(it.obtain==='event'
+      ?(S.lang==='ko'?'이벤트 보상 전용 · 여기서는 살 수 없습니다. 장터에 매물이 나오면 살 수 있습니다.':'Event reward only · not sold here. Buy it when listed in the Market.')
+      :(S.lang==='ko'?'장터 전용 · 장터에 매물이 나오면 살 수 있습니다.':'Market only · buy it when listed in the Market.'))
+    :(catT().obtain[it.obtain]||it.obtain||''))}</div></div>
   ${it.id==='teleport_core'
    ?`<div class="gc-cta"><button class="btn teleport" data-teleport-buy="1">${esc(t().teleportBuy)}</button></div>`
+   :itemMarketOnlyUI(it)
+   ?((it.owned_count||0)>0
+     ?`<div class="gc-cta"><button class="btn gold" data-item-sell="${esc(it.id)}">${esc(S.lang==='ko'?'보관함에서 장터에 등록하기':'List it from your vault')}</button></div>`
+     :`<div class="gc-cta"><button class="btn craft-btn" data-item-market-search="${esc(S.lang==='ko'?it.name_ko:it.name_en)}">${esc(S.lang==='ko'?'장터에서 매물 찾기':'Find it in the Market')}</button></div>`)
    :(()=>{const ko=S.lang==='ko',price=itemBuyPriceUI(it),need=itemUnlockNeed(it);
      const disc=Math.max(S.summary?.discoveries??0,S.catalog.discoveries??0);
      const unlocked=S.user?(disc>=need||it.unlocked===true):false;
@@ -16000,6 +16185,12 @@ function renderCatalog(){
   b.onclick=()=>buyItem(b.dataset.itemBuy));
  el.querySelectorAll('[data-item-buy-login]').forEach(b=>
   b.onclick=()=>openAuth());
+ el.querySelectorAll('[data-item-sell]').forEach(b=>
+  b.onclick=()=>gotoTradeRegister(b.dataset.itemSell));
+ el.querySelectorAll('[data-item-market-search]').forEach(b=>
+  b.onclick=()=>{S.marketSearchPreset=b.dataset.itemMarketSearch;
+   if(location.hash==='#/market/items')routeFromHash();
+   else location.hash='#/market/items'});
  fxScrollCheck(el);
  bindTeleport(el);bindTelescopes(el);
 }
@@ -16301,10 +16492,10 @@ const ROAD_T={
   pmBuyConfirm:(name,price)=>`${name}의 탐사권을 크레딧 ${price}에 구매하시겠습니까? 구매 즉시 보유 행성으로 옮겨집니다.`,
   pmBuyDone:name=>`${name} 탐사권을 구매했습니다. 보관함에서 확인할 수 있습니다.`,
   pmCancelConfirm:name=>`${name} 매물 등록을 취소하시겠습니까?`,
-  pmCancelDone:'매물 등록을 취소했습니다.',pmListDone:'탐사권을 거래소에 등록했습니다.',
+  pmCancelDone:'매물 등록을 취소했습니다.',pmListDone:'탐사권을 장터에 등록했습니다. 다른 탐사대장이 장터에서 살 수 있습니다.',
   pmOfferDone:(name,price)=>`${name}에 크레딧 ${price} 가격 제안을 보냈습니다.`,
   pmListTitle:'내 보유 행성 등록',pmListPlanet:'등록할 행성',pmListPrice:'판매 가격 (크레딧)',
-  pmListBtn:'거래소에 등록',pmListing:'등록 중…',
+  pmListBtn:'장터에 등록',pmListing:'등록 중…',
   pmNoListable:'등록할 수 있는 보유 행성이 없습니다. 먼저 행성을 확보하거나, 이미 등록한 매물을 확인해 주세요.',
   pmLoadFail:'탐사권 거래소를 불러오지 못했습니다.',pmRetry:'다시 불러오기',pmLoading:'매물을 불러오는 중…',
   pmOffersReceived:'받은 가격 제안',pmOffersSent:'보낸 가격 제안',
@@ -16332,7 +16523,7 @@ const ROAD_T={
   notifTypes:{arrival:'도착',arrived:'도착',arrival_won:'탐사권 확보',arrival_lost:'도착',arrival_overtaken:'역전',
    rival:'경쟁',rival_launch:'경쟁',competition:'경쟁',race:'경쟁',trade:'거래',market:'거래',
    planet_sold:'탐사권 판매',planet_bought:'탐사권 구매',planet_royalty:'로열티',planet_offer:'가격 제안',
-   planet_offer_accepted:'제안 수락',offer:'가격 제안',season:'시즌',season_reward:'시즌 보상',
+   planet_offer_accepted:'제안 수락',offer:'가격 제안',item_sold:'아이템 판매',item_bought:'아이템 구매',season:'시즌',season_reward:'시즌 보상',
    guestbook:'방명록',follow:'팔로우',discovery:'발견',report_status:'신고 처리',system:'안내'},
   notifDefault:{arrival:'로켓이 도착했습니다.',rival:'경쟁 로켓이 항행을 시작했습니다.',trade:'거래 소식이 있습니다.',
    offer:'가격 제안 소식이 있습니다.',season:'시즌 소식이 있습니다.',guestbook:'방명록이 도착했습니다.',
@@ -16553,18 +16744,23 @@ function normOffer(o,dirHint){
   status:String(o.status||'pending').toLowerCase(),direction:dir||'received',
   created_at:o.created_at||null};
 }
-async function loadPlanetMarketData(){
- if(S.pmLoading)return S.pmLoading;
- S.pmLoading=(async()=>{
+async function loadPlanetMarketData(mine=false){
+ const guard=mine?'pmMineLoading':'pmLoading';
+ if(S[guard])return S[guard];
+ S[guard]=(async()=>{
   try{
    const f=S.pmFilter||{q:'',rarity:'',origin:'',sort:'recent'};
-   const qs=new URLSearchParams({limit:'60',q:f.q||'',rarity:f.rarity||'',origin:f.origin||'',sort:f.sort||'recent'});
+   const qs=mine?new URLSearchParams({limit:'60',mine:'1'})
+    :new URLSearchParams({limit:'60',q:f.q||'',rarity:f.rarity||'',origin:f.origin||'',sort:f.sort||'recent'});
    const d=await api('/api/market/planets?'+qs.toString());
-   S.planetListings=(d.listings||d.items||d.planets||[]).map(normListing);
-   if(typeof d.total==='number')S.pmTotal=d.total; /* 필터와 무관한 전체 매물 수 */
+   if(mine)S.myPlanetListings=(d.listings||[]).map(normListing);
+   else{
+    S.planetListings=(d.listings||d.items||d.planets||[]).map(normListing);
+    if(typeof d.total==='number')S.pmTotal=d.total;
+   }
    if(d.wallet)S.wallet=d.wallet;
    S.pmError=null;
-  }catch(e){S.pmError=e;S.planetListings=S.planetListings||[]}
+  }catch(e){S.pmError=e;if(!mine)S.planetListings=S.planetListings||[]}
   if(S.user){
    try{
     const d=await api('/api/market/planets/offers');
@@ -16577,9 +16773,9 @@ async function loadPlanetMarketData(){
     S.planetOffers=S.planetOffers.filter(o=>!seen.has(o.id)&&seen.add(o.id));
    }catch(e){S.planetOffers=S.planetOffers||[]}
   }else S.planetOffers=[];
-  S.pmLoaded=true;S.pmLoading=null;
+  S.pmLoaded=true;S[guard]=null;
  })();
- return S.pmLoading;
+ return S[guard];
 }
 function syncPlanetMarketFilter(reload=false){
  const f=S.mineFilter||{};
@@ -16614,9 +16810,11 @@ function rerenderMineView(){
  if(S.route!=='mine')return;
  if(S.user)renderMine();else renderGuestMine();
 }
-function planetMarketHTML(bare=false){
+function planetMarketHTML(bare=false,mode='buy'){
  const rt=roadT(),f=S.pmFilter,ft=filterT();
- const list=pmFiltered(),shown=S.pmShown||12;
+ const list=mode==='sell'
+  ?[...(S.myPlanetListings||[])].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0))
+  :pmFiltered(),shown=S.pmShown||12;
  const w=S.wallet||{credits:0};
  let body;
  if(!S.pmLoaded)body=`<div class="empty"><p>${esc(rt.pmLoading)}</p></div>`;
@@ -16627,16 +16825,16 @@ function planetMarketHTML(bare=false){
   const cards=list.slice(0,shown).map(l=>{
    const busy=S.pmBusy===l.id;
    const short=Math.max(0,l.price-(w.credits||0));
-   const cta=l.is_mine
+   const cta=mode==='sell'
     ?`<button class="btn" data-pm-cancel="${esc(l.id)}" ${busy?'disabled':''}>${esc(rt.pmCancel)}</button>`
     :`<button class="btn craft-btn" data-pm-buy="${esc(l.id)}" ${busy||short?'disabled':''} aria-busy="${busy}">${busy?esc(rt.pmBuying):esc(rt.pmBuy)}</button>`;
-   const offerRow=l.is_mine?'':`<div class="pm-offer">
+   const offerRow=mode==='sell'?'':`<div class="pm-offer">
      <input type="number" inputmode="decimal" min="10" step="10" inputmode="numeric" data-pm-offer-input="${esc(l.id)}"
       placeholder="${esc(rt.pmOfferPh)}" aria-label="${esc(rt.pmOffer)} — ${esc(l.name)}">
      <button type="button" class="btn" data-pm-offer="${esc(l.id)}" ${busy?'disabled':''}>${esc(rt.pmOfferSend)}</button></div>`;
    return`<article class="gcard market-card planet-market-card rar-${esc(l.rarity||'common')}">
     <div class="gc-top"><span class="tier-chip">${esc(rarityText(l.rarity)||t().unknown)}</span>${originBadgeHTML(l)}
-     ${l.is_mine?`<span class="badge owned">${esc(rt.pmMine)}</span>`:''}</div>
+     ${mode==='sell'?`<span class="badge owned">${esc(rt.pmMine)}</span>`:''}</div>
     <div class="gc-art"><canvas class="thumb" width="296" height="296" data-pm-thumb="${l.visual_seed??''}" aria-hidden="true"></canvas></div>
     <div class="gc-name" title="${esc(l.name)}">${esc(l.name)}</div>
     ${l.nickname?`<div class="gc-sub">“${esc(l.nickname)}”</div>`:''}
@@ -16646,7 +16844,7 @@ function planetMarketHTML(bare=false){
      ${l.created_at?`<div>${esc(rt.pmListedAt(dateText(l.created_at)))}</div>`:''}</div>
     <div class="price-row"><span class="p-label">${esc(rt.pmPrice)}</span>
      <span class="p-val">${curIcon('credits')}${fmtNum(l.price)} <small>${esc(t().evCredits)}</small></span></div>
-    ${!l.is_mine&&S.user&&short?`<div class="gc-note warn">${esc(rt.pmShort(fmtNum(short)))}</div>`:''}
+    ${mode==='buy'&&S.user&&short?`<div class="gc-note warn">${esc(rt.pmShort(fmtNum(short)))}</div>`:''}
     <div class="gc-spacer"></div>
     <div class="pm-actions"><div class="gc-cta">${cta}</div>
     ${l.planet_id?`<div class="gc-cta"><button class="btn" data-pm-open="${esc(l.planet_id)}">${esc(rt.pmViewPlanet)}</button></div>`:''}</div>${offerRow}
@@ -16654,10 +16852,12 @@ function planetMarketHTML(bare=false){
   }).join('');
   body=`<div class="card-grid market-grid">${cards}</div>`+
    (list.length>shown?`<div class="actions"><button class="btn" data-pm-more>${esc(t().more)} (${shown} / ${list.length})</button></div>`:'');
- }else body=`<div class="empty"><p>${esc((S.planetListings.length||S.pmTotal||f.q||f.rarity||f.origin)?ft.noMatch:rt.pmEmpty)}</p></div>`;
+ }else body=`<div class="empty"><p>${esc(mode==='sell'
+   ?(S.lang==='ko'?'등록한 탐사권 매물이 없습니다. 아래에서 보유 행성의 탐사권을 등록하세요.':'No claim listings yet. List one of your worlds below.')
+   :((S.planetListings.length||S.pmTotal||f.q||f.rarity||f.origin)?ft.noMatch:rt.pmEmpty))}</p></div>`;
  let listForm='';
- if(S.user){
-  const listedIds=new Set(S.planetListings.filter(l=>l.is_mine).map(l=>l.planet_id));
+ if(S.user&&mode==='sell'){
+  const listedIds=new Set((S.myPlanetListings||[]).map(l=>l.planet_id));
   const claims=(S.mineCache?.claims||[]).filter(c=>!listedIds.has(c.id));
   listForm=claims.length?`<form class="market-form" id="pmListForm" novalidate>
     <div class="market-select-field"><label for="pmListPlanet">${esc(rt.pmListPlanet)}</label>
@@ -16672,8 +16872,8 @@ function planetMarketHTML(bare=false){
    </form>`
    :`<h3 class="road-subhead">${esc(rt.pmListTitle)}</h3><p class="note">${esc(rt.pmNoListable)}</p>`;
  }else listForm='';
- const offersHTML=S.user?offerSectionHTML('received')+offerSectionHTML('sent'):'';
- const panelBody=`${S.user?`<div class="currency-bar">${curChip('credits',t().curCredits,fmtNum(w.credits||0))}</div>`:''}
+ const offersHTML=(S.user&&mode==='sell')?offerSectionHTML('received')+offerSectionHTML('sent'):'';
+ const panelBody=`${S.user&&mode==='buy'?`<div class="currency-bar">${curChip('credits',t().curCredits,fmtNum(w.credits||0))}</div>`:''}
   ${body}${listForm}${offersHTML}`;
  if(bare)return`<section class="market-panel" data-mine-section="planetMarket" aria-label="${esc(rt.pmTitle)}">${panelBody}</section>`;
  return mineAccordion('planetMarket',esc(rt.pmTitle),
@@ -16707,7 +16907,7 @@ function offerSectionHTML(dir){
 }
 function bindPlanetMarket(root){
  if(!root)return;
- const bySeed=new Map(S.planetListings.map(l=>[String(l.visual_seed),l]));
+ const bySeed=new Map([...S.planetListings,...(S.myPlanetListings||[])].map(l=>[String(l.visual_seed),l]));
  root.querySelectorAll('canvas[data-pm-thumb]').forEach(cv=>{
   const l=bySeed.get(cv.dataset.pmThumb)||{visual_seed:+cv.dataset.pmThumb||999};
   drawThumb(cv,l);
@@ -16740,7 +16940,7 @@ function bindPlanetMarket(root){
  if(form)form.onsubmit=e=>{e.preventDefault();pmList()};
 }
 async function pmRefreshAndRender(){
- await loadPlanetMarketData();
+ await Promise.all([loadPlanetMarketData(),loadPlanetMarketData(true)]);
  if(S.user)refreshSummary();
  rerenderMineView();
 }
@@ -16762,7 +16962,7 @@ async function pmBuy(id){
 }
 async function pmCancelListing(id){
  if(!S.user){requireLogin();return}
- const l=S.planetListings.find(x=>String(x.id)===String(id));if(!l||S.pmBusy)return;
+ const l=[...(S.myPlanetListings||[]),...S.planetListings].find(x=>String(x.id)===String(id));if(!l||S.pmBusy)return;
  if(!await confirmDialog(roadT().pmCancel,roadT().pmCancelConfirm(l.name),roadT().pmCancel))return;
  S.pmBusy=id;rerenderMineView();
  try{
@@ -17828,9 +18028,11 @@ function routeFromHash(){
   location.hash='#/hunt';return;
  }
  if(h==='mine'){enterMine();return}
- if(h==='market'||h==='market/rockets'||h==='market/planets'){
+ if(h==='market'||h==='market/items'||h==='market/rockets'||h==='market/planets'){
   S.mineTab='market';
-  S.mineFilter={q:'',kind:h==='market/planets'?'planetMarket':'market',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
+  S.mineFilter={q:S.marketSearchPreset||'',kind:h==='market/planets'?'planetMarket'
+   :h==='market/rockets'?'market':'itemMarket',tier:'',rarity:'',origin:'',grade:'',sort:'recent'};
+  S.marketSearchPreset='';
   if(h==='market/planets'&&typeof syncPlanetMarketFilter==='function')syncPlanetMarketFilter(false);
   enterMarket();return;
  }

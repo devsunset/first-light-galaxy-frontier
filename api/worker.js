@@ -1472,6 +1472,8 @@ export function testAccountCleanupQueries({ inactiveHours = TEST_ACCOUNT_INACTIV
        WHERE seller_id IN ${stale}
           OR user_rocket_id IN (SELECT id FROM user_rockets WHERE user_id IN ${stale})`),
     q(`UPDATE rocket_listings SET buyer_id = NULL WHERE buyer_id IN ${stale}`),
+    q(`DELETE FROM item_listings WHERE seller_id IN ${stale}`),
+    q(`UPDATE item_listings SET buyer_id = NULL WHERE buyer_id IN ${stale}`),
     // 미션·로켓 부속 기록
     q(`DELETE FROM arrival_attempts
        WHERE mission_id IN (SELECT id FROM missions WHERE user_id IN ${stale})`),
@@ -2443,6 +2445,7 @@ export const NOTIFICATION_KINDS = [
   'arrival_won', 'arrival_lost', 'arrival_overtaken', 'rival_launch',
   'planet_sold', 'planet_bought', 'planet_royalty', 'planet_offer',
   'planet_offer_accepted', 'season_reward', 'guestbook', 'follow', 'report_status',
+  'item_sold', 'item_bought',
 ];
 
 async function notify(env, { userId, kind, title, body = '', refId = null, dedupeKey = null }) {
@@ -3634,6 +3637,8 @@ function listingOut(r, viewerId) {
 
 async function handleMarketList(request, env, url) {
   const user = await requireUser(request, env);
+  // 장터는 다른 사람 매물만, 보관함 거래소 등록은 mine=1로 내 매물만 본다.
+  const mineOnly = url?.searchParams.get('mine') === '1';
   const { limit, offset } = url
     ? parseLimitOffset(url.searchParams, { defaultLimit: 100, maxLimit: 100 })
     : { limit: 100, offset: 0 };
@@ -3653,9 +3658,10 @@ async function handleMarketList(request, env, url) {
               LEFT JOIN profiles cp ON cp.id = ur.crafted_by
               WHERE rl.status = 'active'
                 AND ${sameWorldSql('sp.email', isTestUser(user))}
+                AND rl.seller_id ${mineOnly ? '=' : '<>'} $3
               ORDER BY rl.created_at DESC, rl.id DESC LIMIT $1 OFFSET $2`,
-      params: [limit + 1, offset] },
-    { query: `SELECT count(*)::int AS n FROM rocket_listings rl JOIN profiles sp ON sp.id = rl.seller_id WHERE rl.status = 'active' AND ${sameWorldSql('sp.email', isTestUser(user))}` },
+      params: [limit + 1, offset, user.id] },
+    { query: `SELECT count(*)::int AS n FROM rocket_listings rl JOIN profiles sp ON sp.id = rl.seller_id WHERE rl.status = 'active' AND ${sameWorldSql('sp.email', isTestUser(user))} AND rl.seller_id ${mineOnly ? '=' : '<>'} $1`, params: [user.id] },
     { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`,
       params: [user.id] },
   ]);
@@ -3764,6 +3770,226 @@ async function handleMarketCancel(request, env, listingId) {
     throw new HttpError(404, 'listing_not_found', '취소할 수 있는 등록이 없습니다.');
   }
   return json({ ok: true, id: rows[0].id });
+}
+
+
+// ───────────────────────── 아이템 장터 ─────────────────────────
+// 보관함에서 등록(수량을 인벤토리에서 떼어 에스크로), 장터에서 다른 사람
+// 매물 구매. 이벤트/장터 전용 아이템은 이 경로로만 살 수 있다.
+export const ITEM_TRADE_FEE_RATE = 0.05;
+export const ITEM_PRICE_MIN = 10;
+export const ITEM_PRICE_MAX = 100_000_000;
+export const ITEM_LISTING_QTY_MAX = 999;
+// 이벤트 보상·장터 전용 아이템은 탐사 장비에서 직접 살 수 없다.
+export function itemMarketOnly(obtain) {
+  return obtain === 'event' || obtain === 'market';
+}
+export function validateItemListing(body) {
+  const itemId = typeof body?.item_id === 'string' ? body.item_id : '';
+  const quantity = Number(body?.quantity);
+  const price = Number(body?.price_credits);
+  if (!itemId || itemId.length > 80 || itemId === 'teleport_core') return null;
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > ITEM_LISTING_QTY_MAX) return null;
+  if (!Number.isInteger(price) || price < ITEM_PRICE_MIN || price > ITEM_PRICE_MAX) return null;
+  return { itemId, quantity, price };
+}
+
+function itemListingOut(r, viewerId) {
+  return {
+    id: r.listing_id, item_id: r.item_id, quantity: int(r.quantity),
+    price_credits: int(r.price_credits),
+    seller_id: r.seller_id, seller_name: r.seller_name,
+    is_mine: r.seller_id === viewerId,
+    created_at: r.listing_created_at,
+    item: {
+      id: r.item_id, kind: r.kind, category: r.category, rarity: r.rarity,
+      name_ko: r.name_ko, name_en: r.name_en,
+      effect_ko: r.effect_ko, effect_en: r.effect_en, obtain: r.obtain,
+    },
+  };
+}
+
+/** GET /api/market/items — 기본 다른 사람 매물, mine=1 내 매물 */
+async function handleItemMarketList(request, env, url) {
+  const user = await requireUser(request, env);
+  const { limit, offset } = parseLimitOffset(url.searchParams,
+    { defaultLimit: 100, maxLimit: 100 });
+  const mineOnly = url.searchParams.get('mine') === '1';
+  const q = String(url.searchParams.get('q') || '').trim().slice(0, 60);
+  const rarity = ['common', 'rare', 'epic', 'legendary']
+    .includes(url.searchParams.get('rarity')) ? url.searchParams.get('rarity') : null;
+  const order = {
+    priceLow: 'il.price_credits ASC, il.id DESC',
+    priceHigh: 'il.price_credits DESC, il.id DESC',
+    name: 'd.name_ko ASC, il.id DESC',
+  }[url.searchParams.get('sort')] || 'il.created_at DESC, il.id DESC';
+  const like = q ? `%${q.replace(/[%_\\]/g, '\\$&')}%` : '';
+  const where = `il.status = 'active'
+    AND ${sameWorldSql('sp.email', isTestUser(user))}
+    AND il.seller_id ${mineOnly ? '=' : '<>'} $1
+    AND ($2::text IS NULL OR d.tier = $2)
+    AND ($3 = '' OR d.name_ko ILIKE $3 OR d.name_en ILIKE $3
+         OR sp.name ILIKE $3 OR d.effect_ko ILIKE $3)`;
+  const [rows, counts, wallets] = await sqlBatch(env, [
+    { query: `SELECT il.id AS listing_id, il.item_id, il.quantity, il.price_credits,
+                     il.seller_id, il.created_at AS listing_created_at,
+                     sp.name AS seller_name,
+                     d.kind, d.category, d.tier AS rarity, d.name_ko, d.name_en,
+                     d.effect_ko, d.effect_en, d.obtain
+              FROM item_listings il
+              JOIN item_defs d ON d.id = il.item_id
+              JOIN profiles sp ON sp.id = il.seller_id
+              WHERE ${where}
+              ORDER BY ${order} LIMIT $4 OFFSET $5`,
+      params: [user.id, rarity, like, limit + 1, offset] },
+    { query: `SELECT count(*)::int AS n FROM item_listings il
+              JOIN item_defs d ON d.id = il.item_id
+              JOIN profiles sp ON sp.id = il.seller_id
+              WHERE ${where}`,
+      params: [user.id, rarity, like] },
+    { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`,
+      params: [user.id] },
+  ]);
+  const w = wallets[0] || { credits: 0, data_shards: 0, propellant: 0 };
+  const page = rows.slice(0, limit);
+  return json({
+    listings: page.map(r => itemListingOut(r, user.id)),
+    total: counts[0]?.n ?? page.length, offset, limit,
+    has_more: rows.length > limit,
+    wallet: { credits: int(w.credits), data_shards: int(w.data_shards),
+              propellant: int(w.propellant) },
+    fee_rate: ITEM_TRADE_FEE_RATE,
+    server_time: new Date().toISOString(),
+  });
+}
+
+/** POST /api/market/items {item_id, quantity, price_credits} — 보관함 등록 */
+async function handleItemMarketCreate(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('item-market-list:' + user.id, 30, 3600_000);
+  const body = await readJson(request);
+  const v = validateItemListing(body);
+  if (!v) {
+    throw new HttpError(400, 'bad_listing',
+      `수량은 1~${ITEM_LISTING_QTY_MAX}개, 가격은 크레딧 ${ITEM_PRICE_MIN}~${ITEM_PRICE_MAX.toLocaleString()} 정수여야 합니다.`);
+  }
+  // 원자적 에스크로: 보유 수량에서 떼어 등록한다. 장착 중인 마지막 1개는
+  // 등록할 수 없다(장착 해제 후 등록하거나 여분만 등록).
+  const rows = await sql(env,
+    `WITH ded AS (
+       UPDATE inventory SET quantity = quantity - $3
+       WHERE user_id = $1 AND item_id = $2 AND quantity >= $3
+         AND (quantity - $3 >= 1 OR NOT EXISTS (
+           SELECT 1 FROM user_equipment ue
+           WHERE ue.user_id = $1 AND ue.item_id = $2))
+       RETURNING quantity
+     )
+     ), ins AS (
+       INSERT INTO item_listings (item_id, seller_id, quantity, price_credits)
+       SELECT $2, $1, $3, $4 WHERE EXISTS (SELECT 1 FROM ded)
+       RETURNING id, item_id, quantity, price_credits, created_at
+     )
+     SELECT ins.id, ins.item_id, ins.quantity, ins.price_credits, ins.created_at,
+            ded.quantity AS remaining
+     FROM ins, ded`,
+    [user.id, v.itemId, v.quantity, v.price]);
+  if (!rows.length) {
+    const mine = await sql(env,
+      `SELECT COALESCE(i.quantity, 0) AS quantity,
+              EXISTS (SELECT 1 FROM user_equipment ue
+                      WHERE ue.user_id = $2 AND ue.item_id = $1) AS equipped
+       FROM item_defs d
+       LEFT JOIN inventory i ON i.item_id = d.id AND i.user_id = $2
+       WHERE d.id = $1`, [v.itemId, user.id]);
+    if (!mine.length) throw new HttpError(404, 'item_not_found', '아이템을 찾을 수 없습니다.');
+    if (mine[0].equipped && int(mine[0].quantity) - v.quantity < 1) {
+      throw new HttpError(409, 'equipped_item',
+        '장착 중인 아이템은 마지막 1개를 등록할 수 없습니다. 장착을 해제하거나 여분만 등록해 주세요.');
+    }
+    throw new HttpError(409, 'not_owned',
+      `보유 수량이 부족합니다. (보유 ${int(mine[0].quantity)}개)`);
+  }
+  return json({
+    listing: {
+      id: rows[0].id, item_id: rows[0].item_id,
+      quantity: int(rows[0].quantity),
+      price_credits: int(rows[0].price_credits),
+      created_at: rows[0].created_at,
+    },
+    remaining: int(rows[0].remaining),
+  }, 201);
+}
+
+const ITEM_BUY_ERRORS = {
+  listing_not_found: [404, '등록을 찾을 수 없습니다.'],
+  listing_not_active: [409, '이미 판매됐거나 취소된 등록입니다.'],
+  own_listing: [409, '자기 매물은 구매할 수 없습니다.'],
+  insufficient_credits: [402, '크레딧이 부족합니다.'],
+};
+
+/** POST /api/market/items/:id/buy — 다른 사람 매물 구매 */
+async function handleItemMarketBuy(request, env, listingId) {
+  const user = await requireUser(request, env);
+  rateLimit('item-market-buy:' + user.id, 30, 3600_000);
+  const rows0 = await sql(env,
+    `SELECT sp.email, il.item_id, d.category,
+            COALESCE((SELECT i.quantity FROM inventory i
+                      WHERE i.item_id = il.item_id AND i.user_id = $2), 0) AS owned
+     FROM item_listings il
+     JOIN profiles sp ON sp.id = il.seller_id
+     JOIN item_defs d ON d.id = il.item_id
+     WHERE il.id = $1`, [listingId, user.id]);
+  if (!rows0.length || isTestAccountEmail(rows0[0].email) !== isTestUser(user)) {
+    throw new HttpError(404, 'listing_not_found', '등록을 찾을 수 없습니다.');
+  }
+  if (['blueprint', 'collectible'].includes(rows0[0].category)
+      && int(rows0[0].owned) > 0) {
+    throw new HttpError(409, 'already_owned_unique',
+      '이미 보유한 설계도·수집품이라 중복 구매할 수 없습니다.');
+  }
+  let rows;
+  try {
+    rows = await sql(env,
+      `SELECT item_id, seller_id, quantity, price_credits, fee_credits
+       FROM buy_item_listing($1, $2)`, [listingId, user.id]);
+  } catch (e) {
+    const mapped = ITEM_BUY_ERRORS[String(e.message || '').trim()];
+    if (mapped) throw new HttpError(mapped[0], String(e.message).trim(), mapped[1]);
+    throw e;
+  }
+  return json({
+    item_id: rows[0].item_id, seller_id: rows[0].seller_id,
+    quantity: int(rows[0].quantity),
+    price_credits: int(rows[0].price_credits),
+    fee_credits: int(rows[0].fee_credits),
+    wallet: await walletOut(env, user.id),
+  });
+}
+
+/** DELETE /api/market/items/:id — 등록 취소, 에스크로 수량 반환 */
+async function handleItemMarketCancel(request, env, listingId) {
+  const user = await requireUser(request, env);
+  const rows = await sql(env,
+    `WITH cancelled AS (
+       UPDATE item_listings SET status = 'cancelled', cancelled_at = now()
+       WHERE id = $1 AND seller_id = $2 AND status = 'active'
+       RETURNING item_id, quantity
+     ), refund AS (
+       INSERT INTO inventory (user_id, item_id, quantity)
+       SELECT $2, item_id, quantity FROM cancelled
+       ON CONFLICT (user_id, item_id)
+       DO UPDATE SET quantity = inventory.quantity + EXCLUDED.quantity
+       RETURNING quantity
+     )
+     SELECT (SELECT item_id FROM cancelled) AS item_id,
+            (SELECT quantity FROM cancelled) AS quantity,
+            (SELECT quantity FROM refund) AS owned`,
+    [listingId, user.id]);
+  if (!rows.length || !rows[0].item_id) {
+    throw new HttpError(404, 'listing_not_found', '취소할 수 있는 등록이 없습니다.');
+  }
+  return json({ ok: true, id: listingId, item_id: rows[0].item_id,
+                quantity: int(rows[0].quantity), owned: int(rows[0].owned) });
 }
 
 async function handleLaunch(request, env) {
@@ -5848,6 +6074,8 @@ export function itemUnlockDiscoveries(rarity) {
 }
 export function itemBuyPrice(item) {
   if (!item || item.id === 'teleport_core') return null;
+  // 이벤트 보상·장터 전용은 탐사 장비에서 직접 팔지 않는다 (장터 매물로만)
+  if (itemMarketOnly(item.obtain)) return null;
   const base = { lens: 500, sensor: 500, filter: 500, mount: 500,
     analyzer: 500, antenna: 500, consumable: 300, material: 200,
     blueprint: 2000, collectible: 3000, box: 350 }[item.category];
@@ -5870,13 +6098,19 @@ async function handleItemBuy(request, env, itemId) {
   }
   const rows = await sql(env,
     `SELECT d.id, d.category, d.tier AS rarity, d.name_ko, d.name_en,
-            d.effect_ko, d.effect_en,
+            d.effect_ko, d.effect_en, d.obtain,
             COALESCE((SELECT i.quantity FROM inventory i
                       WHERE i.item_id = d.id AND i.user_id = $2), 0) AS quantity,
             (SELECT count(*)::int FROM discoveries WHERE discoverer_id = $2) AS discoveries
      FROM item_defs d WHERE d.id = $1`, [itemId, user.id]);
   if (!rows.length) throw new HttpError(404, 'item_not_found', '아이템을 찾을 수 없습니다.');
   const item = rows[0];
+  if (itemMarketOnly(item.obtain)) {
+    throw new HttpError(403, 'market_only',
+      item.obtain === 'event'
+        ? '이벤트 보상 전용 아이템입니다. 탐사 장비에서는 살 수 없고, 장터에 매물이 나오면 구매할 수 있습니다.'
+        : '장터 전용 아이템입니다. 장터에 매물이 나오면 구매할 수 있습니다.');
+  }
   const need = itemUnlockDiscoveries(item.rarity);
   if (int(item.discoveries) < need) {
     throw new HttpError(403, 'rarity_locked',
@@ -6282,6 +6516,7 @@ async function handleCatalogItems(request, env, url) {
         effect_ko: r.effect_ko, effect_en: r.effect_en, obtain: r.obtain, sort: int(r.sort),
         owned_count: int(r.owned_count) ?? 0,
         buy_credits: price?.credits ?? null, buy_shards: price?.data_shards ?? null,
+        market_only: itemMarketOnly(r.obtain),
         unlock_discoveries: need,
         unlocked: !!user && discoveries >= need,
       };
@@ -6329,6 +6564,11 @@ const PLANET_LISTING_SELECT = `
 export function planetMarketListQuery(limit, offset, opts = {}) {
   const where = [`pl.status = 'active'`, sameWorldSql('sp.email', !!opts.isTest)];
   const params = [];
+  // 장터는 다른 사람 매물만, 보관함 등록 관리는 mine=1로 내 매물만
+  if (opts.viewerId) {
+    params.push(opts.viewerId);
+    where.push(`pl.seller_id ${opts.mineOnly ? '=' : '<>'} $${params.length}`);
+  }
   const q = String(opts.q || '').trim().slice(0, 60);
   if (q) {
     params.push(`%${q.replace(/[%_\\]/g, '\\$&')}%`);
@@ -6380,6 +6620,8 @@ async function handlePlanetMarketList(request, env, url) {
     origin: url.searchParams.get('origin') || '',
     sort: url.searchParams.get('sort') || 'recent',
     isTest: isTestUser(user),
+    viewerId: user?.id ?? null,
+    mineOnly: url.searchParams.get('mine') === '1',
   });
   const [rows, counts] = await sqlBatch(env, [
     q,
@@ -8920,6 +9162,12 @@ async function handleApi(request, env, url, ctx) {
   if (method === 'POST' && path === '/api/discover') return handleDiscover(request, env);
   if (method === 'GET' && path === '/api/rockets') return handleRockets(request, env);
   if (method === 'POST' && path === '/api/rockets/craft') return handleCraftRocket(request, env);
+  if (method === 'GET' && path === '/api/market/items') return handleItemMarketList(request, env, url);
+  if (method === 'POST' && path === '/api/market/items') return handleItemMarketCreate(request, env);
+  const itemBuyMatch = path.match(/^\/api\/market\/items\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/buy$/i);
+  if (method === 'POST' && itemBuyMatch) return handleItemMarketBuy(request, env, itemBuyMatch[1]);
+  const itemListingMatch = path.match(/^\/api\/market\/items\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
+  if (method === 'DELETE' && itemListingMatch) return handleItemMarketCancel(request, env, itemListingMatch[1]);
   if (method === 'GET' && path === '/api/market/rockets') return handleMarketList(request, env, url);
   if (method === 'POST' && path === '/api/market/rockets') return handleMarketCreate(request, env);
   const marketBuyMatch = path.match(/^\/api\/market\/rockets\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/buy$/i);
