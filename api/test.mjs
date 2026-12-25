@@ -1758,7 +1758,7 @@ check('QA: 헤더·신호·편지·테스트 과제 연결', () => {
   assert.ok(index.includes("id=\"skipLink\""));
   assert.ok(index.includes('Skip to main content'));
   assert.ok(index.includes('!!S.user?.is_test'));
-  assert.ok(worker.includes('FOR UPDATE OF n SKIP LOCKED'));
+  assert.ok(!worker.includes('FOR UPDATE OF n SKIP LOCKED')); /* NOTES-01: 빈 풀 500 원인 제거 */
   assert.ok(worker.includes("'note_pool_empty'"));
   assert.ok(worker.includes("'test_discover'") && worker.includes("'test_launch'"));
   assert.ok(worker.includes("'test_trial_only'"));
@@ -1766,5 +1766,27 @@ check('QA: 헤더·신호·편지·테스트 과제 연결', () => {
   assert.ok(!index.includes('Date.now()-3600e3'));
 });
 console.log('prelaunch QA checks passed');
+
+// 수정 후 재검증 QA (2026-12-25): NOTES-01·EN-02/03·배너·폼·게스트 정거장·자동 연출 강등
+check('재검증 QA: 유리병 건지기 원자 UPDATE·빈 풀 코드', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  assert.ok(worker.includes('WITH claimed AS ('));
+  assert.ok(worker.includes("code: 'note_pool_empty'"));
+  assert.ok(worker.includes("code: 'note_daily_limit'"));
+});
+check('재검증 QA: EN 신호 겹침·툴팁·순위 배너·폼 검증·자동 강등 제거', () => {
+  const index = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.ok(index.includes('html[lang="en"] .sig-grade .dots{display:none}'));
+  assert.ok(index.includes("'Switch to Korean'"));
+  assert.ok(!index.includes("'한국어로 전환'"));
+  assert.ok(index.includes('rank-test-banner'));
+  assert.ok(index.includes('id="guildNameError"') && index.includes('id="stationNameError"'));
+  assert.ok(index.includes('<form id="guildPostForm" novalidate'));
+  assert.ok(index.includes('<form id="stationBuildForm" novalidate'));
+  assert.ok(!index.includes("S.settings.effects='reduced';saveSettings();\n   B5.reduceFx=true"));
+  assert.ok(index.includes("document.body.classList.remove('b5-low-fps')"));
+  assert.ok(index.includes('S.obsCompare=null;document.querySelectorAll'));
+});
+console.log('reverify QA checks passed');
 
 console.log(`${passed} checks passed`);

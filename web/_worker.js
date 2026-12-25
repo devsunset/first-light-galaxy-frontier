@@ -8900,50 +8900,69 @@ async function handleNoteSend(request, env) {
   return json({ ok: true, note_id: rows[0].id }, 201);
 }
 
-/** POST /api/notes/pull — 떠다니는 유리병 하나 건지기 (랜덤, 자기 것 제외) */
+/** POST /api/notes/pull — 떠다니는 유리병 하나 건지기 (랜덤, 자기 것 제외)
+ *  단일 원자 UPDATE로 고른다. 예전 CTE+FOR UPDATE OF n 조합은 빈 풀에서도
+ *  500을 냈다(QA NOTES-01). 경합에서 진 경우(status가 이미 바뀜)는
+ *  풀 존재를 확인해 최대 3회까지 다시 고른다. */
 async function handleNotePull(request, env) {
   const user = await requireUser(request, env);
   rateLimit('note-pull:' + user.id, 30, 3600_000);
-  let rows;
+  const testWorld = isTestUser(user);
+  let rows = [];
   try {
-    rows = await sql(env,
-      `WITH lock AS (SELECT pg_advisory_xact_lock(hashtext('note-pull:' || $1::text)) AS v),
-       picked AS (
-         SELECT n.id FROM space_notes n JOIN profiles ap ON ap.id = n.author_id, lock
-         WHERE n.status = 'floating' AND n.author_id <> $1
-           AND ${sameWorldSql('ap.email', isTestUser(user))}
-           AND NOT EXISTS (SELECT 1 FROM space_note_blocks b
-                           WHERE b.blocker_id = $1 AND b.blocked_id = n.author_id)
-           AND (SELECT count(*) FROM space_notes
-                WHERE recipient_id = $1
-                  AND delivered_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') < $2
-         ORDER BY random() LIMIT 1
-         FOR UPDATE OF n SKIP LOCKED
-       ), claimed AS (
-         UPDATE space_notes n SET recipient_id = $1, status = 'delivered',
-           delivered_at = now()
-         FROM picked WHERE n.id = picked.id AND n.status = 'floating'
-         RETURNING n.*
-       )
-       SELECT c.*, p.name AS author_name FROM claimed c
-       JOIN profiles p ON p.id = c.author_id`,
-      [user.id, NOTE_DAILY_RECEIVE]);
+    for (let attempt = 0; attempt < 3 && !rows.length; attempt++) {
+      rows = await sql(env,
+        `WITH claimed AS (
+           UPDATE space_notes n
+           SET recipient_id = $1, status = 'delivered', delivered_at = now()
+           WHERE n.status = 'floating'
+             AND n.id = (
+               SELECT n2.id FROM space_notes n2
+               JOIN profiles ap ON ap.id = n2.author_id
+               WHERE n2.status = 'floating' AND n2.author_id <> $1
+                 AND ${sameWorldSql('ap.email', testWorld)}
+                 AND NOT EXISTS (SELECT 1 FROM space_note_blocks b
+                                 WHERE b.blocker_id = $1 AND b.blocked_id = n2.author_id)
+                 AND (SELECT count(*) FROM space_notes
+                      WHERE recipient_id = $1
+                        AND delivered_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') < $2::int
+               ORDER BY random() LIMIT 1)
+           RETURNING n.*
+         )
+         SELECT c.*, p.name AS author_name FROM claimed c
+         JOIN profiles p ON p.id = c.author_id`,
+        [user.id, NOTE_DAILY_RECEIVE]);
+      if (rows.length) break;
+      /* 빈 결과: 한도/빈 풀이면 종료, 경합 패배(풀에 아직 있음)면 재시도 */
+      const probe = await sql(env,
+        `SELECT
+           (SELECT count(*)::int FROM space_notes
+             WHERE recipient_id = $1
+               AND delivered_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') AS received,
+           EXISTS (SELECT 1 FROM space_notes n2
+                   JOIN profiles ap ON ap.id = n2.author_id
+                   WHERE n2.status = 'floating' AND n2.author_id <> $1
+                     AND ${sameWorldSql('ap.email', testWorld)}
+                     AND NOT EXISTS (SELECT 1 FROM space_note_blocks b
+                                     WHERE b.blocker_id = $1 AND b.blocked_id = n2.author_id)) AS pool`,
+        [user.id]);
+      const received = int(probe[0]?.received) ?? 0;
+      if (received >= NOTE_DAILY_RECEIVE) {
+        return json({ ok: true, note: null, code: 'note_daily_limit',
+          message: '오늘 건질 수 있는 유리병 한도에 닿았습니다. 내일 다시 건져 보세요.' });
+      }
+      if (!probe[0]?.pool) {
+        return json({ ok: true, note: null, code: 'note_pool_empty',
+          message: '지금 우주에 떠다니는 유리병이 없습니다. 누군가 던지면 건질 수 있습니다.' });
+      }
+    }
   } catch (e) {
     if (notesSchemaPending(e)) throw new HttpError(503, 'schema_pending', '편지 시스템 준비 중입니다.');
     throw e;
   }
   if (!rows.length) {
-    const received = await sql(env,
-      `SELECT count(*)::int AS n FROM space_notes
-        WHERE recipient_id = $1
-          AND delivered_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'`,
-      [user.id]).catch(() => []);
-    const limited = (int(received[0]?.n) ?? 0) >= NOTE_DAILY_RECEIVE;
-    return json({ ok: true, note: null,
-      code: limited ? 'note_daily_limit' : 'note_pool_empty',
-      message: limited
-        ? '오늘 건질 수 있는 유리병 한도에 닿았습니다. 내일 다시 건져 보세요.'
-        : '지금 우주에 떠다니는 유리병이 없습니다. 누군가 던지면 건질 수 있습니다.' });
+    return json({ ok: true, note: null, code: 'note_pool_empty',
+      message: '지금 우주에 떠다니는 유리병이 없습니다. 누군가 던지면 건질 수 있습니다.' });
   }
   return json({ ok: true, note: noteOut(rows[0], user.id) });
 }

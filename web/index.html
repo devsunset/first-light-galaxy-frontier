@@ -7598,6 +7598,16 @@ html,body{overflow-x:clip}
 @media(min-width:1025px){
  body[data-view="planet"] #planetWrap{right:1vmin!important;width:min(88vmin,980px)!important;height:min(88vmin,980px)!important}
 }
+/* QA 재검증: EN 신호 카드 등급/성공률 겹침 방지 — 두 칸이 서로 침범하지 않게 */
+.sig-top{grid-template-columns:minmax(0,auto) minmax(0,1fr)}
+.sig-grade{min-width:0;max-width:100%;overflow:hidden}
+.sig-rate{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+html[lang="en"] .sig-grade{font-size:10px;padding:2px 6px;letter-spacing:.02em}
+html[lang="en"] .sig-grade .dots{display:none}
+html[lang="en"] .sig-rate{font-size:10.5px}
+/* 테스트 계정 순위 전용 배너 */
+.rank-test-banner{display:flex;align-items:center;gap:8px;margin:10px 0;padding:10px 14px;border:1px solid rgba(125,211,252,.55);border-radius:12px;background:linear-gradient(180deg,rgba(56,130,246,.22),rgba(56,130,246,.08));color:#dbeafe;font-weight:700;font-size:13.5px;line-height:1.45}
+.form-error{margin:0;color:#ffb4a2;font-size:13px;font-weight:700}
 </style>
 </head>
 <body data-view="hunt">
@@ -16509,6 +16519,7 @@ function renderRankingSkeleton(errorMsg){
  const el=$('view-ranking');
  el.innerHTML=`<div class="list-page ranking-page fade" aria-busy="${!errorMsg}">
    ${rankHeroHTML(errorMsg||t().loading)}
+   ${S.user?.is_test?`<p class="rank-test-banner" role="note">🧪 ${S.lang==='ko'?'테스트 계정 전용 순위입니다. 테스트 계정끼리만 따로 표시되며 실계정 순위와 섞이지 않습니다.':'Test-account-only ranking. Shown only among test accounts, never mixed with real accounts.'}</p>`:''}
    ${rankControlsHTML()}
    ${errorMsg
      ?`<div class="actions" style="margin-top:12px"><button class="btn" id="rankRetry">${esc(t().retry)}</button></div>`
@@ -16560,7 +16571,7 @@ function renderRanking(){
      ?(S.lang==='ko'?'이번 주 로켓 선착으로 확보한 행성의 등급 점수로 겨룹니다. 발견만으로는 점수가 오르지 않습니다.'
        :'Ranked by grade points of planets won by first arrival this week. Discovery alone adds no points.')
      :t().rankSub,rows)}
-   ${S.user?.is_test?`<p class="note" role="note">${S.lang==='ko'?'테스트 계정 순위입니다. 테스트 계정끼리만 따로 표시되며 실계정 순위와 섞이지 않습니다.':'Test-account ranking. Shown only among test accounts, never mixed with real accounts.'}</p>`:''}
+   ${S.user?.is_test?`<p class="rank-test-banner" role="note">🧪 ${S.lang==='ko'?'테스트 계정 전용 순위입니다. 테스트 계정끼리만 따로 표시되며 실계정 순위와 섞이지 않습니다.':'Test-account-only ranking. Shown only among test accounts, never mixed with real accounts.'}</p>`:''}
    ${rankControlsHTML()}
    ${rk.loading?`<div class="rank-loading" role="status"><i aria-hidden="true"></i><span>${esc(t().loading)}</span></div>`:''}
    ${rk.error?`<div class="rank-loading" role="alert"><span>${esc(rk.error)}</span>
@@ -17615,7 +17626,7 @@ function updateHeaderControls(){
  }
  if(lang){
   const target=S.lang==='ko'?'en':'ko';
-  const label=S.lang==='ko'?'Switch to English':'한국어로 전환';
+  const label=S.lang==='ko'?'Switch to English':'Switch to Korean';
   lang.textContent=S.lang==='ko'?'EN':'KO';
   lang.setAttribute('lang',target);lang.setAttribute('aria-label',label);lang.title=label;
  }
@@ -18151,7 +18162,7 @@ function showView(route){
  /* 화면 전환 시 스크롤 초기화: display:none 상태에서는 scrollTop 설정이 무시되므로 켠 뒤에 초기화한다.
     이전 화면 스크롤이 새 화면에 남지 않게 모든 뷰와 내부 스크롤러를 함께 되돌리고,
     비동기 렌더 뒤에도 한 번 더 초기화한다(보관함 섹션 이동 목표가 있으면 제외). */
- if(prevRoute!==route){S.fxApplied=null;S.fxSeenRef=null;
+ if(prevRoute!==route){S.fxApplied=null;S.fxSeenRef=null;S.obsCompare=null;document.querySelectorAll('.fx-applied,.obs-compare').forEach(n=>n.remove());
   for(const r of['hunt','planet','mine','ranking','event','catalog','market','board','shop','guild','station','notes']){
    const v=$('view-'+r);if(v)v.scrollTop=0}
   document.querySelectorAll('#view-hunt .hunt-panel,#view-planet .planet-stage')
@@ -18220,6 +18231,8 @@ $('brandBtn').onclick=()=>{
 };
 $('langBtn').onclick=()=>{
  S.lang=S.lang==='ko'?'en':'ko';document.documentElement.lang=S.lang;
+ const liveEl=$('live');if(liveEl)liveEl.textContent='';
+ const noticeEl=$('notice');if(noticeEl){noticeEl.textContent='';noticeEl.classList.remove('on')}
  try{localStorage.setItem('fl-lang',S.lang)}catch(e){}
  updateHeaderControls();
  updateAuthUI();renderNav();renderBanner();lastClueKey='';updateNotifBadge();if(S.notifOpen)renderNotifPanel();if(S.profile)renderProfileModal();
@@ -19462,7 +19475,7 @@ const stationCostText=c=>c?`${fmtNum(c.credits)} ${t().curCredits} · ${fmtNum(c
 async function loadStations(q='',sort='level',level=''){
  const d=await api('/api/stations?q='+encodeURIComponent(q)+'&sort='+sort+(level?'&level='+encodeURIComponent(level):''));
  S.stationData=d;
- S.myStations=d.mine_stations||(d.mine?[d.mine]:[]);
+ S.myStations=S.user?(d.mine_stations||(d.mine?[d.mine]:[])).filter(st=>st.owner_id===S.user.id):[];
  S.myStation=S.myStations.find(x=>x.id===S.selectedStationId)
   ||S.myStations.find(x=>x.is_active)||d.mine||S.myStations[0]||null;
  S.selectedStationId=S.myStation?.id||null;
@@ -19713,15 +19726,16 @@ function aimAtStation(id){
 function renderStation(){
  const el=$('view-station');if(!el)return;
  const c=stationT(),d=S.stationData||{stations:[]};
- const mineList=d.mine_stations||(d.mine?[d.mine]:[]);
+ const mineList=S.user?(d.mine_stations||(d.mine?[d.mine]:[])).filter(st=>st.owner_id===S.user.id):[];
  const mine=mineList.find(x=>x.id===S.selectedStationId)||d.mine||mineList[0]||null;
  const maxStations=d.max_stations||5;
  const w=d.wallet;
  const canAfford=cost=>w&&cost&&w.credits>=cost.credits&&w.data_shards>=cost.data_shards&&w.propellant>=cost.propellant;
  const levels=(d.levels||[]).map(l=>`<span class="today-chip${mine&&mine.level===l.level?' gold':''}" title="${esc(c.level(l.level))} · ${esc(c.cut(l.time_cut_pct))}"><b>${esc(c.level(l.level))}</b><span>${S.lang==='ko'?'항행':'Voyage'} −${esc(l.time_cut_pct)}%</span></span>`).join('');
- const buildFormHTML=`<form id="stationBuildForm" class="station-build-form" style="display:grid;gap:10px;max-width:480px;margin-top:14px">
-    <input id="stationName" maxlength="20" placeholder="${esc(c.name)}" required value="${esc(S.stationDraft?.name||'')}">
+ const buildFormHTML=`<form id="stationBuildForm" novalidate class="station-build-form" style="display:grid;gap:10px;max-width:480px;margin-top:14px">
+    <input id="stationName" maxlength="20" placeholder="${esc(c.name)}" value="${esc(S.stationDraft?.name||'')}">
     <input id="stationMotto" maxlength="80" placeholder="${esc(c.motto)}" value="${esc(S.stationDraft?.motto||'')}">
+    <p class="form-error" id="stationNameError" role="alert" hidden></p>
     <button type="submit" class="btn gold" ${S.stationBusy||!canAfford(d.build_cost)?'disabled':''}>${curIcon('station')} ${esc(mineList.length?c.addBuild:c.build)}</button>
    </form>`;
  const mineListHTML=mineList.length?`<div class="station-mine-head"><h3>${esc(c.mineCount(mineList.length,maxStations))}</h3></div>
@@ -19844,14 +19858,17 @@ function renderStation(){
  const form=$('stationBuildForm');
  if(form){
   const saveDraft=()=>{S.stationDraft={name:$('stationName').value,motto:$('stationMotto').value}};
-  form.querySelectorAll('input').forEach(i=>i.oninput=saveDraft);
+  form.querySelectorAll('input').forEach(i=>i.oninput=()=>{saveDraft();
+   i.removeAttribute('aria-invalid');const se=$('stationNameError');if(se){se.hidden=true;se.textContent=''}});
   form.onsubmit=async e=>{e.preventDefault();
   if(S.stationBusy)return;saveDraft();
   const stName=S.stationDraft.name.trim().replace(/\s+/g,' ');
   if([...stName].length<2||[...stName].length>20||/[<>&"'`\\/]/.test(stName)){
    const el=$('stationName');el.setAttribute('aria-invalid','true');el.focus();
-   notice(S.lang==='ko'?'정거장 이름은 특수문자 없이 2~20자로 입력해 주세요.'
-    :'Station name must be 2–20 characters without special symbols.');return}
+   const msg=S.lang==='ko'?'정거장 이름은 특수문자 없이 2~20자로 입력해 주세요.'
+    :'Station name must be 2–20 characters without special symbols.';
+   const se=$('stationNameError');if(se){se.textContent=msg;se.hidden=false}
+   notice(msg);return}
   S.stationDraft.name=stName;S.stationBusy=true;renderStation();
   try{
    const built=await api('/api/stations',{method:'POST',body:JSON.stringify({
@@ -19878,8 +19895,8 @@ function renderStation(){
   const hero=ren.closest('.station-hero');if(!hero)return;
   let form=hero.querySelector('.station-rename-form');
   if(form){form.remove();return}
-  form=document.createElement('form');form.className='station-rename-form';
-  form.innerHTML=`<label>${esc(c.rename)}<input id="stationRenameName" maxlength="20" required value="${esc(mine?.name||'')}" placeholder="${esc(c.name)}"></label>
+  form=document.createElement('form');form.className='station-rename-form';form.noValidate=true;
+  form.innerHTML=`<label>${esc(c.rename)}<input id="stationRenameName" maxlength="20" value="${esc(mine?.name||'')}" placeholder="${esc(c.name)}"></label>
    <label>${S.lang==='ko'?'소개':'Motto'}<input id="stationRenameMotto" maxlength="80" value="${esc(mine?.motto||'')}" placeholder="${esc(c.motto)}"></label>
    <div class="actions"><button type="submit" class="btn gold">${S.lang==='ko'?'저장':'Save'}</button>
    <button type="button" class="btn" data-rename-cancel>${S.lang==='ko'?'취소':'Cancel'}</button></div>`;
@@ -20061,7 +20078,7 @@ function renderGuild(){
   <div class="card-grid">${(d.mine.members||[]).map(m=>`<article class="gcard" style="padding:14px">
     <b>${esc(m.name)}</b>${m.role==='leader'?` <span class="badge ready">${esc(c.guildLeader)}</span>`:''}
     <div class="note">${esc(c.guildScore)} ${fmtNum(m.weekly_points)} ${esc(c.pts)}</div></article>`).join('')}</div>
-  <form id="guildPostForm" style="display:flex;gap:8px;margin:14px 0;flex-wrap:wrap">
+  <form id="guildPostForm" novalidate style="display:flex;gap:8px;margin:14px 0;flex-wrap:wrap">
    <input id="guildPostInput" maxlength="500" placeholder="${esc(c.guildPostPh)}" value="${esc(S.guildPostDraft||'')}"
      aria-label="${esc(c.guildPostPh)}" class="adv-input" style="flex:1;min-width:200px">
    <button type="submit" class="btn" ${S.guildBusy?'disabled':''}>${esc(c.guildPost)}</button>
@@ -20071,15 +20088,16 @@ function renderGuild(){
     ${S.user&&(p.author_id===S.user.id||d.mine.role==='leader')?`<button type="button" class="btn" data-guild-post-del="${p.id}" style="float:right" aria-label="${esc(c.guildPostDelete)}" title="${esc(c.guildPostDelete)}">✕</button>`:''}
     <div style="margin-top:6px;white-space:pre-wrap">${esc(p.body)}</div></article>`).join('')}</div>`:`<div class="empty"><p>${esc(c.guildNoPosts)}</p></div>`}`
   :S.user?`<form id="guildCreateForm" novalidate class="gcard" style="padding:16px;display:grid;gap:10px">
-    <input id="guildNameInput" maxlength="16" required placeholder="${esc(c.guildName)}" aria-label="${esc(c.guildName)}" class="adv-input" value="${esc(S.guildDraft?.name||'')}">
+    <input id="guildNameInput" maxlength="16" placeholder="${esc(c.guildName)}" aria-label="${esc(c.guildName)}" class="adv-input" value="${esc(S.guildDraft?.name||'')}">
     <input id="guildMottoInput" maxlength="60" placeholder="${esc(c.guildMotto)}" aria-label="${esc(c.guildMotto)}" class="adv-input" value="${esc(S.guildDraft?.motto||'')}">
     <div class="guild-emblems" role="radiogroup" aria-label="${esc(c.guildEmblem)}">${Object.entries(GUILD_EMBLEM_ICON).map(([k,v],i)=>
       `<label class="today-chip guild-emblem" title="${esc((GUILD_EMBLEM_NAME[S.lang]||GUILD_EMBLEM_NAME.ko)[k]||k)}"><input type="radio" name="guildEmblem" value="${k}" aria-label="${esc(c.guildEmblem)}: ${esc((GUILD_EMBLEM_NAME[S.lang]||GUILD_EMBLEM_NAME.ko)[k]||k)}" ${(S.guildDraft?.emblem||Object.keys(GUILD_EMBLEM_ICON)[0])===k?'checked':''}> <span aria-hidden="true">${v}</span> ${esc((GUILD_EMBLEM_NAME[S.lang]||GUILD_EMBLEM_NAME.ko)[k]||k)}</label>`).join('')}</div>
+    <p class="form-error" id="guildNameError" role="alert" hidden></p>
     ${S.wallet?`<p class="note" style="margin:0">${S.lang==='ko'?'보유':'Have'}: ${fmtNum(S.wallet.credits)} ${esc(t().curCredits)}${S.wallet.credits<(d.create_cost||1000)?' · '+esc(c.guildNeedCredits(fmtNum(d.create_cost||1000),fmtNum(S.wallet.credits))):''}</p>`:''}
     <button type="submit" class="btn" ${S.guildBusy||(S.wallet&&S.wallet.credits<(d.create_cost||1000))?'disabled':''}>${esc(c.guildCreate)} · ${fmtNum(d.create_cost||1000)} ${esc(t().curCredits)}</button>
    </form>`
   :'';
- const rankBody=`<form id="guildSearchForm" style="display:flex;gap:8px">
+ const rankBody=`<form id="guildSearchForm" novalidate style="display:flex;gap:8px">
    <input id="guildSearchInput" maxlength="40" placeholder="${esc(c.guildSearch)}" aria-label="${esc(c.guildSearch)}"
      class="adv-input" style="flex:1" value="${esc(S.guildQuery||'')}">
    <button type="submit" class="btn guild-search-btn">${S.lang==='ko'?'검색':'Search'}</button>
@@ -20125,12 +20143,15 @@ function renderGuild(){
  if(cf){
   const saveDraft=()=>{S.guildDraft={name:$('guildNameInput').value,motto:$('guildMottoInput').value,
    emblem:cf.querySelector('input[name=guildEmblem]:checked')?.value||S.guildDraft?.emblem||'star'}};
-  cf.querySelectorAll('input[type="text"],input:not([type])').forEach(i=>i.oninput=saveDraft);
+  cf.querySelectorAll('input[type="text"],input:not([type])').forEach(i=>i.oninput=()=>{saveDraft();
+   i.removeAttribute('aria-invalid');const ge=$('guildNameError');if(ge){ge.hidden=true;ge.textContent=''}});
   cf.querySelectorAll('input[name=guildEmblem]').forEach(i=>i.onchange=saveDraft);
   cf.onsubmit=async e=>{e.preventDefault();if(S.guildBusy)return;saveDraft();
   if([...S.guildDraft.name.trim()].length<2){const el=$('guildNameInput');
    el.setAttribute('aria-invalid','true');el.focus();
-   notice(S.lang==='ko'?'탐사단 이름을 2자 이상 입력해 주세요.':'Guild name needs at least 2 characters.');return}S.guildBusy=true;renderGuild();
+   const msg=S.lang==='ko'?'탐사단 이름을 2자 이상 입력해 주세요.':'Guild name needs at least 2 characters.';
+   const ge=$('guildNameError');if(ge){ge.textContent=msg;ge.hidden=false}
+   notice(msg);return}S.guildBusy=true;renderGuild();
   try{await api('/api/guilds',{method:'POST',body:JSON.stringify({
     name:S.guildDraft.name.trim(),motto:S.guildDraft.motto.trim(),
     emblem:S.guildDraft.emblem||'star'})});
@@ -20267,7 +20288,7 @@ function b5ApplyPrefs(){
  document.body.classList.remove('b5-large-text');
  /* 예전 '연출 줄이기' 체크박스만 켜져 있던 상태는 연출 강도 설정으로 옮겨
     표시(풀 연출)와 실제 적용(줄어듦)이 어긋나지 않게 한다 */
- if(B5.reduceFx&&S.settings?.effects==='full'){S.settings.effects='reduced';saveSettings()}
+ /* 과거 자동 강등으로 남은 B5.reduceFx가 사용자 설정을 덮지 않게 한다 */
  B5.reduceFx=S.settings?.effects!=='full';
  if(typeof applySettings==='function')applySettings();
  document.body.classList.toggle('b5-reduce-fx',!!B5.reduceFx||REDUCED);
@@ -20554,11 +20575,8 @@ addEventListener('online',()=>{notice(b5t('다시 연결됐습니다','Back onli
 let b5Frames=0,b5FrameT=performance.now();
 (function b5Fps(now){requestAnimationFrame(b5Fps);if(document.hidden){b5Frames=0;b5FrameT=now;return}b5Frames++;
  if(now-b5FrameT>4000){const fps=b5Frames*1000/(now-b5FrameT);b5Frames=0;b5FrameT=now;
-  document.body.classList.toggle('b5-low-fps',fps<30);
-  if(fps<24&&S.settings.effects==='full'){
-   S.settings.effects='reduced';saveSettings();
-   B5.reduceFx=true;b5save();b5ApplyPrefs();
-   notice(b5t('부드러운 플레이를 위해 연출 강도를 줄이기로 바꿨습니다','Effects set to Reduced for smoothness'))}}})(performance.now());
+  /* FPS만으로 연출 설정을 자동 변경하지 않는다 (사용자 설정 유지) */
+  document.body.classList.remove('b5-low-fps');void fps;}})(performance.now());
 
 /* BATCH5 tools */
 function b5ToolsHTML(){
