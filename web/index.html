@@ -7140,6 +7140,26 @@ html[data-font="display"] body *,html[data-font="serif"] body *{letter-spacing:0
  box-shadow:0 6px 16px rgba(var(--accent-rgb),.35),inset 0 1px 1px rgba(255,255,255,.65)}
 @media(max-width:760px){#view-ranking .rank-sort button{font-size:11.5px;letter-spacing:-.02em}}
 
+/* 랭킹 로딩: 빈 화면 대신 탭·검색·정렬과 목록 골격을 즉시 보여준다 */
+#view-ranking .rank-loading{display:flex;align-items:center;gap:10px;margin-top:12px;
+ padding:12px 14px;border-radius:14px;border:1px solid rgba(200,216,238,.24);
+ background:linear-gradient(180deg,rgba(38,52,80,.72),rgba(10,16,28,.92));
+ color:#dbe6f4;font-size:13.5px;font-weight:800}
+#view-ranking .rank-loading i{flex:none;width:18px;height:18px;border-radius:50%;
+ border:2px solid rgba(220,189,133,.3);border-top-color:#dcbd85;
+ animation:rankSpin .8s linear infinite}
+@keyframes rankSpin{to{transform:rotate(360deg)}}
+#view-ranking .rank-skeleton{display:grid;gap:8px;margin-top:12px}
+#view-ranking .rank-skeleton-row{height:78px;border-radius:16px;
+ border:1px solid rgba(200,216,238,.16);
+ background:linear-gradient(100deg,rgba(38,52,80,.5) 30%,rgba(120,150,190,.28) 50%,rgba(38,52,80,.5) 70%);
+ background-size:220% 100%;animation:rankShimmer 1.25s ease-in-out infinite}
+@keyframes rankShimmer{from{background-position:120% 0}to{background-position:-120% 0}}
+#view-ranking .rank-list-panel.is-loading{opacity:.55;pointer-events:none}
+@media(prefers-reduced-motion:reduce){
+ #view-ranking .rank-loading i,#view-ranking .rank-skeleton-row{animation:none}
+}
+
 /* 로그인 버튼: 전후 모두 사람 모양. 비로그인=흐린 외곽선 사람+입장 화살표,
    로그인=꽉 찬 금색 사람+이니셜 배지+초록 체크 */
 header #authBtn .auth-person{position:relative;z-index:1;color:#ffe9b8;
@@ -8155,8 +8175,9 @@ function drawStars(now){
  x.globalAlpha=1;
 }
 /* ════════════════ 망원경 조준 엔진 ════════════════
-   전체 하늘 좌표계: 뷰 중심은 실제 RA/DEC. cx는 RA 방향 오프셋(도)으로
-   경계 없이 360° 순환(wrap) 패닝되고, cy는 DEC -85°~+85°까지 열린다.
+   전체 하늘 좌표계: 카메라는 구면 위의 직교 기저(오른쪽·위·정면)로 표현한다.
+   RA/DEC 경계나 극지방 클램프가 없어 어느 방향으로든 360°를 넘어 끝없이
+   이동할 수 있고, 극을 넘어도 화면이 끊기거나 멈추지 않는다.
    신호 chart_x/chart_y는 관측 영역 중심 기준 오프셋이며 실제 하늘 안에 배치된다.
    줌 0.5~망원경 등급별 상한(×8~×60), 줌 1에서 조준경 반지름 = 34° 시야.
    별은 전부 벡터(원+글로우+회절 스파이크)로 그려 확대해도 깨지지 않고,
@@ -8165,33 +8186,108 @@ const SKY_FIELDS=[
  {ra:84,dec:-2,name:'Orion'},{ra:305,dec:42,name:'Cygnus'},{ra:247,dec:-30,name:'Scorpius'},
  {ra:160,dec:-60,name:'Crux-Carina'},{ra:51,dec:49,name:'Perseus'},{ra:290,dec:12,name:'Aquila'},
  {ra:130,dec:20,name:'Gemini'},{ra:200,dec:-55,name:'Centaurus'}];
-const scope={cx:0,cy:0,zoom:1,zoomTarget:1,vx:0,vy:0,dragging:false,pointers:new Map(),pinchD:0,
+const scope={cx:0,cy:0,zoom:1,zoomTarget:1,vx:0,vy:0,dragging:false,pointers:new Map(),pinchD:0,pinchMid:null,
  nearest:-1,nearestD:1e9,locked:-1,snr:2,stage:0,startedAt:0,hinted:false,
  captureHold:0,capturing:false,keys:new Set(),noise:[],stars:[],fly:null,field:SKY_FIELDS[0],full:false,userAimed:false,
- stationTarget:null};
+ stationTarget:null,camR:[0,-1,0],camU:[0,0,1],camF:[1,0,0]};
 const scopeMobile=()=>innerWidth<760;
 const scopeMobileFull=()=>scope.full&&scopeMobile();
 function wrapDeg(d){return((d+540)%360)-180}
-function scopeCenterRa(){return((scope.field.ra-scope.cx)%360+360)%360}
-function scopeCenterDec(){return clamp(scope.field.dec+scope.cy,-85,85)}
+const DEG=Math.PI/180;
+function dirFromRaDec(ra,dec){
+ const cd=Math.cos(dec*DEG);
+ return[cd*Math.cos(ra*DEG),cd*Math.sin(ra*DEG),Math.sin(dec*DEG)];
+}
+function vecDot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
+function vecCross(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
+function vecNorm(a){const n=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/n,a[1]/n,a[2]/n]}
+/* 축(axis) 둘레로 벡터를 angleDeg만큼 회전 (로드리게스 공식) */
+function vecRotate(v,axis,angleDeg){
+ const a=angleDeg*DEG,c=Math.cos(a),s=Math.sin(a),d=vecDot(axis,v),cr=vecCross(axis,v);
+ return[v[0]*c+cr[0]*s+axis[0]*d*(1-c),
+        v[1]*c+cr[1]*s+axis[1]*d*(1-c),
+        v[2]*c+cr[2]*s+axis[2]*d*(1-c)];
+}
+/* RA/DEC 중심 + 북쪽이 화면 위인 초기 카메라 기저.
+   화면 오른쪽은 적경 감소 방향(하늘을 올려다보는 천문 관측 방향)이다. */
+function scopeBasisFor(ra,dec){
+ const f=dirFromRaDec(ra,dec);
+ const east=[-Math.sin(ra*DEG),Math.cos(ra*DEG),0];
+ let up=vecCross(f,east); /* 북쪽 접선 */
+ if(Math.hypot(up[0],up[1],up[2])<1e-6)up=[0,0,dec>=0?-1:1];
+ up=vecNorm(up);
+ return{r:vecNorm(vecCross(f,up)),u:up,f};
+}
+function scopeSetCenter(ra,dec){
+ const b=scopeBasisFor(ra,dec);
+ scope.camR=b.r;scope.camU=b.u;scope.camF=b.f;scopeSyncOffsets();
+}
+function scopeOrthonormalize(){
+ scope.camF=vecNorm(scope.camF);
+ scope.camR=vecNorm(vecCross(scope.camF,scope.camU));
+ scope.camU=vecCross(scope.camR,scope.camF);
+}
+function scopeCenterRa(){return((Math.atan2(scope.camF[1],scope.camF[0])/DEG)%360+360)%360}
+function scopeCenterDec(){return Math.asin(clamp(scope.camF[2],-1,1))/DEG}
+/* cx/cy는 판독값 등 기존 표시용 파생 오프셋으로만 유지한다 */
+function scopeSyncOffsets(){
+ scope.cx=wrapDeg(scope.field.ra-scopeCenterRa());
+ scope.cy=scopeCenterDec()-scope.field.dec;
+}
+/* 드래그 방향(도)만큼 패닝: 내용이 손가락을 따라오게 카메라를 반대로 돌린다.
+   경계가 없어 상하좌우·대각선 어느 방향으로든 무한히 이어진다. */
+function scopePan(dxDeg,dyDeg){
+ if(!dxDeg&&!dyDeg)return;
+ if(dxDeg){ /* 오른쪽 드래그 → 중심은 화면 왼쪽 방향으로 회전 */
+  scope.camR=vecRotate(scope.camR,scope.camU,dxDeg);
+  scope.camF=vecRotate(scope.camF,scope.camU,dxDeg);
+ }
+ if(dyDeg){ /* 아래 드래그 → 중심은 화면 위 방향으로 회전 */
+  scope.camU=vecRotate(scope.camU,scope.camR,dyDeg);
+  scope.camF=vecRotate(scope.camF,scope.camR,dyDeg);
+ }
+ scopeOrthonormalize();scopeSyncOffsets();
+}
+/* 방향 벡터를 화면 좌표로: 중심에서 각거리(도)를 그대로 픽셀로 펼치는
+   방위 등거리 투영이라 극을 넘어도 왜곡·끊김이 없다. */
+const _proj={px:0,py:0,theta:0,offX:0,offY:0,cos:1};
+function scopeProject(v,m,out=_proj){
+ const z=clamp(vecDot(v,scope.camF),-1,1);
+ const x=vecDot(v,scope.camR),y=vecDot(v,scope.camU);
+ const sin=Math.hypot(x,y),theta=Math.atan2(sin,z)/DEG;
+ const scale=sin<1e-9?0:theta/sin;
+ out.offX=x*scale;out.offY=y*scale;out.theta=theta;out.cos=z;
+ out.px=m.cx+out.offX*m.ppd;out.py=m.cy-out.offY*m.ppd;
+ return out;
+}
+function scopeProjectRaDec(ra,dec,m,out){return scopeProject(dirFromRaDec(ra,dec),m,out)}
+/* 목표 방향으로 부드럽게 비행 (구면 보간, 극을 넘는 경로도 그대로 이어짐) */
+function scopeFlyTo(ra,dec){
+ scope.fly=scopeBasisFor(ra,dec);scope.vx=scope.vy=0;
+}
+scopeSetCenter(scope.field.ra,scope.field.dec);
 function scopeRealStars(){
  if(!REAL_STARS)return;
  /* 전체 하늘 5,070개 실측 별을 절대 좌표로 보관, 렌더링 때 시야 컬링 */
  scope.stars=REAL_STARS.map(([ra,dec,mag,bv,name])=>{
   const st=starStyle(mag,bv);
-  return{ra,dec,s:st.s,a:st.a,col:st.col,ph:ra,mag,name:name||null,cosDec:Math.cos(dec*Math.PI/180)};
+  return{ra,dec,s:st.s,a:st.a,col:st.col,ph:ra,mag,name:name||null,vec:dirFromRaDec(ra,dec)};
  });
 }
 function scopeInitWorld(seedStr){
  const r=rng(hashStr(seedStr||'sector1'));
- scope.noise=Array.from({length:90},()=>({x:(r()*2-1)*60,y:(r()*2-1)*60,ph:r()*7,s:.7+r()*1.3}));
+ /* 노이즈 점도 구면 전체에 고정해 어느 방향으로 이동해도 이어지게 한다 */
+ scope.noise=Array.from({length:260},()=>{
+  const ra=r()*360,dec=Math.asin(r()*2-1)/DEG;
+  return{ra,dec,vec:dirFromRaDec(ra,dec),ph:r()*7,s:.7+r()*1.3}});
  scope.field=SKY_FIELDS[Math.floor(r()*SKY_FIELDS.length)];
  if(REAL_STARS)scopeRealStars();
  else scope.stars=Array.from({length:2600},()=>{const m=Math.pow(r(),3);
-  const dec=Math.asin(r()*2-1)*180/Math.PI;
-  return{ra:r()*360,dec,s:.4+m*1.7,a:.25+m*.75,ph:r()*7,mag:6-m*5,cosDec:Math.cos(dec*Math.PI/180),
+  const ra=r()*360,dec=Math.asin(r()*2-1)/DEG;
+  return{ra,dec,s:.4+m*1.7,a:.25+m*.75,ph:r()*7,mag:6-m*5,vec:dirFromRaDec(ra,dec),
    col:starCols[Math.floor(r()*starCols.length)]}});
- scope.cx=0;scope.cy=0;scope.zoom=1;scope.zoomTarget=1;scope.vx=scope.vy=0;scope.locked=-1;scope.nearest=-1;
+ scopeSetCenter(scope.field.ra,scope.field.dec);
+ scope.zoom=1;scope.zoomTarget=1;scope.vx=scope.vy=0;scope.locked=-1;scope.nearest=-1;
  scope.startedAt=performance.now();scope.hinted=false;scope.captureHold=0;scope.fly=null;scope.userAimed=false;
 }
 function chartCoords(seedStr,count=5){
@@ -8222,9 +8318,19 @@ function scopeMetrics(){
 function sigPos(sig){
  return{x:wrapDeg((sig.chart_x||0)*6),y:clamp((sig.chart_y||0)*2.4,-80,80)};
 }
-function sigScreen(sig,m){
+/* 신호의 실제 하늘 좌표. 적위가 극을 넘으면 반대쪽 적경으로 접어
+   극 너머에서도 신호에 닿을 수 있게 한다. */
+function sigRaDec(sig){
  const p=sigPos(sig);
- return[m.cx+wrapDeg(p.x-scope.cx)*m.ppd, m.cy-(p.y-scope.cy)*m.ppd];
+ let ra=scope.field.ra-p.x,dec=scope.field.dec+p.y;
+ if(dec>90){dec=180-dec;ra+=180}
+ else if(dec<-90){dec=-180-dec;ra+=180}
+ return{ra:((ra%360)+360)%360,dec};
+}
+function sigScreen(sig,m){
+ const t=sigRaDec(sig),p=scopeProjectRaDec(t.ra,t.dec,m,{});
+ sig._offX=p.offX;sig._offY=p.offY;sig._theta=p.theta;
+ return[p.px,p.py];
 }
 function scopeStep(dt){
  scope.magnet=0;
@@ -8234,16 +8340,24 @@ function scopeStep(dt){
   scope.zoom+=(scope.zoomTarget-scope.zoom)*k;
   if(Math.abs(scope.zoomTarget-scope.zoom)<scope.zoomTarget*.001)scope.zoom=scope.zoomTarget;
  }
- /* 카드 클릭 → 해당 신호로 조준 이동 */
+ /* 카드 클릭 → 해당 신호로 조준 이동 (구면 보간) */
  if(scope.fly&&!scope.dragging&&scope.keys.size===0){
   const k=REDUCED?1:1-Math.pow(.004,dt);
-  scope.cx+=wrapDeg(scope.fly.x-scope.cx)*k;scope.cy+=(scope.fly.y-scope.cy)*k;
+  for(const key of['camR','camU','camF']){
+   const cur=scope[key],tgt=scope.fly[key==='camR'?'r':key==='camU'?'u':'f'];
+   scope[key]=vecNorm([cur[0]+(tgt[0]-cur[0])*k,cur[1]+(tgt[1]-cur[1])*k,cur[2]+(tgt[2]-cur[2])*k]);
+  }
+  scopeOrthonormalize();scopeSyncOffsets();
   scope.vx=scope.vy=0;
-  if(Math.hypot(wrapDeg(scope.fly.x-scope.cx),scope.fly.y-scope.cy)<.05)scope.fly=null;
+  const remain=Math.acos(clamp(vecDot(scope.camF,scope.fly.f),-1,1))/DEG;
+  if(remain<.05){
+   scope.camR=scope.fly.r;scope.camU=scope.fly.u;scope.camF=scope.fly.f;
+   scopeSyncOffsets();scope.fly=null;
+  }
  }
- /* 관성 + 키보드 + 자석 보조 */
- if(!scope.dragging){
-  scope.cx+=scope.vx*dt;scope.cy+=scope.vy*dt;
+ /* 관성: 화면 기준 속도(도/초)로 구면 위를 계속 미끄러진다 */
+ if(!scope.dragging&&(scope.vx||scope.vy)){
+  scopePan(scope.vx*dt,scope.vy*dt);
   const decay=REDUCED?0:Math.pow(.06,dt); /* 강한 감쇠 */
   scope.vx*=decay;scope.vy*=decay;
   if(Math.abs(scope.vx)<.01)scope.vx=0;
@@ -8258,9 +8372,8 @@ function scopeStep(dt){
  if(scope.keys.has('ArrowUp'))ky+=1;
  if(scope.keys.has('ArrowDown'))ky-=1;
  if(kx&&ky){kx*=.7071;ky*=.7071}
- scope.cx+=kx*ksp;scope.cy+=ky*ksp;
- scope.cx=wrapDeg(scope.cx); /* 360° 회전: 끝없이 돌아간다 */
- scope.cy=clamp(scope.cy,-85-scope.field.dec,85-scope.field.dec);
+ /* 화살표는 시야 중심을 그 방향으로 옮긴다 (드래그와 반대 부호) */
+ if(kx||ky)scopePan(-kx*ksp,ky*ksp);
  /* 최근접 신호 + 단계 + 히스테리시스 락온 */
  const m=scopeMetrics();if(!m||!S.signals.length){scope.nearest=-1;scope.locked=-1;return}
  let best=-1,bestD=1e9;
@@ -8282,10 +8395,9 @@ function scopeStep(dt){
  /* 자석 보조: 드래그/키 입력이 없을 때 96px 안쪽에서 중심 쪽으로 부드럽게 */
  if(scope.userAimed&&!scope.dragging&&scope.keys.size===0&&best>=0&&bestD<96&&bestD>2&&Math.abs(scope.vx)+Math.abs(scope.vy)<2){
   const sig=S.signals[best],pull=dt*1.5*(1-bestD/96);
-  const sp=sigPos(sig);
   scope.magnet=1-bestD/96;
-  scope.cx+=wrapDeg(sp.x-scope.cx)*pull;
-  scope.cy+=(sp.y-scope.cy)*pull;
+  /* 신호가 있는 쪽으로 중심을 당긴다 (화면 오프셋 기준) */
+  scopePan(-(sig._offX||0)*pull,(sig._offY||0)*pull);
  }
  /* 30초 힌트 강화 */
  if(!scope.hinted&&scope.locked<0&&performance.now()-scope.startedAt>30000){
@@ -8339,42 +8451,80 @@ function drawVectorStar(x,px,py,r,col,alpha,spikeLen){
  x.beginPath();x.arc(px,py,Math.max(.45,r),0,7);x.fill();
  x.globalAlpha=1;
 }
+/* 시야 캡이 특정 적위 행과 만나는 적경 반폭(도). 극을 포함하면 180(전 적경),
+   닿지 않으면 null. 극지방에서도 셀 순회가 폭발하지 않게 한다. */
+function capRaHalfWidth(dec,cDec,viewDeg){
+ if(viewDeg>=180)return 180;
+ const sd=Math.sin(dec*DEG),cd=Math.cos(dec*DEG);
+ const sc=Math.sin(cDec*DEG),cc=Math.cos(cDec*DEG);
+ if(Math.abs(cc)<1e-4||Math.abs(cd)<1e-4){
+  const theta=Math.acos(clamp(sd*sc,-1,1))/DEG;
+  return theta<=viewDeg?180:null;
+ }
+ const rhs=(Math.cos(viewDeg*DEG)-sd*sc)/(cd*cc);
+ if(rhs<=-1)return 180;
+ if(rhs>=1)return null;
+ return Math.acos(rhs)/DEG;
+}
+/* 적위 행마다 적경 셀 폭을 cos(dec)에 맞춰 넓힌다. 극 근처에서도
+   셀의 실제 크기와 개수가 일정하게 유지돼 밀도가 끊기지 않는다. */
+function scopeRowCells(cell,iy,cRa,cDec,viewDeg){
+ const decMid=clamp((iy+.5)*cell,-90,90);
+ const cols=Math.max(4,Math.round(360*Math.max(Math.cos(decMid*DEG),.02)/cell));
+ const width=360/cols;
+ const half=capRaHalfWidth(decMid,cDec,viewDeg+cell*1.5);
+ if(half==null)return null;
+ if(half>=180)return{cols,width,i0:0,i1:cols-1};
+ return{cols,width,i0:Math.floor((cRa-half)/width),i1:Math.floor((cRa+half)/width)};
+}
+function foldDec(ra,dec){
+ if(dec>90)return[ra+180,180-dec];
+ if(dec<-90)return[ra+180,-180-dec];
+ return[ra,dec];
+}
 function drawDeepLayers(x,CX,CY,W,H,ppd,cRa,cDec,viewDeg,now){
  const prof=observationProfile();
  const zoom=scope.zoom*prof.deepReveal; /* 깊은 섹터·좋은 망원경일수록 심층 별이 일찍 드러난다 */
  viewDeg=Math.max(viewDeg,(W/2)/ppd,(H/2)/ppd)+2;
+ const m={cx:CX,cy:CY,ppd},proj={};
  /* 우주 천체: 성운/은하 — 확대할수록 드러나고 크기도 함께 커진다 */
  if(zoom>1.6&&!scopeMobileFull()&&!(innerWidth<760&&scope.dragging)){
   const fade=smooth01((zoom-1.6)/2.4)*clamp(prof.nebula,0,1.6),cell=3.2;
-  const i0=Math.floor((cRa-viewDeg-2)/cell),i1=Math.floor((cRa+viewDeg+2)/cell);
   const j0=Math.floor((cDec-viewDeg-2)/cell),j1=Math.floor((cDec+viewDeg+2)/cell);
-  for(let ix=i0;ix<=i1;ix++)for(let iy=j0;iy<=j1;iy++){
-   const h1=cellHash(ix,iy,91);
-   if(h1>Math.min(.42,.16*prof.nebula))continue; /* 깊은 섹터일수록 성운·은하가 잦다 */
-   const ra=((ix+cellHash(ix,iy,92))*cell%360+360)%360;
-   const dec=(iy+cellHash(ix,iy,93))*cell;
-   if(Math.abs(dec)>86)continue;
-   const dx=-wrapDeg(ra-cRa)*Math.cos(dec*Math.PI/180),dy=dec-cDec;
-   const px=CX+dx*ppd,py=CY-dy*ppd;
-   const radDeg=.35+cellHash(ix,iy,94)*.95;
-   const rad=Math.min(Math.min(W,H)*.5,radDeg*ppd);
-   if(px<-rad||py<-rad||px>W+rad||py>H+rad)continue;
-   const hue=cellHash(ix,iy,95);
-   const cols=hue<.34?['190,170,255','120,90,200']:hue<.67?['140,220,230','60,140,180']:['255,205,160','200,130,80'];
-   const galaxy=cellHash(ix,iy,96)>.55;
-   x.save();x.translate(px,py);x.rotate(cellHash(ix,iy,97)*Math.PI);
-   x.scale(1,galaxy?.38:.72);
-   const g=x.createRadialGradient(0,0,0,0,0,rad);
-   g.addColorStop(0,`rgba(${cols[0]},${.15*fade})`);
-   g.addColorStop(.45,`rgba(${cols[1]},${.06*fade})`);
-   g.addColorStop(1,`rgba(${cols[1]},0)`);
-   x.fillStyle=g;x.beginPath();x.arc(0,0,rad,0,7);x.fill();
-   if(galaxy){ /* 은하 중심 코어 */
-    const cg=x.createRadialGradient(0,0,0,0,0,rad*.22);
-    cg.addColorStop(0,`rgba(255,244,220,${.28*fade})`);cg.addColorStop(1,'rgba(255,244,220,0)');
-    x.fillStyle=cg;x.beginPath();x.arc(0,0,rad*.22,0,7);x.fill();
+  for(let iy=j0;iy<=j1;iy++){
+   const row=scopeRowCells(cell,iy,cRa,cDec,viewDeg+2);
+   if(!row)continue;
+   for(let ix=row.i0;ix<=row.i1;ix++){
+    const col=((ix%row.cols)+row.cols)%row.cols;
+    const h1=cellHash(col,iy,91);
+    if(h1>Math.min(.42,.16*prof.nebula))continue; /* 깊은 섹터일수록 성운·은하가 잦다 */
+    let ra=(col+cellHash(col,iy,92))*row.width;
+    let dec=(iy+cellHash(col,iy,93))*cell;
+    [ra,dec]=foldDec(ra,dec);
+    if(Math.abs(dec)>88)continue;
+    scopeProjectRaDec(ra,dec,m,proj);
+    if(proj.theta>viewDeg+3)continue;
+    const px=proj.px,py=proj.py;
+    const radDeg=.35+cellHash(col,iy,94)*.95;
+    const rad=Math.min(Math.min(W,H)*.5,radDeg*ppd);
+    if(px<-rad||py<-rad||px>W+rad||py>H+rad)continue;
+    const hue=cellHash(col,iy,95);
+    const cols=hue<.34?['190,170,255','120,90,200']:hue<.67?['140,220,230','60,140,180']:['255,205,160','200,130,80'];
+    const galaxy=cellHash(col,iy,96)>.55;
+    x.save();x.translate(px,py);x.rotate(cellHash(col,iy,97)*Math.PI);
+    x.scale(1,galaxy?.38:.72);
+    const g=x.createRadialGradient(0,0,0,0,0,rad);
+    g.addColorStop(0,`rgba(${cols[0]},${.15*fade})`);
+    g.addColorStop(.45,`rgba(${cols[1]},${.06*fade})`);
+    g.addColorStop(1,`rgba(${cols[1]},0)`);
+    x.fillStyle=g;x.beginPath();x.arc(0,0,rad,0,7);x.fill();
+    if(galaxy){ /* 은하 중심 코어 */
+     const cg=x.createRadialGradient(0,0,0,0,0,rad*.22);
+     cg.addColorStop(0,`rgba(255,244,220,${.28*fade})`);cg.addColorStop(1,'rgba(255,244,220,0)');
+     x.fillStyle=cg;x.beginPath();x.arc(0,0,rad*.22,0,7);x.fill();
+    }
+    x.restore();
    }
-   x.restore();
   }
  }
  /* 심층 별 레이어: 보이는 셀만 순회 (컬링), 레이어별 페이드인 */
@@ -8384,31 +8534,42 @@ function drawDeepLayers(x,CX,CY,W,H,ppd,cRa,cDec,viewDeg,now){
   const fade=smooth01((zoom-lay.reveal*.8)/(lay.reveal*.8));
   if(fade<=0)continue;
   const cell=lay.cell,pad=cell;
-  const i0=Math.floor((cRa-viewDeg-pad)/cell),i1=Math.floor((cRa+viewDeg+pad)/cell);
   const j0=Math.floor((cDec-viewDeg-pad)/cell),j1=Math.floor((cDec+viewDeg+pad)/cell);
-  if((i1-i0+1)*(j1-j0+1)>9000)continue; /* 안전 상한 */
-  for(let ix=i0;ix<=i1&&budget>0;ix++)for(let iy=j0;iy<=j1&&budget>0;iy++){
-   const cr=rng((ix*374761393+iy*668265263+L*1442695041)>>>0);
-   for(let k=0;k<lay.per;k++){
-    const h1=cr(),h2=cr(),h3=cr();
-    const ra=(((ix+h1)*cell)%360+360)%360;
-    const dec=(iy+h2)*cell;
-    if(Math.abs(dec)>88)continue;
-    if(h3>Math.cos(dec*Math.PI/180)*.92+.08)continue; /* 극지방 밀도 보정 */
-    const dx=-wrapDeg(ra-cRa)*Math.cos(dec*Math.PI/180),dy=dec-cDec;
-    if(Math.abs(dx)>viewDeg+pad||Math.abs(dy)>viewDeg+pad)continue;
-    const px=CX+dx*ppd,py=CY-dy*ppd;
-    if(px<-6||py<-6||px>W+6||py>H+6)continue;
-    const bright=Math.pow(cr(),3.4);
-    const tw=REDUCED?1:.82+.18*Math.sin(now/1000+h1*40);
-    const r=lay.size*(.45+bright*1.5);
-    drawVectorStar(x,px,py,r*prof.starSize,DEEP_COLS[Math.floor(h2*7)%7],
-     Math.min(1,lay.alpha*fade*tw*(.35+bright*.65)*prof.brightness),bright>.72?r*7*prof.starSize:0);
-    budget--;
+  const rows=[];
+  let cells=0;
+  for(let iy=j0;iy<=j1;iy++){
+   const row=scopeRowCells(cell,iy,cRa,cDec,viewDeg+pad);
+   if(row){rows.push([iy,row]);cells+=row.i1-row.i0+1}
+  }
+  if(!cells||cells>24000)continue; /* 안전 상한 */
+  /* 예산이 모자라면 한쪽부터 비우지 않고 시야 전체에 고르게 솎는다 */
+  const accept=clamp(budget/(cells*lay.per),0,1);
+  for(const[iy,row]of rows){
+   for(let ix=row.i0;ix<=row.i1&&budget>0;ix++){
+    const col=((ix%row.cols)+row.cols)%row.cols;
+    const cr=rng((col*374761393+iy*668265263+L*1442695041)>>>0);
+    for(let k=0;k<lay.per;k++){
+     const h1=cr(),h2=cr(),h3=cr();
+     if(h3>accept)continue;
+     let ra=(col+h1)*row.width;
+     let dec=(iy+h2)*cell;
+     [ra,dec]=foldDec(ra,dec);
+     scopeProjectRaDec(ra,dec,m,proj);
+     if(proj.theta>viewDeg+pad)continue;
+     const px=proj.px,py=proj.py;
+     if(px<-6||py<-6||px>W+6||py>H+6)continue;
+     const bright=Math.pow(cr(),3.4);
+     const tw=REDUCED?1:.82+.18*Math.sin(now/1000+h1*40);
+     const r=lay.size*(.45+bright*1.5);
+     drawVectorStar(x,px,py,r*prof.starSize,DEEP_COLS[Math.floor(h2*7)%7],
+      Math.min(1,lay.alpha*fade*tw*(.35+bright*.65)*prof.brightness),bright>.72?r*7*prof.starSize:0);
+     budget--;
+    }
    }
   }
  }
 }
+
 function drawScope(now){
  const m=scopeMetrics();if(!m)return;
  const{c,w:W,h:H,cx:CX,cy:CY,R,ppd,rect}=m;
@@ -8427,31 +8588,40 @@ function drawScope(now){
  x.clip();
  const cRa=scopeCenterRa(),cDec=scopeCenterDec();
  const viewDeg=Math.max(34/scope.zoom,(W/2)/ppd,(H/2)/ppd); /* 시야 반지름(도) */
- const bx=CX+wrapDeg(0-scope.cx*.45)*ppd,by=CY-(6-scope.cy*.45)*ppd;
- x.save();x.translate(bx,by);x.rotate(-.62);
- const bw=Math.min(Math.hypot(W,H)*1.6,160*ppd),bh=Math.min(Math.min(W,H)*.55,30*ppd);
+ const proj={};
+ /* 은하수 띠: 고정된 대원을 투영해 어느 방향으로 이동해도 하늘에 붙어 있다 */
  const bandA=.055*prof.density/(1+scope.zoom*.22); /* 밀도가 높을수록 은하수 띠도 짙어진다 */
- if(lite){x.fillStyle=`rgba(150,170,200,${bandA*.55})`}
- else{const g=x.createLinearGradient(0,-bh,0,bh);
-  g.addColorStop(0,'rgba(120,140,170,0)');g.addColorStop(.5,`rgba(150,170,200,${bandA})`);g.addColorStop(1,'rgba(120,140,170,0)');
-  x.fillStyle=g}
- x.fillRect(-bw/2,-bh,bw,bh*2);
- x.restore();
+ const bandHalf=Math.min(Math.min(W,H)*.55,30*ppd);
+ x.lineCap='round';x.lineJoin='round';
+ for(const[frac,alpha]of[[1,.35],[.62,.55],[.3,.8]]){
+  x.strokeStyle=`rgba(150,170,200,${bandA*alpha*(lite?.55:1)})`;
+  x.lineWidth=Math.max(2,bandHalf*2*frac);
+  x.beginPath();
+  let pen=false;
+  for(let i=0;i<=96;i++){
+   const a=i/96*Math.PI*2;
+   /* 은하 평면에 가까운 고정 대원 (기울어진 띠) */
+   const v=[Math.cos(a),Math.sin(a)*Math.cos(.62),Math.sin(a)*Math.sin(.62)];
+   scopeProject(v,m,proj);
+   if(proj.theta>viewDeg+32){pen=false;continue}
+   if(!pen){x.moveTo(proj.px,proj.py);pen=true}else x.lineTo(proj.px,proj.py);
+  }
+  x.stroke();
+ }
  /* 우주 천체 + 심층 별 레이어 (확대할수록 새로 드러남) */
  drawDeepLayers(x,CX,CY,W,H,ppd,cRa,cDec,viewDeg,now);
- /* 실제 별 전체 하늘: 시야 안만 컬링해 벡터로 렌더링 (RA wrap 투영) */
+ /* 실제 별 전체 하늘: 시야 안만 컬링해 벡터로 렌더링 (구면 투영) */
  const starGrow=.72+.34*Math.sqrt(scope.zoom); /* 확대해도 코어는 완만하게 성장 */
  const drawnLabels=[];
  let starBudget=lite?(scope.dragging?620:1050):Infinity;
+ const cosLimit=Math.cos(Math.min(179,viewDeg+4)*DEG);
  for(const st of scope.stars){
   if(starBudget<=0)break;
   if(st.mag>prof.limitingMag)continue; /* 한계등급보다 어두운 별은 보이지 않는다 */
-  const dDec=st.dec-cDec;
-  if(Math.abs(dDec)>viewDeg+4)continue;
-  const dRa=wrapDeg(st.ra-cRa);
-  const dx=-dRa*(st.cosDec??Math.cos(st.dec*Math.PI/180));
-  if(Math.abs(dx)>viewDeg+4)continue;
-  const px=CX+dx*ppd,py=CY-dDec*ppd;
+  if(!st.vec)st.vec=dirFromRaDec(st.ra,st.dec);
+  if(vecDot(st.vec,scope.camF)<cosLimit)continue;
+  scopeProject(st.vec,m,proj);
+  const px=proj.px,py=proj.py;
   if(px<-8||py<-8||px>W+8||py>H+8)continue;
   const tw=(REDUCED||lite)?1:.8+.2*Math.sin(now/900+st.ph);
   const r=Math.min(6.5,st.s*starGrow*prof.starSize);
@@ -8468,30 +8638,72 @@ function drawScope(now){
    }
   }
  }
- /* RA/DEC 그리드: 확대 단계에 맞춰 간격이 좁아지는 적응형 그리드 */
+ /* RA/DEC 그리드: 구면 위 곡선을 샘플링해 극 근처에서도 자연스럽게 휜다 */
  const gridSteps=[60,30,15,5,2,1,.5,.2,.1,.05,.02];
  const gStep=gridSteps.find(s=>viewDeg*2/s<=9)||60;
  x.strokeStyle='rgba(190,205,228,.08)';x.lineWidth=1;
  x.fillStyle='rgba(205,220,240,.62)';x.font=canvasFont(400,11);
  const fmtDeg=v=>gStep>=1?`${Math.round(v)}°`:`${v.toFixed(gStep<.1?2:1)}°`;
- for(let ra=Math.floor((cRa-viewDeg)/gStep)*gStep;ra<=cRa+viewDeg;ra+=gStep){
-  const dx=-wrapDeg(ra-cRa)*Math.cos(cDec*Math.PI/180);
-  const px=CX+dx*ppd;if(px<0||px>W)continue;
-  x.beginPath();x.moveTo(px,0);x.lineTo(px,H);x.stroke();
-  const raN=((ra%360)+360)%360;
-  if(!(lite&&scope.dragging))x.fillText(gStep>=15?(raN/15)+'h':fmtDeg(raN),px+5,H-14);
+ const showGridLabels=!(lite&&scope.dragging);
+ const gridLabelRects=[];
+ const sampleStep=clamp(viewDeg/14,gStep/2,6);
+ const drawGridLine=(pointAt,count,label,labelAt)=>{
+  x.beginPath();
+  let pen=false,labelPt=null,labelScore=1e18;
+  for(let i=0;i<=count;i++){
+   const[ra,dec]=pointAt(i/count);
+   scopeProjectRaDec(ra,dec,m,proj);
+   if(proj.theta>viewDeg+6||proj.px<-40||proj.px>W+40||proj.py<-40||proj.py>H+40){pen=false;continue}
+   if(!pen){x.moveTo(proj.px,proj.py);pen=true}else x.lineTo(proj.px,proj.py);
+   if(label){
+    const score=labelAt==='bottom'?Math.abs(proj.py-(H-16))+Math.abs(proj.px-CX)*.02
+     :Math.abs(proj.px-14)+Math.abs(proj.py-CY)*.02;
+    if(score<labelScore&&proj.px>4&&proj.px<W-44&&proj.py>14&&proj.py<H-4){
+     labelScore=score;labelPt=[proj.px,proj.py];
+    }
+   }
+  }
+  x.stroke();
+  if(label&&labelPt&&showGridLabels){
+   const lx=labelAt==='bottom'?labelPt[0]+5:12,ly=labelAt==='bottom'?H-14:labelPt[1]-5;
+   const lw=x.measureText(label).width;
+   /* 극 근처에서 적경선 라벨이 몰리면 겹치는 라벨은 건너뛴다 */
+   if(!gridLabelRects.some(([ax,ay,aw])=>Math.abs(ay-ly)<16&&lx<ax+aw+8&&ax<lx+lw+8)){
+    gridLabelRects.push([lx,ly,lw]);x.fillText(label,lx,ly);
+   }
+  }
+ };
+ /* 적경선: 시야 캡과 만나는 범위만, 극을 포함하면 개수를 제한한다 */
+ let raStep=gStep;
+ const raHalf=capRaHalfWidth(clamp(cDec,-89,89),cDec,viewDeg+gStep);
+ const raRange=raHalf==null?0:Math.min(360,raHalf*2);
+ while(raRange/raStep>24)raStep*=2;
+ if(raRange>0){
+  const ra0=Math.floor((cRa-raRange/2)/raStep)*raStep;
+  for(let ra=ra0;ra<=cRa+raRange/2+raStep*.5;ra+=raStep){
+   const raN=((ra%360)+360)%360;
+   const n=Math.max(12,Math.min(90,Math.ceil(180/sampleStep)));
+   drawGridLine(t=>[raN,-90+180*t],n,
+    gStep>=15?(Math.round(raN/15)%24)+'h':fmtDeg(raN),'bottom');
+  }
  }
- for(let dec=Math.max(-90,Math.floor((cDec-viewDeg)/gStep)*gStep);dec<=Math.min(90,cDec+viewDeg);dec+=gStep){
-  const py=CY-(dec-cDec)*ppd;if(py<0||py>H)continue;
-  x.beginPath();x.moveTo(0,py);x.lineTo(W,py);x.stroke();
-  if(!(lite&&scope.dragging))x.fillText((dec>0?'+':'')+fmtDeg(dec),12,py-5);
+ for(let dec=Math.max(-90,Math.floor((cDec-viewDeg)/gStep)*gStep);
+     dec<=Math.min(90,cDec+viewDeg);dec+=gStep){
+  if(Math.abs(dec)>=90)continue;
+  const half=capRaHalfWidth(dec,cDec,viewDeg+gStep);
+  if(half==null)continue;
+  const span=Math.min(360,half*2+gStep*2);
+  const n=Math.max(12,Math.min(120,Math.ceil(span/Math.max(sampleStep,.5))));
+  drawGridLine(t=>[cRa-span/2+span*t,dec],n,
+   (dec>0?'+':'')+fmtDeg(dec),'left');
  }
- /* 노이즈 점 (벌칙 없음, 신호와 혼합 · 120° 타일 순환, 고배율에서는 사라짐) */
+ /* 노이즈 점 (벌칙 없음, 신호와 혼합 · 구면 고정, 고배율에서는 사라짐) */
  const noiseFade=1-smooth01((scope.zoom-2.5)/2.5);
  for(const n of noiseFade>0&&!(lite&&scope.dragging)?scope.noise.slice(0,Math.round(scope.noise.length*clamp(prof.density,0,1))):[]){
-  const dx=wrapDeg(n.x*3-scope.cx);
-  const dy=((n.y*1.4-scope.cy+85)%170+170)%170-85;
-  const px=CX+dx*ppd,py=CY-dy*ppd;
+  if(!n.vec)n.vec=dirFromRaDec(n.ra??0,n.dec??0);
+  if(vecDot(n.vec,scope.camF)<cosLimit)continue;
+  scopeProject(n.vec,m,proj);
+  const px=proj.px,py=proj.py;
   if(px<0||py<0||px>W||py>H)continue;
   const blink=REDUCED?.5:.35+.4*Math.abs(Math.sin(now/1400+n.ph));
   x.globalAlpha=blink*noiseFade;x.fillStyle='#cfe0f2';
@@ -8588,8 +8800,8 @@ function drawScope(now){
     패닝으로 시야를 벗어나면 가장자리 방향 표시로 돌아올 길을 알려준다. */
  if(scope.stationTarget){
   const st=scope.stationTarget;
-  const dx=-wrapDeg(st.ra-cRa)*Math.cos(st.dec*Math.PI/180),dy=st.dec-cDec;
-  const px=CX+dx*ppd,py=CY-dy*ppd;
+  scopeProjectRaDec(st.ra,st.dec,m,proj);
+  const px=proj.px,py=proj.py;
   const label=st.name,coord=`RA ${st.ra.toFixed(1)}° · DEC ${st.dec.toFixed(1)}°`;
   x.font=canvasFont(800,12);
   const labelW=Math.max(x.measureText(label).width,
@@ -10213,7 +10425,7 @@ function renderHunt(){
  $('clueBox').addEventListener('click',e=>{
   const card=e.target.closest('.sig-card');if(!card)return;
   const sg=S.signals[+card.dataset.sig];if(!sg||scope.capturing)return;
-  scope.userAimed=true;scope.fly=sigPos(sg);scope.vx=scope.vy=0;
+  scope.userAimed=true;{const t=sigRaDec(sg);scopeFlyTo(t.ra,t.dec)}
   /* 모바일은 조준경이 화면 상단, 신호 카드는 그 아래에 있어 카드를
      누르면 조준이 화면 밖에서 진행된다. 조준경으로 자동 스크롤해
      비행·고정 과정을 바로 볼 수 있게 한다. */
@@ -10298,14 +10510,24 @@ function bindScopeInput(){
   b.addEventListener('click',e=>e.stopPropagation());
  }
  let lastX=0,lastY=0,lastT=0,pendX=0,pendY=0,lastMoveAt=0;
+ const flushPend=()=>{
+  if(!pendX&&!pendY)return;
+  const m=scopeMetrics();if(!m){pendX=pendY=0;return}
+  const now=performance.now(),dt=Math.max(1,now-lastT)/1000;
+  /* 경계·저항 없이 구면 위를 그대로 회전한다 */
+  scopePan(pendX/m.ppd,pendY/m.ppd);
+  scope.vx=pendX/m.ppd/dt;scope.vy=pendY/m.ppd/dt;
+  pendX=pendY=0;lastT=now;lastMoveAt=now;
+ };
  c.addEventListener('pointerdown',e=>{
   c.setPointerCapture(e.pointerId);
   scope.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   scope.dragging=true;scope.vx=scope.vy=0;scope.fly=null;
-  lastX=e.clientX;lastY=e.clientY;lastT=performance.now();
+  lastX=e.clientX;lastY=e.clientY;lastT=performance.now();pendX=pendY=0;
   if(scope.pointers.size===2){
    const pts=[...scope.pointers.values()];
    scope.pinchD=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+   scope.pinchMid={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
   }
  });
  c.addEventListener('pointermove',e=>{
@@ -10315,36 +10537,31 @@ function bindScopeInput(){
   if(scope.pointers.size===2){
    const pts=[...scope.pointers.values()];
    const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+   const mid={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
    scope.userAimed=true;
    if(scope.pinchD>0)scope.zoom=scope.zoomTarget=clamp(scope.zoom*d/scope.pinchD,.5,scopeZoomMax());
-   scope.pinchD=d;return;
+   /* 두 손가락을 함께 끌면 줌과 동시에 그 방향으로 계속 이동한다 */
+   if(scope.pinchMid)scopePan((mid.x-scope.pinchMid.x)/m.ppd,(mid.y-scope.pinchMid.y)/m.ppd);
+   scope.pinchD=d;scope.pinchMid=mid;return;
   }
   if(Math.hypot(e.clientX-lastX,e.clientY-lastY)>2)scope.userAimed=true;
   pendX+=e.clientX-lastX;pendY+=e.clientY-lastY;
   lastX=e.clientX;lastY=e.clientY;
-  const now=performance.now();
-  if(now-lastMoveAt<8)return; /* 프레임보다 잦은 이동은 합쳐서 한 번에 적용 */
-  lastMoveAt=now;
-  const dx=pendX,dy=pendY;pendX=pendY=0;
-  const dt=Math.max(1,now-lastT)/1000;
-  scope.cx-=dx/m.ppd;
-  const decLo=-85-scope.field.dec,decHi=85-scope.field.dec;
-  const edgeDist=Math.min(scope.cy-decLo,decHi-scope.cy);
-  const resist=edgeDist<6?Math.max(.18,edgeDist/6):1; /* 극지방 탄성 저항 */
-  scope.cy=clamp(scope.cy+dy/m.ppd*resist,decLo,decHi);
-  scope.vx=-dx/m.ppd/dt;scope.vy=dy/m.ppd/dt;
-  lastT=now;
+  if(performance.now()-lastMoveAt<8)return; /* 프레임보다 잦은 이동은 합쳐서 한 번에 적용 */
+  flushPend();
  });
  const release=e=>{
+  if(scope.pointers.size===1)flushPend();
   scope.pointers.delete(e.pointerId);
   if(scope.pointers.size===0){
-   scope.dragging=false;
+   scope.dragging=false;scope.pinchMid=null;
    if(REDUCED)scope.vx=scope.vy=0;
    /* 관성 상한 (고배율에서는 시야 기준으로 축소) */
    const vmax=26/Math.max(1,scope.zoom*.55);
    scope.vx=clamp(scope.vx,-vmax,vmax);scope.vy=clamp(scope.vy,-vmax,vmax);
   }else{
    const p=[...scope.pointers.values()][0];lastX=p.x;lastY=p.y;
+   scope.pinchMid=null;scope.pinchD=0;pendX=pendY=0;
   }
  };
  c.addEventListener('pointerup',release);
@@ -14977,7 +15194,7 @@ function rankStatsHTML(r,skipScore){
   statCell(week?(ko?'이번 주 선착':'ARRIVALS THIS WEEK'):t().rankWon,fmtNum(r?.arrivals_won??0));
 }
 function rankHeroHTML(desc,rows=null){
- const total=S.rank?.total,partial=!!S.rank?.hasMore,ko=S.lang==='ko',week=S.rankPeriod==='week';
+ const total=S.rank?.total,partial=!!S.rank?.hasMore,ko=S.lang==='ko',week=(S.rank?.period||S.rankPeriod)==='week';
  const meta=rows?`<div class="rank-head-stats" aria-label="${esc(t().rankTitle)}">
    <div><span>${esc(t().rankCaptains)}</span><b>${fmtNum(total??rows.length)}</b></div>
    <div><span>${esc(week?(ko?'이번 주 확보':'WON'):t().rankTotalHeld)}</span><b>${fmtNum(rows.reduce((n,r)=>n+(Number(r.claims_held)||0),0))}${partial?'+':''}</b></div>
@@ -15017,7 +15234,7 @@ function podiumCardHTML(r,place){
  </article>`;
 }
 function rankMetric(r){
- const ko=S.lang==='ko',week=S.rankPeriod==='week';
+ const ko=S.lang==='ko',week=(S.rank?.period||S.rankPeriod)==='week';
  const m={
   score:[r.score??0,week?(ko?'주간 점수':'WEEK'):t().rankScore],
   held:[r.claims_held??0,week?(ko?'이번 주 확보':'WON'):t().rankHeld],
@@ -15025,7 +15242,7 @@ function rankMetric(r){
   won:[r.arrivals_won??0,week?(ko?'이번 주 선착':'ARRIVALS'):t().rankWon],
   rockets:[r.rockets??0,ko?'로켓':'ROCKETS'],
   telescopes:[r.telescopes??0,ko?'망원경':'SCOPES'],
- }[S.rankSort||'score']||[r.score??0,t().rankScore];
+ }[S.rank?.sort||S.rankSort||'score']||[r.score??0,t().rankScore];
  return{value:m[0],label:m[1]};
 }
 function rankSortHTML(){
@@ -15043,7 +15260,7 @@ function rankSortHTML(){
 }
 function rankRowHTML(r){
  const me=!!(S.user&&(r.id?r.id===S.user.id:r.name===S.user.name));
- const ko=S.lang==='ko',week=S.rankPeriod==='week',place=Number(r.rank)||0;
+ const ko=S.lang==='ko',week=(S.rank?.period||S.rankPeriod)==='week',place=Number(r.rank)||0;
  const crown=place===1?`<svg class="rank-crown" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 1.8-9L10 12l2-7 2 7 5.2-4L21 17Z" fill="rgba(232,201,122,.25)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 20h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`:'';
  const sub=week
   ?`${ko?'확보':'Won'} ${fmtNum(r.claims_held??0)} · ${ko?'발견':'Found'} ${fmtNum(r.discoveries??0)} · ${ko?'선착':'Arrivals'} ${fmtNum(r.arrivals_won??0)}`
@@ -15060,29 +15277,87 @@ function rankRowHTML(r){
 }
 function rankListHTML(list){
  const ko=S.lang==='ko';
- return`<section class="rank-list-panel" aria-label="${esc(t().rankRest)}">
+ return`<section class="rank-list-panel${S.rank?.loading?' is-loading':''}" aria-label="${esc(t().rankRest)}" aria-busy="${!!S.rank?.loading}">
   <div class="rank-col-head" aria-hidden="true"><span>${ko?'순위':'RANK'}</span><span></span><span>${esc(t().rankCaptains)}</span><span>${esc(rankMetric({}).label)}</span></div>
   ${list.map(rankRowHTML).join('')}
  </section>`;
 }
+
+/* 랭킹 캐시: 재방문 시 이전 목록을 즉시 보여주고 뒤에서 새로고침한다 */
+function rankCacheKey(period,sort){return `fl-rank:${period}:${sort}`}
+function readRankCache(period,sort){
+ try{
+  const d=JSON.parse(localStorage.getItem(rankCacheKey(period,sort))||'null');
+  if(!d||!Array.isArray(d.rows)||Date.now()-(d.at||0)>86400000)return null;
+  return d;
+ }catch{return null}
+}
+function writeRankCache(period,sort,rk){
+ try{localStorage.setItem(rankCacheKey(period,sort),JSON.stringify(
+  {at:Date.now(),rows:rk.rows.slice(0,20),total:rk.total,hasMore:rk.hasMore}))}catch{}
+}
+function rankControlsHTML(){
+ const rq=(S.rankQ||'').trim();
+ return`<div class="rank-tabs" role="tablist">
+    <button data-rank-period="all" aria-selected="${S.rankPeriod==='all'}">${esc(ownT().rankAll)}</button>
+    <button data-rank-period="week" aria-selected="${S.rankPeriod==='week'}">${esc(ownT().rankWeek)}</button>
+   </div>
+   <div class="filter-bar" role="search"><div class="filter-row">
+    ${filterField('rankSearch',filterT().search,
+      `<input id="rankSearch" type="search" placeholder="${S.lang==='ko'?'탐사대장 이름 검색':'Search captain name'}" value="${esc(S.rankQ||'')}">`,'grow')}
+    ${rq?`<button type="button" class="btn filter-reset" id="rankReset">${esc(filterT().reset)}</button>`:''}
+   </div></div>
+   ${rankSortHTML()}`;
+}
+function bindRankingControls(el){
+ bindFilterSearch('rankSearch',v=>{S.rankQ=v;if(S.rank)renderRanking()});
+ const rr=$('rankReset');if(rr)rr.onclick=()=>{S.rankQ='';if(S.rank)renderRanking();else enterRanking()};
+ el.querySelectorAll('[data-rank-period]').forEach(b=>b.onclick=()=>{
+  if(S.rankPeriod!==b.dataset.rankPeriod){S.rankPeriod=b.dataset.rankPeriod;enterRanking()}
+ });
+ el.querySelectorAll('[data-rank-sort]').forEach(b=>b.onclick=()=>{
+  if((S.rankSort||'score')!==b.dataset.rankSort){S.rankSort=b.dataset.rankSort;enterRanking()}
+ });
+ const retry=$('rankRetry');if(retry)retry.onclick=enterRanking;
+}
+/* 첫 진입 로딩: 히어로만 덩그러니 두지 않고 전체 골격을 즉시 그린다 */
+function renderRankingSkeleton(errorMsg){
+ const el=$('view-ranking');
+ el.innerHTML=`<div class="list-page ranking-page fade" aria-busy="${!errorMsg}">
+   ${rankHeroHTML(errorMsg||t().loading)}
+   ${rankControlsHTML()}
+   ${errorMsg
+     ?`<div class="actions" style="margin-top:12px"><button class="btn" id="rankRetry">${esc(t().retry)}</button></div>`
+     :`<div class="rank-loading" role="status"><i aria-hidden="true"></i><span>${esc(t().loading)}</span></div>
+       <div class="rank-skeleton" aria-hidden="true">${'<div class="rank-skeleton-row"></div>'.repeat(5)}</div>`}
+  </div>`;
+ bindRankingControls(el);
+}
 S.rankPeriod=S.rankPeriod||'all';S.rankQ=S.rankQ||'';S.rankSort=S.rankSort||'score';
 async function enterRanking(){
  showView('ranking');
- const el=$('view-ranking');
  const period=S.rankPeriod,sort=S.rankSort||'score',req=(S.rankReq=(S.rankReq||0)+1);
- el.innerHTML=`<div class="list-page ranking-page fade">${rankHeroHTML(t().loading)}</div>`;
+ /* 이전 목록(또는 캐시)이 있으면 지우지 않고 그대로 둔 채 새로고침한다 */
+ if(!S.rank){
+  const cached=readRankCache(period,sort);
+  if(cached)S.rank={rows:cached.rows,total:cached.total??null,hasMore:!!cached.hasMore,
+   me:null,busy:false,season:null,seasonRewards:[],prevSeason:null,period,sort,loading:true};
+ }
+ if(S.rank){S.rank.loading=true;S.rank.error=null;renderRanking()}
+ else renderRankingSkeleton();
  try{
   const d=await api('/api/leaderboard?limit=20&offset=0&period='+period+'&sort='+sort);
   if(req!==S.rankReq||period!==S.rankPeriod||sort!==(S.rankSort||'score'))return; /* 늦게 도착한 이전 탭 응답 무시 */
   S.rank={rows:d.leaderboard||d.items||[],total:d.total??null,
-   hasMore:!!d.has_more,me:d.me||null,busy:false,season:d.season||null,
+   hasMore:!!d.has_more,me:d.me||null,busy:false,loading:false,error:null,period,sort,season:d.season||null,
    seasonRewards:d.season_rewards||[],prevSeason:d.previous_season||d.last_season||d.season_rewards_paid||d.season_payout||null};
+  writeRankCache(period,sort,S.rank);
   renderRanking();
  }catch(e){
   if(req!==S.rankReq)return;
-  el.innerHTML=`<div class="list-page ranking-page fade">${rankHeroHTML(e.message||t().loadFail)}
-   <div class="actions"><button class="btn" id="rankRetry">${esc(t().retry)}</button></div></div>`;
-  $('rankRetry').onclick=enterRanking;
+  if(S.rank){ /* 목록이 있으면 유지하고 재시도만 안내한다 */
+   S.rank.loading=false;S.rank.error=e.message||t().loadFail;renderRanking();
+  }else renderRankingSkeleton(e.message||t().loadFail);
  }
 }
 function renderRanking(){
@@ -15097,22 +15372,17 @@ function renderRanking(){
     ${rankListHTML([rk.me])}`:'';
  const seasonBanner=rk.season?seasonRewardHTML(rk):'';
  el.innerHTML=`<div class="list-page ranking-page fade">
-   ${rankHeroHTML(S.rankPeriod==='week'
+   ${rankHeroHTML((rk.period||S.rankPeriod)==='week'
      ?(S.lang==='ko'?'이번 주 로켓 선착으로 확보한 행성의 등급 점수로 겨룹니다. 발견만으로는 점수가 오르지 않습니다.'
        :'Ranked by grade points of planets won by first arrival this week. Discovery alone adds no points.')
      :t().rankSub,rows)}
-   <div class="rank-tabs" role="tablist">
-    <button data-rank-period="all" aria-selected="${S.rankPeriod==='all'}">${esc(ownT().rankAll)}</button>
-    <button data-rank-period="week" aria-selected="${S.rankPeriod==='week'}">${esc(ownT().rankWeek)}</button>
-   </div>
-   <div class="filter-bar" role="search"><div class="filter-row">
-    ${filterField('rankSearch',filterT().search,
-      `<input id="rankSearch" type="search" placeholder="${S.lang==='ko'?'탐사대장 이름 검색':'Search captain name'}" value="${esc(S.rankQ||'')}">`,'grow')}
-    ${rq?`<button type="button" class="btn filter-reset" id="rankReset">${esc(filterT().reset)}</button>`:''}
-   </div>${rq?`<div class="filter-meta"><span>${S.lang==='ko'?`검색 결과 ${filtered.length}명 / 불러온 ${rows.length}명${rk.hasMore?' · 더 보기를 누르면 검색 범위가 넓어집니다':''}`
-       :`${filtered.length} of ${rows.length} loaded captains${rk.hasMore?' · load more to widen the search':''}`}</span></div>`:''}</div>
-   ${rankSortHTML()}
-   ${(()=>{if((S.rankSort||'score')!=='score'||!rk.me||!rows.length)return'';
+   ${rankControlsHTML()}
+   ${rk.loading?`<div class="rank-loading" role="status"><i aria-hidden="true"></i><span>${esc(t().loading)}</span></div>`:''}
+   ${rk.error?`<div class="rank-loading" role="alert"><span>${esc(rk.error)}</span>
+     <button type="button" class="btn" id="rankRetry" style="margin-left:auto;min-height:40px;padding:8px 16px">${esc(t().retry)}</button></div>`:''}
+   ${rq?`<div class="filter-meta" style="margin-top:8px"><span>${S.lang==='ko'?`검색 결과 ${filtered.length}명 / 불러온 ${rows.length}명${rk.hasMore?' · 더 보기를 누르면 검색 범위가 넓어집니다':''}`
+       :`${filtered.length} of ${rows.length} loaded captains${rk.hasMore?' · load more to widen the search':''}`}</span></div>`:''}
+   ${(()=>{if((rk.sort||S.rankSort||'score')!=='score'||!rk.me||!rows.length)return'';
      const above=rows.filter(r=>r.rank<rk.me.rank).sort((a,b)=>b.rank-a.rank)[0];
      if(!above)return'';
      const gap=Math.max(0,(above.score||0)-(rk.me.score||0)+1);
@@ -15124,25 +15394,18 @@ function renderRanking(){
    ${rest.length||rk.hasMore?`<div class="rank-rest-head"><h2>${rq?(S.lang==='ko'?'검색 결과':'Search results'):esc(t().rankRest)}</h2><span>${rq?filtered.length+' / '+rows.length:esc(t().rankRestCount(rows.length,rk.total))}</span></div>
    ${rest.length?rankListHTML(rest):''}
    ${rk.hasMore?`<div class="actions rank-more"><button class="btn" id="rankMore" ${rk.busy?'disabled':''}>${rk.busy?t().loading:t().more+' ('+rows.length+(rk.total!=null?' / '+rk.total:'')+')'}</button></div>`:''}`:''}
-   ${S.rankPeriod==='week'?seasonBanner:''}
+   ${(rk.period||S.rankPeriod)==='week'?seasonBanner:''}
   </div>`;
  const more=$('rankMore');
  if(more)more.onclick=loadMoreRanking;
- bindFilterSearch('rankSearch',v=>{S.rankQ=v;renderRanking()});
- const rr=$('rankReset');if(rr)rr.onclick=()=>{S.rankQ='';renderRanking()};
- el.querySelectorAll('[data-rank-period]').forEach(b=>b.onclick=()=>{
-  if(S.rankPeriod!==b.dataset.rankPeriod){S.rankPeriod=b.dataset.rankPeriod;enterRanking()}
- });
- el.querySelectorAll('[data-rank-sort]').forEach(b=>b.onclick=()=>{
-  if((S.rankSort||'score')!==b.dataset.rankSort){S.rankSort=b.dataset.rankSort;enterRanking()}
- });
+ bindRankingControls(el);
 }
 async function loadMoreRanking(){
  const rk=S.rank;if(!rk||rk.busy||!rk.hasMore)return;
- const period=S.rankPeriod;
+ const period=rk.period||S.rankPeriod,sort=rk.sort||S.rankSort||'score';
  rk.busy=true;renderRanking();
  try{
-  const d=await api(`/api/leaderboard?limit=20&offset=${rk.rows.length}&period=${period}&sort=${S.rankSort||'score'}`);
+  const d=await api(`/api/leaderboard?limit=20&offset=${rk.rows.length}&period=${period}&sort=${sort}`);
   if(period!==S.rankPeriod||S.rank!==rk)return;
   const seen=new Set(rk.rows.map(r=>r.id));
   rk.rows.push(...(d.leaderboard||[]).filter(r=>!seen.has(r.id)));
@@ -18156,8 +18419,7 @@ function applyPendingStationAim(){
  S.pendingStationAim=null;
  scope.stationTarget=target;
  scope.locked=-1;scope.userAimed=false;scope.vx=scope.vy=0;
- scope.fly={x:wrapDeg(scope.field.ra-target.ra),
-  y:clamp(target.dec-scope.field.dec,-85-scope.field.dec,85-scope.field.dec)};
+ scopeFlyTo(target.ra,target.dec);
  scope.zoomTarget=clamp(Math.max(scope.zoomTarget,2),.5,scopeZoomMax());
  if(S.huntMode!=='aim'){S.huntMode='aim';renderHunt()}
  scrollHuntTo(document.querySelector('.scope-wrap'));

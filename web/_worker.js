@@ -4434,8 +4434,10 @@ async function settlePreviousSeason(env, nowMs = Date.now()) {
   }
 }
 
-/** GET /api/leaderboard?limit=&offset= — 기본 20, 상한 50. total·has_more·me(로그인 시 내 순위) 포함. */
-async function handleLeaderboard(request, env, url) {
+/** GET /api/leaderboard?limit=&offset= — 기본 20, 상한 50. total·has_more·me(로그인 시 내 순위) 포함.
+ * 지난 주 시즌 정산은 응답을 막지 않고 백그라운드(waitUntil)로 돌린다.
+ * 정산 조회 4회가 순차로 붙어 랭킹이 수 초씩 늦어지던 문제 방지. */
+async function handleLeaderboard(request, env, url, ctx) {
   const { limit, offset } = parseLimitOffset(url.searchParams);
   const period = url.searchParams.get('period') || 'all';
   if (!['all', 'week'].includes(period))
@@ -4454,8 +4456,19 @@ async function handleLeaderboard(request, env, url) {
   const boardSql = (period === 'week' ? LEADERBOARD_WEEKLY_SQL : LEADERBOARD_SQL)
     .replace('__RANK_ORDER__', RANK_ORDERS[sort]);
   const user = await currentUser(request, env);
-  // 지난 주 시즌 보상 lazy 정산 (실패해도 랭킹 조회는 계속된다)
-  const seasonPaid = await settlePreviousSeason(env);
+  // 지난 주 시즌 보상 lazy 정산: 캐시가 신선하면 그 값을, 아니면 백그라운드로 돌리고
+  // 이번 응답에는 캐시된 값(없으면 null)만 실어 랭킹 조회를 막지 않는다.
+  const prevWeek = previousSeasonInfo(Date.now());
+  const seasonCacheFresh = seasonSettledCache.weekStart === prevWeek.week_start
+    && Date.now() - seasonSettledCache.at < 60_000;
+  let seasonPaid = seasonSettledCache.weekStart === prevWeek.week_start
+    ? seasonSettledCache.info : null;
+  if (!seasonCacheFresh) {
+    const settle = settlePreviousSeason(env)
+      .catch(e => console.error('season settlement failed', e.message));
+    if (ctx?.waitUntil) ctx.waitUntil(settle);
+    else seasonPaid = await settle; // ctx 없는 환경(테스트 등)에서는 기존처럼 기다린다
+  }
   const [rows, meRows] = await Promise.all([
     sql(env, `${boardSql}
       SELECT * FROM ranked ORDER BY rank ASC LIMIT $1 OFFSET $2`, [limit + 1, offset]),
@@ -8359,7 +8372,7 @@ async function handleCollectionSets(request, env) {
 
 // ───────────────────────── 라우터 ─────────────────────────
 
-async function handleApi(request, env, url) {
+async function handleApi(request, env, url, ctx) {
   const path = url.pathname.replace(/\/+$/, '') || '/';
   const method = request.method;
   const planetMatch = path.match(/^\/api\/planets\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
@@ -8479,7 +8492,7 @@ async function handleApi(request, env, url) {
   const nicknameMatch = path.match(/^\/api\/planets\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/nickname$/i);
   if (method === 'POST' && nicknameMatch) return handleNickname(request, env, nicknameMatch[1]);
   if (method === 'GET' && planetMatch) return handlePlanet(request, env, planetMatch[1]);
-  if (method === 'GET' && path === '/api/leaderboard') return handleLeaderboard(request, env, url);
+  if (method === 'GET' && path === '/api/leaderboard') return handleLeaderboard(request, env, url, ctx);
   if (method === 'POST' && path === '/api/attendance') return handleAttendance(request, env);
   if (method === 'GET' && path === '/api/daily') return handleDaily(request, env);
   if (method === 'POST' && path === '/api/daily/claim') return handleDailyClaim(request, env);
@@ -8519,7 +8532,7 @@ async function handleApi(request, env, url) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) {
       if (request.method === 'OPTIONS') {
@@ -8533,7 +8546,7 @@ export default {
         });
       }
       try {
-        return await handleApi(request, env, url);
+        return await handleApi(request, env, url, ctx);
       } catch (e) {
         if (e instanceof HttpError) {
           return json({ error: e.code, message: e.message }, e.status);
