@@ -7978,7 +7978,13 @@ function updateReadout(){
  const lk=scope.locked>=0;if(el._locked!==lk){el._locked=lk;el.classList.toggle('locked',lk)}
 }
 let lastClueKey='';
-const SIG_COLORS=[['#9fe3f2','159,227,242'],['#dcbd85','220,189,133'],['#b3a1d6','179,161,214'],['#8fd6a8','143,214,168'],['#e8a2b8','232,162,184'],['#a8c8ec','168,200,236'],['#e6c98f','230,201,143']];
+/* 신호 뱃지 색상: 위치마다 고정하지 않고 스캔마다 랜덤 배정한다.
+   전부 밝은 파스텔 보석 톤이라 어두운 글자(뱃지)와 어두운 배경(상태·강도 바)
+   양쪽에서 대비 8:1 이상으로 읽힌다. 등급 칩 색은 등급 의미가 있어 건드리지 않는다. */
+const SIG_COLORS=[['#9fe3f2','159,227,242'],['#dcbd85','220,189,133'],['#b3a1d6','179,161,214'],['#8fd6a8','143,214,168'],
+ ['#e8a2b8','232,162,184'],['#a8c8ec','168,200,236'],['#f0b48a','240,180,138'],['#9fd8c9','159,216,201'],
+ ['#c3b2e8','195,178,232'],['#f2c6d8','242,198,216'],['#b8d98f','184,217,143'],['#8fc7e8','143,199,232'],
+ ['#e8b4a0','232,180,160'],['#a0e0d0','160,224,208'],['#d8c8f0','216,200,240'],['#f0d8a0','240,216,160']];
 /* 신호 코드명: A·B·C 고정 표기 대신 스캔마다 랜덤 코드(KX-48)를 부여한다.
    G(등급 G1~G10)·I·O(숫자 혼동)는 빼고, 한 스캔 안에서는 중복 없이,
    다시 스캔/섹터 변경 시에는 직전 스캔 코드와도 겹치지 않게 새로 뽑는다.
@@ -7996,10 +8002,34 @@ function makeSignalCode(used){
    +'-'+(10+signalCodeRandom(90))}while(used.has(code));
  used.add(code);return code;
 }
+/* 뱃지 색상은 신호 객체에 저장해 한 스캔 안에서는 재렌더링해도 그대로 유지되고,
+   다시 스캔/섹터 변경으로 새 신호가 오면 새로 뽑힌다. 한 스캔 안에서는 중복 없이,
+   직전 스캔의 같은 위치 색상과는 겹치지 않게 해 교체가 눈에 띄게 한다. */
+function assignSignalColors(signals){
+ const prev=(S.signals||[]).map(sg=>sg?.badgeColor?.[0]);
+ const pool=SIG_COLORS.map((_,i)=>i);
+ for(let i=pool.length-1;i>0;i--){const j=signalCodeRandom(i+1);[pool[i],pool[j]]=[pool[j],pool[i]]}
+ signals.forEach((sg,i)=>{
+  let at=pool.findIndex(ci=>SIG_COLORS[ci][0]!==prev[i]);
+  if(at<0)at=0;
+  sg.badgeColor=SIG_COLORS[pool.splice(at,1)[0]%SIG_COLORS.length];
+  if(!pool.length)pool.push(...SIG_COLORS.map((_,ci)=>ci));
+ });
+ return signals;
+}
+function ensureSignalColor(sg){
+ if(!sg)return SIG_COLORS[0];
+ if(!sg.badgeColor){
+  const used=new Set((S.signals||[]).map(x=>x?.badgeColor?.[0]).filter(Boolean));
+  const free=SIG_COLORS.filter(c=>!used.has(c[0]));
+  sg.badgeColor=(free.length?free:SIG_COLORS)[signalCodeRandom(free.length||SIG_COLORS.length)];
+ }
+ return sg.badgeColor;
+}
 function assignSignalCodes(signals){
  const used=new Set((S.signals||[]).map(sg=>sg?.codeName).filter(Boolean));
  signals.forEach(sg=>{sg.codeName=makeSignalCode(used)});
- return signals;
+ return assignSignalColors(signals);
 }
 function ensureSignalCode(sg){
  if(!sg)return '';
@@ -8009,7 +8039,7 @@ function ensureSignalCode(sg){
 }
 function sigLabel(i,sg=S.signals[i]){return ensureSignalCode(sg)||String(i+1)}
 function signalCardHTML(sg,i,revealed,status){
- const[sc,rgb]=SIG_COLORS[i%SIG_COLORS.length];
+ const[sc,rgb]=ensureSignalColor(sg);
  const code=sigLabel(i,sg);
  const stat=(label,val)=>`<span class="sig-stat"><label>${label}</label><b title="${esc(val)}">${esc(val)}</b></span>`;
  const cls='sig-card'+(scope.locked===i?' locked':scope.nearest===i&&S.huntMode==='aim'?' nearest':'');
