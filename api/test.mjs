@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import {
   durationHours, softCapHours, windowHours, propellantCost, routeFactor,
   voyageBaseSec, voyageDurationSec, rollVoyageEvent, VOYAGE_MIN_SEC, VOYAGE_MAX_SEC,
-  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL, stationListQuery, stationSupply, stationRepair, STATION_MAX_COUNT, stationBuildCost, pickActiveStation, angularSeparationDeg, stationProximityFactor, stationProximityCutPct, isTestAccountEmail,
+  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL, stationListQuery, stationSupply, stationRepair, STATION_MAX_COUNT, stationBuildCost, pickActiveStation, angularSeparationDeg, stationProximityFactor, stationProximityCutPct, isTestAccountEmail, sameWorldSql, isTestEmailSql, testAccountCleanupQueries, TEST_ACCOUNT_INACTIVE_HOURS,
   validateNoteInput, NOTE_MAX_LENGTH, NOTE_DAILY_SEND, NOTE_DAILY_RECEIVE,
   divisionForScore, guildGoalState, collectionSetState, setBonusForEquipped, voyageRiskLabel, streakMilestone,
   decideArrivals, rewardFor, hashPassword, verifyPassword, signJwt, verifyJwt,
@@ -1491,6 +1491,37 @@ check('test account email is explicit and ranking query excludes it', () => {
   assert.equal(isTestAccountEmail('space@example.com'), false);
   assert.ok(seasonRankingQuery('2026-01-01', '2026-01-08').query
     .includes("p.email NOT LIKE '%@test.first-light.invalid'"));
+});
+check('world separation sql matches exact test suffix per viewer', () => {
+  assert.ok(isTestEmailSql('p.email').includes("right(lower(p.email), 25) = '@test.first-light.invalid'"));
+  assert.ok(sameWorldSql('p.email', true).endsWith('= true)'));
+  assert.ok(sameWorldSql('p.email', false).endsWith('= false)'));
+  assert.ok(stationListQuery('', 'recent', '', true).text.includes('st.world_is_test = true'));
+  assert.ok(stationListQuery('', 'recent', '', false).text.includes('st.world_is_test = false'));
+  assert.ok(planetMarketListQuery(21, 0, { isTest: true }).query.includes('= true)'));
+  assert.ok(planetMarketListQuery(21, 0, { isTest: false }).query.includes('= false)'));
+});
+check('stale test cleanup targets only inactive test accounts and all related data', () => {
+  const qs = testAccountCleanupQueries();
+  const all = qs.map(q => q.query).join('\n');
+  assert.equal(TEST_ACCOUNT_INACTIVE_HOURS, 24);
+  assert.deepEqual(qs[1].params, [null, 24, 100]);
+  assert.ok(all.includes("right(lower(p.email), 25) = '@test.first-light.invalid'"));
+  assert.ok(all.includes('COALESCE(p.last_active_at, p.last_login_at, p.created_at)'));
+  assert.ok(all.includes('FOR UPDATE SKIP LOCKED'));
+  assert.ok(all.includes('NOT EXISTS (SELECT 1 FROM discoveries'));
+  for (const table of ['guilds','guild_posts','guild_members','claims','invite_rewards',
+    'feedback_reports','space_notes','guestbook_entries','follows','planet_trades',
+    'planet_offers','planet_listings','rocket_transfers','rocket_listings','missions',
+    'user_rockets','scan_sessions','capture_attempts','event_draws','wallets','ledger',
+    'user_telescopes','notifications','season_rewards','user_cosmetics','space_stations',
+    'celestial_bodies','profiles']) {
+    assert.ok(all.includes(table), table);
+  }
+  assert.ok(qs[qs.length - 1].query.includes('DELETE FROM profiles'));
+  const one = testAccountCleanupQueries({ onlyUserId: '00000000-0000-4000-8000-000000000001', limit: 1 });
+  assert.equal(one[1].params[0], '00000000-0000-4000-8000-000000000001');
+  assert.equal(one[1].params[2], 1);
 });
 console.log('station checks passed');
 

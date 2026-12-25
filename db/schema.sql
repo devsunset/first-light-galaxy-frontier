@@ -1684,3 +1684,24 @@ CREATE TABLE IF NOT EXISTS space_note_blocks (
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (blocker_id, blocked_id)
 );
+
+-- ── 테스트/실계정 세계 분리 ──
+-- 테스트 계정(@test.first-light.invalid)이 만든 정거장·탐사단·이론 천체는
+-- 실계정 세계 목록에 나오지 않고, 이름 유일성도 세계별로 따로 적용된다.
+ALTER TABLE celestial_bodies ADD COLUMN IF NOT EXISTS world_is_test boolean NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS celestial_bodies_world_sector_idx
+  ON celestial_bodies (world_is_test, sector_id, status);
+ALTER TABLE guilds ADD COLUMN IF NOT EXISTS world_is_test boolean NOT NULL DEFAULT false;
+UPDATE guilds g SET world_is_test = (right(lower(p.email), 25) = '@test.first-light.invalid')
+  FROM profiles p WHERE p.id = g.leader_id
+    AND g.world_is_test <> (right(lower(p.email), 25) = '@test.first-light.invalid');
+DROP INDEX IF EXISTS guilds_name_lower_key;
+CREATE UNIQUE INDEX IF NOT EXISTS guilds_world_name_lower_key
+  ON guilds (world_is_test, lower(name));
+ALTER TABLE space_stations ADD COLUMN IF NOT EXISTS world_is_test boolean NOT NULL DEFAULT false;
+UPDATE space_stations st SET world_is_test = (right(lower(p.email), 25) = '@test.first-light.invalid')
+  FROM profiles p WHERE p.id = st.owner_id
+    AND st.world_is_test <> (right(lower(p.email), 25) = '@test.first-light.invalid');
+DROP INDEX IF EXISTS space_stations_name_lower_key;
+CREATE UNIQUE INDEX IF NOT EXISTS space_stations_world_name_lower_key
+  ON space_stations (world_is_test, lower(name));

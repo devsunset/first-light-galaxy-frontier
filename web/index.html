@@ -7171,6 +7171,15 @@ header #authBtn .auth-initial-badge{position:absolute;left:-3px;top:-3px;z-index
  font-size:9px;font-weight:900;line-height:1;pointer-events:none;
  box-shadow:0 2px 5px rgba(0,0,0,.6),inset 0 1px 1px rgba(255,255,255,.65)}
 header #authBtn[data-auth-state="login"] svg{color:#aeb9c9;opacity:.85}
+/* 테스트 계정: 실계정(초록)과 다른 보라색 젬 + 하늘색 사람 아이콘 */
+header #authBtn[data-account-type="test"]{--gem1:#8b5cf6;--gem2:#5b21b6;--gem3:#2e1065;
+ --glow-rgb:167,139,250;--sparkle:#e9d5ff;color:#e0f2fe}
+header #authBtn[data-account-type="test"] .auth-person{color:#bae6fd;
+ filter:drop-shadow(0 1px 2px rgba(0,0,0,.9)) drop-shadow(0 0 7px rgba(56,189,248,.85))}
+header #authBtn[data-account-type="test"] .auth-initial-badge{
+ background:linear-gradient(160deg,#e9d5ff,#8b5cf6);color:#2e1065}
+header #authBtn[data-account-type="test"] .auth-state-badge.is-on{
+ background:radial-gradient(circle at 35% 30%,#e0f2fe,#38bdf8 58%,#0369a1);color:#082f49}
 
 /* 조준 전체화면 내 정거장: 아이콘 버튼 + 선택 패널.
    작은 조준경에서는 숨기고 전체화면에서만 왼쪽 위에 띄운다. */
@@ -7530,7 +7539,7 @@ impression:"데이터 기반 상상도",discovered:"실제 발견",
 methods:{"Transit":"통과","Radial Velocity":"시선속도","Microlensing":"미세중력렌즈","Imaging":"직접촬영","Transit Timing Variations":"통과시각변동"},
 rarity:{common:"일반",rare:"희귀",epic:"에픽",legendary:"전설"},
 login:"로그인",signup:"회원가입",logout:"로그아웃",email:"이메일",password:"비밀번호",captainName:"탐사대장 이름",
-authSub:"Google 계정으로 로그인하거나, 테스트 계정으로 바로 체험해 주세요. 포착·발사·이벤트 등 모든 기능은 로그인한 계정으로 진행됩니다.",googleSetup:"구글 로그인 설정 중입니다. 잠시 후 다시 시도해 주세요. 테스트 계정으로는 바로 체험할 수 있습니다.",
+authSub:"Google 계정으로 로그인하거나, 테스트 계정으로 바로 체험해 주세요. 테스트 계정은 로그아웃하면 데이터가 모두 삭제·초기화됩니다.",googleSetup:"구글 로그인 설정 중입니다. 잠시 후 다시 시도해 주세요. 테스트 계정으로는 바로 체험할 수 있습니다.",
 toSignup:"계정이 없나요? 회원가입",toLogin:"이미 계정이 있나요? 로그인",
 forgotPw:"비밀번호를 잊으셨나요?",forgotTitle:"비밀번호 찾기",forgotSubmit:"임시 비밀번호 발송",
 forgotSub:"가입하신 이메일로 임시 비밀번호를 보내드립니다. 로그인 후 새 비밀번호로 변경해 주세요.",
@@ -7709,7 +7718,7 @@ impression:"Artist's impression from data",discovered:"ACTUALLY DISCOVERED",
 methods:{"Transit":"Transit","Radial Velocity":"Radial Velocity","Microlensing":"Microlensing","Imaging":"Imaging","Transit Timing Variations":"Transit Timing Variations"},
 rarity:{common:"COMMON",rare:"RARE",epic:"EPIC",legendary:"LEGENDARY"},
 login:"LOG IN",signup:"SIGN UP",logout:"LOG OUT",email:"EMAIL",password:"PASSWORD",captainName:"CAPTAIN NAME",
-authSub:"Sign in with Google, or start right away with a test account. Capture, launch, events and every other feature run on a signed-in account.",googleSetup:"Google sign-in is being set up. Please try again shortly. A test account works right away.",
+authSub:"Sign in with Google, or start right away with a test account. Test account data is deleted and reset when you log out.",googleSetup:"Google sign-in is being set up. Please try again shortly. A test account works right away.",
 toSignup:"No account yet? Sign up",toLogin:"Already have an account? Log in",
 forgotPw:"Forgot your password?",forgotTitle:"RESET PASSWORD",forgotSubmit:"SEND TEMPORARY PASSWORD",
 forgotSub:"We will email a temporary password to your account address. Please change it after logging in.",
@@ -16775,7 +16784,7 @@ function updateHeaderControls(){
  if(auth){
   const koLang=S.lang==='ko';
   const label=S.user
-   ?(koLang?`${S.user.name||''} · 로그인 중 · 눌러서 로그아웃`:`${S.user.name||''} · Signed in · tap to log out`)
+   ?(koLang?`${S.user.name||''} · ${S.user.is_test?'테스트 계정 · ':''}로그인 중 · 눌러서 로그아웃`:`${S.user.name||''} · ${S.user.is_test?'Test account · ':''}Signed in · tap to log out`)
    :(koLang?'로그인 안 됨 · 로그인하기':'Signed out · Log in');
   if(S.user){
    const initial=esc((S.user.name||'?').trim().charAt(0).toUpperCase()||'?');
@@ -16785,6 +16794,7 @@ function updateHeaderControls(){
   }
   auth.setAttribute('aria-label',label);auth.title=label;
   auth.dataset.authState=S.user?'logout':'login';
+  auth.dataset.accountType=S.user?(S.user.is_test?'test':'real'):'guest';
  }
  if(lang){
   const target=S.lang==='ko'?'en':'ko';
@@ -17130,7 +17140,7 @@ async function onTestAuth(){
   authRequired=false;$('authModal').classList.remove('on','required');
   const me=await api('/api/auth/me').catch(()=>d);
   await afterLogin(me,!!d.is_new);
-  notice(S.lang==='ko'?`테스트 계정으로 로그인했습니다: ${me.name||d.name||''}`:`Signed in with a test account: ${me.name||d.name||''}`);
+  notice(S.lang==='ko'?`테스트 계정으로 로그인했습니다: ${me.name||d.name||''} · 로그아웃하면 데이터가 모두 삭제·초기화됩니다.`:`Signed in with a test account: ${me.name||d.name||''} · Logging out deletes and resets all test data.`);
  }catch(err){
   $('authMsg').textContent=err.message&&err.message.length<140?err.message:t().authPending;
  }finally{btn.disabled=false;btn.removeAttribute('aria-busy')}
@@ -17188,7 +17198,7 @@ function returnToBootScreen(){
 $('authBtn').onclick=async()=>{
  if(S.user){
   const ko=S.lang==='ko';
-  if(!await confirmDialog(ko?'로그아웃':'Log out',ko?'정말 로그아웃하시겠습니까?':'Are you sure you want to log out?',ko?'로그아웃':'Log out'))return;
+  if(!await confirmDialog(ko?'로그아웃':'Log out',ko?(S.user?.is_test?'로그아웃하면 테스트 계정 데이터가 모두 삭제·초기화됩니다. 정말 로그아웃하시겠습니까?':'정말 로그아웃하시겠습니까?'):(S.user?.is_test?'Logging out deletes and resets all test account data. Are you sure you want to log out?':'Are you sure you want to log out?'),ko?'로그아웃':'Log out'))return;
   try{await fetch('/api/auth/logout',{method:'POST'})}catch(e){}
   S.user=null;S.wallet=null;S.summary=null;S.enroute=[];S.mineCache=null;try{localStorage.removeItem('fl-enroute')}catch(e){}
   S.eventState=null;S.eventOdds=null;S.eventGradeOdds=null;S.eventPity=null;

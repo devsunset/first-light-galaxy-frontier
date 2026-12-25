@@ -1342,9 +1342,26 @@ async function currentUser(request, env) {
   // 선택 인증 경로에서도 식별하지 않는다. 이메일/이름은 DB 현재값을 쓴다.
   try {
     const rows = await sql(env,
-      `SELECT id, email, name, session_version FROM profiles WHERE id = $1`,
+      `SELECT id, email, name, session_version, last_active_at FROM profiles WHERE id = $1`,
       [payload.sub]);
     if (!rows.length || (int(rows[0].session_version) ?? 0) !== sv) return null;
+    // 테스트 계정 활동 시각: 비활성 자동 삭제 판정 기준. 1시간에 한 번만 갱신하고,
+    // 정리 작업과 경합해 계정이 먼저 삭제됐으면 세션을 무효로 본다.
+    if (isTestAccountEmail(rows[0].email)) {
+      const lastMs = rows[0].last_active_at ? new Date(rows[0].last_active_at).getTime() : 0;
+      if (!Number.isFinite(lastMs) || Date.now() - lastMs >= 3600_000) {
+        const touched = await sql(env,
+          `UPDATE profiles SET last_active_at = now()
+           WHERE id = $1
+             AND (last_active_at IS NULL OR last_active_at < now() - interval '1 hour')
+           RETURNING id`, [rows[0].id]);
+        if (!touched.length) {
+          const again = await sql(env,
+            `SELECT id FROM profiles WHERE id = $1`, [rows[0].id]);
+          if (!again.length) return null;
+        }
+      }
+    }
     return { id: rows[0].id, email: rows[0].email, name: rows[0].name, sv };
   } catch {
     return null;
@@ -1355,6 +1372,164 @@ export function isTestAccountEmail(email) {
   return String(email || '').toLowerCase().endsWith('@test.first-light.invalid');
 }
 export function isTestUser(user) { return isTestAccountEmail(user?.email); }
+export const TEST_EMAIL_SUFFIX = '@test.first-light.invalid';
+/** SQL: 이메일이 테스트 세계인지. 접미사 정확 일치만 인정한다. */
+export function isTestEmailSql(emailExpr) {
+  return `(right(lower(${emailExpr}), ${TEST_EMAIL_SUFFIX.length}) = '${TEST_EMAIL_SUFFIX}')`;
+}
+/** SQL: 해당 이메일이 viewer 세계(테스트/실계정)와 같은지 */
+export function sameWorldSql(emailExpr, viewerIsTest) {
+  return `(${isTestEmailSql(emailExpr)} = ${viewerIsTest ? 'true' : 'false'})`;
+}
+export const TEST_ACCOUNT_INACTIVE_HOURS = 24;
+export const TEST_ACCOUNT_CLEANUP_BATCH = 100;
+
+/**
+ * 비활성 테스트 계정 정리 쿼리 (단일 트랜잭션 배치로 실행).
+ * - 대상: @test.first-light.invalid 이면서 마지막 활동이 기준 시간을 넘긴 계정만.
+ *   최근 활동한(활성 세션) 계정은 제외한다. onlyUserId를 주면 그 계정만
+ *   (로그아웃 즉시 삭제용, 비활성 조건 없이) 대상으로 한다.
+ * - 발견 기록은 append-only라 지울 수 없어, 발견 기록이 있는 계정은 제외한다
+ *   (테스트 계정은 발견이 차단돼 있어 정상 경로에서는 생기지 않는다).
+ * - 관련 데이터는 전부 지우되, 실계정 상대의 자산·기록은 보존한다:
+ *   탐사단장 승계, 탐사권 해제, 신고·편지의 상대 기록 유지 등.
+ */
+export function testAccountCleanupQueries({ inactiveHours = TEST_ACCOUNT_INACTIVE_HOURS,
+  limit = TEST_ACCOUNT_CLEANUP_BATCH, onlyUserId = null } = {}) {
+  const hours = Math.min(24 * 365, Math.max(1, Math.trunc(Number(inactiveHours)) || TEST_ACCOUNT_INACTIVE_HOURS));
+  const batch = Math.min(500, Math.max(1, Math.trunc(Number(limit)) || TEST_ACCOUNT_CLEANUP_BATCH));
+  const stale = `(SELECT id FROM stale_test_accounts)`;
+  const q = (query, params = []) => ({ query, params });
+  return [
+    q(`CREATE TEMP TABLE stale_test_accounts (id uuid PRIMARY KEY) ON COMMIT DROP`),
+    q(`INSERT INTO stale_test_accounts (id)
+       SELECT p.id FROM profiles p
+       WHERE ${isTestEmailSql('p.email')}
+         AND ($1::uuid IS NOT NULL AND p.id = $1
+              OR $1::uuid IS NULL
+                 AND COALESCE(p.last_active_at, p.last_login_at, p.created_at)
+                     < now() - ($2::int * interval '1 hour'))
+         AND NOT EXISTS (SELECT 1 FROM discoveries d WHERE d.discoverer_id = p.id)
+       ORDER BY COALESCE(p.last_active_at, p.last_login_at, p.created_at) ASC
+       LIMIT $3
+       FOR UPDATE SKIP LOCKED`, [onlyUserId, hours, batch]),
+    // 탐사단: 남은 단원에게 단장 승계 (세계도 승계자 기준으로 맞춤)
+    q(`UPDATE guilds g
+       SET leader_id = succ.user_id, world_is_test = succ.is_test
+       FROM (SELECT DISTINCT ON (gm.guild_id) gm.guild_id, gm.user_id,
+                    ${isTestEmailSql('p.email')} AS is_test
+             FROM guild_members gm JOIN profiles p ON p.id = gm.user_id
+             WHERE gm.user_id NOT IN ${stale}
+             ORDER BY gm.guild_id,
+                      (${isTestEmailSql('p.email')} = (SELECT world_is_test FROM guilds WHERE id = gm.guild_id)) DESC,
+                      gm.joined_at ASC) succ
+       WHERE g.id = succ.guild_id AND g.leader_id IN ${stale}`),
+    q(`UPDATE guild_members gm SET role = 'leader'
+       FROM guilds g
+       WHERE g.id = gm.guild_id AND gm.user_id = g.leader_id
+         AND g.leader_id NOT IN ${stale}`),
+    // 승계자 없는 탐사단만 해체 (단원·게시글은 CASCADE)
+    q(`DELETE FROM guilds WHERE leader_id IN ${stale}`),
+    q(`DELETE FROM guild_posts WHERE author_id IN ${stale}`),
+    q(`DELETE FROM guild_members WHERE user_id IN ${stale}`),
+    // 탐사권: 소유 해제, 최초 도착자 표기만 제거
+    q(`UPDATE claims SET
+         owner_id = CASE WHEN owner_id IN ${stale} THEN NULL ELSE owner_id END,
+         first_arrival_id = CASE WHEN first_arrival_id IN ${stale} THEN NULL ELSE first_arrival_id END,
+         status = CASE WHEN owner_id IN ${stale} THEN 'discovered_unclaimed' ELSE status END,
+         claimed_at = CASE WHEN owner_id IN ${stale} THEN NULL ELSE claimed_at END,
+         nickname = CASE WHEN owner_id IN ${stale} THEN NULL ELSE nickname END,
+         outpost_level = CASE WHEN owner_id IN ${stale} THEN 0 ELSE outpost_level END,
+         maintenance_due_at = CASE WHEN owner_id IN ${stale} THEN NULL ELSE maintenance_due_at END,
+         updated_at = now()
+       WHERE owner_id IN ${stale} OR first_arrival_id IN ${stale}`),
+    q(`UPDATE profiles SET invited_by = NULL WHERE invited_by IN ${stale}`),
+    q(`DELETE FROM invite_rewards WHERE invitee_id IN ${stale} OR inviter_id IN ${stale}`),
+    q(`DELETE FROM feedback_reports WHERE user_id IN ${stale}`),
+    // 유리병 편지: 내 편지 삭제, 받은 편지는 다시 떠다니게, 답장 부모 연결 해제
+    q(`DELETE FROM space_note_reports
+       WHERE reporter_id IN ${stale}
+          OR note_id IN (SELECT id FROM space_notes WHERE author_id IN ${stale})`),
+    q(`DELETE FROM space_note_blocks WHERE blocker_id IN ${stale} OR blocked_id IN ${stale}`),
+    q(`UPDATE space_notes SET parent_id = NULL
+       WHERE parent_id IN (SELECT id FROM space_notes WHERE author_id IN ${stale})`),
+    q(`UPDATE space_notes SET recipient_id = NULL, status = 'floating',
+         delivered_at = NULL, read_at = NULL
+       WHERE recipient_id IN ${stale} AND author_id NOT IN ${stale}
+         AND status IN ('delivered', 'read')`),
+    q(`DELETE FROM space_notes WHERE author_id IN ${stale}`),
+    q(`DELETE FROM guestbook_entries WHERE profile_id IN ${stale} OR author_id IN ${stale}`),
+    q(`DELETE FROM follows WHERE follower_id IN ${stale} OR followee_id IN ${stale}`),
+    // 거래: 기록·제안·등록 삭제 (상대 자산 자체는 건드리지 않는다)
+    q(`DELETE FROM planet_trades WHERE seller_id IN ${stale} OR buyer_id IN ${stale}`),
+    q(`UPDATE planet_trades SET discoverer_id = NULL WHERE discoverer_id IN ${stale}`),
+    q(`DELETE FROM planet_offers WHERE buyer_id IN ${stale} OR seller_id IN ${stale}`),
+    q(`DELETE FROM planet_listings WHERE seller_id IN ${stale}`),
+    q(`UPDATE planet_listings SET buyer_id = NULL WHERE buyer_id IN ${stale}`),
+    q(`DELETE FROM rocket_transfers WHERE from_user_id IN ${stale} OR to_user_id IN ${stale}`),
+    q(`DELETE FROM rocket_listings
+       WHERE seller_id IN ${stale}
+          OR user_rocket_id IN (SELECT id FROM user_rockets WHERE user_id IN ${stale})`),
+    q(`UPDATE rocket_listings SET buyer_id = NULL WHERE buyer_id IN ${stale}`),
+    // 미션·로켓 부속 기록
+    q(`DELETE FROM arrival_attempts
+       WHERE mission_id IN (SELECT id FROM missions WHERE user_id IN ${stale})`),
+    q(`DELETE FROM mission_events
+       WHERE mission_id IN (SELECT id FROM missions WHERE user_id IN ${stale})`),
+    q(`UPDATE mission_events SET user_id = NULL WHERE user_id IN ${stale}`),
+    q(`DELETE FROM missions WHERE user_id IN ${stale}`),
+    q(`DELETE FROM rocket_enhance_attempts
+       WHERE user_id IN ${stale}
+          OR user_rocket_id IN (SELECT id FROM user_rockets WHERE user_id IN ${stale})`),
+    q(`DELETE FROM rocket_crafts
+       WHERE user_id IN ${stale}
+          OR user_rocket_id IN (SELECT id FROM user_rockets WHERE user_id IN ${stale})`),
+    q(`DELETE FROM event_rocket_grants
+       WHERE user_id IN ${stale}
+          OR user_rocket_id IN (SELECT id FROM user_rockets WHERE user_id IN ${stale})`),
+    q(`UPDATE user_rockets SET crafted_by = NULL
+       WHERE crafted_by IN ${stale} AND user_id NOT IN ${stale}`),
+    q(`DELETE FROM user_rockets WHERE user_id IN ${stale}`),
+    // 개인 데이터 전부
+    q(`DELETE FROM scan_sessions WHERE user_id IN ${stale}`),
+    q(`DELETE FROM capture_attempts WHERE user_id IN ${stale}`),
+    q(`DELETE FROM event_draws WHERE user_id IN ${stale}`),
+    q(`DELETE FROM event_ticket_grants WHERE user_id IN ${stale}`),
+    q(`DELETE FROM event_state WHERE user_id IN ${stale}`),
+    q(`DELETE FROM reward_grants WHERE user_id IN ${stale}`),
+    q(`DELETE FROM attendance WHERE user_id IN ${stale}`),
+    q(`DELETE FROM inventory WHERE user_id IN ${stale}`),
+    q(`DELETE FROM ledger WHERE user_id IN ${stale}`),
+    q(`DELETE FROM wallets WHERE user_id IN ${stale}`),
+    q(`DELETE FROM user_telescopes WHERE user_id IN ${stale}`),
+    q(`DELETE FROM user_energy WHERE user_id IN ${stale}`),
+    q(`DELETE FROM user_achievements WHERE user_id IN ${stale}`),
+    q(`DELETE FROM user_equipment WHERE user_id IN ${stale}`),
+    q(`DELETE FROM user_blueprints WHERE user_id IN ${stale}`),
+    q(`DELETE FROM notifications WHERE user_id IN ${stale}`),
+    q(`DELETE FROM season_rewards WHERE user_id IN ${stale}`),
+    q(`DELETE FROM user_cosmetics WHERE user_id IN ${stale}`),
+    q(`DELETE FROM space_stations WHERE owner_id IN ${stale}`),
+    // 테스트 세계 이론 천체 중 오래되고 아무 기록도 없는 것 정리
+    q(`DELETE FROM celestial_bodies b
+       WHERE b.world_is_test = true
+         AND b.created_at < now() - interval '24 hours'
+         AND NOT EXISTS (SELECT 1 FROM discoveries d WHERE d.body_id = b.id)
+         AND NOT EXISTS (SELECT 1 FROM claims c WHERE c.body_id = b.id)
+         AND NOT EXISTS (SELECT 1 FROM missions m WHERE m.body_id = b.id)
+         AND NOT EXISTS (SELECT 1 FROM scan_sessions ss
+                         WHERE ss.expires_at > now()
+                           AND b.id = ANY(ss.signal_body_ids))`),
+    q(`DELETE FROM profiles WHERE id IN ${stale} RETURNING id`),
+  ];
+}
+
+/** 오래된 테스트 계정 자동 정리. 삭제한 계정 수를 반환한다. */
+export async function cleanupStaleTestAccounts(env, opts = {}) {
+  const results = await sqlBatch(env, testAccountCleanupQueries(opts));
+  return results[results.length - 1]?.length ?? 0;
+}
+
 async function requireUser(request, env) {
   const user = await currentUser(request, env);
   if (!user) throw new HttpError(401, 'unauthorized', '로그인이 필요합니다.');
@@ -1506,9 +1681,11 @@ async function applyInviteReward(env, inviteeId, refCode) {
   const code = normalizeInviteCode(refCode);
   if (!code) return null;
   try {
-    const rows = await sql(env, `SELECT id, name FROM profiles WHERE invite_code = $1`, [code]);
+    const rows = await sql(env, `SELECT id, name, email FROM profiles WHERE invite_code = $1`, [code]);
     const inviter = rows[0];
     if (!inviter || inviter.id === inviteeId) return null;
+    // 세계 분리: 테스트 계정 초대 코드는 실계정 보상에 쓸 수 없다.
+    if (isTestAccountEmail(inviter.email)) return null;
     // 부계정 파밍 상한: 초대자당 보상 최대 20회 (이메일 인증이 없어 완전 차단은 불가)
     const ins = await sql(env,
       `INSERT INTO invite_rewards (invitee_id, inviter_id)
@@ -1717,7 +1894,7 @@ async function handleGoogleAuth(request, env) {
 /* 테스트 계정 체험: 게스트 시뮬레이션 대신 실제 로그인 세션을 발급한다.
    포착·발사·이벤트 등 모든 기능이 일반 계정과 같은 서버 경로를 탄다.
    초대 보상은 주지 않아 테스트 계정으로 초대 파밍을 할 수 없다. */
-async function handleTestAuth(request, env) {
+async function handleTestAuth(request, env, ctx) {
   rateLimit('test-auth:' + (request.headers.get('CF-Connecting-IP') || 'local'), 60, 3600_000);
   /* 테스트 계정은 세션 전용이다. 로그인할 때마다 새 계정을 발급해
      재화 차감·장비·정거장 등 모든 상태가 그 세션에만 유지되고,
@@ -1731,8 +1908,8 @@ async function handleTestAuth(request, env) {
   const passwordHash = await hashPassword(
     generateTempPassword() + generateTempPassword(), pbkdf2Iterations(env));
   const batch = await sqlBatch(env, [
-    { query: `INSERT INTO profiles (id, email, password_hash, name)
-              VALUES ($1,$2,$3,$4)
+    { query: `INSERT INTO profiles (id, email, password_hash, name, last_login_at, last_active_at)
+              VALUES ($1,$2,$3,$4,now(),now())
               RETURNING id, email, name, session_version`,
       params: [profileId, email, passwordHash, name] },
     { query: `INSERT INTO wallets (user_id) VALUES ($1) ON CONFLICT DO NOTHING`, params: [profileId] },
@@ -1749,10 +1926,13 @@ async function handleTestAuth(request, env) {
     userId: profile.id, amount: SIGNUP_BONUS.tickets, source: 'signup',
     key: `event-ticket:signup:${profile.id}`,
   });
-  const inviteCode = await ensureInviteCode(env, profile.id).catch(() => null);
   const cookie = await sessionCookie(env, profile, request);
+  // 새 테스트 세션이 생길 때마다 오래된 비활성 테스트 계정을 자동 정리한다.
+  const cleanup = cleanupStaleTestAccounts(env)
+    .catch(e => console.error('test account cleanup failed', e.message));
+  if (ctx?.waitUntil) ctx.waitUntil(cleanup); else await cleanup;
   return json({ id: profile.id, email: profile.email, name: profile.name,
-    invite_code: inviteCode, is_new: true, is_test: true },
+    invite_code: null, is_new: true, is_test: true },
     201, { 'Set-Cookie': cookie });
 }
 
@@ -1901,7 +2081,7 @@ async function handleMe(request, env) {
   await ensureStarterTopup(env, user.id).catch(e =>
     console.error('starter topup failed', e.message));
   // 지난 주 시즌 보상 lazy 정산: 지갑 조회 전에 돌려 보상이 바로 보이게 한다
-  const seasonPaid = await settlePreviousSeason(env);
+  const seasonPaid = isTestUser(user) ? null : await settlePreviousSeason(env);
   const [profiles, wallets, eventStates] = await sqlBatch(env, [
     { query: `SELECT id, email, name, created_at, must_change_password, title_id, invite_code, cosmetics_equipped FROM profiles WHERE id = $1`, params: [user.id] },
     { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`, params: [user.id] },
@@ -1924,7 +2104,7 @@ async function handleMe(request, env) {
     is_admin: isAdminUser(
       { email: profiles[0].email, name: profiles[0].name }, env),
     notifications_unread: await unreadNotificationCount(env, user.id),
-    invite_code: profiles[0].invite_code || await ensureInviteCode(env, user.id).catch(() => null),
+    invite_code: isTestUser(user) ? null : (profiles[0].invite_code || await ensureInviteCode(env, user.id).catch(() => null)),
     cosmetics_equipped: parseJsonObject(profiles[0].cosmetics_equipped),
   });
 }
@@ -2504,7 +2684,7 @@ export function tempBand(k, clueLevel = 1) {
 }
 
 /** 이론 천체를 DB에 실체화한다 (발견/소유/거래가 실측과 동일하게 동작하도록). */
-async function materializeTheoretical(env, sector, count, gradeBias = 1) {
+async function materializeTheoretical(env, sector, count, gradeBias = 1, isTest = false) {
   // 후보를 넉넉히 생성한 뒤 신호 등급 목표 가중치로 뽑는다 (후보 자체는 DB에 남기지 않음).
   // 생성 원분포는 고등급이 흔하므로(G7+ 13~36%) 가중 선택이 희소성을 만든다.
   const poolSize = Math.max(64, count * 16);
@@ -2524,17 +2704,17 @@ async function materializeTheoretical(env, sector, count, gradeBias = 1) {
           radius_earth, mass_earth, orbital_period_days, eq_temp_k, discovery_year,
           discovery_method, discovery_facility, system_star_count, system_planet_count,
           host_teff_k, host_radius_solar, host_mass_solar, rarity_score, rarity_tier,
-          sector_id, visual_seed, origin, gen_seed, gen_version, raw_json, status)
+          sector_id, visual_seed, origin, gen_seed, gen_version, raw_json, status, world_is_test)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
-               $21,$22,$23,$24,$25,$26,$27,$28::jsonb,'released')
+               $21,$22,$23,$24,$25,$26,$27,$28::jsonb,'released',$29)
        ON CONFLICT (source, source_id) DO UPDATE SET updated_at = now()
        RETURNING id, distance_ly, eq_temp_k, discovery_method, origin, rarity_score, ra, dec`,
-      [g.source, g.source_id, g.name, g.host_name, g.ra, g.dec, g.distance_pc, g.distance_ly,
+      [g.source, isTest ? `test:${g.source_id}` : g.source_id, g.name, g.host_name, g.ra, g.dec, g.distance_pc, g.distance_ly,
        g.radius_earth, g.mass_earth, g.orbital_period_days, g.eq_temp_k, g.discovery_year,
        g.discovery_method, g.discovery_facility, g.system_star_count, g.system_planet_count,
        g.host_teff_k, g.host_radius_solar, g.host_mass_solar, g.rarity_score, g.rarity_tier,
        g.sector_id, g.visual_seed, g.origin, g.gen_seed, g.gen_version,
-       JSON.stringify({ host_spectral_type: g.host_spectral_type, gen_version: g.gen_version })]);
+       JSON.stringify({ host_spectral_type: g.host_spectral_type, gen_version: g.gen_version }), isTest]);
     out.push(rows[0]);
   }
   return out;
@@ -2781,6 +2961,7 @@ async function handleScan(request, env) {
   }
   // 실측 신호: 미발견 우선, 부족하면 탐사권 미확보로 채운다 (경주 합류).
   // 그래도 부족하면 이론 신호로 채워 스캔이 절대 마르지 않게 한다.
+  const testWorld = isTestUser(user);
   let rows = [];
   if (plan.observedCount > 0) {
     // 후보 풀을 넉넉히 가져와 신호 등급 목표 가중치로 뽑는다.
@@ -2790,8 +2971,9 @@ async function handleScan(request, env) {
       `SELECT b.id, b.distance_ly, b.eq_temp_k, b.discovery_method, b.origin, b.rarity_score, b.ra, b.dec
        FROM celestial_bodies b
        WHERE b.sector_id = $1 AND b.status = 'released' AND b.origin = 'observed'
-         AND NOT EXISTS (SELECT 1 FROM discoveries d WHERE d.body_id = b.id)
-       ORDER BY random() LIMIT $2`, [sector, poolLimit]);
+         AND b.world_is_test = false
+         AND ($3::boolean OR NOT EXISTS (SELECT 1 FROM discoveries d WHERE d.body_id = b.id))
+       ORDER BY random() LIMIT $2`, [sector, poolLimit, testWorld]);
     rows = pickSignalsByGrade(pool, plan.observedCount, gradeBias, sector, Math.random,
       weeklyEvent().id === 'signal_surge' ? 1.8 : 1);
     if (rows.length < plan.observedCount) {
@@ -2799,8 +2981,9 @@ async function handleScan(request, env) {
         `SELECT b.id, b.distance_ly, b.eq_temp_k, b.discovery_method, b.origin, b.rarity_score, b.ra, b.dec
          FROM celestial_bodies b JOIN claims c ON c.body_id = b.id
          WHERE b.sector_id = $1 AND b.status = 'released' AND b.origin = 'observed'
-           AND c.owner_id IS NULL
-         ORDER BY random() LIMIT $2`, [sector, poolLimit]);
+           AND b.world_is_test = false
+           AND ($3::boolean OR c.owner_id IS NULL)
+         ORDER BY random() LIMIT $2`, [sector, poolLimit, testWorld]);
       const seen = new Set(rows.map(r => r.id));
       const extra = pickSignalsByGrade(
         extraPool.filter(r => !seen.has(r.id)),
@@ -2811,7 +2994,7 @@ async function handleScan(request, env) {
   }
   const theoreticalNeeded = plan.signalCount - rows.length;
   if (theoreticalNeeded > 0) {
-    rows = rows.concat(await materializeTheoretical(env, sector, theoreticalNeeded, gradeBias));
+    rows = rows.concat(await materializeTheoretical(env, sector, theoreticalNeeded, gradeBias, testWorld));
   }
   // 실측/이론이 섞여 보이도록 셔플 (신호 단계에서는 출처를 숨긴다)
   for (let i = rows.length - 1; i > 0; i--) {
@@ -2823,6 +3006,7 @@ async function handleScan(request, env) {
     `DELETE FROM celestial_bodies b
      WHERE b.id IN (SELECT id FROM celestial_bodies
                     WHERE origin = 'theoretical'
+                      AND world_is_test = ${testWorld ? 'true' : 'false'}
                       AND created_at < now() - interval '30 days'
                     LIMIT 500)
        AND NOT EXISTS (SELECT 1 FROM discoveries d WHERE d.body_id = b.id)
@@ -2865,7 +3049,7 @@ function titleOut(titleId) {
   const d = titleId ? achievementDef(titleId) : null;
   return d ? { id: d.id, title_ko: d.title_ko, title_en: d.title_en } : null;
 }
-async function planetDetail(env, bodyId, viewerId) {
+async function planetDetail(env, bodyId, viewerId, viewerIsTest = false) {
   const rows = await sql(env,
     `SELECT b.*, d.discoverer_id, d.discovered_at, d.window_ends_at,
             dp.name AS discoverer_name,
@@ -2882,21 +3066,36 @@ async function planetDetail(env, bodyId, viewerId) {
      WHERE b.id = $1`, [bodyId]);
   if (!rows.length) return null;
   const r = rows[0];
+  // 세계 분리: 테스트 세계 천체는 실계정에게 없고, 테스트 계정에게는
+  // 실계정 세계의 발견·소유·항행 기록이 보이지 않는다.
+  if (r.world_is_test && !viewerIsTest) return null;
+  if (viewerIsTest && !r.world_is_test) {
+    r.discoverer_id = null; r.discoverer_name = null; r.discovered_at = null;
+    r.window_ends_at = null; r.owner_id = null; r.owner_name = null;
+    r.claimed_at = null; r.claim_status = null; r.nickname = null;
+    r.first_arrival_name = null; r.outpost_level = 0;
+    r.discoverer_title_id = null; r.owner_title_id = null;
+  }
   const [enroute, chronicle] = await sqlBatch(env, [
     { query: `SELECT m.id, m.user_id, p.name AS captain_name, m.launched_at, m.eta_at,
                      ur.tier AS rocket_tier
               FROM missions m JOIN profiles p ON p.id = m.user_id
               LEFT JOIN user_rockets ur ON ur.id = m.user_rocket_id
               WHERE m.body_id = $1 AND m.status = 'enroute'
+                AND ${sameWorldSql('p.email', viewerIsTest)}
               ORDER BY m.eta_at ASC LIMIT 5`, params: [bodyId] },
     // 연대기: 발견·발사·도착·별칭 변경·탐사권 거래가 mission_events에 쌓인다.
     // 별칭 이력이 잘리지 않도록 넉넉히 가져온다.
     { query: `SELECT e.event_type, e.created_at, p.name AS captain_name, e.payload
               FROM mission_events e LEFT JOIN profiles p ON p.id = e.user_id
-              WHERE e.body_id = $1 ORDER BY e.created_at ASC, e.id ASC LIMIT 200`, params: [bodyId] },
+              WHERE e.body_id = $1
+                AND (p.id IS NULL OR ${sameWorldSql('p.email', viewerIsTest)})
+              ORDER BY e.created_at ASC, e.id ASC LIMIT 200`, params: [bodyId] },
   ]);
   const enrouteCount = await sql(env,
-    `SELECT count(*)::int AS n FROM missions WHERE body_id = $1 AND status = 'enroute'`, [bodyId]);
+    `SELECT count(*)::int AS n FROM missions m JOIN profiles p ON p.id = m.user_id
+     WHERE m.body_id = $1 AND m.status = 'enroute'
+       AND ${sameWorldSql('p.email', viewerIsTest)}`, [bodyId]);
   const chronicleOut = chronicle.map(e => ({
     event_type: e.event_type, created_at: e.created_at,
     captain_name: e.captain_name,
@@ -3018,11 +3217,13 @@ async function handleDiscover(request, env) {
   }
 
   const bodies = await sql(env,
-    `SELECT b.id, b.rarity_tier, b.rarity_score, b.discovery_method,
+    `SELECT b.id, b.rarity_tier, b.rarity_score, b.discovery_method, b.world_is_test,
             d.discoverer_id AS existing_discoverer
      FROM celestial_bodies b LEFT JOIN discoveries d ON d.body_id = b.id
      WHERE b.id = $1`, [bodyId]);
-  if (!bodies.length) throw new HttpError(404, 'planet_not_found', '행성을 찾을 수 없습니다.');
+  if (!bodies.length || (bodies[0].world_is_test && !isTestUser(user))) {
+    throw new HttpError(404, 'planet_not_found', '행성을 찾을 수 없습니다.');
+  }
   const planet = bodies[0];
 
   const telescope = await equippedTelescope(env, user.id);
@@ -3122,7 +3323,7 @@ async function handleDiscover(request, env) {
   }
   if (isTestUser(user)) {
     /* 체험 전용: 포착 연출은 보여주되 발견·소유 기록과 보상은 남기지 않는다. */
-    const detail = await planetDetail(env, bodyId, user.id);
+    const detail = await planetDetail(env, bodyId, user.id, isTestUser(user));
     return json({ ...detail, success: true, success_rate: rate, signal_grade: grade,
       energy: await currentEnergy(env, user.id), is_first_discoverer: false,
       test_mode: true, tickets_spent: 0, tickets_granted: 0,
@@ -3178,7 +3379,7 @@ async function handleDiscover(request, env) {
     ticketsGranted = tg?.granted ?? 0;
   }
   await settleBody(env, bodyId);
-  const detail = await planetDetail(env, bodyId, user.id);
+  const detail = await planetDetail(env, bodyId, user.id, isTestUser(user));
   const ticketRows = await sql(env,
     `SELECT tickets FROM event_state WHERE user_id = $1`, [user.id]).catch(() => []);
   return json({ ...detail, success: true, success_rate: rate, signal_grade: grade,
@@ -3248,7 +3449,7 @@ async function handleRockets(request, env) {
               FROM rocket_defs ORDER BY tier` },
     { query: `SELECT ur.id, ur.tier, ur.status, ur.cooldown_until, ur.durability, ur.enhance_level,
                      rd.name_ko, rd.name_en,
-                     cp.name AS crafted_by_name,
+                     CASE WHEN cp.id IS NOT NULL AND ${sameWorldSql('cp.email', isTestUser(user))} THEN cp.name ELSE NULL END AS crafted_by_name,
                      rl.id AS listing_id, rl.price_credits AS listing_price,
                      ${ROCKET_VARIANT_COLS},
                      ${ROCKET_STATS_SQL}
@@ -3440,7 +3641,7 @@ async function handleMarketList(request, env, url) {
                      rl.created_at AS listing_created_at, sp.name AS seller_name,
                      ur.id, ur.tier, ur.status, ur.cooldown_until, ur.durability,
                      rd.name_ko, rd.name_en,
-                     cp.name AS crafted_by_name,
+                     CASE WHEN cp.id IS NOT NULL AND ${sameWorldSql('cp.email', isTestUser(user))} THEN cp.name ELSE NULL END AS crafted_by_name,
                      ${ROCKET_VARIANT_COLS},
                      ${ROCKET_STATS_SQL}
               FROM rocket_listings rl
@@ -3450,9 +3651,10 @@ async function handleMarketList(request, env, url) {
               JOIN profiles sp ON sp.id = rl.seller_id
               LEFT JOIN profiles cp ON cp.id = ur.crafted_by
               WHERE rl.status = 'active'
+                AND ${sameWorldSql('sp.email', isTestUser(user))}
               ORDER BY rl.created_at DESC, rl.id DESC LIMIT $1 OFFSET $2`,
       params: [limit + 1, offset] },
-    { query: `SELECT count(*)::int AS n FROM rocket_listings WHERE status = 'active'` },
+    { query: `SELECT count(*)::int AS n FROM rocket_listings rl JOIN profiles sp ON sp.id = rl.seller_id WHERE rl.status = 'active' AND ${sameWorldSql('sp.email', isTestUser(user))}` },
     { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`,
       params: [user.id] },
   ]);
@@ -3523,6 +3725,12 @@ const BUY_ERRORS = {
 async function handleMarketBuy(request, env, listingId) {
   const user = await requireUser(request, env);
   rateLimit('market-buy:' + user.id, 30, 3600_000);
+  const seller = await sql(env,
+    `SELECT sp.email FROM rocket_listings rl JOIN profiles sp ON sp.id = rl.seller_id
+     WHERE rl.id = $1`, [listingId]);
+  if (!seller.length || isTestAccountEmail(seller[0].email) !== isTestUser(user)) {
+    throw new HttpError(404, 'listing_not_found', '등록을 찾을 수 없습니다.');
+  }
   let rows;
   try {
     rows = await sql(env,
@@ -3598,19 +3806,21 @@ async function handleLaunch(request, env) {
     });
   }
 
-  await settleBody(env, bodyId);
+  if (!isTestUser(user)) await settleBody(env, bodyId);
 
   const rows = await sql(env,
-    `SELECT b.id, b.name, b.distance_ly, b.rarity_tier, b.rarity_score, b.ra, b.dec,
+    `SELECT b.id, b.name, b.distance_ly, b.rarity_tier, b.rarity_score, b.ra, b.dec, b.world_is_test,
             d.discoverer_id, d.window_ends_at,
             c.owner_id, c.status AS claim_status, c.nickname
      FROM celestial_bodies b
      LEFT JOIN discoveries d ON d.body_id = b.id
      LEFT JOIN claims c ON c.body_id = b.id
      WHERE b.id = $1`, [bodyId]);
-  if (!rows.length) throw new HttpError(404, 'planet_not_found', '행성을 찾을 수 없습니다.');
-  const planet = rows[0];
   const testMode = isTestUser(user);
+  if (!rows.length || (rows[0].world_is_test && !testMode)) {
+    throw new HttpError(404, 'planet_not_found', '행성을 찾을 수 없습니다.');
+  }
+  const planet = rows[0];
   if (!testMode && !planet.discoverer_id) throw new HttpError(409, 'undiscovered', '아직 발견되지 않은 행성입니다. 먼저 신호를 분석하세요.');
   if (!testMode && planet.owner_id) throw new HttpError(409, 'already_claimed', '이미 탐사권이 확보된 행성입니다.');
   const now = new Date();
@@ -4235,14 +4445,14 @@ async function handleNickname(request, env, bodyId) {
           JSON.stringify({ nickname: v.nickname, previous: rows[0].prev_nickname || null })] },
     ]);
   }
-  const detail = await planetDetail(env, bodyId, user.id);
+  const detail = await planetDetail(env, bodyId, user.id, isTestUser(user));
   return json({ ok: true, nickname: v.nickname, nickname_by: v.nickname ? user.name : null, ...detail });
 }
 
 async function handlePlanet(request, env, bodyId) {
   const user = await currentUser(request, env);
-  await settleBody(env, bodyId).catch(() => {});
-  const detail = await planetDetail(env, bodyId, user?.id || null);
+  if (!isTestUser(user)) await settleBody(env, bodyId).catch(() => {});
+  const detail = await planetDetail(env, bodyId, user?.id || null, isTestUser(user));
   if (!detail) throw new HttpError(404, 'planet_not_found', '행성을 찾을 수 없습니다.');
   return json(detail);
 }
@@ -4261,7 +4471,7 @@ const LEADERBOARD_SQL = `
            (SELECT count(*)::int FROM user_rockets ur WHERE ur.user_id = p.id) AS rockets,
            (SELECT count(*)::int FROM user_telescopes ut WHERE ut.user_id = p.id) AS telescopes
     FROM profiles p
-    WHERE p.email NOT LIKE '%@test.first-light.invalid'
+    WHERE __WORLD__
   ), ranked AS (
     SELECT *, ROW_NUMBER() OVER (
              ORDER BY __RANK_ORDER__
@@ -4299,7 +4509,7 @@ const LEADERBOARD_WEEKLY_SQL = `
            (SELECT count(*)::int FROM user_rockets ur WHERE ur.user_id = p.id) AS rockets,
            (SELECT count(*)::int FROM user_telescopes ut WHERE ut.user_id = p.id) AS telescopes
     FROM profiles p
-    WHERE p.email NOT LIKE '%@test.first-light.invalid'
+    WHERE __WORLD__
   ), ranked AS (
     SELECT *, ROW_NUMBER() OVER (
              ORDER BY __RANK_ORDER__
@@ -4597,9 +4807,10 @@ async function handleLeaderboard(request, env, url, ctx) {
   };
   if (!RANK_ORDERS[sort])
     throw new HttpError(400, 'bad_sort', '정렬은 점수·보유 행성·발견·도착 승리·로켓·망원경 중에서 골라 주세요.');
-  const boardSql = (period === 'week' ? LEADERBOARD_WEEKLY_SQL : LEADERBOARD_SQL)
-    .replace('__RANK_ORDER__', RANK_ORDERS[sort]);
   const user = await currentUser(request, env);
+  const boardSql = (period === 'week' ? LEADERBOARD_WEEKLY_SQL : LEADERBOARD_SQL)
+    .replace('__RANK_ORDER__', RANK_ORDERS[sort])
+    .replace('__WORLD__', sameWorldSql('p.email', isTestUser(user)));
   // 지난 주 시즌 보상 lazy 정산: 캐시가 신선하면 그 값을, 아니면 백그라운드로 돌리고
   // 이번 응답에는 캐시된 값(없으면 null)만 실어 랭킹 조회를 막지 않는다.
   const prevWeek = previousSeasonInfo(Date.now());
@@ -4607,7 +4818,7 @@ async function handleLeaderboard(request, env, url, ctx) {
     && Date.now() - seasonSettledCache.at < 60_000;
   let seasonPaid = seasonSettledCache.weekStart === prevWeek.week_start
     ? seasonSettledCache.info : null;
-  if (!seasonCacheFresh) {
+  if (!seasonCacheFresh && !isTestUser(user)) {
     const settle = settlePreviousSeason(env)
       .catch(e => console.error('season settlement failed', e.message));
     if (ctx?.waitUntil) ctx.waitUntil(settle);
@@ -4624,7 +4835,7 @@ async function handleLeaderboard(request, env, url, ctx) {
   let total = rows.length ? int(rows[0].total)
     : (meRows.length ? int(meRows[0].total) : null);
   if (total === null) {
-    const counts = await sql(env, `SELECT count(*)::int AS n FROM profiles WHERE email NOT LIKE '%@test.first-light.invalid'`);
+    const counts = await sql(env, `SELECT count(*)::int AS n FROM profiles WHERE ${sameWorldSql('email', isTestUser(user))}`);
     total = counts[0]?.n ?? 0;
   }
   return json({
@@ -5443,7 +5654,8 @@ async function handleProfileName(request, env) {
   const name = sanitizeCaptainName(raw, user.email, env);
   if (!name) throw new HttpError(400, 'bad_name', '사용할 수 없는 별명입니다. 다른 별명을 입력해 주세요.');
   const dup = await sql(env,
-    `SELECT id FROM profiles WHERE lower(name) = lower($1) AND id <> $2 LIMIT 1`, [name, user.id]);
+    `SELECT id FROM profiles WHERE lower(name) = lower($1) AND id <> $2
+       AND ${sameWorldSql('email', isTestUser(user))} LIMIT 1`, [name, user.id]);
   if (dup.length) throw new HttpError(409, 'name_taken', '이미 사용 중인 별명입니다. 다른 별명을 입력해 주세요.');
   const rows = await sql(env,
     `UPDATE profiles SET name = $2 WHERE id = $1 RETURNING id, email, name`, [user.id, name]);
@@ -6085,7 +6297,7 @@ const PLANET_LISTING_SELECT = `
   LEFT JOIN profiles dp ON dp.id = d.discoverer_id`;
 
 export function planetMarketListQuery(limit, offset, opts = {}) {
-  const where = [`pl.status = 'active'`];
+  const where = [`pl.status = 'active'`, sameWorldSql('sp.email', !!opts.isTest)];
   const params = [];
   const q = String(opts.q || '').trim().slice(0, 60);
   if (q) {
@@ -6127,12 +6339,14 @@ async function handlePlanetMarketList(request, env, url) {
     rarity: url.searchParams.get('rarity') || '',
     origin: url.searchParams.get('origin') || '',
     sort: url.searchParams.get('sort') || 'recent',
+    isTest: isTestUser(user),
   });
   const [rows, counts] = await sqlBatch(env, [
     q,
     { query: `SELECT count(*)::int AS n FROM planet_listings pl
               JOIN claims c ON c.body_id = pl.body_id AND c.owner_id = pl.seller_id
-              WHERE pl.status = 'active'` },
+              JOIN profiles sp ON sp.id = pl.seller_id
+              WHERE pl.status = 'active' AND ${sameWorldSql('sp.email', isTestUser(user))}` },
   ]);
   const page = rows.slice(0, limit);
   return json({
@@ -6237,6 +6451,12 @@ async function handlePlanetMarketBuy(request, env, listingId) {
   if (isTestUser(user)) throw new HttpError(403, 'test_account',
     '테스트 계정은 기능 체험 전용이라 행성을 소유할 수 없습니다.');
   rateLimit('planet-market-buy:' + user.id, 30, 3600_000);
+  const seller = await sql(env,
+    `SELECT sp.email FROM planet_listings pl JOIN profiles sp ON sp.id = pl.seller_id
+     WHERE pl.id = $1`, [listingId]);
+  if (!seller.length || isTestAccountEmail(seller[0].email) !== isTestUser(user)) {
+    throw new HttpError(404, 'listing_not_found', '등록을 찾을 수 없습니다.');
+  }
   const trade = await runPlanetTrade(env,
     `SELECT * FROM buy_planet_listing($1, $2)`, [listingId, user.id]);
   return json({
@@ -6304,11 +6524,15 @@ async function handlePlanetOfferCreate(request, env) {
       `제안 가격은 크레딧 ${PLANET_PRICE_MIN.toLocaleString()}개부터 ${PLANET_PRICE_MAX.toLocaleString()}개 사이의 정수로 정해 주세요.`);
   }
   const found = await sql(env,
-    `SELECT b.name AS planet_name, c.owner_id, c.nickname
+    `SELECT b.name AS planet_name, c.owner_id, c.nickname, op.email AS owner_email
      FROM celestial_bodies b LEFT JOIN claims c ON c.body_id = b.id
+     LEFT JOIN profiles op ON op.id = c.owner_id
      WHERE b.id = $1`, [bodyId]);
   if (!found.length) throw new HttpError(404, 'planet_not_found', '행성을 찾을 수 없습니다.');
   const planet = found[0];
+  if (planet.owner_id && isTestAccountEmail(planet.owner_email) !== isTestUser(user)) {
+    throw new HttpError(404, 'planet_not_found', '행성을 찾을 수 없습니다.');
+  }
   if (!planet.owner_id) {
     throw new HttpError(409, 'not_claimed',
       '아직 탐사권이 확보되지 않은 행성입니다. 먼저 도착 경주에 참여해 보세요.');
@@ -6357,9 +6581,11 @@ async function handlePlanetOffersList(request, env, url) {
     : { limit: 50, offset: 0 };
   const [incoming, outgoing] = await sqlBatch(env, [
     { query: `${PLANET_OFFER_SELECT} WHERE o.seller_id = $1
+                AND ${sameWorldSql('bp.email', isTestUser(user))}
               ORDER BY o.created_at DESC, o.id DESC LIMIT $2 OFFSET $3`,
       params: [user.id, limit + 1, offset] },
     { query: `${PLANET_OFFER_SELECT} WHERE o.buyer_id = $1
+                AND ${sameWorldSql('sp.email', isTestUser(user))}
               ORDER BY o.created_at DESC, o.id DESC LIMIT $2 OFFSET $3`,
       params: [user.id, limit + 1, offset] },
   ]);
@@ -6400,10 +6626,18 @@ async function handlePlanetOfferAccept(request, env, offerId) {
 async function handlePlanetOfferResolve(request, env, offerId, action) {
   const user = await requireUser(request, env);
   const rows = await sql(env,
-    `SELECT id, buyer_id, seller_id, status FROM planet_offers WHERE id = $1`,
+    `SELECT o.id, o.buyer_id, o.seller_id, o.status,
+            bp.email AS buyer_email, sp.email AS seller_email
+     FROM planet_offers o
+     JOIN profiles bp ON bp.id = o.buyer_id
+     JOIN profiles sp ON sp.id = o.seller_id
+     WHERE o.id = $1`,
     [offerId]);
   if (!rows.length) throw new HttpError(404, 'offer_not_found', '제안을 찾을 수 없습니다.');
   const offer = rows[0];
+  if (isTestAccountEmail(offer.buyer_email) !== isTestAccountEmail(offer.seller_email)) {
+    throw new HttpError(404, 'offer_not_found', '제안을 찾을 수 없습니다.');
+  }
   if (action === 'reject' && offer.seller_id !== user.id) {
     throw new HttpError(403, 'not_seller', '탐사권 보유자만 제안을 거절하실 수 있습니다.');
   }
@@ -6426,6 +6660,7 @@ async function handlePlanetOfferResolve(request, env, offerId, action) {
 
 /** GET /api/planets/:id/trades — 탐사권 시세 히스토리 */
 async function handlePlanetTrades(request, env, bodyId, url) {
+  const viewer = await currentUser(request, env);
   const { limit, offset } = parseLimitOffset(url.searchParams,
     { defaultLimit: 50, maxLimit: 100 });
   const [planets, trades, counts] = await sqlBatch(env, [
@@ -6438,10 +6673,12 @@ async function handlePlanetTrades(request, env, bodyId, url) {
               JOIN profiles sp ON sp.id = t.seller_id
               JOIN profiles bp ON bp.id = t.buyer_id
               WHERE t.body_id = $1
+                AND ${sameWorldSql('sp.email', isTestUser(viewer))}
+                AND ${sameWorldSql('bp.email', isTestUser(viewer))}
               ORDER BY t.created_at DESC, t.id DESC
               LIMIT $2 OFFSET $3`,
       params: [bodyId, limit + 1, offset] },
-    { query: `SELECT count(*)::int AS n FROM planet_trades WHERE body_id = $1`,
+    { query: `SELECT count(*)::int AS n FROM planet_trades t JOIN profiles sp ON sp.id = t.seller_id JOIN profiles bp ON bp.id = t.buyer_id WHERE t.body_id = $1 AND ${sameWorldSql('sp.email', isTestUser(viewer))} AND ${sameWorldSql('bp.email', isTestUser(viewer))}`,
       params: [bodyId] },
   ]);
   if (!planets.length) throw new HttpError(404, 'planet_not_found', '행성을 찾을 수 없습니다.');
@@ -6490,16 +6727,18 @@ async function handleUserProfile(request, env, targetId, url) {
                      (SELECT COALESCE(sum(${PLANET_SCORE_SQL}), 0)::int
                         FROM claims c JOIN celestial_bodies b ON b.id = c.body_id
                        WHERE c.owner_id = p.id) AS score
-              FROM profiles p WHERE p.id = $1`, params: [targetId] },
+              FROM profiles p WHERE p.id = $1 AND ${sameWorldSql('p.email', isTestUser(viewer))}`, params: [targetId] },
     { query: `SELECT
-                (SELECT count(*)::int FROM follows WHERE followee_id = $1) AS followers,
-                (SELECT count(*)::int FROM follows WHERE follower_id = $1) AS following,
+                (SELECT count(*)::int FROM follows f JOIN profiles fp ON fp.id = f.follower_id
+                  WHERE f.followee_id = $1 AND ${sameWorldSql('fp.email', isTestUser(viewer))}) AS followers,
+                (SELECT count(*)::int FROM follows f JOIN profiles fp ON fp.id = f.followee_id
+                  WHERE f.follower_id = $1 AND ${sameWorldSql('fp.email', isTestUser(viewer))}) AS following,
                 EXISTS (SELECT 1 FROM follows
                          WHERE follower_id = $2 AND followee_id = $1) AS is_following`,
       params: [targetId, viewer?.id ?? null] },
     { query: `SELECT g.id, g.author_id, g.message, g.created_at, ap.name AS author_name
               FROM guestbook_entries g JOIN profiles ap ON ap.id = g.author_id
-              WHERE g.profile_id = $1
+              WHERE g.profile_id = $1 AND ${sameWorldSql('ap.email', isTestUser(viewer))}
               ORDER BY g.created_at DESC, g.id DESC LIMIT $2 OFFSET $3`,
       params: [targetId, limit + 1, offset] },
   ]);
@@ -6535,7 +6774,7 @@ async function handleFollowToggle(request, env, targetId) {
     throw new HttpError(400, 'bad_request', '자기 자신은 팔로우하실 수 없습니다.');
   }
   const found = await sql(env,
-    `SELECT id, name FROM profiles WHERE id = $1`, [targetId]);
+    `SELECT id, name FROM profiles WHERE id = $1 AND ${sameWorldSql('email', isTestUser(user))}`, [targetId]);
   if (!found.length) throw new HttpError(404, 'user_not_found', '탐사대장을 찾을 수 없습니다.');
   const removed = await sql(env,
     `DELETE FROM follows WHERE follower_id = $1 AND followee_id = $2
@@ -6559,8 +6798,10 @@ async function handleFollowToggle(request, env, targetId) {
     }
   }
   const counts = await sql(env,
-    `SELECT (SELECT count(*)::int FROM follows WHERE followee_id = $1) AS followers,
-            (SELECT count(*)::int FROM follows WHERE follower_id = $1) AS following_count`,
+    `SELECT (SELECT count(*)::int FROM follows f JOIN profiles fp ON fp.id = f.follower_id
+              WHERE f.followee_id = $1 AND ${sameWorldSql('fp.email', isTestUser(user))}) AS followers,
+            (SELECT count(*)::int FROM follows f JOIN profiles fp ON fp.id = f.followee_id
+              WHERE f.follower_id = $1 AND ${sameWorldSql('fp.email', isTestUser(user))}) AS following_count`,
     [targetId]);
   return json({
     ok: true, following,
@@ -6577,7 +6818,7 @@ async function handleGuestbookCreate(request, env, targetId) {
   const v = validateGuestbookMessage(body.message);
   if (!v.ok) throw new HttpError(400, 'bad_message', v.error);
   const found = await sql(env,
-    `SELECT id, name FROM profiles WHERE id = $1`, [targetId]);
+    `SELECT id, name FROM profiles WHERE id = $1 AND ${sameWorldSql('email', isTestUser(user))}`, [targetId]);
   if (!found.length) throw new HttpError(404, 'user_not_found', '탐사대장을 찾을 수 없습니다.');
   const rows = await sql(env,
     `INSERT INTO guestbook_entries (profile_id, author_id, message)
@@ -6807,6 +7048,7 @@ async function handleAdminReports(request, env, url) {
     { query: `${REPORT_SELECT}
               WHERE ($1 = '' OR fr.status = $1)
                 AND ($2 = '' OR fr.category = $2)
+                AND (p.id IS NULL OR ${sameWorldSql('p.email', false)})
                 AND ($3::text IS NULL OR fr.title ILIKE $3 OR fr.body ILIKE $3
                      OR p.name ILIKE $3 OR p.email ILIKE $3 OR fr.guest_name ILIKE $3)
               ORDER BY (fr.status = 'received') DESC,
@@ -6818,10 +7060,11 @@ async function handleAdminReports(request, env, url) {
               LEFT JOIN profiles p ON p.id = fr.user_id
               WHERE ($1 = '' OR fr.status = $1)
                 AND ($2 = '' OR fr.category = $2)
+                AND (p.id IS NULL OR ${sameWorldSql('p.email', false)})
                 AND ($3::text IS NULL OR fr.title ILIKE $3 OR fr.body ILIKE $3
                      OR p.name ILIKE $3 OR p.email ILIKE $3 OR fr.guest_name ILIKE $3)`,
       params: [status, category, like] },
-    { query: `SELECT status, count(*)::int AS n FROM feedback_reports GROUP BY status`,
+    { query: `SELECT fr.status, count(*)::int AS n FROM feedback_reports fr LEFT JOIN profiles p ON p.id = fr.user_id WHERE p.id IS NULL OR ${sameWorldSql('p.email', false)} GROUP BY fr.status`,
       params: [] },
   ]);
   const page = rows.slice(0, limit);
@@ -6842,7 +7085,9 @@ async function handleReportDetail(request, env, reportId) {
   const user = await requireUser(request, env);
   const admin = isAdminUser(user, env);
   const rows = await sql(env, `${REPORT_SELECT} WHERE fr.id = $1`, [reportId]);
-  if (!rows.length || (!admin && rows[0].user_id !== user.id)) {
+  if (!rows.length || (!admin && rows[0].user_id !== user.id)
+      || (admin && rows[0].user_id !== user.id
+          && isTestAccountEmail(rows[0].author_email))) {
     throw new HttpError(404, 'report_not_found', '신고를 찾을 수 없습니다.');
   }
   return json({
@@ -6859,7 +7104,9 @@ async function handleReportUpdate(request, env, reportId) {
   const v = validateReportUpdate(body);
   if (!v.ok) throw new HttpError(400, 'bad_report_update', v.error);
   const before = await sql(env,
-    `SELECT id, user_id, title, status, admin_reply FROM feedback_reports WHERE id = $1`,
+    `SELECT fr.id, fr.user_id, fr.title, fr.status, fr.admin_reply
+     FROM feedback_reports fr LEFT JOIN profiles p ON p.id = fr.user_id
+     WHERE fr.id = $1 AND (p.id IS NULL OR ${sameWorldSql('p.email', false)})`,
     [reportId]);
   if (!before.length) throw new HttpError(404, 'report_not_found', '신고를 찾을 수 없습니다.');
   const prev = before[0];
@@ -6904,7 +7151,11 @@ async function handleReportUpdate(request, env, reportId) {
 async function handleReportDelete(request, env, reportId) {
   await requireAdmin(request, env);
   const rows = await sql(env,
-    `DELETE FROM feedback_reports WHERE id = $1 RETURNING id`, [reportId]);
+    `DELETE FROM feedback_reports fr
+     WHERE fr.id = $1
+       AND NOT EXISTS (SELECT 1 FROM profiles p WHERE p.id = fr.user_id
+                       AND ${isTestEmailSql('p.email')})
+     RETURNING fr.id`, [reportId]);
   if (!rows.length) throw new HttpError(404, 'report_not_found', '신고를 찾을 수 없습니다.');
   return json({ ok: true, id: reportId });
 }
@@ -7320,8 +7571,8 @@ async function handleShop(request, env) {
     pass = { ...season, points: act.points, activity: act,
              reached_tier: passTierForPoints(act.points), claimed_tiers: claimed };
     invite = {
-      code: profRows[0]?.invite_code || await ensureInviteCode(env, user.id).catch(() => null),
-      invited_count: int(inviteRows[0]?.n) ?? 0,
+      code: isTestUser(user) ? null : (profRows[0]?.invite_code || await ensureInviteCode(env, user.id).catch(() => null)),
+      invited_count: isTestUser(user) ? 0 : (int(inviteRows[0]?.n) ?? 0),
       reward: INVITE_REWARD,
     };
   }
@@ -7649,7 +7900,9 @@ const GUILD_WEEKLY_SCORE_SQL = `
      + (SELECT count(*) FROM missions m
          WHERE m.user_id = gm.user_id AND m.status = 'arrived_won'
            AND m.arrived_at >= ${WEEK_START_SQL}) * 25
-   ), 0)::int FROM guild_members gm WHERE gm.guild_id = g.id)`;
+   ), 0)::int FROM guild_members gm JOIN profiles mp ON mp.id = gm.user_id
+     WHERE gm.guild_id = g.id
+       AND ${isTestEmailSql('mp.email')} = g.world_is_test)`;
 
 
 function stationOut(r, myId) {
@@ -7671,7 +7924,7 @@ const STATION_SELECT = `SELECT st.*, p.name AS owner_name
   FROM space_stations st JOIN profiles p ON p.id = st.owner_id`;
 
 /** 정거장 공개 목록 조회 조건: 이름·소개 검색, 단계 필터, 단계/최신/발사순 정렬 */
-export function stationListQuery(qRaw, sortRaw, levelRaw) {
+export function stationListQuery(qRaw, sortRaw, levelRaw, isTest = false) {
   const q = String(qRaw || '').trim().slice(0, 40);
   const like = q ? `%${q.replace(/[%_\\]/g, '\\$&')}%` : null;
   const levelNum = Number(levelRaw);
@@ -7684,6 +7937,7 @@ export function stationListQuery(qRaw, sortRaw, levelRaw) {
     text: `${STATION_SELECT}
        WHERE ($1::text IS NULL OR st.name ILIKE $1 OR st.motto ILIKE $1)
          AND ($2::int IS NULL OR st.level = $2)
+         AND st.world_is_test = ${isTest ? 'true' : 'false'}
        ORDER BY ${sort} LIMIT 100`,
     params: [like, level],
   };
@@ -7693,7 +7947,7 @@ export function stationListQuery(qRaw, sortRaw, levelRaw) {
 async function handleStations(request, env, url) {
   const user = await optionalUser(request, env);
   const query = stationListQuery(url.searchParams.get('q'),
-    url.searchParams.get('sort'), url.searchParams.get('level'));
+    url.searchParams.get('sort'), url.searchParams.get('level'), isTestUser(user));
   let list = [], mine = null, mineStations = [], wallet = null;
   try {
     list = await sql(env, query.text, query.params);
@@ -7790,8 +8044,8 @@ async function handleStationBuild(request, env) {
            AND (SELECT count(*) FROM space_stations WHERE owner_id = $1) = $9
          RETURNING user_id
        ), st AS (
-         INSERT INTO space_stations (owner_id, name, motto, level, orbit_ra, orbit_dec, is_active)
-         SELECT $1, $2, $3, 1, $7, $8, ($9 = 0) FROM paid
+         INSERT INTO space_stations (owner_id, name, motto, level, orbit_ra, orbit_dec, is_active, world_is_test)
+         SELECT $1, $2, $3, 1, $7, $8, ($9 = 0), $10 FROM paid
          RETURNING id
        ), led AS (
          INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
@@ -7805,7 +8059,7 @@ async function handleStationBuild(request, env) {
               CASE WHEN (SELECT id FROM st) IS NULL
                    THEN fl_fail('station_build_failed') ELSE 1 END AS ok`,
       [user.id, v.name, v.motto, cost.credits, cost.data_shards, cost.propellant, ra, dec,
-       existing]);
+       existing, isTestUser(user)]);
   } catch (e) {
     if (e.pgCode === '23505') {
       throw new HttpError(409, 'name_taken',
@@ -8018,10 +8272,13 @@ async function handleGuilds(request, env, url) {
   const like = q ? `%${q.replace(/[%_\\]/g, '\\$&')}%` : null;
   const list = await sql(env,
     `SELECT g.*, lp.name AS leader_name,
-            (SELECT count(*)::int FROM guild_members gm WHERE gm.guild_id = g.id) AS member_count,
+            (SELECT count(*)::int FROM guild_members gm JOIN profiles mp ON mp.id = gm.user_id
+              WHERE gm.guild_id = g.id
+                AND ${isTestEmailSql('mp.email')} = g.world_is_test) AS member_count,
             ${GUILD_WEEKLY_SCORE_SQL} AS weekly_score
      FROM guilds g LEFT JOIN profiles lp ON lp.id = g.leader_id
      WHERE ($1::text IS NULL OR g.name ILIKE $1)
+       AND g.world_is_test = ${isTestUser(user) ? 'true' : 'false'}
      ORDER BY weekly_score DESC, member_count DESC, g.created_at ASC
      LIMIT 50`, [like]);
   let mine = null;
@@ -8039,11 +8296,11 @@ async function handleGuilds(request, env, url) {
                         WHERE m.user_id = gm.user_id AND m.status = 'arrived_won'
                           AND m.arrived_at >= ${WEEK_START_SQL}) * 25 AS weekly_points
                   FROM guild_members gm JOIN profiles p ON p.id = gm.user_id
-                  WHERE gm.guild_id = $1
+                  WHERE gm.guild_id = $1 AND ${sameWorldSql('p.email', isTestUser(user))}
                   ORDER BY weekly_points DESC, gm.joined_at ASC`, params: [gid] },
         { query: `SELECT gp.id, gp.body, gp.created_at, gp.author_id, p.name AS author_name
                   FROM guild_posts gp JOIN profiles p ON p.id = gp.author_id
-                  WHERE gp.guild_id = $1
+                  WHERE gp.guild_id = $1 AND ${sameWorldSql('p.email', isTestUser(user))}
                   ORDER BY gp.created_at DESC LIMIT 30`, params: [gid] },
       ]);
       mine = {
@@ -8088,8 +8345,8 @@ async function handleGuildCreate(request, env) {
            AND NOT EXISTS (SELECT 1 FROM guild_members WHERE user_id = $1)
          RETURNING user_id
        ), g AS (
-         INSERT INTO guilds (name, emblem, motto, leader_id)
-         SELECT $2, $3, $5, $1 FROM paid
+         INSERT INTO guilds (name, emblem, motto, leader_id, world_is_test)
+         SELECT $2, $3, $5, $1, $6 FROM paid
          RETURNING id, name, emblem, motto, leader_id, created_at
        ), m AS (
          INSERT INTO guild_members (user_id, guild_id, role)
@@ -8103,7 +8360,7 @@ async function handleGuildCreate(request, env) {
        SELECT (SELECT id FROM g) AS id,
               CASE WHEN (SELECT id FROM g) IS NULL
                    THEN fl_fail('guild_create_failed') ELSE 1 END AS ok`,
-      [user.id, v.name, v.emblem, GUILD_CREATE_COST, v.motto]);
+      [user.id, v.name, v.emblem, GUILD_CREATE_COST, v.motto, isTestUser(user)]);
   } catch (e) {
     if (e.pgCode === '23505') {
       throw new HttpError(409, 'name_taken', '이미 사용 중인 탐사단 이름입니다.');
@@ -8126,7 +8383,8 @@ async function handleGuildJoin(request, env, guildId) {
       `WITH ins AS (
          INSERT INTO guild_members (user_id, guild_id, role)
          SELECT $1, $2, 'member'
-         WHERE EXISTS (SELECT 1 FROM guilds WHERE id = $2)
+         WHERE EXISTS (SELECT 1 FROM guilds WHERE id = $2
+                       AND world_is_test = ${isTestUser(user) ? 'true' : 'false'})
            AND (SELECT count(*) FROM guild_members WHERE guild_id = $2) < ${GUILD_MAX_MEMBERS}
          ON CONFLICT (user_id) DO NOTHING
          RETURNING guild_id
@@ -8140,7 +8398,8 @@ async function handleGuildJoin(request, env, guildId) {
     const [mem, g] = await sqlBatch(env, [
       { query: `SELECT guild_id FROM guild_members WHERE user_id = $1`, params: [user.id] },
       { query: `SELECT (SELECT count(*)::int FROM guild_members WHERE guild_id = $1) AS n
-                FROM guilds WHERE id = $1`, params: [guildId] },
+                FROM guilds WHERE id = $1
+                  AND world_is_test = ${isTestUser(user) ? 'true' : 'false'}`, params: [guildId] },
     ]);
     if (mem.length) throw new HttpError(409, 'already_in_guild', '이미 탐사단에 소속되어 있습니다.');
     if (!g.length) throw new HttpError(404, 'guild_not_found', '탐사단을 찾을 수 없습니다.');
@@ -8169,8 +8428,11 @@ async function handleGuildLeave(request, env) {
   const gid = mem[0].guild_id;
   await sql(env, `DELETE FROM guild_members WHERE user_id = $1`, [user.id]);
   const rest = await sql(env,
-    `SELECT user_id FROM guild_members WHERE guild_id = $1
-     ORDER BY joined_at ASC LIMIT 1`, [gid]);
+    `SELECT gm.user_id, p.email FROM guild_members gm
+     JOIN profiles p ON p.id = gm.user_id
+     WHERE gm.guild_id = $1
+     ORDER BY (${isTestEmailSql('p.email')} = $2) DESC, gm.joined_at ASC LIMIT 1`,
+    [gid, isTestUser(user)]);
   if (!rest.length) {
     await sql(env, `DELETE FROM guilds WHERE id = $1`, [gid]);
     return json({ ok: true, disbanded: true });
@@ -8179,8 +8441,8 @@ async function handleGuildLeave(request, env) {
     await sqlBatch(env, [
       { query: `UPDATE guild_members SET role = 'leader' WHERE user_id = $1`,
         params: [rest[0].user_id] },
-      { query: `UPDATE guilds SET leader_id = $2 WHERE id = $1`,
-        params: [gid, rest[0].user_id] },
+      { query: `UPDATE guilds SET leader_id = $2, world_is_test = $3 WHERE id = $1`,
+        params: [gid, rest[0].user_id, isTestAccountEmail(rest[0].email)] },
     ]);
     await notify(env, {
       userId: rest[0].user_id, kind: 'guild_leader',
@@ -8202,7 +8464,9 @@ async function handleGuildPostCreate(request, env) {
     throw new HttpError(400, 'bad_post', '게시글은 1~500자로 작성해 주세요.');
   }
   const mem = await sql(env,
-    `SELECT guild_id FROM guild_members WHERE user_id = $1`, [user.id]);
+    `SELECT gm.guild_id FROM guild_members gm JOIN guilds g ON g.id = gm.guild_id
+     WHERE gm.user_id = $1 AND g.world_is_test = $2`,
+    [user.id, isTestUser(user)]);
   if (!mem.length) throw new HttpError(403, 'not_in_guild', '탐사단에 가입해야 글을 쓸 수 있습니다.');
   const rows = await sql(env,
     `INSERT INTO guild_posts (guild_id, author_id, body)
@@ -8258,18 +8522,23 @@ async function handleNotes(request, env) {
   try {
     const [inbox, sent, counts] = await sqlBatch(env, [
       { query: `${NOTE_SELECT} WHERE n.recipient_id = $1
+                  AND ${sameWorldSql('p.email', isTestUser(user))}
                   AND n.status IN ('delivered','read')
                 ORDER BY n.delivered_at DESC NULLS LAST LIMIT 50`,
         params: [user.id] },
       { query: `${NOTE_SELECT} WHERE n.author_id = $1
+                  AND (n.recipient_id IS NULL OR EXISTS (
+                    SELECT 1 FROM profiles rp WHERE rp.id = n.recipient_id
+                      AND ${sameWorldSql('rp.email', isTestUser(user))}))
                 ORDER BY n.created_at DESC LIMIT 50`, params: [user.id] },
       { query: `SELECT
           (SELECT count(*)::int FROM space_notes
             WHERE author_id = $1 AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') AS sent_today,
           (SELECT count(*)::int FROM space_notes
             WHERE recipient_id = $1 AND delivered_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') AS received_today,
-          (SELECT count(*)::int FROM space_notes
-            WHERE status = 'floating' AND author_id <> $1) AS floating`,
+          (SELECT count(*)::int FROM space_notes n JOIN profiles ap ON ap.id = n.author_id
+            WHERE n.status = 'floating' AND n.author_id <> $1
+              AND ${sameWorldSql('ap.email', isTestUser(user))}) AS floating`,
         params: [user.id] },
     ]);
     const c = counts[0] || {};
@@ -8323,8 +8592,9 @@ async function handleNotePull(request, env) {
   try {
     rows = await sql(env,
       `WITH picked AS (
-         SELECT n.id FROM space_notes n
+         SELECT n.id FROM space_notes n JOIN profiles ap ON ap.id = n.author_id
          WHERE n.status = 'floating' AND n.author_id <> $1
+           AND ${sameWorldSql('ap.email', isTestUser(user))}
            AND NOT EXISTS (SELECT 1 FROM space_note_blocks b
                            WHERE b.blocker_id = $1 AND b.blocked_id = n.author_id)
            AND (SELECT count(*) FROM space_notes
@@ -8361,9 +8631,10 @@ async function handleNoteReply(request, env, noteId) {
     rows = await sql(env,
       `INSERT INTO space_notes (author_id, body, parent_id, recipient_id, status, delivered_at)
        SELECT $1, $2, orig.id, orig.author_id, 'delivered', now()
-       FROM space_notes orig
+       FROM space_notes orig JOIN profiles ap ON ap.id = orig.author_id
        WHERE orig.id = $3 AND orig.recipient_id = $1
          AND orig.author_id <> $1
+         AND ${sameWorldSql('ap.email', isTestUser(user))}
          AND (SELECT count(*) FROM space_notes
               WHERE author_id = $1
                 AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') < $4
@@ -8401,7 +8672,9 @@ async function handleNoteReport(request, env, noteId) {
     await sql(env,
       `WITH rep AS (
          INSERT INTO space_note_reports (note_id, reporter_id)
-         SELECT $1, $2 WHERE EXISTS (SELECT 1 FROM space_notes WHERE id = $1)
+         SELECT $1, $2 WHERE EXISTS (
+           SELECT 1 FROM space_notes n JOIN profiles ap ON ap.id = n.author_id
+           WHERE n.id = $1 AND ${sameWorldSql('ap.email', isTestUser(user))})
          ON CONFLICT DO NOTHING RETURNING note_id
        )
        UPDATE space_notes SET status = 'reported'
@@ -8421,8 +8694,10 @@ async function handleNoteBlock(request, env, noteId) {
   try {
     await sql(env,
       `INSERT INTO space_note_blocks (blocker_id, blocked_id)
-       SELECT $2, author_id FROM space_notes
-       WHERE id = $1 AND author_id <> $2
+       SELECT $2, n.author_id FROM space_notes n
+       JOIN profiles ap ON ap.id = n.author_id
+       WHERE n.id = $1 AND n.author_id <> $2
+         AND ${sameWorldSql('ap.email', isTestUser(user))}
        ON CONFLICT DO NOTHING`,
       [noteId, user.id]);
   } catch (e) {
@@ -8507,9 +8782,13 @@ async function handleGuildGoal(request, env) {
   if (!mem.length) return json({ guild: null, tiers: guildGoalState(0, 0) });
   const rows = await sql(env,
     `SELECT (SELECT count(*)::int FROM discoveries d JOIN guild_members gm ON gm.user_id = d.discoverer_id
-              WHERE gm.guild_id = $1 AND d.discovered_at >= ${WEEK_START_SQL}) AS discoveries,
+              JOIN profiles p ON p.id = gm.user_id
+              WHERE gm.guild_id = $1 AND ${sameWorldSql('p.email', isTestUser(user))}
+                AND d.discovered_at >= ${WEEK_START_SQL}) AS discoveries,
             (SELECT count(*)::int FROM missions m JOIN guild_members gm ON gm.user_id = m.user_id
-              WHERE gm.guild_id = $1 AND m.status = 'arrived_won' AND m.arrived_at >= ${WEEK_START_SQL}) AS arrivals`,
+              JOIN profiles p ON p.id = gm.user_id
+              WHERE gm.guild_id = $1 AND ${sameWorldSql('p.email', isTestUser(user))}
+                AND m.status = 'arrived_won' AND m.arrived_at >= ${WEEK_START_SQL}) AS arrivals`,
     [mem[0].guild_id]);
   return json({ guild_id: mem[0].guild_id, tiers: guildGoalState(rows[0]?.discoveries, rows[0]?.arrivals) });
 }
@@ -8542,11 +8821,17 @@ async function handleApi(request, env, url, ctx) {
   if (method === 'POST' && path === '/api/auth/signup') return json({ error: 'google_only', message: '이메일 로그인은 종료되었습니다. Google 계정으로 로그인해 주세요.' }, 410);
   if (method === 'POST' && path === '/api/auth/login') return json({ error: 'google_only', message: '이메일 로그인은 종료되었습니다. Google 계정으로 로그인해 주세요.' }, 410);
   if (method === 'POST' && path === '/api/auth/google') return handleGoogleAuth(request, env);
-  if (method === 'POST' && path === '/api/auth/test') return handleTestAuth(request, env);
+  if (method === 'POST' && path === '/api/auth/test') return handleTestAuth(request, env, ctx);
   if (method === 'GET' && path === '/api/config') {
     return json({ google_client_id: env.GOOGLE_CLIENT_ID || null });
   }
   if (method === 'POST' && path === '/api/auth/logout') {
+    // 테스트 세션 종료 = 데이터 전부 삭제 (실계정은 쿠키만 지운다)
+    const user = await currentUser(request, env).catch(() => null);
+    if (user && isTestUser(user)) {
+      await cleanupStaleTestAccounts(env, { onlyUserId: user.id, limit: 1 })
+        .catch(e => console.error('test account logout cleanup failed', e.message));
+    }
     return json({ ok: true }, 200, {
       'Set-Cookie': `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
     });
@@ -8718,6 +9003,10 @@ export default {
 
   // 독립 Workers 배포 시 1분 크론 도착 정산 (wrangler.toml 참조)
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(settleAll(env).catch(e => console.error('settleAll failed', e)));
+    ctx.waitUntil(Promise.all([
+      settleAll(env).catch(e => console.error('settleAll failed', e)),
+      cleanupStaleTestAccounts(env)
+        .catch(e => console.error('test account cleanup failed', e)),
+    ]));
   },
 };
