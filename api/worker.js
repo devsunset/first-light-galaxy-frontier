@@ -2459,7 +2459,7 @@ function telescopeOut(r, owned, equipped, ownedTiers = null) {
     maker_ko: r.maker_ko, maker_en: r.maker_en,
     max_sector: int(r.max_sector), signal_bonus: int(r.signal_bonus),
     grade_bias: num(r.grade_bias), zoom_max: num(r.zoom_max),
-    clue_level: int(r.clue_level),
+    clue_level: int(r.clue_level), sort: int(r.sort),
     craft_credits: int(r.craft_credits), craft_shards: int(r.craft_shards),
     owned: !!owned, equipped: !!equipped,
     unlocked: !!owned || telescopeTierUnlocked(ownedTiers, int(r.tier)),
@@ -2507,9 +2507,19 @@ async function handleTelescopeCraft(request, env) {
   const defs = await sql(env, `SELECT * FROM telescope_defs WHERE id = $1`, [telescopeId]);
   if (!defs.length) throw new HttpError(404, 'not_found', '망원경을 찾을 수 없습니다.');
   const def = defs[0];
+  await equippedTelescope(env, user.id).catch(() => {});
   const owned = await sql(env,
     `SELECT 1 FROM user_telescopes WHERE user_id = $1 AND telescope_id = $2`, [user.id, telescopeId]);
-  if (owned.length) throw new HttpError(409, 'already_owned', '이미 보유한 망원경입니다.');
+  if (owned.length) {
+    const prevGrant = await sql(env,
+      `SELECT payload FROM reward_grants WHERE idempotency_key = $1`,
+      [`telescope-craft:${user.id}:${key}`]).catch(() => []);
+    if (prevGrant.length
+        && parseJsonObject(prevGrant[0].payload)?.telescope_id === telescopeId) {
+      return json({ ok: true, duplicate: true, telescope: telescopeOut(def, true, false) });
+    }
+    throw new HttpError(409, 'already_owned', 'already owned');
+  }
   if (int(def.tier) > 1) {
     const prev = await sql(env,
       `SELECT 1 FROM user_telescopes u JOIN telescope_defs d ON d.id = u.telescope_id
@@ -2908,7 +2918,10 @@ async function handleDiscover(request, env) {
   }
 
   const bodies = await sql(env,
-    `SELECT id, rarity_tier, rarity_score, discovery_method FROM celestial_bodies WHERE id = $1`, [bodyId]);
+    `SELECT b.id, b.rarity_tier, b.rarity_score, b.discovery_method,
+            d.discoverer_id AS existing_discoverer
+     FROM celestial_bodies b LEFT JOIN discoveries d ON d.body_id = b.id
+     WHERE b.id = $1`, [bodyId]);
   if (!bodies.length) throw new HttpError(404, 'planet_not_found', '행성을 찾을 수 없습니다.');
   const planet = bodies[0];
 
@@ -2927,7 +2940,7 @@ async function handleDiscover(request, env) {
   if (!prevAttempt.length) {
     const roll = env.CAPTURE_FORCE_SUCCESS === '1' ? 0 : Math.random();
     const success = roll < rate;
-    const ticketCost = success ? rareTicketCost(grade, 'discover') : 0;
+    const ticketCost = success && !planet.existing_discoverer ? rareTicketCost(grade, 'discover') : 0;
     await sql(env, `INSERT INTO user_energy (user_id) VALUES ($1) ON CONFLICT DO NOTHING`,
       [user.id]);
     await sql(env, `INSERT INTO event_state (user_id) VALUES ($1) ON CONFLICT DO NOTHING`,
@@ -2937,7 +2950,11 @@ async function handleDiscover(request, env) {
     let attemptRows;
     try {
       attemptRows = await sql(env,
-        `WITH upd AS (
+        `WITH scanclaim AS (
+           UPDATE scan_sessions SET consumed_at = now()
+           WHERE id = $3 AND consumed_at IS NULL AND $5::boolean
+           RETURNING id
+         ), upd AS (
            UPDATE user_energy SET
              energy = LEAST(${ENERGY_MAX}, energy
                         + GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (now() - updated_at)) / 1800)::int)) - 1,
@@ -2945,6 +2962,7 @@ async function handleDiscover(request, env) {
                     + (GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (now() - updated_at)) / 1800)::int)
                        * interval '30 minutes')
            WHERE user_id = $2
+             AND (NOT $5::boolean OR EXISTS (SELECT 1 FROM scanclaim))
              AND LEAST(${ENERGY_MAX}, energy
                    + GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (now() - updated_at)) / 1800)::int)) >= 1
            RETURNING energy
@@ -3037,16 +3055,18 @@ async function handleDiscover(request, env) {
     { query: `UPDATE scan_sessions SET consumed_at = COALESCE(consumed_at, now())
               WHERE id = $1`, params: [scanId] },
   ]);
+  let ticketsGranted = 0;
   if (isDiscoverer) {
     await applyGrant(env, {
       userId: user.id, source: 'discovery',
       payload: { credits: discoveryReward.credits, data_shards: discoveryReward.data_shards, propellant: 0, items: {} },
       key: `discover:${bodyId}:${user.id}`,
     });
-    await grantEventTickets(env, {
+    const tg = await grantEventTickets(env, {
       userId: user.id, amount: 1, source: 'discovery',
       key: `event-ticket:discover:${bodyId}:${user.id}`,
     });
+    ticketsGranted = tg?.granted ?? 0;
   }
   await settleBody(env, bodyId);
   const detail = await planetDetail(env, bodyId, user.id);
@@ -3054,7 +3074,8 @@ async function handleDiscover(request, env) {
     `SELECT tickets FROM event_state WHERE user_id = $1`, [user.id]).catch(() => []);
   return json({ ...detail, success: true, success_rate: rate, signal_grade: grade,
     energy: await currentEnergy(env, user.id), is_first_discoverer: isDiscoverer,
-    tickets_spent: rareTicketCost(grade, 'discover'),
+    tickets_spent: planet.existing_discoverer ? 0 : rareTicketCost(grade, 'discover'),
+    tickets_granted: ticketsGranted,
     tickets_remaining: int(ticketRows[0]?.tickets) ?? null,
     reward: discoveryReward });
 }
@@ -3538,10 +3559,8 @@ async function handleLaunch(request, env) {
   const trainingBoost = priorMissions[0].n === 0;
   const planetGrade = signalGrade(planet.rarity_score);
   const ticketCost = rareTicketCost(planetGrade, 'launch');
-  if (ticketCost > 0) {
-    await sql(env, `INSERT INTO event_state (user_id) VALUES ($1) ON CONFLICT DO NOTHING`,
-      [user.id]).catch(() => {});
-  }
+  await sql(env, `INSERT INTO event_state (user_id) VALUES ($1) ON CONFLICT DO NOTHING`,
+    [user.id]).catch(() => {});
   const voyage = voyageDurationSec(num(planet.distance_ly), planet.rarity_tier, speedFactor);
   const durationSec = trainingBoostDurationSec(voyage.sec, trainingBoost);
   const eta = new Date(now.getTime() + durationSec * 1000).toISOString();
@@ -5419,6 +5438,9 @@ async function handleItemBuy(request, env, itemId) {
   if (int(item.discoveries) < need) {
     throw new HttpError(403, 'rarity_locked',
       `${item.rarity} 등급 아이템은 누적 발견 ${need}회부터 구매할 수 있습니다. (현재 ${int(item.discoveries)}회)`);
+  }
+  if (['blueprint', 'collectible'].includes(item.category) && int(item.quantity) > 0) {
+    throw new HttpError(409, 'already_owned_unique', 'unique item already owned');
   }
   const listPrice = itemBuyPrice(item);
   if (!listPrice) throw new HttpError(400, 'not_for_sale', '구매할 수 없는 아이템입니다.');
@@ -7997,6 +8019,7 @@ async function handleApi(request, env, url) {
   if (method === 'POST' && path === '/api/daily/claim') return handleDailyClaim(request, env);
   if (method === 'GET' && path === '/api/inventory') return handleInventory(request, env);
   if (method === 'POST' && path === '/api/items/unequip') return handleItemUnequip(request, env);
+  if (method === 'POST' && path === '/api/items/teleport/buy') return handleTeleportBuy(request, env);
   const itemUseMatch = path.match(/^\/api\/items\/([^/]+)\/(use|equip|buy)$/);
   if (method === 'POST' && itemUseMatch) {
     const itemId = decodeURIComponent(itemUseMatch[1]);
@@ -8007,7 +8030,6 @@ async function handleApi(request, env, url) {
   if (method === 'GET' && path === '/api/telescopes') return handleTelescopes(request, env);
   if (method === 'POST' && path === '/api/telescopes/craft') return handleTelescopeCraft(request, env);
   if (method === 'POST' && path === '/api/telescopes/equip') return handleTelescopeEquip(request, env);
-  if (method === 'POST' && path === '/api/items/teleport/buy') return handleTeleportBuy(request, env);
   const tpUse = path.match(/^\/api\/missions\/([^/]+)\/teleport$/);
   if (method === 'POST' && tpUse) return handleTeleportUse(request, env, decodeURIComponent(tpUse[1]));
   if (method === 'GET' && path === '/api/catalog/rockets') return handleCatalogRockets(request, env, url);

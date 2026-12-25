@@ -1501,3 +1501,18 @@ check('rare ticket cost gates rare discover/launch', () => {
   assert.equal(rareTicketCost(12, 'unknown'), 0);
 });
 console.log('gear unlock checks passed');
+
+// 재검증 회귀: 티켓 차감 가드
+check('티켓 가드: 발사 event_state 무조건 보장 + 스캔 원자 선점 + 기발견 무차감', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  assert.ok(!worker.includes('if (ticketCost > 0) {\n    await sql(env, `INSERT INTO event_state'));
+  assert.ok(worker.includes('WITH scanclaim AS'));
+  assert.ok(worker.includes('existing_discoverer'));
+  assert.ok(worker.includes('tickets_granted: ticketsGranted'));
+});
+console.log('ticket guard checks passed');
+check('텔레포트 구매 라우트가 일반 아이템 구매에 가려지지 않음', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  assert.ok(worker.indexOf("path === '/api/items/teleport/buy'")
+    < worker.indexOf('const itemUseMatch'));
+});
