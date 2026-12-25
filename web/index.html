@@ -11349,8 +11349,6 @@ window.addEventListener('offline',()=>notice(S.lang==='ko'
 window.addEventListener('online',()=>notice(S.lang==='ko'
  ?'통신이 복구됐습니다.':'Connection restored.'));
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){try{musicNodes?.master?.gain?.setTargetAtTime(0,audioCtx.currentTime,.1)}catch(e){}}
- else if(musicNodes&&audioCtx){try{musicNodes.master.gain.setTargetAtTime(musicTargetGain(),audioCtx.currentTime,.4)}catch(e){}}
  if(document.visibilityState!=='visible')return;
  if(S.user){pollMissions?.().catch(()=>{});refreshSummary?.().catch(()=>{})}
 });
@@ -13339,7 +13337,7 @@ const matchQuery=(q,...fields)=>!q||fields.some(v=>(v||'').toString().toLowerCas
 
 /* ════════════════ 사용자 설정: 테마 · 폰트 · 글자 크기 · 사운드 · 연출 ════════════════ */
 const SETTINGS_KEY='fl-settings';
-const SETTINGS_DEFAULT={theme:'deep',font:'display',fontScale:1,sound:false,music:false,haptics:true,effects:'full',sfxVol:70,musicVol:60};
+const SETTINGS_DEFAULT={theme:'deep',font:'display',fontScale:1,sound:false,haptics:true,effects:'full',sfxVol:70};
 function loadSettings(){
  try{return{...SETTINGS_DEFAULT,...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}'),
   sound:localStorage.getItem('fl-sound')==='1'}}
@@ -13348,6 +13346,7 @@ function loadSettings(){
 S.settings=loadSettings();
 function applySettings(){
  const st=S.settings,root=document.documentElement;
+ delete st.music;delete st.musicVol;
  root.dataset.theme=st.theme;root.dataset.font=st.font;root.dataset.effects=st.effects;
  /* 연출 강도 표시(설정 버튼·접근성 체크박스·CSS 클래스)를 실제 적용값과 항상 일치시킨다 */
  if(document.body)document.body.classList.toggle('b5-reduce-fx',st.effects!=='full'||REDUCED);
@@ -13388,8 +13387,6 @@ async function syncSettingsFromAccount(){
   const d=await api('/api/settings');
   if(d.settings&&Object.keys(d.settings).length){
    S.settings={...S.settings,...d.settings};applySettings();
-   if(S.settings.music&&navigator.userActivation?.hasBeenActive)setMusic(true);
-   else if(!S.settings.music&&musicNodes)setMusic(false);
   }else saveSettings();
  }catch(e){/* 구버전 서버: 로컬 설정 유지 */}
 }
@@ -13408,7 +13405,7 @@ const SETTINGS_T={
   captainName:'탐사대장 별명',captainNamePh:'표시할 별명을 입력하세요 (2~24자)',
   captainNameSave:'별명 저장',captainNameHint:'랭킹·발견자·소유자 등 이름이 표시되는 모든 곳에 적용됩니다. 기본값은 Google 이름입니다.',
   captainNameGuest:'로그인하시면 별명을 정할 수 있습니다. 기본값은 Google 이름 또는 이메일 앞부분입니다.',
-  sfxVol:'효과음 볼륨',musicVol:'배경음 볼륨',captainNameSaved:'별명이 저장됐습니다.',captainNameBad:'별명은 2자 이상 24자 이하로 입력해 주세요.'},
+  sfxVol:'효과음 볼륨',captainNameSaved:'별명이 저장됐습니다.',captainNameBad:'별명은 2자 이상 24자 이하로 입력해 주세요.'},
  en:{title:'Settings',sub:'Tune theme, fonts, and text size. Signed-in settings also save to your account.',
   theme:'Color theme',font:'Title font',fontScale:'Text size',sound:'Celebration sound',effects:'Effects',lang:'Language',
   themes:[['deep','Space','Default golden observatory'],['nebula','Nebula Violet','Violet nebula'],
@@ -13423,7 +13420,7 @@ const SETTINGS_T={
   captainName:'Captain nickname',captainNamePh:'Enter a display nickname (2–24 characters)',
   captainNameSave:'Save nickname',captainNameHint:'Shown everywhere your name appears: rankings, discoverer and owner credits. Defaults to your Google name.',
   captainNameGuest:'Sign in to set a nickname. It defaults to your Google name or email prefix.',
-  sfxVol:'Effects volume',musicVol:'Music volume',captainNameSaved:'Nickname saved.',captainNameBad:'Nickname must be 2–24 characters.'}};
+  sfxVol:'Effects volume',captainNameSaved:'Nickname saved.',captainNameBad:'Nickname must be 2–24 characters.'}};
 const settingsT=()=>SETTINGS_T[S.lang]||SETTINGS_T.ko;
 function openSettings(keepPlace=false){
  const h=settingsT(),back=ensureHelpModal(),st=S.settings;
@@ -13452,11 +13449,8 @@ function openSettings(keepPlace=false){
    ${group('font',h.font,h.fonts,([v,n,sub])=>opt('font',v,n,sub))}
    ${group('fontScale',h.fontScale,h.scales,([v,n,sub])=>opt('fontScale',v,n,sub))}
    ${group('sound',commT().soundGroup,commT().sounds2,([v,n,sub])=>opt('sound',v,n,sub))}
-   ${group('music',commT().music,commT().musics,([v,n,sub])=>opt('music',v,n,sub))}
    <div class="settings-group"><h3><label for="volSfx">${esc(h.sfxVol)}</label></h3>
     <div class="settings-vol"><input type="range" id="volSfx" min="0" max="100" step="5" value="${st.sfxVol??70}" data-vol="sfxVol" aria-label="${esc(h.sfxVol)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${st.sfxVol??70}" aria-valuetext="${st.sfxVol??70}%"><output for="volSfx" data-vol-label="sfxVol" aria-live="off">${st.sfxVol??70}%</output></div></div>
-   <div class="settings-group"><h3><label for="volMusic">${esc(h.musicVol)}</label></h3>
-    <div class="settings-vol"><input type="range" id="volMusic" min="0" max="100" step="5" value="${st.musicVol??60}" data-vol="musicVol" aria-label="${esc(h.musicVol)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${st.musicVol??60}" aria-valuetext="${st.musicVol??60}%"><output for="volMusic" data-vol-label="musicVol" aria-live="off">${st.musicVol??60}%</output></div></div>
    ${group('haptics',commT().haptics,commT().hapticsOpts,([v,n,sub])=>opt('haptics',v,n,sub))}
    ${group('effects',h.effects,h.effectsOpts,([v,n,sub])=>opt('effects',v,n,sub))}
    ${REDUCED?`<p class="settings-note">${esc(S.lang==='ko'
@@ -13477,10 +13471,9 @@ function openSettings(keepPlace=false){
  back.querySelectorAll('[data-setting]').forEach(b=>b.onclick=()=>{
   const key=b.dataset.setting;let val=b.dataset.value;
   if(key==='fontScale')val=Number(val);
-  if(key==='sound'||key==='music'||key==='haptics')val=val==='true';
+  if(key==='sound'||key==='haptics')val=val==='true';
   if(key==='lang'){if(S.lang!==val)$('langBtn')?.click();openSettings(true);return}
   S.settings[key]=val;saveSettings();
-  if(key==='music')setMusic(val);
   if(key==='sound'&&val)sfx('reward');
   if(key==='haptics'&&val)haptic(30);
   /* 재렌더로 스크롤이 맨 위로 튀고 포커스가 사라지지 않게 유지 */
@@ -13494,17 +13487,8 @@ function openSettings(keepPlace=false){
   const lab=back.querySelector(`[data-vol-label="${key}"]`);if(lab)lab.textContent=r.value+'%';
   r.setAttribute('aria-valuenow',r.value);r.setAttribute('aria-valuetext',r.value+'%');
   saveSettings();
-  if(key==='musicVol'&&musicNodes&&audioCtx){try{musicNodes.master.gain.cancelScheduledValues(audioCtx.currentTime);musicNodes.master.gain.setTargetAtTime(musicTargetGain(),audioCtx.currentTime,.12)}catch(e){}}
  }));
  back.querySelectorAll('[data-vol="sfxVol"]').forEach(r=>r.addEventListener('change',()=>{if(S.settings.sound)sfx('reward')}));
- /* 배경음 볼륨을 올리면 배경음도 켜져 바로 들리게 한다 */
- back.querySelectorAll('[data-vol="musicVol"]').forEach(r=>r.addEventListener('change',()=>{
-  if(Number(r.value)<=0)return;
-  const wasOff=!S.settings.music;
-  S.settings.music=true;saveSettings();setMusic(true);
-  if(wasOff){const bodyEl=back.querySelector('.help-body'),scrollTop=bodyEl?bodyEl.scrollTop:0;
-   openSettings(true);const body2=back.querySelector('.help-body');if(body2)body2.scrollTop=scrollTop}
- }));
  const nameSave=back.querySelector('#captainNameSave');
  if(nameSave)nameSave.onclick=async()=>{
   const input=back.querySelector('#captainNameInput'),msg=back.querySelector('#captainNameMsg');
@@ -16392,7 +16376,6 @@ const COMM_T={
   installIos:'Safari 공유 버튼 → "홈 화면에 추가"를 누르면 앱처럼 설치됩니다.',
   offline:'오프라인 상태입니다. 연결이 돌아오면 자동으로 이어집니다.',offlineRetry:'다시 연결',
   onlineBack:'다시 연결됐습니다.',
-  music:'배경음',musics:[[true,'켜기','잔잔한 우주 앰비언트'],[false,'끄기','조용한 탐사']],
   haptics:'진동 피드백',hapticsOpts:[[true,'켜기','포착·발견·발사 시 진동'],[false,'끄기','진동 없음']],
   soundGroup:'효과음',sounds2:[[true,'켜기','클릭·포착·발견·발사 효과음'],[false,'끄기','조용한 탐사']],
   replayTour:'튜토리얼 다시 보기',installApp:'앱 설치하기',
@@ -16430,7 +16413,6 @@ const COMM_T={
   installIos:'Tap Safari Share → "Add to Home Screen" to install.',
   offline:'You are offline. We will reconnect automatically.',offlineRetry:'Reconnect',
   onlineBack:'Back online.',
-  music:'Background music',musics:[[true,'On','Calm space ambience'],[false,'Off','Quiet exploration']],
   haptics:'Haptic feedback',hapticsOpts:[[true,'On','Vibrate on capture, discovery, launch'],[false,'Off','No vibration']],
   soundGroup:'Sound effects',sounds2:[[true,'On','Click, capture, discovery, launch sounds'],[false,'Off','Quiet exploration']],
   replayTour:'Replay tutorial',installApp:'Install app',
@@ -16500,88 +16482,6 @@ function haptic(pattern){
  const now=performance.now();if(now-_hapticAt<300)return;_hapticAt=now;
  try{navigator.vibrate?.(pattern)}catch(e){}
 }
-/* 배경음: 지속음(주파수음처럼 들림) 대신, 천천히 바뀌는 코드와
-   드문드문 울리는 부드러운 음으로 만든 우주 앰비언트 */
-let musicNodes=null;
-/* 볼륨 100%에서 마스터 0.5. 예전 0.16 기준은 낮은 음역과 겹쳐 휴대폰에서 사실상 안 들렸다 */
-function musicTargetGain(){return .5*Math.max(0,Math.min(100,S.settings?.musicVol??60))/100}
-function musicLevel(){
- if(!musicNodes?.analyser)return 0;
- const buf=new Float32Array(musicNodes.analyser.fftSize);
- musicNodes.analyser.getFloatTimeDomainData(buf);
- let sum=0;for(const v of buf)sum+=v*v;
- return Math.sqrt(sum/buf.length);
-}
-function setMusic(on){
- if(on&&musicNodes){
-  /* 이미 켜져 있어도 중단된 컨텍스트를 깨우고 볼륨을 복원한다 */
-  const ctx=audioReady();if(!ctx)return false;
-  try{musicNodes.master.gain.cancelScheduledValues(ctx.currentTime);
-   musicNodes.master.gain.setTargetAtTime(musicTargetGain(),ctx.currentTime,.25)}catch(e){}
-  return true;
- }
- if(on&&!musicNodes){
-  const ctx=audioReady();if(!ctx)return false;
-  const master=ctx.createGain();master.gain.value=0;
-  master.gain.linearRampToValueAtTime(musicTargetGain(),ctx.currentTime+.9);
-  const analyser=ctx.createAnalyser();analyser.fftSize=2048;
-  master.connect(analyser).connect(ctx.destination);
-  const filter=ctx.createBiquadFilter();filter.type='lowpass';
-  filter.frequency.value=1600;filter.Q.value=.4;
-  /* 잔향 느낌의 짧은 딜레이 */
-  const delay=ctx.createDelay(1);delay.delayTime.value=.38;
-  const feedback=ctx.createGain();feedback.gain.value=.28;
-  const wet=ctx.createGain();wet.gain.value=.22;
-  filter.connect(master);
-  filter.connect(delay);delay.connect(feedback).connect(delay);
-  delay.connect(wet).connect(master);
-  const live=new Set();
-  const note=(freq,at,dur,vol)=>{
-   [0,4].forEach(detune=>{
-    const o=ctx.createOscillator();o.type='sine';
-    o.frequency.value=freq;o.detune.value=detune-2;
-    const g=ctx.createGain();
-    g.gain.setValueAtTime(0.0001,at);
-    g.gain.exponentialRampToValueAtTime(vol,at+Math.min(1.1,dur*.2));
-    g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
-    o.connect(g).connect(filter);
-    live.add(o);o.onended=()=>live.delete(o);
-    o.start(at);o.stop(at+dur+.1);
-   });
-  };
-  /* Am7 → Fmaj7 → Cmaj7 → G6: 낮은 음역에서 8초씩 천천히 교체 */
-  const chords=[
-   [110,164.81,196,261.63],
-   [87.31,130.81,174.61,220],
-   [98,146.83,196,246.94],
-   [98,146.83,196,293.66],
-  ];
-  let step=0;
-  const playChord=()=>{
-   if(!musicNodes)return;
-   const at=ctx.currentTime+.05;
-   const chord=chords[step%chords.length];step++;
-   chord.forEach((f,i)=>note(f,at+i*.45,8.5,i===0?.20:.105));
-   /* 휴대폰 스피커에서도 들리는 음역의 부드러운 상성부 */
-   note(chord[2]*2,at+1.6,5.5,.038);
-   note(chord[3]*2,at+3.4,3.6,.05);
-  };
-  musicNodes={master,analyser,live,timer:null};
-  playChord();
-  musicNodes.timer=setInterval(playChord,8000);
-  return true;
- }else if(!on&&musicNodes){
-  const ctx=audioCtx,{master,live,timer}=musicNodes;musicNodes=null;
-  try{
-   clearInterval(timer);
-   master.gain.cancelScheduledValues(ctx.currentTime);
-   master.gain.setValueAtTime(master.gain.value,ctx.currentTime);
-   master.gain.linearRampToValueAtTime(0,ctx.currentTime+1.4);
-   setTimeout(()=>live.forEach(o=>{try{o.stop()}catch(e){}}),1600);
-  }catch(e){}
- }
-}
-
 /* 전역 에러 수집: 화면이 조용히 깨지지 않게 알리고, 신고에 첨부할 수 있게 보관 */
 window.__flErrors=[];
 function recordClientError(kind,msg){
@@ -18147,7 +18047,7 @@ function loop(now){
  }catch(e){/* 캔버스 한 프레임 실패로 전체 애니메이션을 죽이지 않는다 */}
 }
 setInterval(()=>{if(document.body.classList.contains('scope-full-open'))return;tickCountdowns();tickPlanetStatus()},1000);
-window.__FL={S,scope,enterHunt,openPlanet,captureSignal,enterEvent,drawEvent,renderEvent,startTour,enterShop,setMusic,musicLevel,musicState:()=>({on:!!musicNodes,ctx:audioCtx?.state||null,gain:musicNodes?.master?.gain?.value??null,level:musicLevel()})}; /* 검증용 훅 */
+window.__FL={S,scope,enterHunt,openPlanet,captureSignal,enterEvent,drawEvent,renderEvent,startTour,enterShop}; /* 검증용 훅 */
 document.addEventListener('click',e=>{
  const b=e.target.closest?.('button');
  if(b&&!b.disabled&&!b.closest('#tourRoot'))sfx('click');
@@ -18165,11 +18065,6 @@ function setBootProgress(p){
  $('offlineRetry').onclick=()=>{offlineDismissed=false;updateOfflineUI();
   if(navigator.onLine){routeFromHash()}else{notice(commT().offline)}};
  $('offlineClose').onclick=()=>{offlineDismissed=true;updateOfflineUI()};
- /* 배경음은 사용자 제스처 이후에만 시작 (브라우저 정책).
-    계정 설정이 늦게 도착하거나 컨텍스트가 중단돼도 다음 조작에서 다시 깨운다 */
- const armMusic=()=>{if(S.settings?.music&&(!musicNodes||audioCtx?.state!=='running'))setMusic(true)};
- addEventListener('pointerdown',armMusic,{passive:true});
- addEventListener('keydown',armMusic);
  if(storedRefCode()&&!S.user)setTimeout(()=>notice(commT().refWelcome('FIRST LIGHT')),1200);
  /* 행성 데이터와 로그인 복원을 병렬로 받아 로딩 시간을 줄인다 */
  const planetsP=fetch('data/planets.json').then(r=>r.json())
