@@ -2063,8 +2063,11 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visibl
   background:linear-gradient(180deg,rgba(58,76,102,.92),rgba(14,20,30,.95));
   border:1px solid rgba(var(--accent-rgb),.5);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 16px rgba(0,0,0,.4)}
- .filter-expand .chev{transition:transform .2s ease;font-size:11px}
- .filter-bar.open .filter-expand .chev{transform:rotate(180deg)}
+ .filter-expand .chev{width:9px;height:9px;transition:transform .2s ease}
+ /* chev는 오른쪽·아래 테두리를 45° 돌린 아래 화살표(∨)라, 펼침은 180°가 아니라
+    225°여야 위 화살표(∧)가 된다. 180°면 테두리가 위·왼쪽으로 가 ㄱ자가 된다 */
+ .filter-bar.open .filter-expand .chev,
+ .board-tools.open .filter-expand .chev{transform:rotate(225deg) translateY(-1px)}
  .filter-expand .fcount{min-width:19px;height:19px;padding:0 5px;border-radius:999px;
   display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:#1b1405;
   background:linear-gradient(180deg,var(--accent-hi),#c9a45c)}
