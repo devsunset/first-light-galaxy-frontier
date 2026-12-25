@@ -9492,23 +9492,8 @@ function drawScope(now){
   if(px==null)return;
   const isNear=i===scope.nearest,isLock=i===scope.locked;
   const hintBoost=scope.hinted&&isNear;
-  if(px<-30||py<-30||px>W+30||py>H+30){
-   /* 가장자리 방향 틱 */
-   if(isNear){
-    const ang=Math.atan2(py-CY,px-CX);
-    const edge=Math.min((W/2-24)/Math.max(.2,Math.abs(Math.cos(ang))),
-     (H/2-24)/Math.max(.2,Math.abs(Math.sin(ang))));
-    const tx=CX+Math.cos(ang)*edge,ty=CY+Math.sin(ang)*edge;
-    const pulse=REDUCED?1:.65+.35*Math.sin(now/420);
-    x.save();x.translate(tx,ty);x.rotate(ang);
-    const distK=clamp(1-d/1400,0,1);
-    x.globalAlpha=pulse*(.45+.55*distK);x.strokeStyle=hintBoost?'#dcbd85':'#9fe3f2';
-    x.lineWidth=1.4+distK*1.8;x.scale(.75+distK*.55,.75+distK*.55);
-    x.beginPath();x.moveTo(9,0);x.lineTo(-6,-7);x.lineTo(-6,7);x.closePath();x.stroke();
-    x.restore();x.globalAlpha=1;
-   }
-   return;
-  }
+  if(px<-30||py<-30||px>W+30||py>H+30)return;
+  /* 방향 화살표는 신호를 다 그린 뒤 가장 가까운 행성 신호 하나만 가리킨다 */
   let blink=REDUCED?.85:.55+.45*Math.sin(now/700+i*2.3);
   if(!REDUCED){
    const meth=sig.method||'';
@@ -9572,11 +9557,12 @@ function drawScope(now){
   x.fillText('G'+(sig.grade||1),px+(isNear||isLock?16:9),gradeY);
   x.globalAlpha=1;
  });
- /* 내 정거장은 전부 실제 RA/DEC 위치에 그린다. 선택한 정거장은 금빛으로
-    크게, 나머지는 청빛으로 작게 표시하고, 시야를 벗어나면 가장자리
-    방향 표시로 돌아올 길을 알려준다. 궤도 지도에서 고른 남의 정거장도
-    같은 방식으로 함께 그린다. 선택 정거장 둘레의 점선 원은 30° 근접
-    항로권으로, 이 안에서 발견한 행성은 근접 보너스가 붙는다. */
+ /* 내 정거장은 시야 안에 있을 때만 실제 RA/DEC 위치에 그린다. 선택한
+    정거장은 금빛으로 크게, 나머지는 청빛으로 작게 표시한다. 시야 밖
+    정거장은 방향 화살표로 쫓지 않는다 — 화살표는 행성 신호 전용이다.
+    궤도 지도에서 고른 남의 정거장도 같은 방식으로 함께 그린다. 선택
+    정거장 둘레의 점선 원은 30° 근접 항로권으로, 이 안에서 발견한
+    행성은 근접 보너스가 붙는다. */
  {
   const mine=(typeof myStationList==='function'?myStationList():[])
    .map(st=>({id:st.id,name:st.name,level:st.level,is_mine:true,
@@ -9591,19 +9577,9 @@ function drawScope(now){
    scopeProjectRaDec(st.ra,st.dec,m,proj);
    const px=proj.px,py=proj.py;
    const inside=px>=-24&&px<=W+24&&py>=-24&&py<=H+24;
-   let mx=px,my=py;
-   if(!inside){
-    const ang=Math.atan2(py-CY,px-CX);
-    const edge=Math.min((W/2-34)/Math.max(.2,Math.abs(Math.cos(ang))),
-     (H/2-34)/Math.max(.2,Math.abs(Math.sin(ang))));
-    mx=CX+Math.cos(ang)*edge;my=CY+Math.sin(ang)*edge;
-    x.save();x.translate(mx,my);x.rotate(ang);
-    x.globalAlpha=selected?.95:.62;
-    x.strokeStyle=selected?'#e8c97a':'#9fd8f2';x.lineWidth=selected?2:1.5;
-    x.beginPath();x.moveTo(13,0);x.lineTo(-7,-8);x.lineTo(-7,8);x.closePath();x.stroke();
-    x.restore();x.globalAlpha=1;
-    if(!selected)continue;
-   }else{
+   if(!inside)continue; /* 시야 밖 정거장은 화살표·이름표로 쫓지 않는다 */
+   const mx=px,my=py;
+   {
     if(selected){
      /* 30° 근접 항로권 */
      const ringR=30*m.ppd;
@@ -9740,6 +9716,54 @@ function drawScope(now){
    vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(.82,'rgba(0,0,0,.28)');vg.addColorStop(1,'rgba(0,0,0,.78)');
    drawScope._vg=vg}
   x.fillStyle=drawScope._vg;x.fillRect(0,0,W,H)}
+ x.restore();
+ x.save();x.beginPath();
+ if(rect)x.rect(0,0,W,H);else x.arc(CX,CY,R,0,7);
+ x.clip();
+ /* 방향 화살표는 가장 가까운 행성 신호 전용이다. 정거장은 가리키지 않는다.
+    신호가 시야 안에 있어도 중심에서 벗어나 있으면 가장자리에서 그쪽을
+    가리키고, 고정됐거나 중심에 거의 닿으면 숨겨 방향이 흔들리지 않게 한다. */
+ {
+  const sig=S.signals[scope.nearest];
+  if(sig&&scope.locked<0&&sig._px!=null&&sig._d>36){
+   const ang=Math.atan2(sig._py-CY,sig._px-CX);
+   const edge=rect
+    ?Math.min((W/2-32)/Math.max(.2,Math.abs(Math.cos(ang))),
+      (H/2-32)/Math.max(.2,Math.abs(Math.sin(ang))))
+    :R-32;
+   const tx=CX+Math.cos(ang)*edge,ty=CY+Math.sin(ang)*edge;
+   const distK=clamp(1-sig._d/1400,0,1);
+   const pulse=REDUCED?1:.78+.22*Math.sin(now/420);
+   const col=scope.hinted?'#dcbd85':'#9fe3f2';
+   x.save();x.translate(tx,ty);x.rotate(ang);
+   x.globalAlpha=pulse*(.72+.28*distK);
+   x.shadowColor=col;x.shadowBlur=10;
+   x.fillStyle=col;x.strokeStyle='rgba(240,250,255,.95)';x.lineWidth=1.4;
+   const s=.9+distK*.35;x.scale(s,s);
+   x.beginPath();x.moveTo(13,0);x.lineTo(-8,-9);x.lineTo(-3,0);x.lineTo(-8,9);
+   x.closePath();x.fill();x.stroke();
+   x.restore();x.globalAlpha=1;
+   /* 어느 행성 신호를 가리키는지 코드명으로 함께 표시한다 */
+   const code=ensureSignalCode(sig);
+   x.font=canvasFont(700,11);
+   const codeW=x.measureText(code).width+14;
+   const lx=clamp(tx-Math.cos(ang)*30-codeW/2,6,Math.max(6,W-codeW-6));
+   let ly=clamp(ty-Math.sin(ang)*30-11,6,Math.max(6,H-28));
+   /* 하단 섹터 라벨과 겹치면 코드명을 그 위로 비켜 그린다 */
+   if(!lite){
+    const[dLo,dHi]=sectorDistanceRange(S.sector);
+    const sW=x.measureText(`SECTOR ${String(S.sector).padStart(2,'0')} · ${fmtLyShort(dLo)}–${fmtLyShort(dHi)} ly · ★×${prof.density.toFixed(1)}`).width+20;
+    const sY=H-98;
+    if(lx<CX+sW/2&&lx+codeW>CX-sW/2&&ly<sY+22&&ly+22>sY)ly=Math.max(6,sY-26);
+   }
+   x.fillStyle='rgba(3,6,11,.78)';
+   x.beginPath();x.roundRect(lx,ly,codeW,22,11);x.fill();
+   x.strokeStyle=scope.hinted?'rgba(220,189,133,.75)':'rgba(159,227,242,.65)';
+   x.lineWidth=1;x.stroke();
+   x.fillStyle='#f4ead2';x.textAlign='center';
+   x.fillText(code,lx+codeW/2,ly+15);x.textAlign='left';
+  }
+ }
  x.restore();
  /* 포착 진행 아크 (조준경 중심) */
  if(scope.captureHold>0){
