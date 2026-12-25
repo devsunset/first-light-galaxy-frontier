@@ -6596,6 +6596,48 @@ header #langBtn{--gem1:#5450a8;--gem2:#302b73;--gem3:#19163f;--glow-rgb:129,140,
  #view-station .station-card .gc-cta{margin-top:9px;padding-top:0}
  #view-station .station-card .gc-cta .btn{width:100%;height:48px;min-height:48px}
 }
+/* 궤도 지도: RA/DEC 격자 위 정거장 마커를 누르면 조준 화면의
+   해당 좌표로 이동한다. 빈 곳을 눌러도 가장 가까운 정거장으로 간다. */
+#view-station .station-map{height:176px;min-height:176px;cursor:pointer;
+ background:
+  radial-gradient(1px 1px at 12% 30%,#fff,transparent),
+  radial-gradient(1px 1px at 68% 18%,#cfe0f2,transparent),
+  radial-gradient(1.5px 1.5px at 84% 62%,#fff,transparent),
+  radial-gradient(1px 1px at 38% 78%,#cfe0f2,transparent),
+  radial-gradient(1px 1px at 52% 44%,#fff,transparent),
+  linear-gradient(rgba(190,205,228,.13) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(190,205,228,.13) 1px,transparent 1px),
+  linear-gradient(180deg,#0a1324,#04060c);
+ background-size:auto,auto,auto,auto,auto,100% 25%,12.5% 100%,auto}
+#view-station .station-map::after{content:"";position:absolute;left:0;right:0;top:50%;
+ border-top:1px solid rgba(232,201,122,.34);pointer-events:none}
+.station-map-axis{position:absolute;z-index:1;color:rgba(205,220,240,.62);
+ font:600 10px var(--mono);letter-spacing:.04em;pointer-events:none}
+.station-map-axis.ra{bottom:7px;transform:translateX(-50%)}
+.station-map-axis.ra:first-child{left:8px!important;transform:none}
+.station-map-axis.dec{left:8px;transform:translateY(-50%)}
+.station-map-hint{white-space:nowrap}
+#view-station .station-dot{z-index:2;display:flex;flex-direction:column;align-items:center;gap:1px;
+ width:max-content;max-width:156px;min-width:52px;min-height:48px;padding:6px 10px;border-radius:999px;
+ background:rgba(5,9,17,.82);border:1px solid rgba(159,227,242,.55);
+ box-shadow:0 8px 22px rgba(0,0,0,.45),0 0 0 5px rgba(159,227,242,.07),0 0 18px rgba(159,227,242,.2);
+ backdrop-filter:blur(6px);transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+#view-station .station-dot:hover,#view-station .station-dot:focus-visible{
+ transform:translate(-50%,-50%) scale(1.06);border-color:rgba(255,226,168,.9);
+ box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 0 6px rgba(232,201,122,.1),0 0 24px rgba(232,201,122,.32)}
+#view-station .station-dot.mine{border-color:rgba(232,201,122,.82);
+ box-shadow:0 8px 22px rgba(0,0,0,.45),0 0 0 5px rgba(232,201,122,.1),0 0 22px rgba(232,201,122,.34)}
+#view-station .station-dot span{display:block}
+#view-station .station-dot-main{display:flex!important;align-items:center;gap:5px;
+ max-width:118px;font-size:12px;font-weight:800;line-height:1.15;white-space:nowrap;
+ overflow:hidden;text-overflow:ellipsis}
+#view-station .station-dot-main svg{flex:none;width:17px;height:17px}
+#view-station .station-dot-coord{font:600 9.5px var(--mono);line-height:1.15;
+ color:rgba(205,220,240,.72);white-space:nowrap}
+@media(max-width:760px){
+ #view-station .station-map{height:168px;min-height:168px}
+ .station-map-hint{font-size:11px}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -7612,7 +7654,8 @@ const SKY_FIELDS=[
  {ra:130,dec:20,name:'Gemini'},{ra:200,dec:-55,name:'Centaurus'}];
 const scope={cx:0,cy:0,zoom:1,zoomTarget:1,vx:0,vy:0,dragging:false,pointers:new Map(),pinchD:0,
  nearest:-1,nearestD:1e9,locked:-1,snr:2,stage:0,startedAt:0,hinted:false,
- captureHold:0,capturing:false,keys:new Set(),noise:[],stars:[],fly:null,field:SKY_FIELDS[0],full:false,userAimed:false};
+ captureHold:0,capturing:false,keys:new Set(),noise:[],stars:[],fly:null,field:SKY_FIELDS[0],full:false,userAimed:false,
+ stationTarget:null};
 const scopeMobile=()=>innerWidth<760;
 const scopeMobileFull=()=>scope.full&&scopeMobile();
 function wrapDeg(d){return((d+540)%360)-180}
@@ -8033,6 +8076,57 @@ function drawScope(now){
   x.fillText('G'+(sig.grade||1),px+(isNear||isLock?16:9),gradeY);
   x.globalAlpha=1;
  });
+ /* 궤도 지도에서 고른 정거장: 실제 RA/DEC 위치에 마커와 이름표를 그린다.
+    패닝으로 시야를 벗어나면 가장자리 방향 표시로 돌아올 길을 알려준다. */
+ if(scope.stationTarget){
+  const st=scope.stationTarget;
+  const dx=-wrapDeg(st.ra-cRa)*Math.cos(st.dec*Math.PI/180),dy=st.dec-cDec;
+  const px=CX+dx*ppd,py=CY-dy*ppd;
+  const label=st.name,coord=`RA ${st.ra.toFixed(1)}° · DEC ${st.dec.toFixed(1)}°`;
+  x.font='800 12px "IBM Plex Sans KR",sans-serif';
+  const labelW=Math.max(x.measureText(label).width,
+   (()=>{x.font='600 10px "IBM Plex Mono",monospace';return x.measureText(coord).width})())+20;
+  const inside=px>=-20&&px<=W+20&&py>=-20&&py<=H+20;
+  let mx=px,my=py;
+  if(!inside){
+   const ang=Math.atan2(py-CY,px-CX);
+   const edge=Math.min((W/2-34)/Math.max(.2,Math.abs(Math.cos(ang))),
+    (H/2-34)/Math.max(.2,Math.abs(Math.sin(ang))));
+   mx=CX+Math.cos(ang)*edge;my=CY+Math.sin(ang)*edge;
+   x.save();x.translate(mx,my);x.rotate(ang);
+   x.globalAlpha=.92;x.strokeStyle='#e8c97a';x.lineWidth=2;
+   x.beginPath();x.moveTo(13,0);x.lineTo(-7,-8);x.lineTo(-7,8);x.closePath();x.stroke();
+   x.restore();x.globalAlpha=1;
+  }else{
+   const pulse=REDUCED?0:3*Math.sin(now/420);
+   x.globalAlpha=.34;x.drawImage(glowSprite('#e8c97a'),px-42,py-42,84,84);x.globalAlpha=1;
+   x.strokeStyle='rgba(232,201,122,.92)';x.lineWidth=1.8;
+   x.beginPath();x.arc(px,py,25+pulse,0,7);x.stroke();
+   x.strokeStyle='rgba(255,240,205,.72)';x.lineWidth=1.2;
+   x.beginPath();x.arc(px,py,34-pulse,0,7);x.stroke();
+   /* 정거장 본체와 태양광 패널 */
+   x.fillStyle='#ffe2a8';x.strokeStyle='#8a6424';x.lineWidth=1;
+   x.beginPath();x.moveTo(px,py-9);x.lineTo(px+8,py);x.lineTo(px,py+9);x.lineTo(px-8,py);
+   x.closePath();x.fill();x.stroke();
+   x.fillStyle='rgba(94,150,205,.92)';
+   x.fillRect(px-25,py-5,14,10);x.fillRect(px+11,py-5,14,10);
+   x.strokeStyle='rgba(205,230,250,.8)';
+   x.strokeRect(px-25,py-5,14,10);x.strokeRect(px+11,py-5,14,10);
+   x.beginPath();x.moveTo(px-11,py);x.lineTo(px+11,py);x.stroke();
+  }
+  const lx=clamp(mx-labelW/2,8,Math.max(8,W-labelW-8));
+  /* 중심 부근에서는 이름표를 마커 위에 둬 하단 섹터 라벨과 겹치지 않게 한다 */
+  const ly=clamp(my>H*.42?my-82:my+38,8,Math.max(8,H-48));
+  x.fillStyle='rgba(3,6,11,.82)';
+  x.beginPath();x.roundRect(lx,ly,labelW,40,10);x.fill();
+  x.strokeStyle='rgba(232,201,122,.68)';x.lineWidth=1;x.stroke();
+  x.textAlign='center';
+  x.font='800 12px "IBM Plex Sans KR",sans-serif';x.fillStyle='#ffe2a8';
+  x.fillText(label,lx+labelW/2,ly+16);
+  x.font='600 10px "IBM Plex Mono",monospace';x.fillStyle='rgba(205,220,240,.82)';
+  x.fillText(coord,lx+labelW/2,ly+31);
+  x.textAlign='left';
+ }
  x.restore();
  /* ── 조준경 오버레이: 십자선 + 밀닷 + 눈금 링 ── */
  x.save();x.beginPath();
@@ -8812,14 +8906,14 @@ async function enterHunt(force,rescan=false){
   if(!S.enroute.length)restoreEnrouteCache();else renderBanner();
   if(Date.now()-(S.lastMissionPoll||0)>8000)pollMissions().catch(()=>{});
  }
- if(!force&&!S.huntDirty&&S.signals.length){renderHunt();return}
+ if(!force&&!S.huntDirty&&S.signals.length){renderHunt();applyPendingStationAim();return}
  if(huntLoading)return huntLoading;
  renderHuntLoading();
  huntLoading=(async()=>{
   try{await loadSignals(rescan);
    if(S.obsCompare?.pendingActual){S.obsCompare.after=obsSnapshot(S.sector,curTelescope(),true);
     S.obsCompare.pendingActual=false}
-   if(S.route==='hunt')renderHunt()}
+   if(S.route==='hunt'){renderHunt();applyPendingStationAim()}}
   catch(e){if(S.route==='hunt')renderHuntError(e)}
   finally{huntLoading=null}
  })();
@@ -11981,8 +12075,8 @@ function renderMine(){
     장비·거래·성장/보상은 같은 메뉴 안의 별도 탭으로 분리해
     메뉴 이름과 내용이 어긋나지 않게 한다. */
  const growthSections=(mf.kind==='all'&&!mf.tier&&!mf.rarity&&!mf.origin&&!mf.grade)
-  ?mineAccordion('growth-onboard',ko?'신규 탐사대장 보상':'New captain rewards','',safe(onboardingSectionHTML))
-   +mineAccordion('growth-daily',ko?'오늘의 과제':'Daily quests','',safe(dailySectionHTML),true)
+  ?mineAccordion('growth-daily',ko?'오늘의 과제':'Daily quests','',safe(dailySectionHTML),true)
+   +mineAccordion('growth-onboard',ko?'신규 탐사대장 보상':'New captain rewards','',safe(onboardingSectionHTML))
    +mineAccordion('growth-attend',ko?'출석':'Attendance','',safe(attendanceSectionHTML))
    +mineAccordion('growth-achieve',ko?'업적':'Achievements','',safe(achievementSectionHTML))
    +mineAccordion('growth-event',ko?'우주 이벤트':'Space event','',safe(eventSectionHTML)):'';
@@ -16859,6 +16953,35 @@ function stationCardHTML(st){
   <div class="gc-cta"><button type="button" class="btn" data-station-tour="${st.id}">${esc(c.tour)}</button></div>
  </article>`;
 }
+/* 궤도 지도 → 조준 화면: 정거장의 실제 RA/DEC를 조준경 중심으로 비행시킨다.
+   신호 로딩이 끝나 scopeInitWorld가 좌표를 초기화한 뒤에야 적용해야 하므로
+   enterHunt가 렌더 직후 applyPendingStationAim을 호출한다. */
+function applyPendingStationAim(){
+ const target=S.pendingStationAim;
+ if(!target||S.route!=='hunt'||!$('scope'))return;
+ S.pendingStationAim=null;
+ scope.stationTarget=target;
+ scope.locked=-1;scope.userAimed=false;scope.vx=scope.vy=0;
+ scope.fly={x:wrapDeg(scope.field.ra-target.ra),
+  y:clamp(target.dec-scope.field.dec,-85-scope.field.dec,85-scope.field.dec)};
+ scope.zoomTarget=clamp(Math.max(scope.zoomTarget,2),.5,scopeZoomMax());
+ if(S.huntMode!=='aim'){S.huntMode='aim';renderHunt()}
+ scrollHuntTo(document.querySelector('.scope-wrap'));
+ notice(S.lang==='ko'
+  ?`${target.name} 정거장 위치로 조준했습니다 · RA ${target.ra.toFixed(1)}° / DEC ${target.dec.toFixed(1)}°`
+  :`Aiming at ${target.name} station · RA ${target.ra.toFixed(1)}° / DEC ${target.dec.toFixed(1)}°`);
+}
+function aimAtStation(id){
+ const st=(S.stationData?.stations||[]).find(x=>x.id===id)
+  ||(S.stationData?.mine?.id===id?S.stationData.mine:null);
+ if(!st)return;
+ S.pendingStationAim={id:st.id,name:st.name,level:st.level,is_mine:!!st.is_mine,
+  ra:((Number(st.orbit_ra)||0)%360+360)%360,
+  dec:clamp(Number(st.orbit_dec)||0,-85,85)};
+ S.huntMode='aim';
+ if(location.hash==='#/hunt')enterHunt(false);
+ else location.hash='#/hunt';
+}
 function renderStation(){
  const el=$('view-station');if(!el)return;
  const c=stationT(),d=S.stationData||{stations:[]};
@@ -16907,20 +17030,30 @@ function renderStation(){
   mineHTML=`<div class="empty"><p>${esc(c.guest)}</p>
    <div class="actions"><button type="button" class="btn gold" id="stationLogin">${esc(t().login)}</button></div></div>`;
  }
+ const stationMapPos=st=>({
+  x:Math.max(13,Math.min(87,(((Number(st.orbit_ra)||0)%360+360)%360)/360*100)),
+  y:Math.max(14,Math.min(82,50-(Number(st.orbit_dec)||0)/90*44))});
  const dots=(d.stations||[]).map(st=>{
-  const x=((Number(st.orbit_ra)||0)%360)/360*100;
-  const y=50-(Number(st.orbit_dec)||0)/90*44;
-  return`<button type="button" class="station-dot${st.is_mine?' mine':''}" data-station-tour="${st.id}"
-   style="left:${Math.max(13,Math.min(87,x))}%;top:${Math.max(10,Math.min(90,y))}%" title="${esc(st.name)} · ${esc(st.owner_name||'')}">
-   ${curIcon('station')}${esc(st.name)}</button>`;
+  const pos=stationMapPos(st);
+  const aimLabel=S.lang==='ko'
+   ?`${st.name} 정거장을 조준 화면에서 보기`
+   :`View ${st.name} station in the scope`;
+  return`<button type="button" class="station-dot${st.is_mine?' mine':''}" data-station-aim="${st.id}"
+   style="left:${pos.x}%;top:${pos.y}%" title="${esc(aimLabel)}" aria-label="${esc(aimLabel)}">
+   <span class="station-dot-main">${curIcon('station')}${esc(st.name)}</span>
+   <span class="station-dot-coord">RA ${esc(st.orbit_ra)}° · DEC ${esc(st.orbit_dec)}°</span></button>`;
  }).join('');
  el.innerHTML=`<div class="list-page">
   <div class="section-head" style="margin-top:8px"><h2>${curIcon('station')} ${esc(c.title)}</h2>
    <span class="count">${S.lang==='ko'?'공개 정거장':'Public stations'} ${(d.stations||[]).length}${S.lang==='ko'?'곳':''}</span></div>
   <div class="today-strip station-stage-chips">${levels}</div>
   ${mineHTML}
-  <div class="section-head"><h2>${esc(c.map)}</h2></div>
-  <div class="station-map">${dots||`<p class="note" style="position:absolute;inset:auto 0 12px;text-align:center">${esc(c.empty)}</p>`}</div>
+  <div class="section-head"><h2>${esc(c.map)}</h2>
+   <span class="count station-map-hint">${S.lang==='ko'?'정거장을 누르면 조준 화면으로 이동':'Tap a station to aim at it'}</span></div>
+  <div class="station-map" title="${S.lang==='ko'?'정거장을 누르면 조준 화면에서 그 위치로 이동합니다':'Tap a station to move the scope to its position'}">
+   ${[0,90,180,270].map(ra=>`<span class="station-map-axis ra" style="left:${ra/360*100}%">${ra}°</span>`).join('')}
+   ${[60,0,-60].map(dec=>`<span class="station-map-axis dec" style="top:${50-dec/90*44}%">${dec>0?'+':''}${dec}°</span>`).join('')}
+   ${dots||`<p class="note" style="position:absolute;inset:auto 0 12px;text-align:center">${esc(c.empty)}</p>`}</div>
   <div class="section-head"><h2>${esc(c.list)}</h2></div>
   <div class="filter-bar"><div class="filter-row">
    <input id="stationSearch" type="search" placeholder="${esc(c.search)}" value="${esc(S.stationQ||'')}" style="flex:1">
@@ -17006,6 +17139,20 @@ function renderStation(){
   S.stationLevel=levelSel.value;await reloadStations(prev)};
  el.querySelectorAll('[data-station-tour]').forEach(b=>
   b.onclick=()=>openStationTour(b.dataset.stationTour));
+ el.querySelectorAll('[data-station-aim]').forEach(b=>
+  b.onclick=()=>aimAtStation(b.dataset.stationAim));
+ const stationMap=el.querySelector('.station-map');
+ if(stationMap&&(d.stations||[]).length)stationMap.onclick=e=>{
+  if(e.target.closest('.station-dot'))return;
+  const r=stationMap.getBoundingClientRect();
+  const px=(e.clientX-r.left)/r.width*100,py=(e.clientY-r.top)/r.height*100;
+  let nearest=null,nearestD=Infinity;
+  for(const st of d.stations){
+   const pos=stationMapPos(st),dist=Math.hypot(pos.x-px,(pos.y-py)*r.width/r.height);
+   if(dist<nearestD){nearestD=dist;nearest=st}
+  }
+  if(nearest)aimAtStation(nearest.id);
+ };
 }
 function openStationTour(id){
  const st=(S.stationData?.stations||[]).find(x=>x.id===id)||(S.myStation?.id===id?S.myStation:null);
