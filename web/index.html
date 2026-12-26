@@ -9132,7 +9132,7 @@ function curChip(kind,label,value,hot=false){
 function catalogWalletHTML(override=null){
  if(!S.user)return'';
  const w={...(S.wallet||{}),...(override||{})};
- const tickets=S.eventState?.tickets??S.summary?.event_tickets??w.event_tickets??0;
+ const tickets=w.event_tickets??S.summary?.event_tickets??S.eventState?.tickets??0;
  const label=S.lang==='ko'?'내 보유 자원':'My resources';
  return `<div class="currency-bar catalog-wallet" role="group" aria-label="${esc(label)}">
   ${curChip('credits',t().curCredits,fmtNum(w.credits??0))}
@@ -9218,7 +9218,7 @@ async function api(path,opts={}){
  const attempt=async()=>{
   const ctrl=new AbortController();
   const timer=setTimeout(()=>ctrl.abort(),15000);
-  try{return await fetch(path,{...rest,headers:{'Content-Type':'application/json',
+  try{return await fetch(path,{...rest,cache:'no-store',headers:{'Content-Type':'application/json',
    ...(poll?{'X-FL-Poll':'1'}:{}),...(extraHeaders||{})},signal:ctrl.signal})}
   finally{clearTimeout(timer)}
  };
@@ -15228,6 +15228,7 @@ function applyEventData(d){
 async function enterEvent(){
  showView('event');
  if(!S.user){$('view-event').innerHTML=`<div class="list-page fade">${menuHeadHTML(t().evTitle)}${loginGateHTML(t().evTitle)}</div>`;bindLoginGate($('view-event'));return}
+ refreshSummary().then(()=>{if(S.route==='catalog')renderCatalog()}).catch(()=>{});
  if(S.user&&!S.equipment)refreshInventory().then(()=>{if(S.route==='event')renderEvent()}).catch(()=>{});
  if(typeof loadWeeklyEvent==='function'&&!S.weeklyEvent)
   loadWeeklyEvent().then(()=>{if(S.route==='event')renderEvent()}).catch(()=>{});
@@ -16878,6 +16879,8 @@ async function loadCatalog(){
  try{
   const[rd,id]=await Promise.all([api('/api/catalog/rockets'),api('/api/catalog/items')]);
   c.rockets=rd.rockets||[];c.items=id.items||[];c.fallback=false;
+  const freshWallet=id.wallet||rd.wallet;
+  if(freshWallet){S.wallet={...(S.wallet||{}),...freshWallet};updateHeader()}
   if(id.discoveries!=null)c.discoveries=id.discoveries;
  }catch(e){
   /* API 불가 시 정적 카탈로그 폴백 (보유 정보 없음) */
@@ -18645,7 +18648,7 @@ function applySummary(d){
 }
 async function refreshSummary(){
  if(!S.user)return;
- try{applySummary(await api('/api/my/summary'));updateHeader();renderBanner()}
+ try{applySummary(await api('/api/my/summary'));updateHeader();renderBanner();if(S.route==='catalog')renderCatalog()}
  catch(e){
   /* 요약 조회 실패를 항행 없음으로 숨기지 않는다: 항행 목록까지 미확인이면 오류 칩 표시 */
   if(!S.enrouteConfirmed&&!S.enroute.length){S.enrouteState='error';S.enrouteError=e;renderBanner()}

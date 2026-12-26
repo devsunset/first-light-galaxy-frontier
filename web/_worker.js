@@ -6626,10 +6626,14 @@ async function achievementsPayload(env, userId) {
 }
 async function walletOut(env, userId) {
   const rows = await sql(env,
-    `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`, [userId]);
-  const w = rows[0] || { credits: 0, data_shards: 0, propellant: 0 };
+    `SELECT w.credits, w.data_shards, w.propellant,
+            COALESCE(es.tickets, 0) AS event_tickets
+     FROM wallets w LEFT JOIN event_state es ON es.user_id = w.user_id
+     WHERE w.user_id = $1`, [userId]);
+  const w = rows[0] || { credits: 0, data_shards: 0, propellant: 0, event_tickets: 0 };
   return { credits: int(w.credits) ?? 0, data_shards: int(w.data_shards) ?? 0,
-           propellant: int(w.propellant) ?? 0 };
+           propellant: int(w.propellant) ?? 0,
+           event_tickets: int(w.event_tickets) ?? 0 };
 }
 async function handleAchievements(request, env) {
   const user = await requireUser(request, env);
@@ -7972,6 +7976,7 @@ async function handleCatalogRockets(request, env, url) {
     rockets: rows.map(variantCatalogOut),
     total: rows.length,
     base_owned: baseOwned,
+    wallet: user ? await walletOut(env, user.id) : null,
     logged_in: !!user,
     server_time: new Date().toISOString(),
   });
@@ -8018,6 +8023,7 @@ async function handleCatalogItems(request, env, url) {
       };
     }),
     total: rows.length,
+    wallet: user ? await walletOut(env, user.id) : null,
     logged_in: !!user,
     discoveries,
     server_time: new Date().toISOString(),

@@ -2346,4 +2346,21 @@ check('탐사 장비 보유 자원 바 (크레딧·조각·추진제·티켓)', 
   assert.ok(html.includes('grid-template-columns:repeat(4,minmax(0,1fr))'));
 });
 
+check('자원 값 캐시 없음: DB 최신 지갑을 탐사 장비 진입마다 다시 읽음', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  // API 응답은 브라우저 캐시에 물리지 않는다 (서버 no-store + 클라 no-store)
+  assert.ok(html.includes("cache:'no-store'"));
+  assert.ok(worker.includes("'Cache-Control': 'no-store'"));
+  // 카탈로그 응답이 최신 지갑(티켓 포함)을 내려주고 클라가 반영한다.
+  // 예전에는 카탈로그가 지갑을 안 줘서 부팅 때 값이 계속 보였다 (2026-12-26 신고).
+  assert.ok(worker.includes('wallet: user ? await walletOut(env, user.id) : null'));
+  assert.ok(worker.includes('COALESCE(es.tickets, 0) AS event_tickets'));
+  assert.ok(html.includes('const freshWallet=id.wallet||rd.wallet;'));
+  assert.ok(html.includes('S.wallet={...(S.wallet||{}),...freshWallet};updateHeader()'));
+  // 탐사 장비 진입·화면 복귀 시 요약(지갑) 재조회 + 자원 바 재렌더
+  assert.ok(html.includes("refreshSummary().then(()=>{if(S.route==='catalog')renderCatalog()})"));
+  assert.ok(html.includes("renderBanner();if(S.route==='catalog')renderCatalog()"));
+});
+
 console.log(`${passed} checks passed`);
