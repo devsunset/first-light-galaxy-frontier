@@ -7985,6 +7985,18 @@ html[lang="en"] #tabbar button{font-weight:600;letter-spacing:-.06em;border-inli
 /* 전체화면 조준경은 모바일 높이 제한(38dvh)을 받지 않는다 */
 .scope-full .scope-wrap{width:100vw;height:100dvh;max-height:none;aspect-ratio:auto;margin:0}
 .scope-full #scope{width:100%;height:100%}
+/* STATION-DOT-CLICK: 20자 이름도 잘리지 않게 두 줄까지 허용하고,
+   라벨이 아래 카드 제목(h4 등)에 가려 클릭이 가로채이지 않게 최상단에 둔다 */
+#view-station .station-map{position:relative;z-index:1}
+#view-station .station-dot{z-index:6;max-width:min(216px,68vw);pointer-events:auto}
+#view-station .station-dot.mine{z-index:7}
+#view-station .station-dot>*{pointer-events:none}
+#view-station .station-dot-main{max-width:100%;white-space:normal;overflow:visible;
+ text-overflow:clip;justify-content:center;text-align:center}
+#view-station .station-dot-name{white-space:normal;overflow:visible;text-overflow:clip;
+ word-break:keep-all;overflow-wrap:anywhere;line-height:1.2;text-align:center}
+#view-station .station-map.many .station-dot{max-width:min(150px,52vw)}
+#view-station .station-map.many .station-dot-main{max-width:100%}
 </style>
 </head>
 <body data-view="hunt">
@@ -8603,6 +8615,15 @@ function eventArtHTML(id,topHTML='',cls=''){
 const t=()=>I18N[S.lang];
 const nowMs=()=>Date.now()+S.clockOffset;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* 한국어 목적격 조사: 받침 있으면 '을', 없으면 '를' (테마→테마를, 로켓→로켓을) */
+function koObjectParticle(name){
+ const t=String(name??'').trim();if(!t)return '를';
+ const ch=t[t.length-1],code=ch.charCodeAt(0);
+ if(code>=0xAC00&&code<=0xD7A3)return (code-0xAC00)%28?'을':'를';
+ if(/[013678]/.test(ch))return '을';
+ return '를';
+}
+const koObj=name=>`${name}${koObjectParticle(name)}`;
 function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 function hashStr(str){let h=2166136261>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -10952,7 +10973,7 @@ function bindTelescopes(root){
    if(!S.user){openAuth();return}
    const tx=(S.telescopes||[]).find(x=>x.id===b.dataset.teleCraft);
    if(tx&&!await confirmDialog(S.lang==='ko'?'망원경 제작':'Craft telescope',
-    S.lang==='ko'?`${telescopeName(tx)}을(를) 크레딧 ${fmtNum(tx.craft_credits||0)} · 조각 ${fmtNum(tx.craft_shards||0)}에 제작하시겠습니까?`
+    S.lang==='ko'?`${koObj(telescopeName(tx))} 크레딧 ${fmtNum(tx.craft_credits||0)} · 조각 ${fmtNum(tx.craft_shards||0)}에 제작하시겠습니까?`
      :`Craft ${telescopeName(tx)} for ${fmtNum(tx.craft_credits||0)} credits · ${fmtNum(tx.craft_shards||0)} shards?`,
     S.lang==='ko'?'제작':'Craft'))return;
    b.disabled=true;
@@ -14231,7 +14252,9 @@ async function itemMarketAction(kind,id){
   }else if(kind==='list'){
    await api('/api/market/items',{method:'POST',body:JSON.stringify(payload)});
    await refreshMarketData();
-   notice(ko?'장터에 등록했습니다. 다른 탐사대장이 장터에서 살 수 있습니다.':'Listed. Other captains can buy it in the Market.');
+   notice(S.user?.is_test
+   ?(ko?'장터에 등록했습니다. 테스트 세션에서는 다른 체험자·실계정에게 보이지 않으며, 로그아웃하면 삭제됩니다.':'Listed. In a test session it is not shown to other testers or real accounts, and is deleted on logout.')
+   :(ko?'장터에 등록했습니다. 다른 탐사대장이 장터에서 살 수 있습니다.':'Listed. Other captains can buy it in the Market.'));
   }
  }catch(e){
   notice(t().marketFail+' — '+e.message);
@@ -14295,7 +14318,9 @@ async function marketAction(kind,id){
    await api('/api/market/rockets',{method:'POST',
     body:JSON.stringify({rocket_id:listRocketId,price_credits:Math.round(listPrice)})});
    await refreshMarketData();
-   notice(t().listDone);
+   notice(S.user?.is_test
+    ?(S.lang==='ko'?'장터에 등록했습니다. 테스트 세션에서는 다른 체험자·실계정에게 보이지 않으며, 로그아웃하면 삭제됩니다.':'Listed. In a test session it is not shown to other testers or real accounts, and is deleted on logout.')
+    :t().listDone);
   }
  }catch(e){
   notice(t().marketFail+' — '+e.message);
@@ -14359,7 +14384,11 @@ async function enterMine(){
     discoveries:disc?discD.next_cursor||null:prevCache?.cursors?.discoveries||null,
     past:prevCache?.past?prevCache.cursors?.past||null:null},
    past:prevCache?.past||null};
-  if(enroute){S.enroute=normalizeEnroute(enrouteD);S.enrouteConfirmed=true;S.enrouteState='ok';S.enrouteError=null;S.enrouteCheckedAt=Date.now()}
+  if(enroute){let items=normalizeEnroute(enrouteD);
+   const testMissions=S.enroute.filter(m=>m.test_mode&&new Date(m.eta_at).getTime()>nowMs());
+   items=[...testMissions,...items.filter(m=>!testMissions.some(t=>t.id===m.id))];
+   S.enroute=items;S.enrouteConfirmed=true;S.enrouteState='ok';S.enrouteError=null;S.enrouteCheckedAt=Date.now();
+   if(S.mineCache)S.mineCache.enroute=items.map(normItem)}
   updateHeader();renderBanner();
   /* 늦게 도착한 응답이 다른 화면을 덮거나, 이미 떠난 보관함 화면을
      다시 그려 사라진 것처럼 만들지 않게 한다. 캐시만 갱신한다. */
@@ -16767,7 +16796,7 @@ async function craftVariant(variantId){
  if(c.craftBusy)return;
  const v=(c.rockets||[]).find(x=>x.id===variantId);
  if(v&&!await confirmDialog(S.lang==='ko'?'로켓 제작':'Craft rocket',
-  S.lang==='ko'?`${rocketName(v)}을(를) 크레딧 ${fmtNum(v.craft_credits||0)} · 조각 ${fmtNum(v.craft_shards||0)}에 제작하시겠습니까?`
+  S.lang==='ko'?`${koObj(rocketName(v))} 크레딧 ${fmtNum(v.craft_credits||0)} · 조각 ${fmtNum(v.craft_shards||0)}에 제작하시겠습니까?`
    :`Craft ${rocketName(v)} for ${fmtNum(v.craft_credits||0)} credits · ${fmtNum(v.craft_shards||0)} shards?`,
   S.lang==='ko'?'제작':'Craft'))return;
  c.craftBusy=variantId;renderCatalog();
@@ -17087,7 +17116,7 @@ const ROAD_T={
   followDone:n=>`${n} 탐사대장을 팔로우했습니다.`,unfollowDone:n=>`${n} 탐사대장 팔로우를 취소했습니다.`,
   profMe:'내 프로필입니다.',profLoadFail:'프로필을 불러오지 못했습니다.',profLoading:'프로필을 불러오는 중…',
   guestbook:'방명록',gbEmpty:'아직 방명록이 없습니다. 첫 응원을 남겨 보세요.',
-  gbPh:'응원 한마디를 남겨 주세요 (최대 300자)',gbWrite:'방명록 남기기',gbWriting:'남기는 중…',
+  gbPh:'응원 한마디를 남겨 주세요 (최대 120자)',gbWrite:'방명록 남기기',gbWriting:'남기는 중…',
   gbDone:'방명록을 남겼습니다.',gbDelete:'삭제',gbDeleteConfirm:'이 방명록을 삭제하시겠습니까?',
   gbDeleted:'방명록을 삭제했습니다.',  gbOwn:'내 방명록에는 다른 탐사대장이 글을 남길 수 있습니다.',gbBad:'방명록 내용을 입력해 주세요.',
   close:'닫기',confirmOk:'확인',confirmCancel:'취소',
@@ -17148,7 +17177,7 @@ const ROAD_T={
   followDone:n=>`Following Captain ${n}.`,unfollowDone:n=>`Unfollowed Captain ${n}.`,
   profMe:'This is your profile.',profLoadFail:'Could not load this profile.',profLoading:'Loading profile…',
   guestbook:'Guestbook',gbEmpty:'No guestbook entries yet. Leave the first cheer.',
-  gbPh:'Leave a short cheer (up to 300 characters)',gbWrite:'Sign guestbook',gbWriting:'Posting…',
+  gbPh:'Leave a short cheer (up to 120 characters)',gbWrite:'Sign guestbook',gbWriting:'Posting…',
   gbDone:'Guestbook entry posted.',gbDelete:'Delete',gbDeleteConfirm:'Delete this guestbook entry?',
   gbDeleted:'Guestbook entry deleted.',  gbOwn:'Other captains can sign your guestbook here.',gbBad:'Write something first.',
   close:'Close',confirmOk:'Confirm',confirmCancel:'Cancel',
@@ -17570,7 +17599,9 @@ async function pmList(){
  try{
   await api('/api/market/planets',{method:'POST',
    body:JSON.stringify({planet_id:planetId,body_id:planetId,price_credits:Math.round(price)})});
-  notice(roadT().pmListDone);await pmRefreshAndRender();
+  notice(S.user?.is_test
+   ?(S.lang==='ko'?'탐사권을 장터에 등록했습니다. 테스트 세션에서는 다른 체험자·실계정에게 보이지 않으며, 로그아웃하면 삭제됩니다.':'Claim listed. In a test session it is not shown to other testers or real accounts, and is deleted on logout.')
+   :roadT().pmListDone);await pmRefreshAndRender();
  }catch(e){notice(roadT().pmFail+' — '+e.message);await pmRefreshAndRender()}
  S.pmBusy=null;rerenderMineView();
 }
@@ -17678,7 +17709,7 @@ function renderProfileModal(){
    :`<div class="empty"><p>${esc(rt.gbEmpty)}</p></div>`;
   const gbForm=p.isMe?`<p class="note" style="margin-top:12px">${esc(rt.gbOwn)}</p>`
    :S.user?`<form class="gb-form" id="gbForm">
-      <textarea id="gbInput" maxlength="300" placeholder="${esc(rt.gbPh)}" aria-label="${esc(rt.guestbook)}"></textarea>
+      <textarea id="gbInput" maxlength="120" placeholder="${esc(rt.gbPh)}" aria-label="${esc(rt.guestbook)}"></textarea>
       <button class="btn gold" type="submit" ${busy?'disabled':''}>${busy?esc(rt.gbWriting):esc(rt.gbWrite)}</button></form>`
    :'';
   inner=`<div class="profile-head">
@@ -18752,7 +18783,7 @@ const COMM_T={
   buy:'구매',owned:'보유 중',equip:'지금 장착하기',equipped:'장착 중',unequip:'해제',ownedNotEquipped:'보유 중 · 미장착',equippedNow:'장착 중 · 적용 중',noneEquipped:'장착 안 함',myEquipped:'내 장착',
   seasonNow:'시즌 한정 · 이번 주 판매',seasonLater:'시즌 한정 · 다음 로테이션에 판매',seasonWait:'다음 로테이션 대기',
   credits:'크레딧',novaSoon:'프리미엄 재화 노바 · 결제 준비 중',
-  bought:n=>`${n}을(를) 구매했습니다. 카드의 ‘지금 장착하기’를 눌러 주세요.`,equipDone:'장착했습니다.',unequipDone:'해제했습니다.',
+  bought:n=>`${koObj(n)} 구매했습니다. 카드의 ‘지금 장착하기’를 눌러 주세요.`,equipDone:'장착했습니다.',unequipDone:'해제했습니다.',
   pass:'시즌패스',passSub:s=>`${s} · 이번 주 활동 점수로 무료 보상을 받으세요. 발견 1회 10점 · 선착 1회 25점 · 확보 행성 등급 점수 합산.`,
   passFree:'무료',passPremium:'프리미엄 · 준비 중',passClaim:'보상 받기',passClaimed:'수령 완료',
   passLocked:p=>`${p}점 도달 시 열립니다`,passPoints:(p,n)=>`활동 점수 ${p}점${n?` · 다음 단계까지 ${n}점`:''}`,
@@ -20311,8 +20342,8 @@ function renderStation(){
   }
  };
  const stationMapPos=st=>({
-  x:Math.max(13,Math.min(87,(((Number(st.orbit_ra)||0)%360+360)%360)/360*100)),
-  y:Math.max(14,Math.min(82,50-(Number(st.orbit_dec)||0)/90*44))});
+  x:Math.max(24,Math.min(76,(((Number(st.orbit_ra)||0)%360+360)%360)/360*100)),
+  y:Math.max(20,Math.min(78,50-(Number(st.orbit_dec)||0)/90*44))});
  const dots=(d.stations||[]).map(st=>{
   const pos=stationMapPos(st);
   const aimLabel=S.lang==='ko'
@@ -20393,7 +20424,7 @@ function renderStation(){
     name:S.stationDraft.name,motto:S.stationDraft.motto,idempotency_key:pendingKey(buildScope)})});clearPendingKey(buildScope);
    S.stationDraft=null;S.stationBuildOpen=false;
    if(built.station_id)S.selectedStationId=built.station_id;
-   sfx('reward');haptic([40,60,40,60,90]);notice(c.built);
+   sfx('reward');haptic([40,60,40,60,90]);notice(c.built,{replace:true});
    await loadStations(S.stationQ||'',S.stationSort||'level',S.stationLevel||'');refreshSummary?.().catch(()=>{});
   }catch(err){notice(err.message)}
   S.stationBusy=false;renderStation();
@@ -20403,7 +20434,7 @@ function renderStation(){
   if(!await confirmDialog(c.upgrade,`${c.level(mine.level+1)} · ${stationCostText(mine.next_cost)}`,c.upgrade))return;
   S.stationBusy=true;renderStation();
   try{await api('/api/stations/upgrade',{method:'POST',body:JSON.stringify({station_id:mine.id})});
-   sfx('reward');notice(c.upgraded);
+   sfx('reward');notice(c.upgraded,{replace:true});
    await loadStations(S.stationQ||'',S.stationSort||'level',S.stationLevel||'');refreshSummary?.().catch(()=>{});
   }catch(err){notice(err.message)}
   S.stationBusy=false;renderStation();
@@ -20428,6 +20459,7 @@ function renderStation(){
    if(!name)return;
    const submit=form.querySelector('[type="submit"]');submit.disabled=true;
    try{await api('/api/stations/rename',{method:'POST',body:JSON.stringify({station_id:mine.id,name,motto})});
+    notice(S.lang==='ko'?`정거장 이름을 ‘${name}’으로 바꿨습니다.`:`Station renamed to ‘${name}’.`,{replace:true});
     await loadStations(S.stationQ||'',S.stationSort||'level',S.stationLevel||'');renderStation();
    }catch(err){notice(err.message);submit.disabled=false}
   };

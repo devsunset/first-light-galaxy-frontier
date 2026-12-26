@@ -19,7 +19,7 @@ import {
   discoveryCreditReward, trainingBoostDurationSec, TRAINING_BOOST_MAX_SEC,
   planetScore, DAILY_QUESTS, dailyQuestDef, dailyQuestState, collectionOut,
   ACHIEVEMENTS, achievementDef, achievementState, OUTPOST_LEVELS, OUTPOST_THEMES,
-  outpostAccrued, outpostUpkeepPerDay, outpostUpkeepMult, attendanceReward, seasonInfo, sanitizeSettings, parseEffectValue, equipmentBonuses,
+  outpostAccrued, outpostUpkeepPerDay, outpostUpkeepMult, attendanceReward, seasonInfo, sanitizeSettings, invalidSettingsKeys, parseEffectValue, equipmentBonuses,
   blueprintDiscount, discountedCost, collectibleBonusPct, consumableEffect,
   raDecToChart, skyChartCoords,
   PLANET_PRICE_MIN, PLANET_PRICE_MAX, validatePlanetPrice, planetTradeFees,
@@ -2048,6 +2048,43 @@ check('전 기능 라이브 테스트 결함 회귀 방지', () => {
   // 세션 격리 직접 ID 우회 차단
   assert.ok(worker.includes('seller[0].seller_id !== user.id'));
   assert.ok(worker.includes('rows0[0].seller_id !== user.id'));
+});
+
+check('QA P2/P3 잔여 회귀 방지', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  const index = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 설정 무효값은 조용히 버리지 않고 400 (알려진 키만, 레거시 키는 무시)
+  assert.deepEqual(invalidSettingsKeys({ sfxVol: 999 }), ['sfxVol']);
+  assert.deepEqual(invalidSettingsKeys({ sfxVol: 1e308 }), ['sfxVol']);
+  assert.deepEqual(invalidSettingsKeys({ sfxVol: 50, theme: 'deep', sound: true }), []);
+  assert.deepEqual(invalidSettingsKeys({ theme: 'hack', sound: 'yes' }), ['theme', 'sound']);
+  assert.deepEqual(invalidSettingsKeys({ largeText: true, fontScale: 9 }), []);
+  assert.ok(worker.includes("설정값이 올바르지 않습니다: ${invalidKeys.join(', ')}"));
+  // 없는 station_id는 내 정거장으로 대체하지 않고 404
+  assert.ok(worker.includes("throw new HttpError(404, 'station_not_found', '정거장을 찾을 수 없습니다.')"));
+  assert.ok(!worker.includes("400, 'bad_station', '정거장 식별자가 올바르지 않습니다.'"));
+  // 없는 rocket_id + 정상 가격은 bad_price가 아니라 rocket_not_found
+  const rocketCreate = worker.slice(worker.indexOf('async function handleMarketCreate'));
+  assert.ok(rocketCreate.indexOf("'rocket_not_found'") < rocketCreate.indexOf("'bad_price'"));
+  // 테스트 항행이 /api/my/missions 목록에도 나온다 (요약·배너·보관함 칩 일치)
+  assert.ok(worker.includes("g.source = 'test_launch'"));
+  assert.ok(worker.includes("status = etaMs > nowMs ? 'enroute' : 'arrived_lost'"));
+  // 방명록 클라이언트 한도 = 서버 한도 120
+  assert.equal(GUESTBOOK_MAX_LENGTH, 120);
+  assert.ok(index.includes('id="gbInput" maxlength="120"'));
+  assert.ok(!index.includes('최대 300자'));
+  assert.ok(!index.includes('up to 300 characters'));
+  // 조사: 테마를 / 로켓을, 을(를) 표기 잔존 없음
+  assert.ok(index.includes('function koObjectParticle'));
+  assert.ok(!index.includes('을(를)'));
+  // 성공 토스트가 이전 오류 토스트를 교체한다
+  assert.ok(index.includes('notice(c.built,{replace:true})'));
+  assert.ok(index.includes('정거장 이름을 ‘${name}’으로 바꿨습니다.'));
+  // 정거장 점 라벨: 20자 이름 줄바꿈 허용 + 클릭 최상단
+  assert.ok(index.includes('#view-station .station-dot>*{pointer-events:none}'));
+  assert.ok(index.includes('max-width:min(216px,68vw)'));
+  // 테스트 세션 장터 등록 문구는 격리 사실을 알린다
+  assert.ok(index.includes('테스트 세션에서는 다른 체험자·실계정에게 보이지 않으며'));
 });
 
 console.log(`${passed} checks passed`);

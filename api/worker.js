@@ -3991,7 +3991,10 @@ async function handleMarketCreate(request, env) {
   const price = (typeof body.price_credits === 'number'
     || (typeof body.price_credits === 'string' && /^\d+$/.test(body.price_credits.trim())))
     ? Number(body.price_credits) : NaN;
-  if (!UUID_RE.test(rocketId) || !Number.isInteger(price) || price < ROCKET_PRICE_MIN || price > ROCKET_PRICE_MAX) {
+  if (!UUID_RE.test(rocketId)) {
+    throw new HttpError(404, 'rocket_not_found', '로켓을 찾을 수 없습니다.');
+  }
+  if (!Number.isInteger(price) || price < ROCKET_PRICE_MIN || price > ROCKET_PRICE_MAX) {
     throw new HttpError(400, 'bad_price',
       `가격은 크레딧 ${ROCKET_PRICE_MIN}~${ROCKET_PRICE_MAX} 정수여야 합니다.`);
   }
@@ -4406,6 +4409,10 @@ async function handleLaunch(request, env) {
   const discovererBonus = inWindow && planet.discoverer_id === user.id ? 1.05 : 1;
   let station = null;
   if (launchSite === 'station') {
+    if (body.station_id != null && String(body.station_id).trim() !== ''
+        && !validStationId(body.station_id)) {
+      throw new HttpError(404, 'station_not_found', '정거장을 찾을 수 없습니다.');
+    }
     const wantedId = validStationId(body.station_id);
     const st = await sql(env,
       `SELECT id, name, level, orbit_ra, orbit_dec FROM space_stations
@@ -4414,6 +4421,7 @@ async function handleLaunch(request, env) {
       [user.id, wantedId])
       .catch(() => []);
     if (!st.length) {
+      if (wantedId) throw new HttpError(404, 'station_not_found', '정거장을 찾을 수 없습니다.');
       throw new HttpError(409, 'no_station',
         '우주정거장이 없습니다. 먼저 정거장을 건설해 주세요.');
     }
@@ -5087,6 +5095,46 @@ async function handleMissions(request, env, url, { paginated = false } = {}) {
   const rows = await sql(env, q.query, q.params);
   const { page, next_cursor } = paginate(rows, limit, r => r.id);
   const items = page.map(r => missionItemOut(r, user.id));
+  if (isTestUser(user)) {
+    /* 테스트 발사는 missions 행이 없어 reward_grants 기록으로 목록을 구성한다.
+       요약 enroute_count·항행 배너와 보관함 칩이 같은 근거를 보게 한다. */
+    const grants = await sql(env,
+      `SELECT g.payload, b.name AS body_name, b.host_name, b.ra, b.dec,
+              b.visual_seed, b.rarity_tier, b.origin, b.distance_ly
+       FROM reward_grants g
+       LEFT JOIN celestial_bodies b ON b.id::text = g.payload->>'body_id'
+       WHERE g.user_id = $1 AND g.source = 'test_launch'
+       ORDER BY g.created_at DESC LIMIT $2`,
+      [user.id, limit]).catch(() => []);
+    const nowMs = Date.now();
+    for (const g of grants) {
+      const pl = parseJsonObject(g.payload);
+      if (!pl.mission_id || items.some(m => m.id === pl.mission_id)) continue;
+      const etaMs = new Date(pl.eta_at).getTime();
+      const status = etaMs > nowMs ? 'enroute' : 'arrived_lost';
+      if (statuses && !statuses.includes(status)) continue;
+      items.push({
+        id: pl.mission_id, body_id: pl.body_id, body_name: g.body_name || null,
+        host_name: g.host_name || null, ra: num(g.ra), dec: num(g.dec),
+        visual_seed: int(g.visual_seed), rarity_tier: g.rarity_tier || null,
+        origin: g.origin || 'observed', is_theoretical: g.origin === 'theoretical',
+        user_rocket_id: pl.rocket_id || null, rocket_tier: null,
+        rocket_name_ko: null, rocket_name_en: null,
+        status, route: pl.route || null,
+        launched_at: pl.launched_at || null, eta_at: pl.eta_at || null,
+        arrived_at: status === 'enroute' ? null : (pl.eta_at || null),
+        distance_ly: num(g.distance_ly), speed_factor: pl.speed_factor ?? null,
+        duration_seconds: pl.duration_seconds ?? null,
+        propellant_cost: pl.propellant_cost ?? null,
+        training_boost: !!pl.training_boost, test_mode: true,
+        rank: null, rivals_enroute: 0, is_discoverer: false,
+        discoverer_name: null, claim_status: null, nickname: null,
+        owner_id: null, owner_name: null,
+      });
+    }
+    items.sort((a, b) =>
+      new Date(b.launched_at || 0) - new Date(a.launched_at || 0));
+  }
   return json({
     items,
     missions: items,
@@ -6455,6 +6503,15 @@ export function sanitizeSettings(input) {
   }
   return out;
 }
+const SETTINGS_KNOWN_KEYS = ['theme', 'font', 'effects', 'sound', 'music',
+  'haptics', 'sfxVol', 'musicVol'];
+/** PUT으로 들어온 알려진 설정 키 중 무효값이 있으면 키 목록 반환 (조용히 버리지 않는다) */
+export function invalidSettingsKeys(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return [];
+  const clean = sanitizeSettings(input);
+  return SETTINGS_KNOWN_KEYS.filter(k =>
+    Object.prototype.hasOwnProperty.call(input, k) && !(k in clean));
+}
 async function handleSettings(request, env) {
   const user = await requireUser(request, env);
   if (request.method === 'GET') {
@@ -6466,6 +6523,11 @@ async function handleSettings(request, env) {
   const body = await readJson(request);
   if (!body.settings || typeof body.settings !== 'object' || Array.isArray(body.settings)) {
     throw new HttpError(400, 'bad_settings', '설정 형식이 올바르지 않습니다.');
+  }
+  const invalidKeys = invalidSettingsKeys(body.settings);
+  if (invalidKeys.length) {
+    throw new HttpError(400, 'bad_settings',
+      `설정값이 올바르지 않습니다: ${invalidKeys.join(', ')}`);
   }
   const existingRows = await sql(env,
     `SELECT settings FROM profiles WHERE id = $1`, [user.id]);
@@ -9035,7 +9097,7 @@ function validStationId(raw) {
 async function myStationRow(env, userId, stationIdRaw) {
   if (stationIdRaw != null && String(stationIdRaw).trim() !== ''
       && !validStationId(stationIdRaw)) {
-    throw new HttpError(400, 'bad_station', '정거장 식별자가 올바르지 않습니다.');
+    throw new HttpError(404, 'station_not_found', '정거장을 찾을 수 없습니다.');
   }
   const rows = await sql(env,
     `SELECT id, name, level, is_active FROM space_stations
@@ -9325,7 +9387,12 @@ async function handleStationSelect(request, env) {
   rateLimit('station-select:' + user.id, 30, 3600_000);
   const body = await readJson(request).catch(() => ({}));
   const stationId = validStationId(body.station_id);
-  if (!stationId) throw new HttpError(400, 'bad_station', '정거장을 선택해 주세요.');
+  if (!stationId) {
+    if (body.station_id != null && String(body.station_id).trim() !== '') {
+      throw new HttpError(404, 'station_not_found', '정거장을 찾을 수 없습니다.');
+    }
+    throw new HttpError(400, 'bad_station', '정거장을 선택해 주세요.');
+  }
   const batch = await sqlBatch(env, stationSelectQueries(user.id, stationId));
   const rows = batch[batch.length - 1];
   if (!rows.length) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
