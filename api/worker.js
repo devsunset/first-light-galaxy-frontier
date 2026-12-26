@@ -23,6 +23,86 @@ const MAX_CONCURRENT_MISSIONS = 3;
 const SESSION_COOKIE = 'fl_session';
 const SESSION_TTL_SEC = 30 * 24 * 3600;
 
+// ───────────────────────── 입력 검증 공통 (전수 재검토 C) ─────────────────────────
+/** 그래핌(사용자가 보는 글자) 단위 길이. 가족 이모지·국기·결합문자를 1자로 센다. */
+export function graphemeLength(str) {
+  const t = String(str ?? '');
+  try {
+    let n = 0;
+    for (const _ of new Intl.Segmenter('ko', { granularity: 'grapheme' }).segment(t)) n++;
+    return n;
+  } catch { return [...t].length; }
+}
+/** 그래핌 경계를 깨지 않는 절단 (서로게이트 분리 방지) */
+export function graphemeSlice(str, max) {
+  const t = String(str ?? '');
+  try {
+    const out = [];
+    for (const seg of new Intl.Segmenter('ko', { granularity: 'grapheme' }).segment(t)) {
+      if (out.length >= max) break;
+      out.push(seg.segment);
+    }
+    return out.join('');
+  } catch { return [...t].slice(0, max).join(''); }
+}
+/**
+ * 보이지 않는/방향을 뒤집는 문자 차단: NUL·제어문자(C0/C1/DEL), 양방향 제어
+ * (RLO 등), 제로폭, BOM, 소프트하이픈, 홀로 선 서로게이트.
+ * allowNewline이면 본문용으로 \n·\t만 허용한다.
+ */
+export function hasUnsafeText(str, { allowNewline = false } = {}) {
+  const t = String(str ?? '');
+  for (let i = 0; i < t.length; i++) {
+    const c = t.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const d = t.charCodeAt(i + 1);
+      if (!(d >= 0xdc00 && d <= 0xdfff)) return true;
+      i++;
+      continue;
+    }
+    if (c >= 0xdc00 && c <= 0xdfff) return true;
+    if (allowNewline && (c === 0x0a || c === 0x09)) continue;
+    if (c < 0x20 || (c >= 0x7f && c <= 0x9f)) return true;
+    if (c === 0x00ad || c === 0x061c || c === 0x180e
+      || (c >= 0x200b && c <= 0x200f) || (c >= 0x202a && c <= 0x202e)
+      || (c >= 0x2060 && c <= 0x2064) || (c >= 0x2066 && c <= 0x2069)
+      || c === 0xfeff || (c >= 0xfff9 && c <= 0xfffb)) return true;
+  }
+  return false;
+}
+/** 이름류: 문자열 타입 강제(숫자·객체·배열·불리언 강제변환 거부) + 안전 문자 */
+export function cleanNameText(raw, { min = 1, max = 24, collapse = true } = {}) {
+  if (typeof raw !== 'string') return null;
+  if (hasUnsafeText(raw)) return null;
+  const t = (collapse ? raw.trim().replace(/\s+/g, ' ') : raw.trim());
+  const n = graphemeLength(t);
+  if (n < min || n > max) return null;
+  // 공백/보이지 않는 문자만으로 된 이름 거부
+  if (!t.replace(/[\s\u00a0\u3000]/g, '')) return null;
+  return t;
+}
+/**
+ * 엄격한 정수: 정수 number 또는 정규 정수 문자열("5000")만 허용.
+ * 불리언·null·배열·객체·소수·소수 문자열·16진·지수 표기는 거부한다
+ * (소수 절단·타입 강제변환으로 값이 조용히 바뀌는 것을 막는다).
+ */
+export function strictInt(raw) {
+  if (typeof raw === 'number') {
+    return Number.isSafeInteger(raw) ? raw : null;
+  }
+  if (typeof raw === 'string') {
+    const t = raw.trim();
+    if (!/^-?\d{1,15}$/.test(t)) return null;
+    const n = Number(t);
+    return Number.isSafeInteger(n) ? n : null;
+  }
+  return null;
+}
+/** 불리언 필드: 실제 boolean만. "false" 문자열·0/1·null 오해석 방지 */
+export function strictBool(raw) {
+  return typeof raw === 'boolean' ? raw : null;
+}
+
 // ───────────────────────── 순수 로직 (테스트 대상) ─────────────────────────
 
 /** 소프트캡: 먼 행성도 7일을 넘지 않되 거리 순서가 뒤집히지 않는다. */
@@ -139,15 +219,26 @@ export function stationRepair(level) {
   return { amount: 15 + 5 * lv, credits: 300 + 50 * lv };
 }
 export function validateStationInput(body = {}) {
-  const name = String(body.name || '').trim().replace(/\s+/g, ' ');
-  if ([...name].length < 2 || [...name].length > 20) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return { ok: false, error: '정거장 이름은 2~20자여야 합니다.' };
   }
+  const name = cleanNameText(body.name, { min: 2, max: 20 });
+  if (!name) return { ok: false, error: '정거장 이름은 2~20자여야 합니다.' };
   if (/[<>&"'`\\/]/.test(name) || /https?:|www\./i.test(name)) {
     return { ok: false, error: '정거장 이름에 사용할 수 없는 문자가 있습니다.' };
   }
-  const motto = String(body.motto || '').trim().slice(0, 80);
-  if (/[<>&]/.test(motto)) return { ok: false, error: '소개에 사용할 수 없는 문자가 있습니다.' };
+  // 소개: 조용히 자르지 않는다. 80자(그래핌)를 넘으면 오류로 알린다.
+  let motto = '';
+  if (body.motto !== undefined && body.motto !== null) {
+    if (typeof body.motto !== 'string' || hasUnsafeText(body.motto)) {
+      return { ok: false, error: '소개에 사용할 수 없는 문자가 있습니다.' };
+    }
+    motto = body.motto.trim().replace(/\s+/g, ' ');
+    if (graphemeLength(motto) > 80) {
+      return { ok: false, error: '소개는 80자까지 쓸 수 있습니다.' };
+    }
+    if (/[<>&]/.test(motto)) return { ok: false, error: '소개에 사용할 수 없는 문자가 있습니다.' };
+  }
   return { ok: true, name, motto };
 }
 
@@ -157,9 +248,13 @@ export const NOTE_DAILY_SEND = 5;
 export const NOTE_DAILY_RECEIVE = 5;
 const NOTE_BANNED = ['씨발','시발','병신','좆','개새끼','fuck','shit','bitch','http://','https://','www.','카톡','텔레그램','telegram','whatsapp'];
 export function validateNoteInput(body = {}) {
-  const text = String(body.body || '').trim().replace(/\s+/g, ' ');
+  if (!body || typeof body !== 'object' || Array.isArray(body)
+      || typeof body.body !== 'string' || hasUnsafeText(body.body)) {
+    return { ok: false, error: '편지 내용을 적어 주세요.' };
+  }
+  const text = body.body.trim().replace(/\s+/g, ' ');
   if (!text) return { ok: false, error: '편지 내용을 적어 주세요.' };
-  if ([...text].length > NOTE_MAX_LENGTH) {
+  if (graphemeLength(text) > NOTE_MAX_LENGTH) {
     return { ok: false, error: `편지는 ${NOTE_MAX_LENGTH}자까지 쓸 수 있습니다.` };
   }
   if (/[<>&]/.test(text)) return { ok: false, error: '사용할 수 없는 문자가 있습니다.' };
@@ -854,10 +949,13 @@ const NICKNAME_BANNED = ['admin', 'administrator', '운영자', '관리자', 'of
   '시발', '씨발', '병신', '개새끼', '좆', 'fuck', 'shit', 'bitch'];
 export function validateNickname(raw) {
   if (raw === null || raw === undefined) return { ok: true, nickname: null };
-  const nickname = String(raw).trim().replace(/\s+/g, ' ');
+  if (typeof raw !== 'string' || hasUnsafeText(raw)) {
+    return { ok: false, error: '별칭에 사용할 수 없는 문자가 있습니다.' };
+  }
+  const nickname = raw.trim().replace(/\s+/g, ' ');
   if (!nickname) return { ok: true, nickname: null }; // 빈 값 = 별칭 삭제
-  if ([...nickname].length > 24) return { ok: false, error: '별칭은 24자 이하여야 합니다.' };
-  if (/[<>&"'`\\/]/.test(nickname) || /[\u0000-\u001f\u007f]/.test(nickname)) {
+  if (graphemeLength(nickname) > 24) return { ok: false, error: '별칭은 24자 이하여야 합니다.' };
+  if (/[<>&"'`\\/]/.test(nickname)) {
     return { ok: false, error: '별칭에 사용할 수 없는 문자가 있습니다.' };
   }
   if (/https?:|www\.|\.com|\.net|\.kr/i.test(nickname)) {
@@ -883,12 +981,14 @@ export const PLANET_TRADE_FEE_RATE = 0.06;
 
 /** 거래 가격 검증: 범위 안 정수면 그 값, 아니면 null */
 export function validatePlanetPrice(raw) {
-  if (typeof raw !== 'number' && typeof raw !== 'string') return null;
-  if (typeof raw === 'string' && !/^\d+$/.test(raw.trim())) return null;
-  const price = Number(raw);
-  if (!Number.isInteger(price) || price < PLANET_PRICE_MIN || price > PLANET_PRICE_MAX) {
-    return null;
-  }
+  const price = strictInt(raw);
+  if (price === null || price < PLANET_PRICE_MIN || price > PLANET_PRICE_MAX) return null;
+  return price;
+}
+/** 일반 거래 가격 검증 (로켓/아이템): 상한만 다르고 규칙은 동일 */
+export function validateTradePrice(raw, max) {
+  const price = strictInt(raw);
+  if (price === null || price < PLANET_PRICE_MIN || price > max) return null;
   return price;
 }
 
@@ -918,12 +1018,15 @@ export const GUESTBOOK_MAX_LENGTH = 120;
 
 /** 방명록 한 줄 검증: 1~120자, 링크·금칙어·제어문자 금지 (별칭 규칙과 같은 기준) */
 export function validateGuestbookMessage(raw) {
-  const message = String(raw ?? '').trim().replace(/\s+/g, ' ');
+  if (typeof raw !== 'string' || hasUnsafeText(raw)) {
+    return { ok: false, error: '방명록에 사용할 수 없는 문자가 있습니다.' };
+  }
+  const message = raw.trim().replace(/\s+/g, ' ');
   if (!message) return { ok: false, error: '방명록 내용을 입력해 주세요.' };
-  if ([...message].length > GUESTBOOK_MAX_LENGTH) {
+  if (graphemeLength(message) > GUESTBOOK_MAX_LENGTH) {
     return { ok: false, error: `방명록은 ${GUESTBOOK_MAX_LENGTH}자까지 남기실 수 있습니다.` };
   }
-  if (/[<>&"'`\\/]/.test(message) || /[\u0000-\u001f\u007f]/.test(message)) {
+  if (/[<>&"'`\\/]/.test(message)) {
     return { ok: false, error: '방명록에 사용할 수 없는 문자가 있습니다.' };
   }
   if (/https?:|www\.|\.com|\.net|\.kr|\.io|\.gg/i.test(message)) {
@@ -968,34 +1071,45 @@ export function isAdminUser(user, env = {}) {
   return !!email && adminEmails(env).includes(email);
 }
 
-const cleanReportText = raw => String(raw ?? '')
-  .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
-  .trim();
+// 제어문자·보이지 않는 문자는 조용히 지우지 않고 거부한다 (null 반환)
+const cleanReportText = raw => {
+  if (typeof raw !== 'string') return null;
+  if (hasUnsafeText(raw, { allowNewline: true })) return null;
+  return raw.trim();
+};
 
 /**
  * 신고 작성 검증. 분류·제목·내용 길이와 게스트 닉네임을 검사한다.
  * 반환: { ok:true, category, title, body, guest_name } 또는 { ok:false, error }
  */
 export function validateReportInput(raw = {}, { guest = false } = {}) {
-  const category = String(raw.category || '').trim().toLowerCase();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ok: false, error: '분류는 버그·건의·기타 중에서 골라 주세요.' };
+  }
+  const category = raw.category;
   if (!REPORT_CATEGORIES.includes(category)) {
     return { ok: false, error: '분류는 버그·건의·기타 중에서 골라 주세요.' };
   }
-  const title = cleanReportText(raw.title).replace(/\s+/g, ' ');
+  const titleRaw = cleanReportText(raw.title);
+  if (titleRaw === null) return { ok: false, error: '제목에 사용할 수 없는 문자가 있습니다.' };
+  const title = titleRaw.replace(/\s+/g, ' ');
   if (!title) return { ok: false, error: '제목을 입력해 주세요.' };
-  if ([...title].length > REPORT_TITLE_MAX) {
+  if (graphemeLength(title) > REPORT_TITLE_MAX) {
     return { ok: false, error: `제목은 ${REPORT_TITLE_MAX}자까지 입력하실 수 있습니다.` };
   }
   const body = cleanReportText(raw.body);
+  if (body === null) return { ok: false, error: '내용에 사용할 수 없는 문자가 있습니다.' };
   if (!body) return { ok: false, error: '내용을 입력해 주세요.' };
-  if ([...body].length > REPORT_BODY_MAX) {
+  if (graphemeLength(body) > REPORT_BODY_MAX) {
     return { ok: false, error: `내용은 ${REPORT_BODY_MAX}자까지 입력하실 수 있습니다.` };
   }
   let guestName = null;
   if (guest) {
-    guestName = cleanReportText(raw.guest_name ?? raw.guestName).replace(/\s+/g, ' ');
+    const gRaw = cleanReportText(raw.guest_name ?? raw.guestName);
+    if (gRaw === null) return { ok: false, error: '닉네임에 사용할 수 없는 문자가 있습니다.' };
+    guestName = gRaw.replace(/\s+/g, ' ');
     if (!guestName) return { ok: false, error: '닉네임을 입력해 주세요. 로그인하시면 자동으로 기록됩니다.' };
-    if ([...guestName].length > REPORT_GUEST_NAME_MAX) {
+    if (graphemeLength(guestName) > REPORT_GUEST_NAME_MAX) {
       return { ok: false, error: `닉네임은 ${REPORT_GUEST_NAME_MAX}자까지 입력하실 수 있습니다.` };
     }
     if (/[<>&"'`\\/]/.test(guestName)) {
@@ -1011,7 +1125,9 @@ export function sanitizeReportContext(raw) {
   const out = {};
   const str = (key, max) => {
     const v = raw[key];
-    if (typeof v === 'string' && v.trim()) out[key] = v.trim().slice(0, max);
+    if (typeof v === 'string' && v.trim() && !hasUnsafeText(v)) {
+      out[key] = graphemeSlice(v.trim(), max);
+    }
   };
   str('route', 80);
   str('hash', 200);
@@ -1021,8 +1137,8 @@ export function sanitizeReportContext(raw) {
   str('platform', 60);
   str('timezone', 60);
   for (const key of ['viewport_w', 'viewport_h', 'screen_w', 'screen_h']) {
-    const v = Number(raw[key]);
-    if (Number.isFinite(v) && v > 0 && v < 100000) out[key] = Math.trunc(v);
+    const v = strictInt(raw[key]);
+    if (v !== null && v > 0 && v < 100000) out[key] = v;
   }
   if (typeof raw.touch === 'boolean') out.touch = raw.touch;
   return out;
@@ -1030,6 +1146,9 @@ export function sanitizeReportContext(raw) {
 
 /** 관리자 상태·답변 검증. status/reply 둘 다 없으면 오류. reply ''는 답변 삭제. */
 export function validateReportUpdate(raw = {}) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ok: false, error: '변경하실 상태나 답변을 입력해 주세요.' };
+  }
   const hasStatus = raw.status !== undefined && raw.status !== null && raw.status !== '';
   const hasReply = raw.reply !== undefined && raw.reply !== null;
   if (!hasStatus && !hasReply) {
@@ -1037,7 +1156,7 @@ export function validateReportUpdate(raw = {}) {
   }
   let status = null;
   if (hasStatus) {
-    status = String(raw.status).trim().toLowerCase();
+    status = raw.status;
     if (!REPORT_STATUSES.includes(status)) {
       return { ok: false, error: '상태는 접수·확인 중·처리 완료·반려 중에서 골라 주세요.' };
     }
@@ -1045,7 +1164,8 @@ export function validateReportUpdate(raw = {}) {
   let reply;
   if (hasReply) {
     reply = cleanReportText(raw.reply);
-    if ([...reply].length > REPORT_REPLY_MAX) {
+    if (reply === null) return { ok: false, error: '답변에 사용할 수 없는 문자가 있습니다.' };
+    if (graphemeLength(reply) > REPORT_REPLY_MAX) {
       return { ok: false, error: `답변은 ${REPORT_REPLY_MAX}자까지 입력하실 수 있습니다.` };
     }
     if (!reply) reply = null; // 빈 답변 = 삭제
@@ -1258,11 +1378,19 @@ export function normalizeJsonBody(v) {
 export const JSON_BODY_MAX_CHARS = 65536;
 async function readJson(request) {
   let text;
-  try { text = await request.text(); } catch { return {}; }
+  try { text = await request.text(); } catch { text = ''; }
   if (text.length > JSON_BODY_MAX_CHARS) {
     throw new HttpError(413, 'payload_too_large', '요청 내용이 너무 큽니다.');
   }
-  try { return normalizeJsonBody(JSON.parse(text || '{}')); } catch { return {}; }
+  if (!text.trim()) return {}; // 본문 없는 액션 요청은 빈 객체로 본다
+  let parsed;
+  try { parsed = JSON.parse(text); } catch {
+    throw new HttpError(400, 'bad_json', '요청 형식이 올바르지 않습니다.');
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new HttpError(400, 'bad_json', '요청 형식이 올바르지 않습니다.');
+  }
+  return parsed;
 }
 /** DB jsonb가 문자열로 올 때 안전 파싱 (깨진 값이면 {}) */
 export function parseJsonObject(raw) {
@@ -1272,9 +1400,23 @@ export function parseJsonObject(raw) {
   }
   return {};
 }
-/** 멱등키 검증: 문자열 1~128자 (잘라내면 서로 다른 키가 충돌한다) */
+/**
+ * 멱등키 검증: 8~128자, 공백·제어문자 없이 영숫자와 . _ : - 만.
+ * 너무 짧은 키("a")는 서로 다른 요청이 충돌하므로 거부하고,
+ * 잘라내면 서로 다른 키가 충돌하므로 길이 초과도 거부한다.
+ */
 export function validIdempotencyKey(v) {
-  return typeof v === 'string' && v.trim().length >= 1 && v.length <= 128;
+  return typeof v === 'string' && v.length >= 8 && v.length <= 128
+    && /^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(v);
+}
+/** 선택 멱등키: 없으면 null, 있는데 형식이 틀리면 400 (조용히 무시하지 않음) */
+function optionalIdempotencyKey(body) {
+  if (body.idempotency_key === undefined || body.idempotency_key === null) return null;
+  if (!validIdempotencyKey(body.idempotency_key)) {
+    throw new HttpError(400, 'bad_idempotency_key',
+      'idempotency_key는 8~128자의 영숫자와 . _ : - 로 구성해 주세요.');
+  }
+  return body.idempotency_key;
 }
 
 const num = v => (v === null || v === undefined ? null : Number(v));
@@ -1396,7 +1538,7 @@ export function isTestUser(user) { return isTestAccountEmail(user?.email); }
  *  짧은 접미사를 붙여 한 번 재시도할 이름을 만든다. 실월드는 409 유지. */
 export function testNameSuffix(name, maxLen) {
   const suffix = '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
-  const base = [...String(name || '')].slice(0, Math.max(1, maxLen - suffix.length)).join('');
+  const base = graphemeSlice(String(name || ''), Math.max(1, maxLen - suffix.length));
   return base + suffix;
 }
 export const TEST_EMAIL_SUFFIX = '@test.first-light.invalid';
@@ -1556,6 +1698,10 @@ export function testAccountCleanupQueries({ inactiveMinutes = TEST_ACCOUNT_INACT
          delivered_at = NULL, read_at = NULL
        WHERE recipient_id IN ${stale} AND author_id NOT IN ${stale}
          AND status IN ('delivered', 'read')`),
+    // 신고/제거된 편지는 다시 띄우지 않되 수신자 참조는 끊는다
+    // (남기면 profiles 삭제가 FK 위반으로 500이 된다)
+    q(`UPDATE space_notes SET recipient_id = NULL
+       WHERE recipient_id IN ${stale} AND author_id NOT IN ${stale}`),
     q(`DELETE FROM space_notes WHERE author_id IN ${stale}`),
     q(`DELETE FROM guestbook_entries WHERE profile_id IN ${stale} OR author_id IN ${stale}`),
     q(`DELETE FROM follows WHERE follower_id IN ${stale} OR followee_id IN ${stale}`),
@@ -1618,6 +1764,10 @@ export function testAccountCleanupQueries({ inactiveMinutes = TEST_ACCOUNT_INACT
          AND NOT EXISTS (SELECT 1 FROM discoveries d WHERE d.body_id = b.id)
          AND NOT EXISTS (SELECT 1 FROM claims c WHERE c.body_id = b.id)
          AND NOT EXISTS (SELECT 1 FROM missions m WHERE m.body_id = b.id)
+         AND NOT EXISTS (SELECT 1 FROM mission_events me WHERE me.body_id = b.id)
+         AND NOT EXISTS (SELECT 1 FROM planet_listings pl WHERE pl.body_id = b.id)
+         AND NOT EXISTS (SELECT 1 FROM planet_offers po WHERE po.body_id = b.id)
+         AND NOT EXISTS (SELECT 1 FROM planet_trades pt WHERE pt.body_id = b.id)
          AND NOT EXISTS (SELECT 1 FROM scan_sessions ss
                          WHERE ss.expires_at > now()
                            AND b.id = ANY(ss.signal_body_ids))`, [minutes]),
@@ -1681,11 +1831,12 @@ export function pbkdf2Iterations(env = {}) {
 
 const RESERVED_CAPTAIN_NAMES = ['devsunset', 'admin', 'administrator', '운영자', '관리자', 'official', '공식'];
 /** 탐사대장명 정제. 반환: 이름 또는 null(사용 불가). 예약명은 관리자 이메일만 허용. */
+export const CAPTAIN_NAME_MAX = 24;
 export function sanitizeCaptainName(raw, email = '', env = {}) {
-  if (typeof raw !== 'string') return null;
+  if (typeof raw !== 'string' || hasUnsafeText(raw)) return null;
   const name = raw.trim().replace(/\s+/g, ' ');
-  if (!name || [...name].length > 40) return null;
-  if (/[<>&"'`\\/]/.test(name) || /[\u0000-\u001f\u007f]/.test(name)) return null;
+  if (!name || graphemeLength(name) > CAPTAIN_NAME_MAX) return null;
+  if (/[<>&"'`\\/]/.test(name)) return null;
   if (RESERVED_CAPTAIN_NAMES.includes(name.toLowerCase())
       && !adminEmails(env).includes(String(email).trim().toLowerCase())) return null;
   return name;
@@ -1842,7 +1993,7 @@ async function handleSignup(request, env) {
   const name = sanitizeCaptainName(
     typeof body.name === 'string' && body.name.trim() ? body.name : email.split('@')[0],
     email, env);
-  if (!name) throw new HttpError(400, 'bad_name', '탐사대장명은 40자 이내로, 사용할 수 없는 문자 없이 정해 주세요.');
+  if (!name) throw new HttpError(400, 'bad_name', '탐사대장명은 24자 이내로, 사용할 수 없는 문자 없이 정해 주세요.');
   const passwordHash = await hashPassword(password, pbkdf2Iterations(env));
   // 프로필+지갑+시작 로켓을 한 트랜잭션으로 (중간 실패 시 계정만 남는 상태 방지)
   const profileId = crypto.randomUUID();
@@ -1970,7 +2121,10 @@ async function handleGoogleAuth(request, env) {
   if (!profile) {
     isNew = true;
     const name = sanitizeCaptainName(String(payload.name || ''), email, env)
-      || sanitizeCaptainName(email.split('@')[0], email, env) || '탐사대장';
+      || sanitizeCaptainName(graphemeSlice(String(payload.name || '').trim(), CAPTAIN_NAME_MAX), email, env)
+      || sanitizeCaptainName(email.split('@')[0], email, env)
+      || sanitizeCaptainName(graphemeSlice(email.split('@')[0], CAPTAIN_NAME_MAX), email, env)
+      || '탐사대장';
     const passwordHash = await hashPassword(
       generateTempPassword() + generateTempPassword(), pbkdf2Iterations(env));
     const profileId = crypto.randomUUID();
@@ -2027,7 +2181,7 @@ async function handleTestAuth(request, env, ctx) {
      재화 차감·장비·정거장 등 모든 상태가 그 세션에만 유지되고,
      다른 체험자와 공유되지 않는다. 새 세션은 기본 재화로 시작한다.
      계정명만 봐도 테스트 계정인 것을 알 수 있게 표기한다. */
-  const body = await readJson(request).catch(() => ({}));
+  const body = await readJson(request);
   const profileId = crypto.randomUUID();
   const suffix = profileId.replace(/-/g, '').slice(0, 6).toUpperCase();
   const email = `test-${profileId}@test.first-light.invalid`;
@@ -2239,6 +2393,8 @@ export function accountDeletionQueries(userId, passwordHash) {
          delivered_at = NULL, read_at = NULL
        WHERE recipient_id = $1 AND author_id <> $1
          AND status IN ('delivered','read')`),
+    q(`UPDATE space_notes SET recipient_id = NULL
+       WHERE recipient_id = $1 AND author_id <> $1`),
     q(`DELETE FROM space_notes WHERE author_id = $1`),
     q(`DELETE FROM guestbook_entries WHERE profile_id = $1 OR author_id = $1`),
     q(`DELETE FROM follows WHERE follower_id = $1 OR followee_id = $1`),
@@ -2302,6 +2458,23 @@ export function accountDeletionQueries(userId, passwordHash) {
       params: [userId, passwordHash] },
   ];
 }
+/**
+ * 테스트 계정 1개를 확실히 지운다. 실세계 발견 기록 보존 때문에
+ * 하드 삭제 대상에서 제외된 계정은 데이터 삭제 + 익명화로 종료한다
+ * (삭제됐다고만 하고 계정이 남는 상태를 만들지 않는다).
+ */
+async function deleteTestAccountFully(env, userId) {
+  const deleted = await cleanupStaleTestAccounts(env, { onlyUserId: userId, limit: 1 });
+  if (deleted > 0) return { deleted: true, anonymized: false };
+  const rows = await sql(env, `SELECT email FROM profiles WHERE id = $1`, [userId]);
+  if (!rows.length) return { deleted: true, anonymized: false };
+  if (!isTestAccountEmail(rows[0].email)) return { deleted: false, anonymized: false };
+  const passwordHash = await hashPassword(
+    generateTempPassword() + generateTempPassword(), pbkdf2Iterations(env));
+  await sqlBatch(env, accountDeletionQueries(userId, passwordHash));
+  return { deleted: true, anonymized: true };
+}
+
 async function handleDeleteAccount(request, env) {
   const user = await requireUser(request, env);
   rateLimit('delete-account:' + user.id, 5, 3600_000);
@@ -2310,7 +2483,10 @@ async function handleDeleteAccount(request, env) {
     throw new HttpError(400, 'confirm_required', '계정 삭제 확인이 필요합니다.');
   }
   if (isTestUser(user)) {
-    await cleanupStaleTestAccounts(env, { onlyUserId: user.id, limit: 1 });
+    const r = await deleteTestAccountFully(env, user.id);
+    if (!r.deleted) {
+      throw new HttpError(500, 'delete_failed', '계정 삭제에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+    }
   } else {
     const passwordHash = await hashPassword(
       generateTempPassword() + generateTempPassword(), pbkdf2Iterations(env));
@@ -3168,11 +3344,14 @@ async function handleScan(request, env) {
   const user = await requireUser(request, env);
   rateLimit('scan:' + user.id, 60, 3600_000);
   const body = await readJson(request);
-  if (body.sector_id !== undefined
-      && (!Number.isInteger(body.sector_id) || body.sector_id < 1 || body.sector_id > 99)) {
+  const sectorRaw = body.sector_id === undefined ? 1 : strictInt(body.sector_id);
+  if (sectorRaw === null || sectorRaw < 1 || sectorRaw > 99) {
     throw new HttpError(400, 'bad_sector', 'sector_id는 1~99 정수여야 합니다.');
   }
-  const sector = body.sector_id ?? 1;
+  const sector = sectorRaw;
+  if (body.rescan !== undefined && typeof body.rescan !== 'boolean') {
+    throw new HttpError(400, 'bad_rescan', 'rescan은 true 또는 false여야 합니다.');
+  }
 
   // 섹터 해금: 누적 발견 수 기준 (먼 우주로 계속 나아간다)
   const required = sectorUnlockRequirement(sector);
@@ -3327,7 +3506,7 @@ async function handleScan(request, env) {
       success_rate: captureSuccessRate(signalGrade(r.rarity_score), telescope.tier, 0, equip.success_bonus,
         weeklyEvent().id === 'capture_boost' ? 0.05 : 0),
     })),
-  });
+  }, 201);
 }
 
 function titleOut(titleId) {
@@ -3360,6 +3539,27 @@ async function planetDetail(env, bodyId, viewerId, viewerIsTest = false) {
     r.claimed_at = null; r.claim_status = null; r.nickname = null;
     r.first_arrival_name = null; r.outpost_level = 0;
     r.discoverer_title_id = null; r.owner_title_id = null;
+    // 내 테스트 세션에서 포착한 행성은 세션 안 발견으로 표시한다
+    if (viewerId) {
+      const mine = await sql(env,
+        `SELECT l.created_at AS discovered_at, p.name AS captain_name,
+                (SELECT payload->>'nickname' FROM reward_grants
+                  WHERE idempotency_key = 'test-nickname:' || $2::text || ':' || $1::text)
+                  AS nickname
+         FROM ledger l JOIN profiles p ON p.id = l.user_id
+         WHERE l.user_id = $2 AND l.reason = 'test_discover' AND l.ref_id = $1::text
+         ORDER BY l.created_at ASC LIMIT 1`, [bodyId, viewerId]).catch(() => []);
+      if (mine.length) {
+        r.discoverer_id = viewerId;
+        r.discoverer_name = mine[0].captain_name;
+        r.discovered_at = mine[0].discovered_at;
+        r.window_ends_at = new Date(
+          new Date(mine[0].discovered_at).getTime()
+          + windowHours(r.rarity_tier) * 3600_000).toISOString();
+        r.claim_status = 'discovered_unclaimed';
+        r.nickname = mine[0].nickname || null;
+      }
+    }
   }
   const [enroute, chronicle] = await sqlBatch(env, [
     { query: `SELECT m.id, m.user_id, p.name AS captain_name, m.launched_at, m.eta_at,
@@ -3527,7 +3727,7 @@ async function handleDiscover(request, env) {
   if (!prevAttempt.length) {
     const roll = env.CAPTURE_FORCE_SUCCESS === '1' ? 0 : Math.random();
     const success = roll < rate;
-    const ticketCost = success && !planet.existing_discoverer && !isTestUser(user) ? rareTicketCost(grade, 'discover') : 0;
+    const ticketCost = success && !planet.existing_discoverer ? rareTicketCost(grade, 'discover') : 0;
     await sql(env, `INSERT INTO user_energy (user_id) VALUES ($1) ON CONFLICT DO NOTHING`,
       [user.id]);
     await sql(env, `INSERT INTO event_state (user_id) VALUES ($1) ON CONFLICT DO NOTHING`,
@@ -3608,20 +3808,44 @@ async function handleDiscover(request, env) {
     }
   }
   if (isTestUser(user)) {
-    /* 체험 전용: 포착 연출은 보여주되 발견·소유 기록과 보상은 남기지 않는다.
-       일일 과제 진행도만 ledger 마커로 센다(발견 기록 아님). */
+    /* 테스트 세션 전용 발견: 세션 안에서는 발견·별명·보상이 실제로
+       동작하고, 실계정 세계 기록에는 남지 않는다. */
     await sql(env,
       `INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
        SELECT $1, 'credits', 0, 'test_discover', $2
        WHERE NOT EXISTS (SELECT 1 FROM ledger
                          WHERE user_id = $1 AND reason = 'test_discover' AND ref_id = $2)`,
-      [user.id, bodyId]).catch(() => {});
+      [user.id, bodyId]);
+    const festival = weeklyEvent().id === 'discovery_festival' ? 1.5 : 1;
+    const reward = {
+      credits: Math.round(discoveryCreditReward(grade) * festival),
+      data_shards: Math.round(discoveryShardReward(grade)
+        * (1 + equip.shard_bonus_pct / 100) * festival),
+    };
+    await applyGrant(env, {
+      userId: user.id, source: 'discovery',
+      payload: { credits: reward.credits, data_shards: reward.data_shards,
+        propellant: 0, items: {} },
+      key: `discover:${bodyId}:${user.id}`,
+    });
+    const tg = await grantEventTickets(env, {
+      userId: user.id, amount: 1, source: 'discovery',
+      key: `event-ticket:discover:${bodyId}:${user.id}`,
+    });
     const detail = await planetDetail(env, bodyId, user.id, isTestUser(user));
+    const ticketRows = await sql(env,
+      `SELECT tickets FROM event_state WHERE user_id = $1`, [user.id]).catch(() => []);
+    const spentRows = prevAttempt.length ? [] : await sql(env,
+      `SELECT COALESCE(-SUM(delta),0)::bigint AS spent FROM ledger
+       WHERE user_id = $1 AND reason = 'rare_discover' AND ref_id = $2`,
+      [user.id, attemptKey]).catch(() => []);
     return json({ ...detail, success: true, success_rate: rate, signal_grade: grade,
-      energy: await currentEnergy(env, user.id), is_first_discoverer: false,
-      test_mode: true, tickets_spent: 0, tickets_granted: 0,
-      tickets_remaining: SIGNUP_BONUS.tickets, reward: null,
-      message: '테스트 계정은 기능 체험 전용이라 발견·소유가 기록되지 않습니다.' });
+      energy: await currentEnergy(env, user.id), is_first_discoverer: true,
+      test_mode: true,
+      tickets_spent: int(spentRows[0]?.spent) ?? 0,
+      tickets_granted: tg?.granted ?? 0,
+      tickets_remaining: int(ticketRows[0]?.tickets) ?? null, reward,
+      message: '테스트 세션 안에서만 표시되며 실계정 세계의 발견 기록에는 남지 않습니다. 로그아웃하거나 1시간 비활성 시 삭제됩니다.' });
   }
   const windowEnd = new Date(Date.now() + windowHours(planet.rarity_tier) * 3600_000).toISOString();
 
@@ -3691,9 +3915,16 @@ async function handleDiscover(request, env) {
   const detail = await planetDetail(env, bodyId, user.id, isTestUser(user));
   const ticketRows = await sql(env,
     `SELECT tickets FROM event_state WHERE user_id = $1`, [user.id]).catch(() => []);
+  const spentRows = prevAttempt.length ? [] : await sql(env,
+    `SELECT COALESCE(-SUM(delta),0)::bigint AS spent FROM ledger
+     WHERE user_id = $1 AND reason = 'rare_discover' AND ref_id = $2`,
+    [user.id, attemptKey]).catch(() => []);
+  const refunded = !isDiscoverer && !prevAttempt.length
+    ? rareTicketCost(grade, 'discover') : 0;
   return json({ ...detail, success: true, success_rate: rate, signal_grade: grade,
     energy: await currentEnergy(env, user.id), is_first_discoverer: isDiscoverer,
-    tickets_spent: isDiscoverer && !planet.existing_discoverer ? rareTicketCost(grade, 'discover') : 0,
+    tickets_spent: Math.max(0, (int(spentRows[0]?.spent) ?? 0)
+      - (refunded && (int(spentRows[0]?.spent) ?? 0) > 0 ? refunded : 0)),
     tickets_granted: ticketsGranted,
     tickets_remaining: int(ticketRows[0]?.tickets) ?? null,
     reward: discoveryReward });
@@ -3801,8 +4032,9 @@ async function handleCraftRocket(request, env) {
   }
   // 변형 제작: 카탈로그에서 등급/비용을 가져온다 (클라이언트 값 신뢰 안 함)
   let variant = null;
-  if (body.variant_id) {
-    if (typeof body.variant_id !== 'string' || body.variant_id.length > 80) {
+  if (body.variant_id !== undefined && body.variant_id !== null) {
+    if (typeof body.variant_id !== 'string' || !body.variant_id
+        || body.variant_id.length > 80) {
       throw new HttpError(400, 'bad_request', 'variant_id가 올바르지 않습니다.');
     }
     const vrows = await sql(env,
@@ -3815,8 +4047,15 @@ async function handleCraftRocket(request, env) {
         '이 변형은 우주 이벤트 보상으로만 얻을 수 있습니다.');
     }
   }
-  const tier = variant ? int(variant.tier)
-    : (Number.isInteger(body.tier) ? body.tier : NaN);
+  const requestedTier = body.tier === undefined ? null : strictInt(body.tier);
+  if (body.tier !== undefined && requestedTier === null) {
+    throw new HttpError(400, 'bad_tier', 'tier는 1~6 정수여야 합니다.');
+  }
+  if (variant && requestedTier !== null && requestedTier !== int(variant.tier)) {
+    throw new HttpError(400, 'tier_variant_mismatch',
+      'tier와 variant_id의 등급이 일치하지 않습니다.');
+  }
+  const tier = variant ? int(variant.tier) : (requestedTier ?? NaN);
   const baseCost = variant ? variantCraftCost(variant) : craftCost(tier);
   const cost = baseCost
     ? discountedCost(baseCost, await craftDiscountFor(env, user.id)) : null;
@@ -3834,6 +4073,11 @@ async function handleCraftRocket(request, env) {
      ${ROCKET_VARIANT_JOIN}
      WHERE rc.user_id = $1 AND rc.idempotency_key = $2`, [user.id, idempotencyKey]);
   if (existing.length) {
+    if (int(existing[0].tier) !== tier
+        || (existing[0].variant_id || null) !== (variant?.id ?? null)) {
+      throw new HttpError(409, 'idempotency_key_reused',
+        '이미 다른 제작에 사용된 idempotency_key입니다.');
+    }
     return json({
       rocket: rocketOut(existing[0]),
       cost: { credits: int(existing[0].credits_cost), data_shards: int(existing[0].shards_cost) },
@@ -3943,7 +4187,7 @@ function listingOut(r, viewerId) {
 async function handleMarketList(request, env, url) {
   const user = await requireUser(request, env);
   // 장터는 다른 사람 매물만, 보관함 거래소 등록은 mine=1로 내 매물만 본다.
-  const mineOnly = url?.searchParams.get('mine') === '1';
+  const mineOnly = url ? parseMineParam(url.searchParams) : false;
   const { limit, offset } = url
     ? parseLimitOffset(url.searchParams, { defaultLimit: 100, maxLimit: 100 })
     : { limit: 100, offset: 0 };
@@ -3988,13 +4232,11 @@ async function handleMarketCreate(request, env) {
   rateLimit('market-list:' + user.id, 30, 3600_000);
   const body = await readJson(request);
   const rocketId = typeof body.rocket_id === 'string' ? body.rocket_id : '';
-  const price = (typeof body.price_credits === 'number'
-    || (typeof body.price_credits === 'string' && /^\d+$/.test(body.price_credits.trim())))
-    ? Number(body.price_credits) : NaN;
+  const price = validateTradePrice(body.price_credits, ROCKET_PRICE_MAX);
   if (!UUID_RE.test(rocketId)) {
     throw new HttpError(404, 'rocket_not_found', '로켓을 찾을 수 없습니다.');
   }
-  if (!Number.isInteger(price) || price < ROCKET_PRICE_MIN || price > ROCKET_PRICE_MAX) {
+  if (price === null) {
     throw new HttpError(400, 'bad_price',
       `가격은 크레딧 ${ROCKET_PRICE_MIN}~${ROCKET_PRICE_MAX} 정수여야 합니다.`);
   }
@@ -4102,12 +4344,19 @@ export function itemMarketOnly(obtain) {
 }
 export function validateItemListing(body) {
   const itemId = typeof body?.item_id === 'string' ? body.item_id : '';
-  const quantity = Number(body?.quantity);
-  const price = Number(body?.price_credits);
+  const quantity = strictInt(body?.quantity);
+  const price = validateTradePrice(body?.price_credits, ITEM_PRICE_MAX);
   if (!itemId || itemId.length > 80 || itemId === 'teleport_core') return null;
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > ITEM_LISTING_QTY_MAX) return null;
-  if (!Number.isInteger(price) || price < ITEM_PRICE_MIN || price > ITEM_PRICE_MAX) return null;
+  if (quantity === null || quantity < 1 || quantity > ITEM_LISTING_QTY_MAX) return null;
+  if (price === null) return null;
   return { itemId, quantity, price };
+}
+/** ?mine=0|1 검증. 그 외 값은 조용히 false로 보지 않는다 */
+export function parseMineParam(searchParams) {
+  const raw = searchParams.get('mine');
+  if (raw === null || raw === '0') return false;
+  if (raw === '1') return true;
+  throw new HttpError(400, 'bad_filter', 'mine은 0 또는 1이어야 합니다.');
 }
 
 function itemListingOut(r, viewerId) {
@@ -4130,15 +4379,23 @@ async function handleItemMarketList(request, env, url) {
   const user = await requireUser(request, env);
   const { limit, offset } = parseLimitOffset(url.searchParams,
     { defaultLimit: 100, maxLimit: 100 });
-  const mineOnly = url.searchParams.get('mine') === '1';
-  const q = String(url.searchParams.get('q') || '').trim().slice(0, 60);
-  const rarity = ['common', 'rare', 'epic', 'legendary']
-    .includes(url.searchParams.get('rarity')) ? url.searchParams.get('rarity') : null;
+  const mineOnly = parseMineParam(url.searchParams);
+  const q = graphemeSlice(String(url.searchParams.get('q') || '').trim(), 40);
+  const rarityRaw = url.searchParams.get('rarity');
+  if (rarityRaw !== null
+      && !['common', 'rare', 'epic', 'legendary'].includes(rarityRaw)) {
+    throw new HttpError(400, 'bad_filter', 'rarity 값이 올바르지 않습니다.');
+  }
+  const rarity = rarityRaw;
+  const sortRaw = url.searchParams.get('sort');
+  if (sortRaw !== null && !['recent', 'priceLow', 'priceHigh', 'name'].includes(sortRaw)) {
+    throw new HttpError(400, 'bad_filter', 'sort 값이 올바르지 않습니다.');
+  }
   const order = {
     priceLow: 'il.price_credits ASC, il.id DESC',
     priceHigh: 'il.price_credits DESC, il.id DESC',
     name: 'd.name_ko ASC, il.id DESC',
-  }[url.searchParams.get('sort')] || 'il.created_at DESC, il.id DESC';
+  }[sortRaw] || 'il.created_at DESC, il.id DESC';
   const like = q ? `%${q.replace(/[%_\\]/g, '\\$&')}%` : '';
   const where = `il.status = 'active'
     AND ${sameWorldSql('sp.email', isTestUser(user))}
@@ -4325,7 +4582,25 @@ async function handleLaunch(request, env) {
     throw new HttpError(400, 'bad_route', 'route는 safe/gravity/solar 중 하나여야 합니다.');
   }
   const route = body.route || 'safe';
-  const launchSite = body.launch_site === 'station' ? 'station' : 'ground';
+  if (body.launch_site !== undefined
+      && !['ground', 'station'].includes(body.launch_site)) {
+    throw new HttpError(400, 'bad_launch_site',
+      "launch_site는 'ground' 또는 'station'이어야 합니다.");
+  }
+  const launchSite = body.launch_site || 'ground';
+  // station_id: 정거장 발사면 유효한 UUID 필수(빈값/null 거부),
+  // 지상 발사면 null/생략만 허용(모순된 조합 거부)
+  let launchStationId = null;
+  if (launchSite === 'station') {
+    launchStationId = stationIdArg(body);
+    if (!launchStationId) {
+      throw new HttpError(400, 'bad_station_id', '발사할 정거장을 선택해 주세요.');
+    }
+  } else if (Object.prototype.hasOwnProperty.call(body, 'station_id')
+      && body.station_id !== null) {
+    throw new HttpError(400, 'bad_station_id',
+      '지상 발사에서는 station_id를 지정할 수 없습니다.');
+  }
   if (!UUID_RE.test(bodyId) || !UUID_RE.test(rocketId)
       || !validIdempotencyKey(idempotencyKey)) {
     throw new HttpError(400, 'bad_request', 'body_id, rocket_id, idempotency_key가 필요합니다.');
@@ -4388,6 +4663,8 @@ async function handleLaunch(request, env) {
 
   const rockets = await sql(env,
     `SELECT ur.id, ur.tier, ur.status, ur.cooldown_until, ur.variant_id, ur.durability, ur.enhance_level,
+            rd.name_ko AS rocket_name_ko, rd.name_en AS rocket_name_en,
+            rv.name_ko AS variant_name_ko, rv.name_en AS variant_name_en,
             COALESCE(rv.race_speed_factor, rd.race_speed_factor) AS race_speed_factor,
             COALESCE(rv.propellant_factor, 1) AS propellant_factor
      FROM user_rockets ur JOIN rocket_defs rd ON rd.tier = ur.tier
@@ -4409,21 +4686,12 @@ async function handleLaunch(request, env) {
   const discovererBonus = inWindow && planet.discoverer_id === user.id ? 1.05 : 1;
   let station = null;
   if (launchSite === 'station') {
-    if (body.station_id != null && String(body.station_id).trim() !== ''
-        && !validStationId(body.station_id)) {
-      throw new HttpError(404, 'station_not_found', '정거장을 찾을 수 없습니다.');
-    }
-    const wantedId = validStationId(body.station_id);
     const st = await sql(env,
       `SELECT id, name, level, orbit_ra, orbit_dec FROM space_stations
-       WHERE owner_id = $1 AND ($2::uuid IS NULL OR id = $2)
-       ORDER BY is_active DESC, level DESC, created_at ASC LIMIT 1`,
-      [user.id, wantedId])
-      .catch(() => []);
+       WHERE owner_id = $1 AND id = $2`,
+      [user.id, launchStationId]);
     if (!st.length) {
-      if (wantedId) throw new HttpError(404, 'station_not_found', '정거장을 찾을 수 없습니다.');
-      throw new HttpError(409, 'no_station',
-        '우주정거장이 없습니다. 먼저 정거장을 건설해 주세요.');
+      throw new HttpError(404, 'station_not_found', '정거장을 찾을 수 없습니다.');
     }
     station = st[0];
   }
@@ -4476,10 +4744,18 @@ async function handleLaunch(request, env) {
         throw new HttpError(409, 'idempotency_key_reused',
           '이미 다른 발사에 사용된 idempotency_key입니다.');
       }
+      const arrived = pl.eta_at && new Date(pl.eta_at) <= new Date();
       return json({
         mission: { id: pl.mission_id, body_id: bodyId, body_name: planet.name,
-          user_rocket_id: rocketId, status: 'enroute', route: pl.route || route,
-          launched_at: pl.launched_at, eta_at: pl.eta_at, arrived_at: null,
+          user_rocket_id: rocketId,
+          status: arrived ? 'arrived_won' : 'enroute',
+          route: pl.route || route,
+          launched_at: pl.launched_at, eta_at: pl.eta_at,
+          arrived_at: arrived ? pl.eta_at : null,
+          rocket_tier: pl.rocket_tier ?? int(rocket.tier),
+          rocket_name_ko: pl.rocket_name_ko || rocket.rocket_name_ko,
+          rocket_name_en: pl.rocket_name_en || rocket.rocket_name_en,
+          is_discoverer: !!pl.is_discoverer,
           distance_ly: num(planet.distance_ly), speed_factor: pl.speed_factor,
           duration_seconds: pl.duration_seconds, propellant_cost: pl.propellant_cost,
           formula_version: FORMULA_VERSION, training_boost: !!pl.training_boost,
@@ -4488,17 +4764,46 @@ async function handleLaunch(request, env) {
         rank: null, rivals_enroute: 0, discoverer_bonus: false,
         voyage_sec: pl.duration_seconds, planet_grade: planetGrade,
         tickets_spent: pl.ticket_cost ?? ticketCost,
-        message: '테스트 계정은 기능 체험 전용이라 도착해도 행성을 소유하지 않습니다.',
+        message: '테스트 세션 안에서만 표시되며 실계정 세계의 소유 기록에는 남지 않습니다. 로그아웃하거나 1시간 비활성 시 삭제됩니다.',
       });
     };
     const replayed = await replayTestLaunch();
     if (replayed) return replayed;
+    // 테스트 발사도 실발사와 같은 동시 항행 제한을 받는다
+    const activeTest = await sql(env,
+      `SELECT payload->>'body_id' AS body_id, payload->>'rocket_id' AS rocket_id
+       FROM reward_grants
+       WHERE user_id = $1 AND source = 'test_launch'
+         AND (payload->>'eta_at')::timestamptz > now()`, [user.id]);
+    if (activeTest.some(r => r.body_id === bodyId)) {
+      throw new HttpError(409, 'already_enroute',
+        '이미 이 행성으로 항행 중인 로켓이 있습니다.');
+    }
+    if (activeTest.some(r => r.rocket_id === rocketId)) {
+      throw new HttpError(409, 'rocket_unavailable',
+        '항행 중인 로켓은 다시 발사할 수 없습니다.');
+    }
+    if (activeTest.length >= MAX_CONCURRENT_MISSIONS) {
+      throw new HttpError(409, 'too_many_missions',
+        `동시 항행은 최대 ${MAX_CONCURRENT_MISSIONS}건입니다.`);
+    }
     let paid;
     try {
       paid = await sql(env,
-        `WITH g AS (
+        `WITH lock AS (
+           SELECT pg_advisory_xact_lock(hashtext('launch-user:' || $1::uuid::text)) AS v
+         ), g AS (
            INSERT INTO reward_grants (user_id, source, payload, idempotency_key)
-           VALUES ($1, 'test_launch', $4::jsonb, $5)
+           SELECT $1, 'test_launch', $4::jsonb, $5 FROM lock
+           WHERE (SELECT count(*) FROM reward_grants
+                  WHERE user_id = $1 AND source = 'test_launch'
+                    AND (payload->>'eta_at')::timestamptz > now())
+                 < ${MAX_CONCURRENT_MISSIONS}
+             AND NOT EXISTS (SELECT 1 FROM reward_grants
+                  WHERE user_id = $1 AND source = 'test_launch'
+                    AND (payload->>'eta_at')::timestamptz > now()
+                    AND (payload->>'body_id' = $6
+                         OR payload->>'rocket_id' = $7))
            ON CONFLICT (idempotency_key) DO NOTHING RETURNING id
          ), paid AS (
            UPDATE wallets SET propellant = propellant - $2, updated_at = now()
@@ -4524,17 +4829,43 @@ async function handleLaunch(request, env) {
           speed_factor: speedFactor, duration_seconds: durationSec,
           propellant_cost: cost, ticket_cost: ticketCost,
           training_boost: trainingBoost,
-        }), testLaunchKey, bodyId]);
+          rocket_tier: int(rocket.tier),
+          rocket_name_ko: rocket.variant_name_ko || rocket.rocket_name_ko,
+          rocket_name_en: rocket.variant_name_en || rocket.rocket_name_en,
+          is_discoverer: planet.discoverer_id === user.id,
+          launch_site: launchSite, station_id: station?.id || null,
+          station_name: station?.name || null,
+        }), testLaunchKey, bodyId, rocketId]);
     } catch (e) {
       if (e.pgCode !== '22P02') throw e;
       paid = [];
     }
-    if (!paid.length) throw new HttpError(402, 'insufficient_propellant', `추진제 또는 탐사 티켓이 부족합니다. 추진제 필요: ${cost}`);
-    if (paid[0].grant_id == null) {
-      // 동시 재전송에서 진 쪽: 차감 없이 먼저 발사된 결과를 반환
+    if (!paid.length || paid[0].grant_id == null) {
       const again = await replayTestLaunch();
       if (again) return again;
-      throw new HttpError(409, 'launch_in_progress', '발사가 처리 중입니다. 잠시 후 다시 확인해 주세요.');
+      const activeNow = await sql(env,
+        `SELECT payload->>'body_id' AS body_id, payload->>'rocket_id' AS rocket_id
+         FROM reward_grants
+         WHERE user_id = $1 AND source = 'test_launch'
+           AND (payload->>'eta_at')::timestamptz > now()`, [user.id]);
+      if (activeNow.some(r => r.body_id === bodyId)) {
+        throw new HttpError(409, 'already_enroute',
+          '이미 이 행성으로 항행 중인 로켓이 있습니다.');
+      }
+      if (activeNow.some(r => r.rocket_id === rocketId)) {
+        throw new HttpError(409, 'rocket_unavailable',
+          '항행 중인 로켓은 다시 발사할 수 없습니다.');
+      }
+      if (activeNow.length >= MAX_CONCURRENT_MISSIONS) {
+        throw new HttpError(409, 'too_many_missions',
+          `동시 항행은 최대 ${MAX_CONCURRENT_MISSIONS}건입니다.`);
+      }
+      if (!paid.length) {
+        throw new HttpError(402, 'insufficient_propellant',
+          `추진제 또는 탐사 티켓이 부족합니다. 추진제 필요: ${cost}`);
+      }
+      throw new HttpError(409, 'launch_in_progress',
+        '발사가 처리 중입니다. 잠시 후 다시 확인해 주세요.');
     }
     if (station) {
       await sql(env, `UPDATE space_stations SET launches = launches + 1, updated_at = now()
@@ -4560,7 +4891,7 @@ async function handleLaunch(request, env) {
         proximity_factor: stationProximity,
         proximity_cut_pct: stationProximityCutPct(stationSeparationDeg) } : null,
       voyage_sec: durationSec, planet_grade: planetGrade, tickets_spent: ticketCost,
-      message: '테스트 계정은 기능 체험 전용이라 도착해도 행성을 소유하지 않습니다.',
+      message: '테스트 세션 안에서만 표시되며 실계정 세계의 소유 기록에는 남지 않습니다. 로그아웃하거나 1시간 비활성 시 삭제됩니다.',
     }, 201);
   }
 
@@ -4849,7 +5180,10 @@ export function mySummaryQueries(userId) {
                  + (SELECT count(*)::int FROM reward_grants
                      WHERE user_id = $1 AND source = 'test_launch'
                        AND (payload->>'eta_at')::timestamptz > now())) AS enroute_count,
-                (SELECT count(*)::int FROM missions WHERE user_id = $1 AND status = 'arrived_won') AS arrived_won_count,
+                ((SELECT count(*)::int FROM missions WHERE user_id = $1 AND status = 'arrived_won')
+                + (SELECT count(*)::int FROM reward_grants
+                   WHERE user_id = $1 AND source = 'test_launch'
+                     AND (payload->>'eta_at')::timestamptz <= now())) AS arrived_won_count,
                 (SELECT count(*)::int FROM discoveries d
                   LEFT JOIN claims c ON c.body_id = d.body_id
                   WHERE d.discoverer_id = $1 AND c.owner_id IS NULL
@@ -5100,9 +5434,13 @@ async function handleMissions(request, env, url, { paginated = false } = {}) {
        요약 enroute_count·항행 배너와 보관함 칩이 같은 근거를 보게 한다. */
     const grants = await sql(env,
       `SELECT g.payload, b.name AS body_name, b.host_name, b.ra, b.dec,
-              b.visual_seed, b.rarity_tier, b.origin, b.distance_ly
+              b.visual_seed, b.rarity_tier, b.origin, b.distance_ly,
+              ng.payload->>'nickname' AS test_nickname
        FROM reward_grants g
        LEFT JOIN celestial_bodies b ON b.id::text = g.payload->>'body_id'
+       LEFT JOIN reward_grants ng ON ng.user_id = g.user_id
+         AND ng.source = 'test_nickname'
+         AND ng.idempotency_key = 'test-nickname:' || g.user_id::text || ':' || (g.payload->>'body_id')
        WHERE g.user_id = $1 AND g.source = 'test_launch'
        ORDER BY g.created_at DESC LIMIT $2`,
       [user.id, limit]).catch(() => []);
@@ -5111,15 +5449,17 @@ async function handleMissions(request, env, url, { paginated = false } = {}) {
       const pl = parseJsonObject(g.payload);
       if (!pl.mission_id || items.some(m => m.id === pl.mission_id)) continue;
       const etaMs = new Date(pl.eta_at).getTime();
-      const status = etaMs > nowMs ? 'enroute' : 'arrived_lost';
+      const status = etaMs > nowMs ? 'enroute' : 'arrived_won';
       if (statuses && !statuses.includes(status)) continue;
       items.push({
         id: pl.mission_id, body_id: pl.body_id, body_name: g.body_name || null,
         host_name: g.host_name || null, ra: num(g.ra), dec: num(g.dec),
         visual_seed: int(g.visual_seed), rarity_tier: g.rarity_tier || null,
         origin: g.origin || 'observed', is_theoretical: g.origin === 'theoretical',
-        user_rocket_id: pl.rocket_id || null, rocket_tier: null,
-        rocket_name_ko: null, rocket_name_en: null,
+        user_rocket_id: pl.rocket_id || null,
+        rocket_tier: pl.rocket_tier ?? null,
+        rocket_name_ko: pl.rocket_name_ko || null,
+        rocket_name_en: pl.rocket_name_en || null,
         status, route: pl.route || null,
         launched_at: pl.launched_at || null, eta_at: pl.eta_at || null,
         arrived_at: status === 'enroute' ? null : (pl.eta_at || null),
@@ -5127,9 +5467,12 @@ async function handleMissions(request, env, url, { paginated = false } = {}) {
         duration_seconds: pl.duration_seconds ?? null,
         propellant_cost: pl.propellant_cost ?? null,
         training_boost: !!pl.training_boost, test_mode: true,
-        rank: null, rivals_enroute: 0, is_discoverer: false,
-        discoverer_name: null, claim_status: null, nickname: null,
-        owner_id: null, owner_name: null,
+        rank: null, rivals_enroute: 0, is_discoverer: !!pl.is_discoverer,
+        discoverer_name: pl.is_discoverer ? user.name : null,
+        claim_status: status === 'arrived_won' ? 'claimed' : 'discovered_unclaimed',
+        nickname: g.test_nickname || pl.nickname || null,
+        owner_id: status === 'arrived_won' ? user.id : null,
+        owner_name: status === 'arrived_won' ? user.name : null,
       });
     }
     items.sort((a, b) =>
@@ -5145,14 +5488,36 @@ async function handleMissions(request, env, url, { paginated = false } = {}) {
 
 async function handleNickname(request, env, bodyId) {
   const user = await requireUser(request, env);
-  if (isTestUser(user)) {
-    throw new HttpError(403, 'test_trial_only',
-      '테스트 계정은 기능 체험 전용이라 별명이 저장되지 않습니다. 행성 상세에서 계속 진행해 주세요.');
-  }
   rateLimit('nickname:' + user.id, 30, 3600_000);
   const body = await readJson(request);
+  if (!Object.prototype.hasOwnProperty.call(body, 'nickname')) {
+    throw new HttpError(400, 'bad_nickname', '별칭을 입력해 주세요.');
+  }
   const v = validateNickname(body.nickname);
   if (!v.ok) throw new HttpError(400, 'bad_nickname', v.error);
+  if (isTestUser(user)) {
+    // 테스트 세션 전용 별명: 실계정 세계 claims에는 쓰지 않는다
+    const mine = await sql(env,
+      `SELECT 1 FROM ledger WHERE user_id = $1 AND reason = 'test_discover'
+         AND ref_id = $2 LIMIT 1`, [user.id, bodyId]);
+    const disc = mine.length ? [] : await sql(env,
+      `SELECT discoverer_id FROM discoveries WHERE body_id = $1`, [bodyId]);
+    if (!mine.length && disc[0]?.discoverer_id !== user.id) {
+      throw new HttpError(403, 'not_discoverer',
+        '별칭은 탐사대 최초 포착자만 지을 수 있습니다.');
+    }
+    await sql(env,
+      `INSERT INTO reward_grants (user_id, source, payload, idempotency_key, applied_at)
+       VALUES ($1, 'test_nickname', $2::jsonb, $3, now())
+       ON CONFLICT (idempotency_key)
+       DO UPDATE SET payload = EXCLUDED.payload, applied_at = now()`,
+      [user.id, JSON.stringify({ body_id: bodyId, nickname: v.nickname }),
+       `test-nickname:${user.id}:${bodyId}`]);
+    const detail = await planetDetail(env, bodyId, user.id, true);
+    return json({ ok: true, test_mode: true, nickname: v.nickname,
+      nickname_by: v.nickname ? user.name : null, ...detail,
+      message: '테스트 세션 안에서만 표시되며 로그아웃하거나 1시간 비활성 시 삭제됩니다.' });
+  }
   const rows = await sql(env,
     `SELECT d.discoverer_id, c.nickname AS prev_nickname
      FROM discoveries d LEFT JOIN claims c ON c.body_id = d.body_id
@@ -5368,10 +5733,11 @@ export const GUILD_EMBLEMS = ['star', 'comet', 'nebula', 'orbit', 'nova', 'eclip
 export const GUILD_CREATE_COST = 1000; // 크레딧 (스팸 방지 + 싱크)
 export const GUILD_MAX_MEMBERS = 30;
 export function validateGuildInput(body = {}) {
-  const name = String(body.name || '').trim().replace(/\s+/g, ' ');
-  if ([...name].length < 2 || [...name].length > 16) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return { ok: false, error: '탐사단 이름은 2~16자여야 합니다.' };
   }
+  const name = cleanNameText(body.name, { min: 2, max: 16 });
+  if (!name) return { ok: false, error: '탐사단 이름은 2~16자여야 합니다.' };
   if (/[<>&"'`\\/]/.test(name) || /https?:|www\./i.test(name)) {
     return { ok: false, error: '탐사단 이름에 사용할 수 없는 문자가 있습니다.' };
   }
@@ -5379,9 +5745,22 @@ export function validateGuildInput(body = {}) {
   if (NICKNAME_BANNED.some(w => lower.includes(w))) {
     return { ok: false, error: '사용할 수 없는 탐사단 이름입니다.' };
   }
-  const emblem = GUILD_EMBLEMS.includes(body.emblem) ? body.emblem : 'star';
-  const motto = String(body.motto || '').trim().slice(0, 60);
-  if (/[<>&]/.test(motto)) return { ok: false, error: '소개에 사용할 수 없는 문자가 있습니다.' };
+  // 열거값: 생략하면 기본값, 있는데 틀리면 조용히 바꾸지 않고 거부
+  if (body.emblem !== undefined && !GUILD_EMBLEMS.includes(body.emblem)) {
+    return { ok: false, error: '탐사단 상징이 올바르지 않습니다.' };
+  }
+  const emblem = body.emblem || 'star';
+  let motto = '';
+  if (body.motto !== undefined && body.motto !== null) {
+    if (typeof body.motto !== 'string' || hasUnsafeText(body.motto)) {
+      return { ok: false, error: '소개에 사용할 수 없는 문자가 있습니다.' };
+    }
+    motto = body.motto.trim().replace(/\s+/g, ' ');
+    if (graphemeLength(motto) > 60) {
+      return { ok: false, error: '소개는 60자까지 쓸 수 있습니다.' };
+    }
+    if (/[<>&]/.test(motto)) return { ok: false, error: '소개에 사용할 수 없는 문자가 있습니다.' };
+  }
   return { ok: true, name, emblem, motto };
 }
 
@@ -5717,7 +6096,7 @@ async function handleDailyClaim(request, env) {
   const user = await requireUser(request, env);
   rateLimit('daily-claim:' + user.id, 60, 3600_000);
   const body = await readJson(request);
-  const def = dailyQuestDef(String(body.quest_id || ''));
+  const def = typeof body.quest_id === 'string' ? dailyQuestDef(body.quest_id) : null;
   if (!def) throw new HttpError(400, 'bad_quest', '알 수 없는 과제입니다.');
   const state = await dailyState(env, user.id);
   const quest = state.quests.find(q => q.id === def.id);
@@ -6103,7 +6482,7 @@ async function handleAchievementClaim(request, env) {
   const user = await requireUser(request, env);
   rateLimit('achievement-claim:' + user.id, 60, 3600_000);
   const body = await readJson(request);
-  const def = achievementDef(String(body.achievement_id || ''));
+  const def = typeof body.achievement_id === 'string' ? achievementDef(body.achievement_id) : null;
   if (!def) throw new HttpError(400, 'bad_achievement', '알 수 없는 업적입니다.');
   const already = await sql(env,
     `SELECT 1 FROM user_achievements WHERE user_id = $1 AND achievement_id = $2`,
@@ -6127,6 +6506,10 @@ async function handleAchievementClaim(request, env) {
 async function handleTitleEquip(request, env) {
   const user = await requireUser(request, env);
   const body = await readJson(request);
+  if (body.title_id !== undefined && body.title_id !== null
+      && typeof body.title_id !== 'string') {
+    throw new HttpError(400, 'bad_title', '알 수 없는 칭호입니다.');
+  }
   const titleId = typeof body.title_id === 'string' && body.title_id ? body.title_id : null;
   if (titleId) {
     const def = achievementDef(titleId);
@@ -6498,19 +6881,21 @@ export function sanitizeSettings(input) {
   if (typeof src.music === 'boolean') out.music = src.music;
   if (typeof src.haptics === 'boolean') out.haptics = src.haptics;
   for (const k of ['sfxVol', 'musicVol']) {
-    const v = Number(src[k]);
-    if (Number.isFinite(v) && v >= 0 && v <= 100) out[k] = Math.round(v);
+    const v = strictInt(src[k]);
+    if (v !== null && v >= 0 && v <= 100) out[k] = v;
   }
   return out;
 }
 const SETTINGS_KNOWN_KEYS = ['theme', 'font', 'effects', 'sound', 'music',
   'haptics', 'sfxVol', 'musicVol'];
-/** PUT으로 들어온 알려진 설정 키 중 무효값이 있으면 키 목록 반환 (조용히 버리지 않는다) */
+const SETTINGS_LEGACY_KEYS = ['largeText', 'fontScale'];
+/** PUT 설정 키 검증: 모르는 키·무효값 모두 목록 반환 (조용히 버리지 않는다) */
 export function invalidSettingsKeys(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return [];
   const clean = sanitizeSettings(input);
-  return SETTINGS_KNOWN_KEYS.filter(k =>
-    Object.prototype.hasOwnProperty.call(input, k) && !(k in clean));
+  return Object.keys(input).filter(k =>
+    !SETTINGS_LEGACY_KEYS.includes(k) &&
+    (!SETTINGS_KNOWN_KEYS.includes(k) || !(k in clean)));
 }
 async function handleSettings(request, env) {
   const user = await requireUser(request, env);
@@ -6523,6 +6908,11 @@ async function handleSettings(request, env) {
   const body = await readJson(request);
   if (!body.settings || typeof body.settings !== 'object' || Array.isArray(body.settings)) {
     throw new HttpError(400, 'bad_settings', '설정 형식이 올바르지 않습니다.');
+  }
+  const unknownTop = Object.keys(body).filter(k => k !== 'settings');
+  if (unknownTop.length) {
+    throw new HttpError(400, 'bad_settings',
+      `알 수 없는 설정 항목입니다: ${unknownTop.join(', ')}`);
   }
   const invalidKeys = invalidSettingsKeys(body.settings);
   if (invalidKeys.length) {
@@ -6547,7 +6937,7 @@ async function handleProfileName(request, env) {
   rateLimit('profile-name:' + user.id, 30, 3600_000);
   const body = await readJson(request);
   const raw = typeof body.name === 'string' ? body.name.trim().replace(/\s+/g, ' ') : '';
-  if ([...raw].length < 2 || [...raw].length > 24) {
+  if (graphemeLength(raw) < 2 || graphemeLength(raw) > CAPTAIN_NAME_MAX) {
     throw new HttpError(400, 'bad_name', '별명은 2자 이상 24자 이하로 입력해 주세요.');
   }
   const name = sanitizeCaptainName(raw, user.email, env);
@@ -6576,10 +6966,9 @@ async function handleRefine(request, env) {
   const user = await requireUser(request, env);
   rateLimit('refine:' + user.id, 30, 3600_000);
   const body = await readJson(request);
-  const amount = Math.trunc(Number(body.amount));
-  const clientKey = validIdempotencyKey(body.idempotency_key)
-    ? body.idempotency_key : null;
-  if (!Number.isInteger(amount) || amount < 50 || amount > REFINE_DAILY_CAP) {
+  const amount = strictInt(body.amount);
+  const clientKey = optionalIdempotencyKey(body);
+  if (amount === null || amount < 50 || amount > REFINE_DAILY_CAP) {
     throw new HttpError(400, 'bad_amount', `정제량은 50 이상 ${REFINE_DAILY_CAP} 이하로 입력해 주세요.`);
   }
   const today = new Date().toISOString().slice(0, 10);
@@ -6615,11 +7004,15 @@ async function handleRefine(request, env) {
         wallet: await walletOut(env, user.id) });
     }
   }
-  const rows = await sql(env,
-    `WITH upd AS (
+  let rows;
+  try {
+    rows = await sql(env,
+    `WITH lock AS (SELECT pg_advisory_xact_lock(hashtext('refine:' || $1::text)) AS v),
+     upd AS (
        UPDATE wallets SET credits = credits - $2, propellant = propellant + $3,
               updated_at = now()
-       WHERE user_id = $1 AND credits >= $2
+       WHERE user_id = $1 AND credits >= $2 AND EXISTS (SELECT 1 FROM lock)
+         AND NOT EXISTS (SELECT 1 FROM reward_grants WHERE idempotency_key = $7)
          AND (SELECT COALESCE(SUM((payload->>'propellant')::bigint), 0)
               FROM reward_grants
               WHERE user_id = $1 AND source = 'refine'
@@ -6628,6 +7021,7 @@ async function handleRefine(request, env) {
      ), ins AS (
        INSERT INTO reward_grants (user_id, source, payload, idempotency_key, applied_at)
        SELECT $1, 'refine', $6::jsonb, $7, now() FROM upd
+       ON CONFLICT (idempotency_key) DO NOTHING
        RETURNING id
      ), led AS (
        INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
@@ -6636,9 +7030,56 @@ async function handleRefine(request, env) {
        SELECT $1, 'propellant', $3, 'refine', $7 FROM ins
        RETURNING id
      )
-     SELECT credits, data_shards, propellant FROM upd`,
+     SELECT credits, data_shards, propellant,
+            CASE WHEN EXISTS (SELECT 1 FROM upd)
+                  AND NOT EXISTS (SELECT 1 FROM ins)
+                 THEN fl_fail('refine_duplicate') ELSE 1 END AS ok
+     FROM upd`,
     [user.id, cost, amount, `refine:${user.id}:${today}:%`, REFINE_DAILY_CAP,
      JSON.stringify({ propellant: amount, credits_cost: cost }), grantKey]);
+  } catch (e) {
+    // 병렬 같은 키: 진 쪽은 롤백됐으니 기존 결과를 중복 응답으로 돌려준다
+    if (clientKey && (e.pgCode === '23505' || e.pgCode === '22P02')) {
+      const prev = await sql(env,
+        `SELECT payload FROM reward_grants WHERE idempotency_key = $1`, [grantKey]);
+      if (prev.length) {
+        const payload = parseJsonObject(prev[0].payload);
+        if (int(payload.propellant) !== amount) {
+          throw new HttpError(409, 'idempotency_key_reused',
+            '이미 다른 정제에 사용된 요청입니다. 다시 시도해 주세요.');
+        }
+        const usedRows2 = await sql(env,
+          `SELECT COALESCE(SUM((payload->>'propellant')::bigint),0)::bigint AS used
+           FROM reward_grants WHERE user_id = $1 AND source = 'refine'
+             AND idempotency_key LIKE $2`, [user.id, `refine:${user.id}:${today}:%`]);
+        return json({ ok: true, duplicate: true, amount,
+          cost: int(payload.credits_cost) ?? amount * REFINE_RATE,
+          used_today: int(usedRows2[0]?.used) ?? used, daily_cap: REFINE_DAILY_CAP,
+          wallet: await walletOut(env, user.id) });
+      }
+    }
+    if (e.pgCode !== '22P02') throw e;
+    rows = [];
+  }
+  if (!rows.length && clientKey) {
+    const prev = await sql(env,
+      `SELECT payload FROM reward_grants WHERE idempotency_key = $1`, [grantKey]);
+    if (prev.length) {
+      const payload = parseJsonObject(prev[0].payload);
+      if (int(payload.propellant) !== amount) {
+        throw new HttpError(409, 'idempotency_key_reused',
+          '이미 다른 정제에 사용된 요청입니다. 다시 시도해 주세요.');
+      }
+      const usedRows2 = await sql(env,
+        `SELECT COALESCE(SUM((payload->>'propellant')::bigint),0)::bigint AS used
+         FROM reward_grants WHERE user_id = $1 AND source = 'refine'
+           AND idempotency_key LIKE $2`, [user.id, `refine:${user.id}:${today}:%`]);
+      return json({ ok: true, duplicate: true, amount,
+        cost: int(payload.credits_cost) ?? amount * REFINE_RATE,
+        used_today: int(usedRows2[0]?.used) ?? used, daily_cap: REFINE_DAILY_CAP,
+        wallet: await walletOut(env, user.id) });
+    }
+  }
   if (!rows.length) {
     // 동시 정제로 상한에 먼저 닿았는지, 잔액 부족인지 구분해 안내한다.
     const nowUsedRows = await sql(env,
@@ -6896,7 +7337,7 @@ async function handleItemEquip(request, env, itemId) {
 async function handleItemUnequip(request, env) {
   const user = await requireUser(request, env);
   const body = await readJson(request);
-  const slot = String(body.slot || '');
+  const slot = typeof body.slot === 'string' ? body.slot : '';
   if (!EQUIP_SLOTS.includes(slot)) throw new HttpError(400, 'bad_slot', '슬롯이 올바르지 않습니다.');
   await sql(env, `DELETE FROM user_equipment WHERE user_id = $1 AND slot = $2`, [user.id, slot]);
   return json({ ok: true, slot, equipment: await equipmentState(env, user.id) });
@@ -7192,7 +7633,7 @@ function catalogFilters(url) {
   const tier = url.searchParams.get('tier');
   const rarity = url.searchParams.get('rarity');
   const category = url.searchParams.get('category');
-  const qRaw = (url.searchParams.get('q') || '').trim().slice(0, 60);
+  const qRaw = graphemeSlice((url.searchParams.get('q') || '').trim(), 40);
   const q = qRaw.replace(/[%_\\]/g, '\\$&'); // ILIKE 와일드카드 이스케이프
   if (tier !== null && !/^[1-6]$/.test(tier)) {
     throw new HttpError(400, 'bad_filter', 'tier는 1~6이어야 합니다.');
@@ -7200,7 +7641,9 @@ function catalogFilters(url) {
   if (rarity !== null && !CATALOG_RARITIES.includes(rarity)) {
     throw new HttpError(400, 'bad_filter', 'rarity 값이 올바르지 않습니다.');
   }
-  if (category !== null && !/^[a-z_]{1,30}$/.test(category)) {
+  const CATALOG_CATEGORIES = ['lens', 'sensor', 'filter', 'mount', 'analyzer',
+    'antenna', 'material', 'consumable', 'blueprint', 'collectible', 'box'];
+  if (category !== null && !CATALOG_CATEGORIES.includes(category)) {
     throw new HttpError(400, 'bad_filter', 'category 값이 올바르지 않습니다.');
   }
   return { tier: tier ? Number(tier) : null, rarity, category, q };
@@ -7343,20 +7786,29 @@ export function planetMarketListQuery(limit, offset, opts = {}) {
     // 테스트 세션 격리: 다른 체험자의 탐사권 매물은 보이지 않는다
     if (opts.isTest && !opts.mineOnly) where.push('false /* test session isolation */');
   }
-  const q = String(opts.q || '').trim().slice(0, 60);
+  const q = graphemeSlice(String(opts.q || '').trim(), 40);
   if (q) {
     params.push(`%${q.replace(/[%_\\]/g, '\\$&')}%`);
     const i = params.length;
     where.push(`(b.name ILIKE $${i} OR c.nickname ILIKE $${i}
                  OR sp.name ILIKE $${i} OR dp.name ILIKE $${i})`);
   }
-  if (['common', 'rare', 'epic', 'legendary'].includes(opts.rarity)) {
+  if (opts.rarity) {
+    if (!['common', 'rare', 'epic', 'legendary'].includes(opts.rarity)) {
+      throw new HttpError(400, 'bad_filter', 'rarity 값이 올바르지 않습니다.');
+    }
     params.push(opts.rarity);
     where.push(`b.rarity_tier = $${params.length}`);
   }
-  if (['observed', 'theoretical'].includes(opts.origin)) {
+  if (opts.origin) {
+    if (!['observed', 'theoretical'].includes(opts.origin)) {
+      throw new HttpError(400, 'bad_filter', 'origin 값이 올바르지 않습니다.');
+    }
     params.push(opts.origin);
     where.push(`b.origin = $${params.length}`);
+  }
+  if (opts.sort && !['recent', 'priceLow', 'priceHigh', 'grade', 'name'].includes(opts.sort)) {
+    throw new HttpError(400, 'bad_filter', 'sort 값이 올바르지 않습니다.');
   }
   const order = {
     priceLow: 'pl.price_credits ASC, pl.id DESC',
@@ -7395,7 +7847,7 @@ async function handlePlanetMarketList(request, env, url) {
     sort: url.searchParams.get('sort') || 'recent',
     isTest: isTestUser(user),
     viewerId: user?.id ?? null,
-    mineOnly: url.searchParams.get('mine') === '1',
+    mineOnly: parseMineParam(url.searchParams),
   });
   const [rows, counts] = await sqlBatch(env, [
     q,
@@ -7418,7 +7870,7 @@ async function handlePlanetMarketCreate(request, env) {
   const user = await requireUser(request, env);
   rateLimit('planet-market-list:' + user.id, 30, 3600_000);
   const body = await readJson(request);
-  const bodyId = String(body.body_id || '');
+  const bodyId = typeof body.body_id === 'string' ? body.body_id : '';
   const price = validatePlanetPrice(body.price_credits);
   if (!isUuid(bodyId)) {
     throw new HttpError(400, 'bad_request', '등록하실 행성을 골라 주세요.');
@@ -7570,7 +8022,7 @@ async function handlePlanetOfferCreate(request, env) {
     '테스트 계정은 기능 체험 전용이라 행성을 소유할 수 없습니다.');
   rateLimit('planet-offer:' + user.id, 30, 3600_000);
   const body = await readJson(request);
-  const bodyId = String(body.body_id || '');
+  const bodyId = typeof body.body_id === 'string' ? body.body_id : '';
   const price = validatePlanetPrice(body.price_credits);
   if (!isUuid(bodyId)) {
     throw new HttpError(400, 'bad_request', '제안하실 행성을 골라 주세요.');
@@ -7979,7 +8431,10 @@ async function handleNotificationsRead(request, env) {
       return json({ ok: true, updated: 0,
                     unread: await unreadNotificationCount(env, user.id) });
     }
-    ids = [...new Set(body.ids.filter(isUuid))].slice(0, 200);
+    if (body.ids.length > 200 || body.ids.some(id => !isUuid(id))) {
+      throw new HttpError(400, 'bad_request', '읽음 처리하실 알림 목록이 올바르지 않습니다.');
+    }
+    ids = [...new Set(body.ids)];
     if (!ids.length) {
       throw new HttpError(400, 'bad_request', '읽음 처리하실 알림 목록이 올바르지 않습니다.');
     }
@@ -8674,7 +9129,7 @@ async function handleShopBuy(request, env) {
   const user = await requireUser(request, env);
   rateLimit('shop-buy:' + user.id, 60, 3600_000);
   const body = await readJson(request);
-  const def = cosmeticDef(String(body.cosmetic_id || ''));
+  const def = typeof body.cosmetic_id === 'string' ? cosmeticDef(body.cosmetic_id) : null;
   if (!def) throw new HttpError(404, 'cosmetic_not_found', '상품을 찾을 수 없습니다.');
   if (!cosmeticAvailable(def)) {
     throw new HttpError(409, 'season_unavailable',
@@ -8719,16 +9174,20 @@ async function handleShopBuy(request, env) {
     if (nowOwned.length) throw new HttpError(409, 'already_owned', '이미 보유한 코스메틱입니다.');
     throw new HttpError(409, 'insufficient_credits', '크레딧이 부족합니다. 탐사와 일일 과제로 모아 보세요.');
   }
-  return json({ ok: true, cosmetic_id: def.id, credits: int(rows[0].credits) });
+  return json({ ok: true, cosmetic_id: def.id, credits: int(rows[0].credits) }, 201);
 }
 
 /** POST /api/shop/equip {cosmetic_id|null, kind} — 보유한 것만 장착, null이면 해제 */
 async function handleShopEquip(request, env) {
   const user = await requireUser(request, env);
   const body = await readJson(request);
-  const kind = String(body.kind || '');
+  const kind = typeof body.kind === 'string' ? body.kind : '';
   if (!COSMETIC_KINDS.includes(kind)) throw new HttpError(400, 'bad_kind', '잘못된 코스메틱 종류입니다.');
-  const id = body.cosmetic_id ? String(body.cosmetic_id) : null;
+  if (body.cosmetic_id !== undefined && body.cosmetic_id !== null
+      && typeof body.cosmetic_id !== 'string') {
+    throw new HttpError(400, 'bad_cosmetic', '코스메틱 ID가 올바르지 않습니다.');
+  }
+  const id = body.cosmetic_id ? body.cosmetic_id : null;
   if (id) {
     const def = cosmeticDef(id);
     if (!def || def.kind !== kind) throw new HttpError(404, 'cosmetic_not_found', '상품을 찾을 수 없습니다.');
@@ -8773,7 +9232,7 @@ async function handlePassClaim(request, env) {
   const user = await requireUser(request, env);
   rateLimit('pass-claim:' + user.id, 60, 3600_000);
   const body = await readJson(request);
-  const tier = PASS_TIERS.find(t => t.tier === body.tier);
+  const tier = PASS_TIERS.find(t => t.tier === strictInt(body.tier));
   if (!tier) throw new HttpError(404, 'tier_not_found', '패스 단계를 찾을 수 없습니다.');
   const act = await weeklyActivityPoints(env, user.id);
   if (act.points < tier.points) {
@@ -8835,7 +9294,7 @@ async function handleOnboardingClaim(request, env) {
   const user = await requireUser(request, env);
   rateLimit('onboarding:' + user.id, 30, 3600_000);
   const body = await readJson(request);
-  const def = ONBOARDING_DAYS.find(d => d.day === body.day);
+  const def = ONBOARDING_DAYS.find(d => d.day === strictInt(body.day));
   if (!def) throw new HttpError(404, 'day_not_found', '정착 패키지 단계를 찾을 수 없습니다.');
   const att = await sql(env,
     `SELECT count(*)::int AS n FROM attendance WHERE user_id = $1`, [user.id]);
@@ -9007,11 +9466,20 @@ const STATION_SELECT = `SELECT st.*, p.name AS owner_name
 
 /** 정거장 공개 목록 조회 조건: 이름·소개 검색, 단계 필터, 단계/최신/발사순 정렬 */
 export function stationListQuery(qRaw, sortRaw, levelRaw, isTest = false, viewerId = null) {
-  const q = String(qRaw || '').trim().slice(0, 40);
+  const q = graphemeSlice(String(qRaw || '').trim(), 40);
   const like = q ? `%${q.replace(/[%_\\]/g, '\\$&')}%` : null;
-  const levelNum = Number(levelRaw);
-  const level = Number.isInteger(levelNum) && levelNum >= 1 && levelNum <= STATION_MAX_LEVEL
-    ? levelNum : null;
+  if (sortRaw !== null && sortRaw !== undefined && sortRaw !== ''
+      && !['level', 'recent', 'launches'].includes(sortRaw)) {
+    throw new HttpError(400, 'bad_filter', 'sort 값이 올바르지 않습니다.');
+  }
+  let level = null;
+  if (levelRaw !== null && levelRaw !== undefined && levelRaw !== '') {
+    level = strictInt(levelRaw);
+    if (level === null || level < 1 || level > STATION_MAX_LEVEL) {
+      throw new HttpError(400, 'bad_filter',
+        `level은 1~${STATION_MAX_LEVEL} 정수여야 합니다.`);
+    }
+  }
   const sort = sortRaw === 'recent' ? 'st.created_at DESC'
     : sortRaw === 'launches' ? 'st.launches DESC, st.level DESC, st.created_at ASC'
     : 'st.level DESC, st.launches DESC, st.created_at ASC';
@@ -9090,20 +9558,34 @@ async function handleStations(request, env, url) {
 
 const STATION_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function validStationId(raw) {
-  const id = String(raw || '').trim();
+  if (typeof raw !== 'string') return null;
+  const id = raw.trim();
   return STATION_UUID_RE.test(id) ? id : null;
 }
-/** 내 정거장 한 곳: station_id가 있으면 그곳, 없으면 선택(활성)·최고 단계 순 */
-async function myStationRow(env, userId, stationIdRaw) {
-  if (stationIdRaw != null && String(stationIdRaw).trim() !== ''
-      && !validStationId(stationIdRaw)) {
-    throw new HttpError(404, 'station_not_found', '정거장을 찾을 수 없습니다.');
+/**
+ * station_id 인자 해석: 키가 아예 없으면 null(활성 정거장 폴백, 하위호환).
+ * 빈 문자열·공백·null·숫자·불리언·객체 등 명시적으로 준 잘못된 값은
+ * 조용히 폴백하지 않고 400으로 거부한다.
+ */
+export function stationIdArg(body) {
+  if (!body || !Object.prototype.hasOwnProperty.call(body, 'station_id')) return null;
+  const id = validStationId(body.station_id);
+  if (!id) {
+    throw new HttpError(400, 'bad_station_id', 'station_id가 올바르지 않습니다.');
   }
+  return id;
+}
+/** 내 정거장 한 곳: station_id가 있으면 그곳, 없으면 선택(활성)·최고 단계 순 */
+async function myStationRow(env, userId, body) {
+  const stationId = stationIdArg(body && typeof body === 'object' ? body : {});
   const rows = await sql(env,
     `SELECT id, name, level, is_active FROM space_stations
      WHERE owner_id = $1 AND ($2::uuid IS NULL OR id = $2)
      ORDER BY is_active DESC, level DESC, created_at ASC LIMIT 1`,
-    [userId, validStationId(stationIdRaw)]);
+    [userId, stationId]);
+  if (stationId && !rows.length) {
+    throw new HttpError(404, 'station_not_found', '정거장을 찾을 수 없습니다.');
+  }
   return rows[0] || null;
 }
 
@@ -9114,14 +9596,19 @@ async function handleStationBuild(request, env) {
   const body = await readJson(request);
   const v = validateStationInput(body);
   if (!v.ok) throw new HttpError(400, 'bad_station', v.error);
-  const buildKey = validIdempotencyKey(body.idempotency_key)
-    ? `station-build:${user.id}:${body.idempotency_key}` : null;
+  const clientBuildKey = optionalIdempotencyKey(body);
+  const buildKey = clientBuildKey
+    ? `station-build:${user.id}:${clientBuildKey}` : null;
   if (buildKey) {
     const prev = await sql(env,
       `SELECT payload FROM reward_grants WHERE idempotency_key = $1`, [buildKey]);
     if (prev.length) {
       const payload = parseJsonObject(prev[0].payload);
       if (payload.station_id) {
+        if (payload.name && payload.name !== v.name) {
+          throw new HttpError(409, 'idempotency_key_reused',
+            '이미 다른 건설에 사용된 요청입니다. 다시 시도해 주세요.');
+        }
         return json({ ok: true, duplicate: true, station_id: payload.station_id,
           name: payload.name || v.name, level: 1 });
       }
@@ -9177,6 +9664,16 @@ async function handleStationBuild(request, env) {
       [user.id, stationName, v.motto, cost.credits, cost.data_shards, cost.propellant, ra, dec,
        existing, isTestUser(user), buildKey]);
   } catch (e) {
+    // 병렬 같은 키: 먼저 끝난 건설 결과를 중복 응답으로 돌려준다
+    if (buildKey && (e.pgCode === '23505' || e.pgCode === '22P02')) {
+      const prev = await sql(env,
+        `SELECT payload FROM reward_grants WHERE idempotency_key = $1`, [buildKey]);
+      const payload = prev.length ? parseJsonObject(prev[0].payload) : null;
+      if (payload?.station_id) {
+        return json({ ok: true, duplicate: true, station_id: payload.station_id,
+          name: payload.name || v.name, level: 1 });
+      }
+    }
     if (e.pgCode === '23505' && isTestUser(user) && attempt === 0) {
       stationName = testNameSuffix(v.name, 20);
       continue;
@@ -9186,6 +9683,13 @@ async function handleStationBuild(request, env) {
         '이미 사용 중인 정거장 이름입니다. 다른 이름을 골라 주세요.');
     }
     if (e.pgCode !== '22P02') throw e;
+    // 보유 수·잔액을 다시 읽어 실패 사유를 정확히 구분한다
+    const cnt2 = await sql(env,
+      `SELECT count(*)::int AS n FROM space_stations WHERE owner_id = $1`, [user.id]);
+    if ((int(cnt2[0]?.n) ?? 0) >= STATION_MAX_COUNT) {
+      throw new HttpError(409, 'station_limit',
+        `정거장은 최대 ${STATION_MAX_COUNT}곳까지 건설할 수 있습니다.`);
+    }
     throw new HttpError(409, 'insufficient_resources',
       `정거장 건설에는 크레딧 ${cost.credits.toLocaleString()}, 데이터 조각 ${cost.data_shards}, 추진제 ${cost.propellant}가 필요합니다.`);
   }
@@ -9200,8 +9704,8 @@ async function handleStationBuild(request, env) {
 async function handleStationUpgrade(request, env) {
   const user = await requireUser(request, env);
   rateLimit('station-upgrade:' + user.id, 10, 3600_000);
-  const body = await readJson(request).catch(() => ({}));
-  const cur = await myStationRow(env, user.id, body.station_id);
+  const body = await readJson(request);
+  const cur = await myStationRow(env, user.id, body);
   if (!cur) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
   const level = int(cur.level) || 1;
   if (level >= STATION_MAX_LEVEL) {
@@ -9247,7 +9751,7 @@ async function handleStationRename(request, env) {
   const body = await readJson(request);
   const v = validateStationInput(body);
   if (!v.ok) throw new HttpError(400, 'bad_station', v.error);
-  const cur = await myStationRow(env, user.id, body.station_id);
+  const cur = await myStationRow(env, user.id, body);
   if (!cur) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
   let rows;
   try {
@@ -9269,8 +9773,8 @@ async function handleStationRename(request, env) {
 async function handleStationSupply(request, env) {
   const user = await requireUser(request, env);
   rateLimit('station-supply:' + user.id, 30, 3600_000);
-  const body = await readJson(request).catch(() => ({}));
-  const cur = await myStationRow(env, user.id, body.station_id);
+  const body = await readJson(request);
+  const cur = await myStationRow(env, user.id, body);
   if (!cur) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
   await sql(env, `INSERT INTO wallets (user_id) VALUES ($1)
                   ON CONFLICT (user_id) DO NOTHING`, [user.id]);
@@ -9311,8 +9815,8 @@ async function handleStationSupply(request, env) {
 async function handleStationRepair(request, env) {
   const user = await requireUser(request, env);
   rateLimit('station-repair:' + user.id, 30, 3600_000);
-  const body = await readJson(request).catch(() => ({}));
-  const cur = await myStationRow(env, user.id, body.station_id);
+  const body = await readJson(request);
+  const cur = await myStationRow(env, user.id, body);
   if (!cur) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
   const repair = stationRepair(cur.level);
   const damaged = await sql(env,
@@ -9385,13 +9889,10 @@ export function stationSelectQueries(userId, stationId) {
 async function handleStationSelect(request, env) {
   const user = await requireUser(request, env);
   rateLimit('station-select:' + user.id, 30, 3600_000);
-  const body = await readJson(request).catch(() => ({}));
-  const stationId = validStationId(body.station_id);
+  const body = await readJson(request);
+  const stationId = stationIdArg(body);
   if (!stationId) {
-    if (body.station_id != null && String(body.station_id).trim() !== '') {
-      throw new HttpError(404, 'station_not_found', '정거장을 찾을 수 없습니다.');
-    }
-    throw new HttpError(400, 'bad_station', '정거장을 선택해 주세요.');
+    throw new HttpError(400, 'bad_station_id', '정거장을 선택해 주세요.');
   }
   const batch = await sqlBatch(env, stationSelectQueries(user.id, stationId));
   const rows = batch[batch.length - 1];
@@ -9526,14 +10027,14 @@ async function handleGuildCreate(request, env) {
       `탐사단 창단에는 ${GUILD_CREATE_COST.toLocaleString()} 크레딧이 필요합니다.`);
   }
   }
-  return json({ ok: true, guild_id: rows[0].id, name: guildName });
+  return json({ ok: true, guild_id: rows[0].id, name: guildName }, 201);
 }
 
 /** POST /api/guilds/:id/join — 정원 30명, 1인 1탐사단 */
 async function handleGuildJoin(request, env, guildId) {
   const user = await requireUser(request, env);
   rateLimit('guild-join:' + user.id, 20, 3600_000);
-  if (!UUID_RE.test(guildId)) throw new HttpError(400, 'bad_guild', '탐사단 ID가 올바르지 않습니다.');
+  if (!UUID_RE.test(guildId)) throw new HttpError(404, 'guild_not_found', '탐사단을 찾을 수 없습니다.');
   let rows;
   try {
     rows = await sql(env,
@@ -9638,11 +10139,14 @@ async function handleGuildPostCreate(request, env) {
   const user = await requireUser(request, env);
   rateLimit('guild-post:' + user.id, 60, 3600_000);
   const body = await readJson(request);
-  const text = String(body.body || '').trim();
+  if (typeof body.body !== 'string' || hasUnsafeText(body.body, { allowNewline: true })) {
+    throw new HttpError(400, 'bad_post_chars', '게시글에 사용할 수 없는 문자가 있습니다.');
+  }
+  const text = body.body.trim();
   if (/[<>&]/.test(text)) {
     throw new HttpError(400, 'bad_post_chars', '게시글에 <, >, & 문자는 사용할 수 없습니다.');
   }
-  if (!text || [...text].length > 500) {
+  if (!text || graphemeLength(text) > 500) {
     throw new HttpError(400, 'bad_post', '게시글은 1~500자로 작성해 주세요.');
   }
   const mem = await sql(env,
@@ -9654,13 +10158,13 @@ async function handleGuildPostCreate(request, env) {
     `INSERT INTO guild_posts (guild_id, author_id, body)
      VALUES ($1,$2,$3) RETURNING id, created_at`,
     [mem[0].guild_id, user.id, text]);
-  return json({ ok: true, post_id: rows[0].id, created_at: rows[0].created_at });
+  return json({ ok: true, post_id: rows[0].id, created_at: rows[0].created_at }, 201);
 }
 
 /** DELETE /api/guilds/posts/:id — 작성자 또는 단장만 삭제 */
 async function handleGuildPostDelete(request, env, postId) {
   const user = await requireUser(request, env);
-  if (!UUID_RE.test(postId)) throw new HttpError(400, 'bad_post', '게시글 ID가 올바르지 않습니다.');
+  if (!UUID_RE.test(postId)) throw new HttpError(404, 'post_not_found', '게시글을 찾을 수 없습니다.');
   const rows = await sql(env,
     `DELETE FROM guild_posts gp
      WHERE gp.id = $1
@@ -9680,10 +10184,12 @@ async function handleGuildPostDelete(request, env, postId) {
    던진 편지는 우주를 떠다니다 다른 탐사대장이 건져 올린다.
    자기 편지는 자기가 받지 않고, 같은 편지는 한 번만 배달되며,
    하루 발송/수신 제한과 신고·차단으로 스팸을 막는다. */
-function noteOut(r, myId) {
+function noteOut(r, myId, maskAuthor = false) {
   return {
     id: r.id, body: r.body, parent_id: r.parent_id,
-    author_id: r.author_id, author_name: r.author_name ?? null,
+    author_id: maskAuthor && r.author_id !== myId ? null : r.author_id,
+    author_name: maskAuthor && r.author_id !== myId
+      ? '테스트 탐사대장' : (r.author_name ?? null),
     recipient_id: r.recipient_id, status: r.status,
     is_mine: !!myId && r.author_id === myId,
     created_at: r.created_at, delivered_at: r.delivered_at, read_at: r.read_at,
@@ -9722,12 +10228,15 @@ async function handleNotes(request, env) {
             WHERE recipient_id = $1 AND delivered_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') AS received_today,
           (SELECT count(*)::int FROM space_notes n JOIN profiles ap ON ap.id = n.author_id
             WHERE n.status = 'floating' AND n.author_id <> $1
-              AND ${sameWorldSql('ap.email', isTestUser(user))}) AS floating`,
+              AND ${sameWorldSql('ap.email', isTestUser(user))}
+              AND NOT EXISTS (SELECT 1 FROM space_note_blocks b
+                              WHERE (b.blocker_id = $1 AND b.blocked_id = n.author_id)
+                                 OR (b.blocker_id = n.author_id AND b.blocked_id = $1))) AS floating`,
         params: [user.id] },
     ]);
     const c = counts[0] || {};
     return json({
-      inbox: inbox.map(r => noteOut(r, user.id)),
+      inbox: inbox.map(r => noteOut(r, user.id, isTestUser(user))),
       sent: sent.map(r => noteOut(r, user.id)),
       sent_today: int(c.sent_today) ?? 0,
       received_today: int(c.received_today) ?? 0,
@@ -9793,7 +10302,6 @@ async function handleNotePull(request, env) {
                JOIN profiles ap ON ap.id = n2.author_id
                WHERE n2.status = 'floating' AND n2.author_id <> $1::uuid
                  AND ${sameWorldSql('ap.email', testWorld)}
-                 ${testWorld ? 'AND ap.id = $1::uuid' : ''}
                  AND NOT EXISTS (SELECT 1 FROM space_note_blocks b
                                  WHERE (b.blocker_id = $1::uuid AND b.blocked_id = n2.author_id)
                                     OR (b.blocker_id = n2.author_id AND b.blocked_id = $1::uuid))
@@ -9817,8 +10325,7 @@ async function handleNotePull(request, env) {
                    JOIN profiles ap ON ap.id = n2.author_id
                    WHERE n2.status = 'floating' AND n2.author_id <> $1::uuid
                      AND ${sameWorldSql('ap.email', testWorld)}
-                     ${testWorld ? 'AND ap.id = $1::uuid' : ''}
-                     AND NOT EXISTS (SELECT 1 FROM space_note_blocks b
+                         AND NOT EXISTS (SELECT 1 FROM space_note_blocks b
                                      WHERE (b.blocker_id = $1::uuid AND b.blocked_id = n2.author_id)
                                         OR (b.blocker_id = n2.author_id AND b.blocked_id = $1::uuid))) AS pool`,
         [user.id]);
@@ -9840,7 +10347,7 @@ async function handleNotePull(request, env) {
     return json({ ok: true, note: null, code: 'note_pool_empty',
       message: '지금 우주에 떠다니는 유리병이 없습니다. 누군가 던지면 건질 수 있습니다.' });
   }
-  return json({ ok: true, note: noteOut(rows[0], user.id) });
+  return json({ ok: true, note: noteOut(rows[0], user.id, testWorld) });
 }
 
 /** POST /api/notes/:id/reply {body} — 받은 편지에 답장 (원작성자에게 직접 배달) */
@@ -10069,7 +10576,7 @@ async function handleGuildGoal(request, env) {
 async function handleGuildGoalClaim(request, env) {
   const user = await requireUser(request, env);
   const body = await readJson(request);
-  const tier = int(body.tier);
+  const tier = strictInt(body.tier);
   const goal = GUILD_GOAL_TIERS.find(g => g.tier === tier);
   if (!goal) throw new HttpError(400, 'bad_tier', '공동 목표 단계를 확인해 주세요.');
   const mem = await sql(env, `SELECT guild_id FROM guild_members WHERE user_id = $1`, [user.id]);
@@ -10154,6 +10661,126 @@ let lastTestCleanupAt = 0;
 export function shouldRunTestCleanup(nowMs, lastMs) {
   return nowMs - lastMs >= TEST_ACCOUNT_CLEANUP_INTERVAL_MS;
 }
+// 라우트 표: 알려진 경로의 잘못된 메서드는 404가 아닌 405 + Allow로 답한다
+const API_ROUTES = [
+  ['/api/internal/cleanup-test-accounts', 'POST'],
+  ['/api/health', 'GET'],
+  ['/api/auth/signup', 'POST'],
+  ['/api/auth/login', 'POST'],
+  ['/api/auth/google', 'POST'],
+  ['/api/auth/test', 'POST'],
+  ['/api/config', 'GET'],
+  ['/api/auth/logout', 'POST'],
+  ['/api/auth/me', 'GET'],
+  ['/api/auth/delete-account', 'POST'],
+  ['/api/auth/forgot-password', 'POST'],
+  ['/api/auth/change-password', 'POST'],
+  ['/api/shop', 'GET'],
+  ['/api/shop/buy', 'POST'],
+  ['/api/shop/equip', 'POST'],
+  ['/api/pass/claim', 'POST'],
+  ['/api/weekly-event', 'GET'],
+  ['/api/onboarding', 'GET'],
+  ['/api/onboarding/claim', 'POST'],
+  ['/api/comeback/claim', 'POST'],
+  [/^\/api\/rockets\/([^/]+)\/enhance$/i, 'POST'],
+  ['/api/notes', 'GET,POST'],
+  ['/api/notes/pull', 'POST'],
+  [/^\/api\/notes\/([0-9a-f-]{36})\/(reply|read|report|block)$/i, 'POST'],
+  ['/api/season/division', 'GET'],
+  ['/api/guilds/goal', 'GET'],
+  ['/api/collection/sets', 'GET'],
+  ['/api/guilds/goal/claim', 'POST'],
+  ['/api/collection/sets/claim', 'POST'],
+  ['/api/stations', 'GET,POST'],
+  ['/api/stations/upgrade', 'POST'],
+  ['/api/stations/rename', 'POST'],
+  ['/api/stations/supply', 'POST'],
+  ['/api/stations/repair', 'POST'],
+  ['/api/stations/select', 'POST'],
+  ['/api/guilds', 'GET,POST'],
+  ['/api/guilds/leave', 'POST'],
+  ['/api/guilds/posts', 'POST'],
+  [/^\/api\/guilds\/([0-9a-f-]{36})\/join$/i, 'POST'],
+  [/^\/api\/guilds\/posts\/([0-9a-f-]{36})$/i, 'DELETE'],
+  ['/api/scan', 'POST'],
+  ['/api/discover', 'POST'],
+  ['/api/rockets', 'GET'],
+  ['/api/rockets/craft', 'POST'],
+  ['/api/market/items', 'GET,POST'],
+  [/^\/api\/market\/items\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/buy$/i, 'POST'],
+  [/^\/api\/market\/items\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i, 'DELETE'],
+  ['/api/market/rockets', 'GET,POST'],
+  [/^\/api\/market\/rockets\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/buy$/i, 'POST'],
+  [/^\/api\/market\/rockets\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i, 'DELETE'],
+  ['/api/market/planets', 'GET,POST'],
+  ['/api/market/planets/offers', 'GET,POST'],
+  [/^\/api\/market\/planets\/offers\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/(accept|reject|cancel)$/i, 'POST'],
+  [/^\/api\/market\/planets\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/buy$/i, 'POST'],
+  [/^\/api\/market\/planets\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i, 'DELETE'],
+  [/^\/api\/planets\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/trades$/i, 'GET'],
+  [/^\/api\/users\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/follow$/i, 'POST'],
+  [/^\/api\/users\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/guestbook$/i, 'POST,GET'],
+  [/^\/api\/users\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i, 'GET'],
+  [/^\/api\/guestbook\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i, 'DELETE'],
+  ['/api/notifications', 'GET'],
+  ['/api/notifications/read', 'POST'],
+  ['/api/reports', 'POST,GET'],
+  ['/api/reports/mine', 'GET'],
+  [/^\/api\/reports\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i, 'GET,POST,DELETE'],
+  ['/api/launch', 'POST'],
+  ['/api/missions', 'GET'],
+  ['/api/my/summary', 'GET'],
+  ['/api/my/discoveries', 'GET'],
+  ['/api/my/claims', 'GET'],
+  ['/api/my/missions', 'GET'],
+  [/^\/api\/planets\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/nickname$/i, 'POST'],
+  [/^\/api\/planets\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i, 'GET'],
+  ['/api/leaderboard', 'GET'],
+  ['/api/attendance', 'POST'],
+  ['/api/daily', 'GET'],
+  ['/api/daily/claim', 'POST'],
+  ['/api/inventory', 'GET'],
+  ['/api/items/unequip', 'POST'],
+  ['/api/items/teleport/buy', 'POST'],
+  [/^\/api\/items\/([^/]+)\/(use|equip|buy)$/, 'POST'],
+  ['/api/telescopes', 'GET'],
+  ['/api/telescopes/craft', 'POST'],
+  ['/api/telescopes/equip', 'POST'],
+  [/^\/api\/missions\/([^/]+)\/teleport$/, 'POST'],
+  ['/api/catalog/rockets', 'GET'],
+  ['/api/catalog/items', 'GET'],
+  ['/api/achievements', 'GET'],
+  ['/api/achievements/claim', 'POST'],
+  ['/api/title', 'POST'],
+  ['/api/attendance/calendar', 'GET'],
+  [/^\/api\/planets\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/outpost\/(upgrade|collect|theme)$/i, 'POST'],
+  ['/api/settings', 'GET,PUT'],
+  ['/api/profile/name', 'PUT'],
+  ['/api/refine', 'POST'],
+  ['/api/events', 'GET'],
+  ['/api/events/draw', 'POST'],
+];
+export function allowedMethodsForPath(path) {
+  const out = new Set();
+  for (const [pat, methods] of API_ROUTES) {
+    const hit = typeof pat === 'string' ? pat === path : pat.test(path);
+    if (hit) for (const m of methods.split(',')) out.add(m);
+  }
+  if (out.has('GET')) out.add('HEAD');
+  if (out.size) out.add('OPTIONS');
+  return [...out];
+}
+// 비인증 공개 허용: 헬스/설정/로그인/게스트 건의/유지보수만.
+// 그 외 게임 데이터 읽기는 로그인(실계정 또는 테스트 세션) 필수다.
+const PUBLIC_API = new Set([
+  'GET /api/health', 'GET /api/config',
+  'POST /api/auth/google', 'POST /api/auth/test', 'POST /api/auth/logout',
+  'POST /api/auth/signup', 'POST /api/auth/login',
+  'POST /api/auth/forgot-password', 'POST /api/auth/change-password',
+  'POST /api/reports',
+  'POST /api/internal/cleanup-test-accounts',
+]);
 async function handleApi(request, env, url, ctx) {
   const path = url.pathname.replace(/\/+$/, '') || '/';
   const method = request.method;
@@ -10166,6 +10793,16 @@ async function handleApi(request, env, url, ctx) {
     const cleanup = cleanupStaleTestAccounts(env)
       .catch(e => console.error('test account cleanup failed', e.message));
     if (ctx?.waitUntil) ctx.waitUntil(cleanup);
+  }
+  if (!PUBLIC_API.has(`${method} ${path}`)) {
+    // 알려진 경로의 잘못된 메서드는 인증보다 먼저 405로 답한다
+    const allowed = allowedMethodsForPath(path);
+    if (allowed.length && !allowed.includes(method)) {
+      return json({ error: 'method_not_allowed',
+        message: '허용되지 않은 요청 방식입니다.' }, 405,
+        { Allow: allowed.join(', ') });
+    }
+    if (allowed.length) await requireUser(request, env);
   }
   if (method === 'POST' && path === '/api/internal/cleanup-test-accounts') {
     // 만료된 테스트 계정만 지우는 멱등 유지보수 작업이다. 외부 스케줄러가
@@ -10197,8 +10834,16 @@ async function handleApi(request, env, url, ctx) {
     // 테스트 세션 종료 = 데이터 전부 삭제 (실계정은 쿠키만 지운다)
     const user = await currentUser(request, env).catch(() => null);
     if (user && isTestUser(user)) {
-      await cleanupStaleTestAccounts(env, { onlyUserId: user.id, limit: 1 })
-        .catch(e => console.error('test account logout cleanup failed', e.message));
+      try {
+        const r = await deleteTestAccountFully(env, user.id);
+        if (!r.deleted) throw new Error('test account not deleted');
+      } catch (e) {
+        console.error('test account logout cleanup failed', e.message);
+        return json({ ok: false, error: 'test_cleanup_failed',
+          message: '테스트 데이터 삭제에 실패했습니다. 세션은 종료됐습니다.' }, 500, {
+          'Set-Cookie': `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
+        });
+      }
     }
     return json({ ok: true }, 200, {
       'Set-Cookie': `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
@@ -10347,6 +10992,12 @@ async function handleApi(request, env, url, ctx) {
   if (method === 'POST' && path === '/api/refine') return handleRefine(request, env);
   if (method === 'GET' && path === '/api/events') return handleEvents(request, env);
   if (method === 'POST' && path === '/api/events/draw') return handleEventDraw(request, env);
+  const allowed = allowedMethodsForPath(path);
+  if (allowed.length) {
+    return json({ error: 'method_not_allowed',
+      message: '허용되지 않은 요청 방식입니다.' }, 405,
+      { Allow: allowed.join(', ') });
+  }
   throw new HttpError(404, 'not_found', '요청한 API가 없습니다.');
 }
 
@@ -10359,12 +11010,25 @@ export default {
           status: 204,
           headers: {
             'Access-Control-Allow-Origin': url.origin,
-            'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
+            'Access-Control-Allow-Methods': 'GET,HEAD,POST,PUT,DELETE,OPTIONS',
             'Access-Control-Allow-Headers': 'Content-Type,Authorization',
           },
         });
       }
       try {
+        if (request.method === 'HEAD') {
+          const allowed = allowedMethodsForPath(
+            url.pathname.replace(/\/+$/, '') || '/');
+          if (!allowed.includes('GET')) {
+            return json({ error: 'method_not_allowed',
+              message: '허용되지 않은 요청 방식입니다.' }, 405,
+              { Allow: allowed.join(', ') || 'OPTIONS' });
+          }
+          const getReq = new Request(request.url,
+            { method: 'GET', headers: request.headers });
+          const res = await handleApi(getReq, env, url, ctx);
+          return new Response(null, { status: res.status, headers: res.headers });
+        }
         return await handleApi(request, env, url, ctx);
       } catch (e) {
         if (e instanceof HttpError) {

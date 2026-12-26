@@ -37,6 +37,7 @@ import {
   WEEKLY_EVENTS, weeklyEvent, ENHANCE_MAX, ENHANCE_RATES, enhanceCost,
   enhanceSpeedFactor, ONBOARDING_DAYS, onboardingState, COMEBACK_REWARD,
   comebackEligible, validateGuildInput, GUILD_CREATE_COST, GUILD_MAX_MEMBERS,
+  graphemeLength, graphemeSlice, hasUnsafeText, strictInt, stationIdArg, allowedMethodsForPath, parseMineParam,
   telescopeTierUnlocked, ITEM_RARITY_UNLOCK, itemUnlockDiscoveries, itemBuyPrice, rareTicketCost,
   itemMarketOnly, validateItemListing,
 } from './worker.js';
@@ -1083,9 +1084,10 @@ check('신고: 자동 첨부 정보는 허용 키만 남긴다', () => {
     route: 'mine', hash: '#/mine', lang: 'ko', viewport_w: 390.7, viewport_h: 844,
     touch: true, user_agent: 'UA', evil: 'x', screen_w: -5, platform: 42,
   });
+  // 소수 viewport는 절단하지 않고 버린다
   assert.deepEqual(ctx, {
     route: 'mine', hash: '#/mine', lang: 'ko', user_agent: 'UA',
-    viewport_w: 390, viewport_h: 844, touch: true,
+    viewport_h: 844, touch: true,
   });
   assert.deepEqual(sanitizeReportContext(null), {});
   assert.deepEqual(sanitizeReportContext('x'), {});
@@ -1212,7 +1214,9 @@ check('JSON 본문 정규화: null/배열/문자열은 {} (500 방지)', () => {
   assert.deepEqual(parseJsonObject(null), {});
 });
 check('멱등키 검증: 잘라내지 않고 길이 제한', () => {
-  assert.equal(validIdempotencyKey('abc'), true);
+  assert.equal(validIdempotencyKey('abc'), false);
+  assert.equal(validIdempotencyKey('abcd1234'), true);
+  assert.equal(validIdempotencyKey('bad key!'), false);
   assert.equal(validIdempotencyKey(''), false);
   assert.equal(validIdempotencyKey('x'.repeat(129)), false);
   assert.equal(validIdempotencyKey(123), false);
@@ -1360,7 +1364,8 @@ check('탐사단 입력 검증', () => {
   assert.equal(validateGuildInput({ name: 'a' }).ok, false);
   assert.equal(validateGuildInput({ name: '<script>' }).ok, false);
   assert.equal(validateGuildInput({ name: '운영자모임' }).ok, false);
-  assert.equal(validateGuildInput({ name: '정상 이름', emblem: 'hack' }).emblem, 'star');
+  assert.equal(validateGuildInput({ name: '정상 이름', emblem: 'hack' }).ok, false);
+  assert.equal(validateGuildInput({ name: '정상 이름' }).emblem, 'star');
   assert.ok(GUILD_CREATE_COST > 0 && GUILD_MAX_MEMBERS === 30);
 });
 check('스키마: 강화·탐사단·복귀 컬럼 멱등', () => {
@@ -1384,8 +1389,8 @@ check('REVIEW100: 거래소 서버 검색·필터·정렬 쿼리', () => {
   assert.match(q.query, /rarity_tier = /);
   assert.match(q.query, /price_credits ASC/);
   assert.equal(q.params[q.params.length - 2], 61);
-  const bad = planetMarketListQuery(21, 0, { rarity: 'hack', sort: 'hack' });
-  assert.deepEqual(bad.params, [21, 0]);
+  assert.throws(() => planetMarketListQuery(21, 0, { rarity: 'hack' }), e => e.status === 400);
+  assert.throws(() => planetMarketListQuery(21, 0, { sort: 'hack' }), e => e.status === 400);
 });
 check('REVIEW100: 별명 검증', () => {
   assert.equal(sanitizeCaptainName('  별빛   탐사대장 ', 'a@b.c', {}), '별빛 탐사대장');
@@ -1439,7 +1444,8 @@ check('station list query searches name and motto, filters level, sorts launches
   assert.ok(!q.text.includes('p.name ILIKE'));
   assert.deepEqual(q.params, ['%항구\\%%', 3]);
   assert.ok(q.text.includes('st.launches DESC'));
-  assert.deepEqual(stationListQuery('', 'bogus', '9').params, [null, null]);
+  assert.throws(() => stationListQuery('', 'bogus', ''), e => e.status === 400);
+  assert.throws(() => stationListQuery('', 'level', '9'), e => e.status === 400);
 });
 check('station supply and repair scale with level', () => {
   assert.deepEqual(stationSupply(1), { credits: 200, data_shards: 20, propellant: 150 });
@@ -1720,7 +1726,7 @@ check('장터 루틴: 서버·스키마·화면 연결', () => {
   assert.ok(worker.includes("path === '/api/market/items'"));
   assert.ok(worker.includes('buy_item_listing($1, $2)'));
   assert.ok(worker.includes("'market_only'"));
-  assert.ok(worker.includes("searchParams.get('mine') === '1'"));
+  assert.ok(worker.includes('parseMineParam(url.searchParams)'));
   assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS item_listings'));
   assert.ok(schema.includes('CREATE OR REPLACE FUNCTION buy_item_listing'));
   assert.ok(index.includes('거래소 등록'));
@@ -1757,7 +1763,7 @@ check('통합: 편지 신고 즉시 숨김·차단 수신자 제한·알림 종�
 });
 check('통합: 테스트 별명·게스트 이벤트·에너지 표시', () => {
   const index = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
-  assert.ok(index.includes('if(testMode)return true;'));
+  assert.ok(!index.includes('if(testMode)return true;'));
   assert.ok(index.includes('eventGuest:{tickets:0,free_available:false'));
   assert.ok(index.includes('S.energy?.energy??'));
   assert.ok(!index.includes('S.energy?.current'));
@@ -1772,10 +1778,9 @@ check('QA: missions status=arrived 별칭', () => {
     parseMissionStatusParam(new URLSearchParams('status=arrived')),
     ['arrived_won', 'arrived_lost']);
 });
-check('QA: stations 잘못된 정렬·단계는 기본값으로 (400 방지)', () => {
-  const q = stationListQuery('', 'bogus', '99', false);
-  assert.ok(q.text.includes('st.level DESC'));
-  assert.deepEqual(q.params, [null, null]);
+check('QA: stations 잘못된 정렬·단계는 400', () => {
+  assert.throws(() => stationListQuery('', 'bogus', '', false), e => e.status === 400);
+  assert.throws(() => stationListQuery('', 'level', '99', false), e => e.status === 400);
 });
 check('QA: 헤더·신호·편지·테스트 과제 연결', () => {
   const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
@@ -1788,7 +1793,7 @@ check('QA: 헤더·신호·편지·테스트 과제 연결', () => {
   assert.ok(!worker.includes('FOR UPDATE OF n SKIP LOCKED')); /* NOTES-01: 빈 풀 500 원인 제거 */
   assert.ok(worker.includes("'note_pool_empty'"));
   assert.ok(worker.includes("'test_discover'") && worker.includes("'test_launch'"));
-  assert.ok(worker.includes("'test_trial_only'"));
+  assert.ok(!worker.includes("'test_trial_only'"));
   assert.ok(!index.includes('status=arrived&') && !index.includes("status=arrived'"));
   assert.ok(!index.includes('Date.now()-3600e3'));
 });
@@ -2068,10 +2073,10 @@ check('QA P2/P3 잔여 회귀 방지', () => {
   assert.ok(rocketCreate.indexOf("'rocket_not_found'") < rocketCreate.indexOf("'bad_price'"));
   // 테스트 항행이 /api/my/missions 목록에도 나온다 (요약·배너·보관함 칩 일치)
   assert.ok(worker.includes("g.source = 'test_launch'"));
-  assert.ok(worker.includes("status = etaMs > nowMs ? 'enroute' : 'arrived_lost'"));
+  assert.ok(worker.includes("'arrived_won'"));
   // 방명록 클라이언트 한도 = 서버 한도 120
   assert.equal(GUESTBOOK_MAX_LENGTH, 120);
-  assert.ok(index.includes('id="gbInput" maxlength="120"'));
+  assert.ok(index.includes('id="gbInput" maxlength="480" data-grapheme-max="120"'));
   assert.ok(!index.includes('최대 300자'));
   assert.ok(!index.includes('up to 300 characters'));
   // 조사: 테마를 / 로켓을, 을(를) 표기 잔존 없음
@@ -2079,12 +2084,69 @@ check('QA P2/P3 잔여 회귀 방지', () => {
   assert.ok(!index.includes('을(를)'));
   // 성공 토스트가 이전 오류 토스트를 교체한다
   assert.ok(index.includes('notice(c.built,{replace:true})'));
-  assert.ok(index.includes('정거장 이름을 ‘${name}’으로 바꿨습니다.'));
+  assert.ok(index.includes('koRoParticle(name)'));
   // 정거장 점 라벨: 20자 이름 줄바꿈 허용 + 클릭 최상단
   assert.ok(index.includes('#view-station .station-dot>*{pointer-events:none}'));
   assert.ok(index.includes('max-width:min(216px,68vw)'));
   // 테스트 세션 장터 등록 문구는 격리 사실을 알린다
   assert.ok(index.includes('테스트 세션에서는 다른 체험자·실계정에게 보이지 않으며'));
+});
+
+check('전수 재검토: 입력 검증 (NUL/제어/RLO/제로폭/이모지/소수/타입)', () => {
+  assert.equal(hasUnsafeText('정상 이름'), false);
+  assert.equal(hasUnsafeText('a\u0000b'), true);
+  assert.equal(hasUnsafeText('a\u001fb'), true);
+  assert.equal(hasUnsafeText('a\u202eb'), true);
+  assert.equal(hasUnsafeText('a\u200bb'), true);
+  assert.equal(hasUnsafeText('줄바꿈\n허용', { allowNewline: true }), false);
+  assert.equal(graphemeLength('👨‍👩‍👧‍👦'.repeat(3)), 3);
+  assert.equal(graphemeSlice('a👨‍👩‍👧‍👦b', 2), 'a👨‍👩‍👧‍👦');
+  assert.equal(strictInt('5000'), 5000);
+  assert.equal(strictInt(5000), 5000);
+  for (const v of [1.5, '1.5', true, null, [], {}, '0x10', '1e3', '']) assert.equal(strictInt(v), null);
+  assert.equal(validateNickname('x'.repeat(25)).ok, false);
+  assert.equal(validateNickname(123).ok, false);
+  assert.equal(validateStationInput({ name: '정상', motto: 'x'.repeat(81) }).ok, false);
+  assert.equal(validateStationInput({ name: 123 }).ok, false);
+  assert.equal(sanitizeCaptainName('x'.repeat(25)), null);
+  assert.ok(sanitizeCaptainName('x'.repeat(24)));
+  assert.deepEqual(invalidSettingsKeys({ unknownKey: 1 }), ['unknownKey']);
+});
+check('전수 재검토: station_id 빈값/null 거부, 없음은 폴백', () => {
+  assert.equal(stationIdArg({}), null);
+  assert.throws(() => stationIdArg({ station_id: '' }), e => e.status === 400);
+  assert.throws(() => stationIdArg({ station_id: null }), e => e.status === 400);
+  assert.throws(() => stationIdArg({ station_id: 123 }), e => e.status === 400);
+  assert.throws(() => stationIdArg({ station_id: 'nope' }), e => e.status === 400);
+  assert.equal(stationIdArg({ station_id: '123e4567-e89b-12d3-a456-426614174000' }),
+    '123e4567-e89b-12d3-a456-426614174000');
+});
+check('전수 재검토: HEAD/405 허용 메서드 + mine 파라미터', () => {
+  assert.deepEqual(allowedMethodsForPath('/api/shop'), ['GET', 'HEAD', 'OPTIONS']);
+  assert.ok(allowedMethodsForPath('/api/settings').includes('PUT'));
+  assert.deepEqual(allowedMethodsForPath('/api/nope'), []);
+  assert.equal(parseMineParam(new URLSearchParams('')), false);
+  assert.equal(parseMineParam(new URLSearchParams('mine=1')), true);
+  assert.throws(() => parseMineParam(new URLSearchParams('mine=yes')), e => e.status === 400);
+});
+check('전수 재검토: 클라이언트 계약 (제목/섹터/줌/등급카드/토스트/이력칩)', () => {
+  const index = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  assert.ok(index.includes("shop:'탐사 장비'"));
+  assert.ok(index.includes('menuHeadHTML(catT().title)'));
+  assert.ok(index.includes('Array.from({length:99}'));
+  assert.ok(index.includes('data-sector-locked'));
+  assert.ok(index.includes('loadingSkeletonHTML'));
+  assert.ok(index.includes('loginGateHTML'));
+  assert.ok(index.includes('collection-grade-icon'));
+  assert.ok(index.includes('보관함 등급 카드 입체 전면 개선'));
+  assert.ok(index.includes('histCounts'));
+  assert.ok(index.includes('validPriceInput'));
+  assert.ok(!index.includes('inputmode="decimal" min="10" step="10" inputmode='));
+  assert.ok(index.includes('planetBackBtn'));
+  assert.ok(worker.includes('bad_json'));
+  assert.ok(worker.includes('PUBLIC_API'));
+  assert.ok(worker.includes('deleteTestAccountFully'));
 });
 
 console.log(`${passed} checks passed`);
