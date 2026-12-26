@@ -12897,6 +12897,19 @@ function renderScopeSide(){
   </div>`;
  bindScopeInput();bindScopeExpand();bindScopeStation();
 }
+/* 신호 카드 클릭: 토스트만 띄우고 목록에 머물지 않는다. 조준 모드로
+   전환해 조준경이 보이는 맨 위로 이동하고, 선택한 신호로 비행해
+   중심에 고정되면 포착 버튼이 바로 보이게 한다. 이동 스크롤이
+   스크롤 동기화에 걸려 목록 모드로 되돌아가지 않게 가드를 길게 잡는다. */
+function aimAtSignal(i){
+ const sg=S.signals[i];if(!sg||scope.capturing)return;
+ _huntModeProgrammaticUntil=Date.now()+2000;
+ if(S.huntMode!=='aim'){S.huntMode='aim';renderHunt()}
+ scope.userAimed=true;{const t=sigRaDec(sg);scopeFlyTo(t.ra,t.dec)}
+ scrollHuntTo(document.querySelector('.scope-wrap'));
+ _huntModeProgrammaticUntil=Date.now()+2000;
+ requestAnimationFrame(()=>$('scope')?.focus({preventScroll:true}));
+}
 function renderHunt(){
  if(!S.user){$('view-hunt').innerHTML=`<div class="list-page fade">${menuHeadHTML(t().nav.hunt)}${loginGateHTML(t().nav.hunt)}</div>`;
   bindLoginGate($('view-hunt'));return}
@@ -12923,16 +12936,7 @@ function renderHunt(){
   renderScopeSide();restoreFull();
   bindModeToggle();
   document.querySelectorAll('.sig-card').forEach(b=>{
-   b.onclick=()=>{
-    const sg=S.signals[+b.dataset.sig];if(!sg||scope.capturing)return;
-    S.huntMode='aim';renderHunt();
-    scope.userAimed=true;{const t=sigRaDec(sg);scopeFlyTo(t.ra,t.dec)}
-    const wrap=document.querySelector('.scope-wrap');
-    if(wrap&&innerWidth<=760)wrap.scrollIntoView({behavior:REDUCED?'auto':'smooth',block:'start'});
-    $('scope')?.focus({preventScroll:true});
-    notice(S.lang==='ko'?'신호에 조준 중입니다. 고정되면 조준경 안 포착 버튼을 눌러 주세요.'
-     :'Aiming at the signal. Press the capture button in the scope once locked.');
-   };
+   b.onclick=()=>aimAtSignal(+b.dataset.sig);
   });
   updateReadout();updateCaptureBtn();
   return;
@@ -12942,18 +12946,7 @@ function renderHunt(){
  bindModeToggle();
  $('clueBox').addEventListener('click',e=>{
   const card=e.target.closest('.sig-card');if(!card)return;
-  const sg=S.signals[+card.dataset.sig];if(!sg||scope.capturing)return;
-  scope.userAimed=true;{const t=sigRaDec(sg);scopeFlyTo(t.ra,t.dec)}
-  /* 모바일은 조준경이 화면 상단, 신호 카드는 그 아래에 있어 카드를
-     누르면 조준이 화면 밖에서 진행된다. 조준경으로 자동 스크롤해
-     비행·고정 과정을 바로 볼 수 있게 한다. */
-  const wrap=document.querySelector('.scope-wrap');
-  if(wrap&&innerWidth<=760){
-   const r=wrap.getBoundingClientRect();
-   if(r.bottom<0||r.top>innerHeight*.4)
-    wrap.scrollIntoView({behavior:REDUCED?'auto':'smooth',block:'start'});
-  }
-  const c=$('scope');if(c)c.focus({preventScroll:true});
+  aimAtSignal(+card.dataset.sig);
  });
  updateClueBox(true);updateReadout();updateCaptureBtn();
 }

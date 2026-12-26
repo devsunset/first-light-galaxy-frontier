@@ -2706,4 +2706,20 @@ check('발견 시도 분석 시퀀스: 파형·스펙트럼·링 수렴·성공/
   assert.ok(html.includes('cancelAnimationFrame(discoveryFx.raf)'));
 });
 
+check('신호 카드 클릭: 조준 모드 이동·고정·포착 버튼, 토스트만 띄우지 않음', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 목록·조준 양쪽 카드 클릭이 같은 조준 이동 경로를 쓴다
+  assert.ok(html.includes('function aimAtSignal(i)'));
+  assert.ok(html.includes('b.onclick=()=>aimAtSignal(+b.dataset.sig)'));
+  assert.ok(html.includes('aimAtSignal(+card.dataset.sig)'));
+  // 조준 모드 전환 + 선택 신호로 비행 + 조준경 위치로 스크롤
+  assert.ok(html.includes("if(S.huntMode!=='aim'){S.huntMode='aim';renderHunt()}"));
+  assert.ok(html.includes('scope.userAimed=true;{const t=sigRaDec(sg);scopeFlyTo(t.ra,t.dec)}'));
+  assert.ok(html.includes("scrollHuntTo(document.querySelector('.scope-wrap'))"));
+  // 이동 스크롤이 동기화에 걸려 목록으로 되돌아가지 않게 가드를 길게 잡는다
+  assert.ok((html.match(/_huntModeProgrammaticUntil=Date\.now\(\)\+2000/g) || []).length >= 2);
+  // 토스트만 띄우고 목록에 머무는 옛 안내 문구는 없다
+  assert.ok(!html.includes('신호에 조준 중입니다. 고정되면'));
+});
+
 console.log(`${passed} checks passed`);
