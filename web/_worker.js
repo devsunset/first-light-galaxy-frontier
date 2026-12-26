@@ -4102,7 +4102,7 @@ async function planetDetail(env, bodyId, viewerId, viewerIsTest = false) {
   }
   const [enroute, chronicle] = await sqlBatch(env, [
     { query: `SELECT m.id, m.user_id, p.name AS captain_name, m.launched_at, m.eta_at,
-                     ur.tier AS rocket_tier
+                     ur.tier AS rocket_tier, ur.variant_id AS rocket_variant_id
               FROM missions m JOIN profiles p ON p.id = m.user_id
               LEFT JOIN user_rockets ur ON ur.id = m.user_rocket_id
               WHERE m.body_id = $1 AND m.status = 'enroute'
@@ -4132,7 +4132,8 @@ async function planetDetail(env, bodyId, viewerId, viewerIsTest = false) {
     testEnroute = tg.map(x => { const pl = parseJsonObject(x.payload); return {
       mission_id: pl.mission_id, captain_name: x.captain_name,
       launched_at: pl.launched_at, eta_at: pl.eta_at,
-      is_mine: x.user_id === viewerId, rocket_tier: pl.rocket_tier ?? null }; });
+      is_mine: x.user_id === viewerId, rocket_tier: pl.rocket_tier ?? null,
+      rocket_variant_id: pl.rocket_variant_id ?? null }; });
   }
   const chronicleOut = chronicle.map(e => ({
     event_type: e.event_type, created_at: e.created_at,
@@ -4166,6 +4167,7 @@ async function planetDetail(env, bodyId, viewerId, viewerIsTest = false) {
       mission_id: m.id, captain_name: m.captain_name,
       launched_at: m.launched_at, eta_at: m.eta_at, is_mine: m.user_id === viewerId,
       rocket_tier: m.rocket_tier != null ? int(m.rocket_tier) : null,
+      rocket_variant_id: m.rocket_variant_id ?? null,
     }))],
     enroute_count: enrouteCount[0].n + testEnroute.length,
     chronicle: chronicleOut,
@@ -5331,6 +5333,7 @@ async function handleLaunch(request, env) {
           launched_at: pl.launched_at, eta_at: pl.eta_at,
           arrived_at: arrived ? pl.eta_at : null,
           rocket_tier: pl.rocket_tier ?? int(rocket.tier),
+          rocket_variant_id: pl.rocket_variant_id ?? rocket.variant_id ?? null,
           rocket_name_ko: pl.rocket_name_ko || rocket.rocket_name_ko,
           rocket_name_en: pl.rocket_name_en || rocket.rocket_name_en,
           is_discoverer: !!pl.is_discoverer,
@@ -5408,6 +5411,7 @@ async function handleLaunch(request, env) {
           propellant_cost: cost, ticket_cost: ticketCost,
           training_boost: trainingBoost,
           rocket_tier: int(rocket.tier),
+          rocket_variant_id: rocket.variant_id ?? null,
           rocket_name_ko: rocket.variant_name_ko || rocket.rocket_name_ko,
           rocket_name_en: rocket.variant_name_en || rocket.rocket_name_en,
           is_discoverer: planet.discoverer_id === user.id,
@@ -5452,6 +5456,9 @@ async function handleLaunch(request, env) {
     return json({
       mission: { id: testMissionId, body_id: bodyId, body_name: planet.name,
         user_rocket_id: rocketId, status: 'enroute', route,
+        rocket_tier: int(rocket.tier), rocket_variant_id: rocket.variant_id ?? null,
+        rocket_name_ko: rocket.variant_name_ko || rocket.rocket_name_ko,
+        rocket_name_en: rocket.variant_name_en || rocket.rocket_name_en,
         launched_at: now.toISOString(), eta_at: eta, arrived_at: null,
         distance_ly: num(planet.distance_ly), speed_factor: speedFactor,
         duration_seconds: durationSec, propellant_cost: cost,
@@ -5638,7 +5645,10 @@ async function handleLaunch(request, env) {
     [bodyId, mission.eta_at || eta, mission.id]).catch(() => [{ n: 0, ahead: 0 }]);
 
   return json({
-    mission: { ...missionOut(mission), body_name: planet.name, training_boost: trainingBoost },
+    mission: { ...missionOut(mission), body_name: planet.name, training_boost: trainingBoost,
+      rocket_tier: int(rocket.tier), rocket_variant_id: rocket.variant_id ?? null,
+      rocket_name_ko: rocket.variant_name_ko || rocket.rocket_name_ko,
+      rocket_name_en: rocket.variant_name_en || rocket.rocket_name_en },
     training_boost: trainingBoost,
     rank: rivals[0].ahead + 1,
     rivals_enroute: rivals[0].n,
@@ -6017,7 +6027,7 @@ export function myMissionsQuery(userId, { statuses = null, cursor = null, limit 
     query: `SELECT m.*, b.name AS body_name, b.host_name, b.ra, b.dec,
               b.visual_seed, b.rarity_tier, b.origin,
               ${CURSOR_TS('m.launched_at')} AS _cursor_ts,
-              ur.tier AS rocket_tier,
+              ur.tier AS rocket_tier, ur.variant_id AS rocket_variant_id,
               COALESCE(rv.name_ko, rd.name_ko) AS rocket_name_ko,
               COALESCE(rv.name_en, rd.name_en) AS rocket_name_en,
               d.discoverer_id, dp.name AS discoverer_name,
@@ -6052,7 +6062,7 @@ function missionItemOut(r, userId) {
     host_name: r.host_name, ra: num(r.ra), dec: num(r.dec),
     visual_seed: int(r.visual_seed), rarity_tier: r.rarity_tier,
     origin: r.origin || 'observed', is_theoretical: r.origin === 'theoretical',
-    rocket_tier: int(r.rocket_tier),
+    rocket_tier: int(r.rocket_tier), rocket_variant_id: r.rocket_variant_id ?? null,
     rocket_name_ko: r.rocket_name_ko, rocket_name_en: r.rocket_name_en,
     rank: r.status === 'enroute' ? int(r.ahead) + 1 : null,
     rivals_enroute: int(r.rivals),
@@ -6109,6 +6119,7 @@ async function handleMissions(request, env, url, { paginated = false } = {}) {
         origin: g.origin || 'observed', is_theoretical: g.origin === 'theoretical',
         user_rocket_id: pl.rocket_id || null,
         rocket_tier: pl.rocket_tier ?? null,
+        rocket_variant_id: pl.rocket_variant_id ?? null,
         rocket_name_ko: pl.rocket_name_ko || null,
         rocket_name_en: pl.rocket_name_en || null,
         status, route: pl.route || null,

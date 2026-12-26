@@ -2730,4 +2730,24 @@ check('신호 카드 클릭: 조준 모드 이동·고정·포착 버튼, 토스
   assert.ok(!html.includes('신호에 조준 중입니다. 고정되면'));
 });
 
+check('로켓 고유 이미지: 발사 선택·비행·경쟁 로켓이 변형 아트 사용', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  // 발사 로켓 선택 목록은 등급 공통 이미지가 아니라 변형 고유 아트
+  assert.ok(html.includes('class="rk-thumb" src="${rocketArtSrc(r.variant_id||r.id,r.tier)}"'));
+  assert.ok(!html.includes('class="rk-thumb" src="assets/rocket-t${r.tier}.webp"'));
+  // 비행 캔버스도 변형 아트 + 기수 위쪽 보정 + 종횡비 유지
+  assert.ok(html.includes('function rocketImg(tier,variantId)'));
+  assert.ok(html.includes("isVariant?-Math.PI/2:"));
+  assert.ok(html.includes('const sc=Math.min(iw/img.naturalWidth,ih/img.naturalHeight)'));
+  assert.ok(html.includes('rv.variantId'));
+  assert.ok(html.includes('tr.variantId||flightMission?.rocket_variant_id'));
+  // 보관함 산 장비·장터 매물도 변형 아트 (기존 유지 확인)
+  assert.ok(html.includes('rocketArtSrc(r.variant_id,r.tier)'));
+  assert.ok(html.includes('0,r.variant_id)}'));
+  // 서버가 미션·경쟁 로켓의 변형 id를 내려준다 (실계정·테스트 공통)
+  assert.ok((worker.match(/rocket_variant_id/g) || []).length >= 10);
+  assert.ok(worker.includes('ur.variant_id AS rocket_variant_id'));
+});
+
 console.log(`${passed} checks passed`);

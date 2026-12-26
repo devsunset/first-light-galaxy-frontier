@@ -738,7 +738,7 @@ body.scope-full-open{overflow:hidden}
 .rocket-opt:hover:not(:disabled){background:rgba(230,233,238,.05)}
 .rocket-opt[aria-checked="true"]{background:linear-gradient(90deg,rgba(var(--accent-rgb),.13),transparent)}
 .rocket-opt:disabled{opacity:.42;cursor:default}
-.rocket-opt .rk-thumb{grid-column:1;grid-row:1/3;width:58px;height:58px;object-fit:cover;object-position:center 40%;border-radius:9px;border:1px solid rgba(230,233,238,.25);align-self:center}
+.rocket-opt .rk-thumb{grid-column:1;grid-row:1/3;width:54px;height:72px;object-fit:contain;object-position:center;background:#05080e;border-radius:9px;border:1px solid rgba(230,233,238,.25);align-self:center;justify-self:center}
 .rocket-opt:disabled .rk-thumb{filter:saturate(.4) brightness(.65)}
 .rocket-opt .rk-name{grid-column:2;grid-row:1;font-size:16px;letter-spacing:.02em}
 .rocket-opt .rk-name .tier{font-family:var(--mono);font-size:12px;letter-spacing:.2em;color:var(--faint);margin-right:12px}
@@ -791,7 +791,7 @@ body.scope-full-open{overflow:hidden}
  .lp-title{font-size:16px}.lp-sub{font-size:12px}
  .launch-picker .rocket-list{max-height:372px}
  .rocket-list .rocket-opt{grid-template-columns:48px minmax(0,1fr);gap:3px 12px;padding:11px 12px}
- .rocket-opt .rk-thumb{width:48px;height:48px;grid-row:1/4}
+ .rocket-opt .rk-thumb{width:48px;height:64px;grid-row:1/4}
  .rocket-opt .rk-name{font-size:15px}
  .rocket-opt .rk-desc{font-size:11.5px;line-height:1.65}
  .rocket-opt .rk-eta{grid-column:2;grid-row:3;align-items:flex-start;text-align:left;margin-top:5px}
@@ -13412,16 +13412,16 @@ function trajPoint(k,off){
  return[x0+(x1-x0)*k, y0+(y1-y0)*Math.pow(k,1.55)-Math.sin(k*Math.PI)*h*.07+off];
 }
 const rocketImgs={};
-function rocketImg(tier){
- tier=clamp(tier||1,1,6);
- if(!rocketImgs[tier]){const im=new Image();im.src=`assets/rocket-t${tier}.webp`;rocketImgs[tier]=im}
- return rocketImgs[tier];
+function rocketImg(tier,variantId){
+ const src=rocketArtSrc(variantId,clamp(tier||1,1,6));
+ if(!rocketImgs[src]){const im=new Image();im.src=src;rocketImgs[src]=im}
+ return rocketImgs[src];
 }
 function trajAngle(k,off){
  const[ax,ay]=trajPoint(Math.max(0,k-.012),off),[bx,by]=trajPoint(Math.min(1,k+.012),off);
  return Math.atan2(by-ay,bx-ax);
 }
-function drawShip(x,px,py,angle,size,tier,glow,now,mine){
+function drawShip(x,px,py,angle,size,tier,glow,now,mine,variantId){
  if(![px,py,angle,size].every(Number.isFinite)||size<=0)return;
  /* 엔진 글로우 (진행 반대 방향) */
  const ex=px-Math.cos(angle)*size*.52,ey=py-Math.sin(angle)*size*.52;
@@ -13439,14 +13439,22 @@ function drawShip(x,px,py,angle,size,tier,glow,now,mine){
     (t1 가파른 우상향, t2 좌상향, t4 우하향, t6 좌하향 등) 단일 보정값
     으로는 궤적 접선과 어긋난다. 원본 기수 각도를 실측해 티어별로
     보정하면 기수가 궤적 접선과 정확히 일치하고 항적이 꼬리에서 이어진다. */
- const img=rocketImg(tier),r=size/2;
+ const img=rocketImg(tier,variantId),r=size/2;
+ /* 변형 고유 아트(rocket-v001~100)는 기수가 위쪽(-90°)을 향한다 */
+ const isVariant=/^rk_t[1-6]_\d+$/.test(variantId||'');
  const NOSE={1:-1.13,2:-2.52,3:-0.44,4:0.53,5:-0.44,6:2.66};
- x.save();x.translate(px,py);x.rotate(angle-(NOSE[clamp(tier||1,1,6)]??-0.6));
+ x.save();x.translate(px,py);
+ x.rotate(angle-(isVariant?-Math.PI/2:(NOSE[clamp(tier||1,1,6)]??-0.6)));
  x.shadowColor=mine?'rgba(255,190,110,.85)':'rgba(159,227,242,.5)';
  x.shadowBlur=mine?26:14;
  const iw=size*1.55,ih=size*1.55;
  x.beginPath();x.roundRect(-iw/2,-ih/2,iw,ih,iw*.18);x.clip();
- if(img.complete&&img.naturalWidth)x.drawImage(img,-iw/2,-ih/2,iw,ih);
+ if(img.complete&&img.naturalWidth){
+  /* 세로로 긴 변형 아트가 찌그러지지 않게 종횡비를 유지해 맞춘다 */
+  const sc=Math.min(iw/img.naturalWidth,ih/img.naturalHeight);
+  const dw=img.naturalWidth*sc,dh=img.naturalHeight*sc;
+  x.drawImage(img,-dw/2,-dh/2,dw,dh);
+ }
  else{const bg=x.createRadialGradient(0,-r*.3,0,0,0,r);
   bg.addColorStop(0,'#dfe9f5');bg.addColorStop(1,'#3a4a61');x.fillStyle=bg;x.fillRect(-iw/2,-ih/2,iw,ih)}
  x.restore();x.shadowBlur=0;
@@ -13509,7 +13517,7 @@ function drawTraj(now){
   strokeTraj(x,0,rp,off,'rgba(170,185,205,.4)',3.5);
   strokeTraj(x,rp,1,off,'rgba(170,185,205,.28)',1.4,[3,8]);
   const[px,py]=trajPoint(rp,off);
-  drawShip(x,px,py,trajAngle(rp,off),mobile?40:48,rv.tier||1,.55,now+i*300,false);
+  drawShip(x,px,py,trajAngle(rp,off),mobile?40:48,rv.tier||1,.55,now+i*300,false,rv.variantId);
   drawLabel(x,px,py-(mobile?24:28),(rv.rank?rv.rank+'위 · ':'')+(rv.name||'RIVAL'),false);
  });
  /* 내 로켓: 크게, 흔들림 + 펄스 */
@@ -13519,7 +13527,7 @@ function drawTraj(now){
     어긋나 보이므로 궤적 접선 위에 고정한다. */
  const bx=px,by=py;
  const size=mobile?54:72;
- drawShip(x,bx,by,ang,size,tr.tier||1,1,now,true);
+ drawShip(x,bx,by,ang,size,tr.tier||1,1,now,true,tr.variantId);
  drawLabel(x,bx,by-size*.62,t().myRocket(tr.rank??1),true);
 }
 /* ════════════════ 행성 화면 + 발사 상태 기계 ════════════════ */
@@ -13571,12 +13579,13 @@ async function refreshPlanetDetail(id){
   S.rivals=(d.enroute||[]).map((r,i)=>({...r,rank:i+1}))
    .filter(r=>!r.is_mine).map(r=>({
    launched:new Date(r.launched_at).getTime(),eta:new Date(r.eta_at).getTime(),progress:0,
-   name:r.captain_name,tier:r.rocket_tier||1,rank:r.rank}));
+   name:r.captain_name,tier:r.rocket_tier||1,variantId:r.rocket_variant_id||null,rank:r.rank}));
   S.rivalsCount=d.enroute_count??S.rivals.length;
   if(S.transit)S.transit.rivals=S.rivals;
   const mineEnroute=(d.enroute||[]).find(r=>r.is_mine);
   if(mineEnroute&&!S.myMission){
    attachMission({id:mineEnroute.mission_id,body_id:id,body_name:d.planet.name,
+    rocket_tier:mineEnroute.rocket_tier,rocket_variant_id:mineEnroute.rocket_variant_id,
     launched_at:mineEnroute.launched_at,eta_at:mineEnroute.eta_at,status:'enroute'});
    S.launchState='enroute';
   }
@@ -13588,7 +13597,8 @@ function attachMission(m){
  const launched=new Date(m.launched_at).getTime(),eta=new Date(m.eta_at).getTime();
  S.transit={missionId:m.id,launched,eta,progress:0,displayProgress:null,
   rank:m.rank??null,rivals:S.rivals||[],guest:!!m.guest,accel:m.accel||1,
-  tier:m.rocket_tier||selectedRocket()?.tier||S.guestRocketTier||1};
+  tier:m.rocket_tier||selectedRocket()?.tier||S.guestRocketTier||1,
+  variantId:m.rocket_variant_id||selectedRocket()?.variant_id||null};
  if(m.rank==null&&S.user)refreshRank();
 }
 async function refreshRank(){
@@ -14097,7 +14107,7 @@ function rocketOptionsHTML(launching){
   return`<button class="rocket-opt" role="radio" aria-checked="${!!checked}"
     data-rocket="${esc(S.user?r.id:r.tier)}" ${launching||!avail?'disabled':''}
     aria-label="${esc(rocketName(r))} · ${esc(t().speedFactor(rocketSpeed(r).toFixed(2)))} · ${esc(etaText(est.sec))} · ${esc(dateTimeText(est.arrival))}">
-   <img class="rk-thumb" src="assets/rocket-t${r.tier}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" sizes="(max-width:760px) 46vw, 300px">
+   <img class="rk-thumb" src="${rocketArtSrc(r.variant_id||r.id,r.tier)}" alt="" aria-hidden="true" loading="lazy" decoding="async" sizes="(max-width:760px) 46vw, 300px" onerror="this.onerror=null;this.src='assets/rocket-t${r.tier||1}.webp'">
    <span class="rk-name"><span class="tier">${esc(rocketTierLabel(r.tier))}</span>${esc(rocketName(r))}${badges?`<span class="rk-badges">${badges}</span>`:''}</span>
    <span class="rk-eta"><small>${esc(t().expectedArrival)}</small><strong>${esc(etaText(est.sec))}</strong>
     <span class="arrival">${esc(dateTimeText(est.arrival))}</span>`+
@@ -14285,7 +14295,9 @@ async function doLaunch(){
   if(launchedRocket){
    mission.rocket_name=rocketName(launchedRocket);
    mission.rocket_tier=launchedRocket.tier;
-   if(S.transit){S.transit.rocketName=mission.rocket_name;S.transit.tier=launchedRocket.tier}
+   mission.rocket_variant_id=launchedRocket.variant_id||null;
+   if(S.transit){S.transit.rocketName=mission.rocket_name;S.transit.tier=launchedRocket.tier;
+    S.transit.variantId=mission.rocket_variant_id}
   }
   sfx('launch');haptic([60,50,120]);
   $('notice').classList.remove('on');
@@ -14548,7 +14560,8 @@ function drawFlight(now){
  const[rocketX,rocketY]=flightPoint(visualK,w,h);
  const rocketSize=w<760?64:88;
  drawShip(x,rocketX,rocketY,flightAngle(visualK,w,h),rocketSize,
-  tr.tier||flightMission?.rocket_tier||1,1,now,true);
+  tr.tier||flightMission?.rocket_tier||1,1,now,true,
+  tr.variantId||flightMission?.rocket_variant_id);
  drawLabel(x,rocketX,rocketY-rocketSize*.68,
   S.lang==='ko'?`내 로켓${tr.rank?` · ${tr.rank}위`:''}`:`MY ROCKET${tr.rank?` · #${tr.rank}`:''}`,true);
  const sec=Math.floor(nowMs()/1000);
@@ -14569,6 +14582,7 @@ function showFlightScreen(mission,opts){
    launched:new Date(mission.launched_at).getTime(),eta:new Date(mission.eta_at).getTime(),
    rank:mission.rank??null,rivals:(S.current?.id===mission.body_id?S.rivals||[]:[]),rivalsCount:mission.rivals_enroute??(S.current?.id===mission.body_id?S.rivalsCount??null:null),
    tier:mission.rocket_tier||S.transit?.tier||1,
+   variantId:mission.rocket_variant_id||S.transit?.variantId||null,
    rocketName:mission.rocket_name||(S.lang==='ko'?mission.rocket_name_ko:mission.rocket_name_en)||null,
    guest:!!mission.guest};
  }else if(S.transit){
