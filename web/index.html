@@ -11564,24 +11564,59 @@ function pickGuestSignals(){
  scopeInitWorld('guest:'+picked.map(p=>p.visual_seed).join(','));
  centerScopeNearFirstSignal();
 }
+/* 영역·섹터별 스캔 캐시: 오갔다 돌아올 때 같은 신호를 API 없이 복원한다.
+   전환할 때마다 스캔을 새로 부르면 정상 사용만으로 rate limit에 걸렸다. */
+const scanCache=new Map();
+function scanCacheKey(){return [S.user?.id||'',S.region,S.sector,S.telescope?.id||''].join('|')}
+function applyScanData(d,fresh=true){
+ S.scanId=d.scan_id;S.scanCounts=d.counts||null;
+ if(fresh){if(d.energy)S.energy=d.energy;if(d.telescope)S.telescope=d.telescope}
+ const fallback=chartCoords('scan:'+d.scan_id,(d.signals||[]).length);
+ S.signals=assignSignalCodes((d.signals||[]).map((sg,i)=>({index:sg.index??i,
+  chart_x:typeof sg.chart_x==='number'?sg.chart_x:fallback[i].x,
+  chart_y:typeof sg.chart_y==='number'?sg.chart_y:fallback[i].y,
+  ra:sg.ra,dec:sg.dec,
+  distBand:sg.distance_band??null,tempBand:sg.temp_band??null,region:sg.region||S.region,typeKo:sg.type_ko||null,typeEn:sg.type_en||null,
+  method:sg.discovery_method,grade:sg.signal_grade||1,success_rate:sg.success_rate,failCount:0,raw:sg})));
+ scopeInitWorld('scan:'+d.scan_id);
+ centerScopeNearFirstSignal();
+}
 async function loadSignals(rescan=false){
  if(S.user){
-  const d=await api('/api/scan',{method:'POST',body:JSON.stringify({sector_id:S.sector,region:S.region,rescan:!!rescan})});
-  S.scanId=d.scan_id;S.scanCounts=d.counts||null;if(d.energy)S.energy=d.energy;if(d.telescope)S.telescope=d.telescope;
-  const fallback=chartCoords('scan:'+d.scan_id,(d.signals||[]).length);
-  S.signals=assignSignalCodes((d.signals||[]).map((sg,i)=>({index:sg.index??i,
-   chart_x:typeof sg.chart_x==='number'?sg.chart_x:fallback[i].x,
-   chart_y:typeof sg.chart_y==='number'?sg.chart_y:fallback[i].y,
-   ra:sg.ra,dec:sg.dec,
-   distBand:sg.distance_band??null,tempBand:sg.temp_band??null,region:sg.region||S.region,typeKo:sg.type_ko||null,typeEn:sg.type_en||null,
-   method:sg.discovery_method,grade:sg.signal_grade||1,success_rate:sg.success_rate,failCount:0,raw:sg})));
-  scopeInitWorld('scan:'+d.scan_id);
-  centerScopeNearFirstSignal();
+  const key=scanCacheKey();
+  const cached=scanCache.get(key);
+  if(!rescan&&cached&&cached.expires>Date.now()){
+   applyScanData(cached.d,false);S.huntDirty=false;return;
+  }
+  try{
+   const d=await api('/api/scan',{method:'POST',body:JSON.stringify({sector_id:S.sector,region:S.region,rescan:!!rescan})});
+   const serverExp=d.expires_at?Date.parse(d.expires_at):0;
+   const entry={d,expires:Math.min(serverExp||Infinity,Date.now()+600000)};
+   scanCache.set(key,entry);
+   if(d.telescope?.id)scanCache.set([S.user.id,S.region,S.sector,d.telescope.id].join('|'),entry);
+   applyScanData(d,true);
+  }catch(e){
+   /* 429여도 캐시된 신호가 있으면 그 목록으로 계속 탐사한다 */
+   if(cached&&(e.status===429||e.code==='rate_limited')){
+    applyScanData(cached.d,false);S.huntDirty=false;
+    notice(S.lang==='ko'?'요청이 많아 이전 신호를 그대로 보여줍니다.':'Too many requests — keeping the previous signals.');
+    return;
+   }
+   throw e;
+  }
  }else pickGuestSignals();
  S.huntDirty=false;
 }
-let huntLoading=null,huntLoadToken=null;
+let huntLoading=null,huntLoadToken=null,huntPending=null;
+let huntRetryTimer=null,huntRetryCount=0;
+function scheduleHuntRetry(rescan=false){
+ if(huntRetryTimer||huntRetryCount>=3)return;
+ const delay=[4000,10000,20000][huntRetryCount++];
+ huntRetryTimer=setTimeout(()=>{huntRetryTimer=null;
+  if(S.route==='hunt')enterHunt(true,rescan)},delay);
+}
 async function enterHunt(force,rescan=false){
+ const entering=S.route!=='hunt';
  showView('hunt');
  if(!S.user){S.signals=[];S.scanId=null;
   $('view-hunt').innerHTML=`<div class="list-page fade">${menuHeadHTML(t().nav.hunt)}${loginGateHTML(t().nav.hunt)}</div>`;
@@ -11593,17 +11628,24 @@ async function enterHunt(force,rescan=false){
   if(Date.now()-(S.lastMissionPoll||0)>8000)pollMissions().catch(()=>{});
  }
  restoreExplorePref();
- if(!force&&!S.huntDirty&&S.signals.length){renderHunt();applyPendingStationAim();return}
+ if(!force&&!S.huntDirty&&S.signals.length){renderHunt();applyPendingStationAim();
+  if(entering)scrollHuntTo(document.querySelector('.scope-wrap'));return}
  const want={sector:S.sector,region:S.region,rescan:!!rescan,user:S.user?.id||null};
- if(huntLoading&&huntLoadToken&&huntLoadToken.sector===want.sector&&huntLoadToken.region===want.region&&huntLoadToken.rescan===want.rescan&&huntLoadToken.user===want.user)return huntLoading;
+ if(huntLoading&&huntLoadToken){
+  if(huntLoadToken.sector===want.sector&&huntLoadToken.region===want.region&&huntLoadToken.rescan===want.rescan&&huntLoadToken.user===want.user)return huntLoading;
+  /* 로딩 중 연속 전환은 최신 선택 하나만 큐에 남긴다 (연쇄 스캔 방지) */
+  huntPending={rescan:!!rescan};S.huntDirty=true;return huntLoading;
+ }
  renderHuntLoading();
  const token=want;huntLoadToken=token;
  huntLoading=(async()=>{
   try{await loadSignals(rescan);
-   if(huntLoadToken!==token||S.sector!==token.sector||S.region!==token.region){huntLoading=null;huntLoadToken=null;S.huntDirty=true;if(S.route==='hunt')return enterHunt(true,rescan);return}
+   if(huntLoadToken!==token||S.sector!==token.sector||S.region!==token.region){huntLoading=null;huntLoadToken=null;huntPending=null;S.huntDirty=true;if(S.route==='hunt')return enterHunt(true,rescan);return}
+   huntRetryCount=0;
    if(S.obsCompare?.pendingActual){S.obsCompare.after=obsSnapshot(S.sector,curTelescope(),true);
     S.obsCompare.pendingActual=false}
-   if(S.route==='hunt'){renderHunt();applyPendingStationAim()}}
+   if(S.route==='hunt'){renderHunt();applyPendingStationAim();
+    if(entering)scrollHuntTo(document.querySelector('.scope-wrap'))}}
   catch(e){
    if((e.code==='region_locked'||e.code==='sector_locked')
     &&!(S.region==='solar'&&S.sector===1)){
@@ -11612,8 +11654,16 @@ async function enterHunt(force,rescan=false){
     if(S.route==='hunt')return enterHunt(true,rescan);
     return;
    }
-   if(S.route==='hunt')renderHuntError(e)}
-  finally{if(huntLoadToken===token){huntLoading=null;huntLoadToken=null}}
+   /* 실패해도 기존 신호 목록은 지우지 않는다. 토스트로만 알리고
+      자동 재시도로 회복한다. 목록 자리에 에러 문구를 넣지 않는다. */
+   if(S.route==='hunt'){
+    if(S.signals.length){S.huntDirty=true;renderHunt();
+     notice((e.message||t().loadFail)+(S.lang==='ko'?' 이전 신호를 그대로 보여줍니다.':' Keeping the previous signals.'))}
+    else renderHuntError(e);
+    scheduleHuntRetry(rescan);
+   }}
+  finally{if(huntLoadToken===token){huntLoading=null;huntLoadToken=null;
+   if(huntPending&&S.route==='hunt'){const p=huntPending;huntPending=null;enterHunt(true,p.rescan)}}}
  })();
  return huntLoading;
 }
@@ -12311,13 +12361,16 @@ function bindModeToggle(){
   }catch(e){
    rs.disabled=false;rs.removeAttribute('aria-busy');rs.classList.remove('is-scanning');
    rs.textContent='↻ '+t().rescan;
-   notice(e.message||t().loadFail);
+   notice((e.message||t().loadFail)+(S.lang==='ko'?' 이전 신호를 그대로 보여줍니다.':' Keeping the previous signals.'));
+   scheduleHuntRetry(true);
   }
  };
  const ec=document.querySelector('#view-hunt .b5-energy');
  if(ec)ec.onclick=()=>openHelp('energy');
 }
 function renderHuntLoading(){
+ /* 기존 신호가 있으면 로딩 화면으로 교체하지 않고 목록을 유지한다 */
+ if(S.signals.length){renderHunt();return}
  $('view-hunt').innerHTML=huntShell(`<p class="desc" style="margin-top:28px">${t().scanning}</p>`);
  /* 로딩 중에도 조준경을 유지해 사라졌다 나타나는 떨림을 막는다 */
  renderScopeSide();
@@ -12327,7 +12380,7 @@ function renderHuntError(e){
  $('view-hunt').innerHTML=huntShell(`<p class="desc" style="margin-top:28px">${esc(e.message||t().loadFail)}</p>
   <div class="actions"><button class="btn" id="retryScan">${t().rescan}</button></div>`);
  bindModeToggle();
- $('retryScan').onclick=()=>enterHunt(true,true);
+ $('retryScan').onclick=()=>{huntRetryCount=0;enterHunt(true,false)};
 }
 function scopeHardwareSVG(){
  let ticks='',bolts='';

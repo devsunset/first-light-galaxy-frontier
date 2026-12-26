@@ -1827,9 +1827,13 @@ function rateLimit(key, limit, windowMs) {
     }
   }
   const arr = (rateBuckets.get(key) || []).filter(t => now - t < windowMs);
+  // 거부된 요청까지 버킷에 쌓으면 재시도할수록 회복이 늦어진다. 허용된 것만 센다.
+  if (arr.length >= limit) {
+    rateBuckets.set(key, arr);
+    throw new HttpError(429, 'rate_limited', '요청이 너무 많습니다. 잠시 후 다시 시도하세요.');
+  }
   arr.push(now);
   rateBuckets.set(key, arr);
-  if (arr.length > limit) throw new HttpError(429, 'rate_limited', '요청이 너무 많습니다. 잠시 후 다시 시도하세요.');
 }
 
 // ───────────────────────── 인증 ─────────────────────────
@@ -3807,7 +3811,6 @@ async function handleTelescopeEquip(request, env) {
 
 async function handleScan(request, env) {
   const user = await requireUser(request, env);
-  rateLimit('scan:' + user.id, 60, 3600_000);
   const body = await readJson(request);
   const regionId = body.region === undefined ? 'milkyway' : body.region;
   const region = typeof regionId === 'string' ? exploreRegion(regionId) : null;
@@ -3824,6 +3827,11 @@ async function handleScan(request, env) {
   if (body.rescan !== undefined && typeof body.rescan !== 'boolean') {
     throw new HttpError(400, 'bad_rescan', 'rescan은 true 또는 false여야 합니다.');
   }
+  // 영역·섹터 전환/재진입(일반 스캔)은 세션 재사용이라 넉넉하게,
+  // 새 신호를 뽑는 명시적 재스캔도 정상 사용으로는 걸리지 않게 한다.
+  // 잘못된 요청은 위 검증에서 걸러져 한도를 소모하지 않는다.
+  rateLimit(body.rescan ? 'scan-rescan:' + user.id : 'scan:' + user.id,
+    body.rescan ? 600 : 1800, 3600_000);
   const telescope = await equippedTelescope(env, user.id);
   const discoveryCount = async () => {
     const dc = await sql(env,

@@ -2651,4 +2651,26 @@ check('조준 전체화면 뒤로가기: 메뉴가 바뀌지 않고 전체화면
   assert.ok((html.match(/scope\.full\|\|scope\.capturing/g) || []).length >= 2);
 });
 
+
+check('스캔 429 방지: 캐시·최신 큐·목록 유지·자동 재시도', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  // 영역·섹터별 스캔 캐시로 오갔다 돌아올 때 API를 다시 부르지 않는다
+  assert.ok(html.includes('const scanCache=new Map()'));
+  assert.ok(html.includes('if(!rescan&&cached&&cached.expires>Date.now())'));
+  // 로딩 중 연속 전환은 최신 선택 하나만 큐에 남긴다
+  assert.ok(html.includes('huntPending={rescan:!!rescan}'));
+  // 실패해도 기존 신호 목록을 지우지 않고 자동 재시도한다
+  assert.ok(html.includes('if(S.signals.length){S.huntDirty=true;renderHunt();'));
+  assert.ok(html.includes('scheduleHuntRetry(rescan)'));
+  assert.ok(html.includes('if(S.signals.length){renderHunt();return}'));
+  // 탐사 진입 시 조준경이 보이는 맨 위로 스크롤
+  assert.ok(html.includes("const entering=S.route!=='hunt'"));
+  assert.ok((html.match(/if\(entering\)scrollHuntTo/g) || []).length >= 2);
+  // 서버: 정상 전환/재스캔으로는 걸리지 않는 한도, 거부 요청은 버킷에 안 쌓임
+  assert.ok(worker.includes("body.rescan ? 600 : 1800"));
+  assert.ok(!worker.includes("rateLimit('scan:' + user.id, 60,"));
+  assert.ok(worker.includes('if (arr.length >= limit)'));
+});
+
 console.log(`${passed} checks passed`);
