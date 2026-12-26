@@ -2168,4 +2168,19 @@ check('로그인: Google 버튼 로딩 자리·타임아웃·재시도 + 테스�
   assert.ok(btnAt > 0 && noteAt > btnAt);
 });
 
+check('로그인: X 닫기 — 모달 display는 .on일 때만 flex', () => {
+  const index = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 무조건 display:flex 규칙이 기본 display:none을 덮으면 닫아도 모달이
+  // 계속 떠서 X·Esc·배경 클릭이 무반응으로 보인다 (2026-12-26 실기기 신고)
+  assert.ok(!index.includes('.modal-back,.help-back,.confirm-back,.profile-back{display:flex'));
+  assert.ok(!index.includes('#discoverReveal{display:flex'));
+  assert.ok(index.includes('.modal-back.on,.help-back.on,.confirm-back.on,.profile-back.on{display:flex'));
+  assert.ok(index.includes('.modal-back:not(.on),.help-back:not(.on),.confirm-back:not(.on),.profile-back:not(.on){display:none}'));
+  assert.ok(index.includes('#discoverReveal.on{display:flex'));
+  assert.ok(index.includes('#discoverReveal:not(.on){display:none}'));
+  // X 핸들러와 필수 게이트에서 X 숨김은 그대로 유지
+  assert.ok(index.includes("$('authClose').onclick=()=>{if(authRequired&&!S.user)return;closeAuth()}"));
+  assert.ok(index.includes('#authModal.required #authClose{display:none}'));
+});
+
 console.log(`${passed} checks passed`);

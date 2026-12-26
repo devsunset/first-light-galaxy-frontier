@@ -8085,14 +8085,17 @@ header .bell-badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:2
 header .bell-badge[hidden]{display:none!important}
 #authBtn[data-account-type="test"]{outline:2px solid rgba(127,212,239,.85);outline-offset:1px}
 #authBtn[data-account-type="real"]{outline:2px solid rgba(255,214,140,.85);outline-offset:1px}
-/* 모달 위치·높이 */
-.modal-back,.help-back,.confirm-back,.profile-back{display:flex;align-items:center;
+/* 모달 위치·높이: display:flex는 .on일 때만. 무조건 flex로 두면
+   닫아도(.on 제거) 모달이 계속 떠서 X·Esc·배경 클릭이 무반응으로 보인다 */
+.modal-back.on,.help-back.on,.confirm-back.on,.profile-back.on{display:flex;align-items:center;
  justify-content:center;padding:calc(12px + env(safe-area-inset-top)) 12px
  calc(12px + env(safe-area-inset-bottom));box-sizing:border-box}
+.modal-back:not(.on),.help-back:not(.on),.confirm-back:not(.on),.profile-back:not(.on){display:none}
 .modal,.help-modal,.confirm-modal,.profile-modal{max-height:calc(100dvh - 24px);
  overflow-y:auto;box-sizing:border-box;width:min(680px,100%)}
-#discoverReveal{display:flex;align-items:center;justify-content:center;
+#discoverReveal.on{display:flex;align-items:center;justify-content:center;
  padding:12px;box-sizing:border-box;overflow-y:auto}
+#discoverReveal:not(.on){display:none}
 .dr-inner{max-height:calc(100dvh - 24px);overflow-y:auto;box-sizing:border-box;
  width:min(560px,100%);margin:auto}
 /* 세로카드 → compact, 확률카드 정렬 */
