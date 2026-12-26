@@ -19480,23 +19480,20 @@ document.addEventListener('click',e=>{
 function registerServiceWorker(){
  if(!('serviceWorker' in navigator))return;
  if(location.protocol!=='https:'&&location.hostname!=='localhost')return;
- const hadController=!!navigator.serviceWorker.controller;
- navigator.serviceWorker.addEventListener('controllerchange',()=>{
-  /* 새 서비스워커가 제어권을 잡으면 옛 화면을 붙잡지 않도록 한 번만 새로고침 */
-  if(!hadController)return;
-  try{
-   if(sessionStorage.getItem('fl-sw-reloaded'))return;
-   sessionStorage.setItem('fl-sw-reloaded','1');
-  }catch(e){}
-  location.reload();
- });
+ /* 새 서비스워커가 제어권을 잡아도 페이지를 새로고침하지 않는다.
+    예전에는 controllerchange에서 location.reload()를 했는데, 배포 후
+    첫 접속마다 로딩 화면이 중간까지 진행된 뒤 처음부터 다시 시작됐고
+    사용 중이었다면 하던 동작까지 끊겼다 (2026-12-26 실기기 신고,
+    헤드리스 재현: 부팅 1.4초 지점에서 재내비게이션).
+    HTML 탐색은 네트워크 우선(no-store)이라 다음 접속에 새 화면이
+    그대로 적용되므로 강제 새로고침이 필요 없다. */
  navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(reg=>{
   reg.update().catch(()=>{});
   reg.addEventListener('updatefound',()=>{
    const nw=reg.installing;if(!nw)return;
    nw.addEventListener('statechange',()=>{
     if(nw.state==='installed'&&navigator.serviceWorker.controller){
-     notice(S.lang==='ko'?'새 버전을 적용하는 중입니다.':'Applying the new version.');
+     notice(S.lang==='ko'?'새 버전이 준비됐습니다. 다음 접속부터 적용됩니다.':'A new version is ready and will apply on your next visit.');
     }
    });
   });

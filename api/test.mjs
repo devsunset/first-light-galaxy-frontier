@@ -2247,4 +2247,17 @@ check('FL-B01~B07 guest board, test banner, grapheme, guest 401, planet view, EN
   assert.ok(html.includes('S.mineOpen.planetMarket=true'));
 });
 
+check('로딩 재시작 방지: SW 업데이트가 페이지를 새로고침하지 않는다', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // controllerchange → location.reload()가 있으면 배포 후 첫 접속마다
+  // 로딩 화면이 중간까지 진행된 뒤 처음부터 다시 시작된다
+  // (2026-12-26 실기기 신고, 헤드리스 재현으로 확인).
+  // HTML 탐색은 네트워크 우선이라 다음 접속에 새 화면이 적용된다.
+  assert.ok(!html.includes("addEventListener('controllerchange'"));
+  assert.ok(!html.includes('fl-sw-reloaded'));
+  assert.ok(html.includes('새 버전이 준비됐습니다. 다음 접속부터 적용됩니다.'));
+  const sw = readFileSync(new URL('../web/sw.js', import.meta.url), 'utf8');
+  assert.ok(sw.includes("fetch(req, { cache: 'no-store' })"));
+});
+
 console.log(`${passed} checks passed`);
