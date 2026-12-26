@@ -2149,4 +2149,23 @@ check('전수 재검토: 클라이언트 계약 (제목/섹터/줌/등급카드/
   assert.ok(worker.includes('deleteTestAccountFully'));
 });
 
+check('로그인: Google 버튼 로딩 자리·타임아웃·재시도 + 테스트 안내 위치', () => {
+  const index = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 스크립트가 늦거나 멈춰도 빈칸이 아니라 로딩 자리가 보인다
+  assert.ok(index.includes('id="googleBtnLoading"'));
+  assert.ok(index.includes('Google 로그인 불러오는 중…'));
+  assert.ok(index.includes("googleAuthState='loading'"));
+  assert.ok(index.includes("new Error('google_timeout')"));
+  assert.ok(index.includes('showGoogleError()'));
+  // 재시도는 멈춘 요청과 합쳐지지 않게 URL을 바꿔 다시 불러온다
+  assert.ok(index.includes('?retry='));
+  // renderButton 조용히 실패(iframe 없음)도 오류로 전환
+  assert.ok(index.includes("wrap.querySelector('iframe')"));
+  // 테스트 계정 안내는 상단이 아니라 테스트 버튼 하위에만 있다
+  assert.ok(index.includes('authSub:"Google 계정으로 로그인하거나, 테스트 계정으로 바로 체험해 주세요."'));
+  const btnAt = index.indexOf('id="testAuthBtn"');
+  const noteAt = index.indexOf('id="testAuthNote"');
+  assert.ok(btnAt > 0 && noteAt > btnAt);
+});
+
 console.log(`${passed} checks passed`);

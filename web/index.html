@@ -7595,6 +7595,21 @@ main .view:has(>.list-page){padding-top:0!important}
 #testAuthBtn{width:100%;min-height:48px}
 .auth-test-note{margin:0;text-align:center;color:var(--muted);font-size:12px;line-height:1.55}
 #authModal.required #authClose{display:none}
+/* Google 버튼 로딩 자리: 스크립트가 늦거나 막혀도 빈 공간으로 보이지 않게
+   실제 버튼과 같은 높이의 알약형 자리를 먼저 보여준다. */
+#googleAuthWrap{flex-direction:column}
+#googleBtnLoading{display:flex;align-items:center;justify-content:center;gap:10px;
+ width:100%;min-height:44px;box-sizing:border-box;border-radius:999px;
+ border:1px solid rgba(255,255,255,.28);background:#131314;color:#e8eaed;
+ font-size:14px;font-weight:600;letter-spacing:.01em}
+#googleBtnLoading .google-g{display:inline-flex;align-items:center;justify-content:center;
+ width:20px;height:20px;border-radius:50%;background:#fff;color:#4285f4;
+ font-weight:800;font-size:13px;flex:none;animation:googlePulse 1.1s ease-in-out infinite}
+@keyframes googlePulse{0%,100%{opacity:.45}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#googleBtnLoading .google-g{animation:none}}
+/* 약관 링크는 세로로 쌓지 않고 두 칸 균등 배치 */
+#authModal .legal-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#authModal .legal-links button{width:100%}
 @media(max-width:760px){
  .menu-title,.list-page h1.menu-title{font-size:25px!important}
  .menu-head{min-height:46px;padding-left:50px!important}
@@ -8411,6 +8426,7 @@ button:disabled{cursor:not-allowed}
     <p class="sub" id="authSub"></p>
     <div id="googleAuthWrap" hidden>
       <div id="googleBtn"></div>
+      <div id="googleBtnLoading" role="status"><span class="google-g" aria-hidden="true">G</span><span id="googleBtnLoadingText">Google 로그인 불러오는 중…</span></div>
     </div>
     <p class="sub" id="googleSetupNote" hidden></p><button type="button" class="btn" id="googleRetryBtn" hidden style="width:100%;margin-top:10px">Google 로그인 다시 시도</button>
     <div class="auth-choice">
@@ -8525,7 +8541,7 @@ impression:"데이터 기반 상상도",discovered:"실제 발견",
 methods:{"Transit":"통과","Radial Velocity":"시선속도","Microlensing":"미세중력렌즈","Imaging":"직접촬영","Transit Timing Variations":"통과시각변동"},
 rarity:{common:"일반",rare:"희귀",epic:"에픽",legendary:"전설"},
 login:"로그인",signup:"회원가입",logout:"로그아웃",email:"이메일",password:"비밀번호",captainName:"탐사대장 이름",
-authSub:"Google 계정으로 로그인하거나, 테스트 계정으로 바로 체험해 주세요. 테스트 계정은 로그아웃하거나 1시간 동안 활동이 없으면 데이터가 모두 삭제·초기화됩니다.",googleSetup:"구글 로그인 설정 중입니다. 잠시 후 다시 시도해 주세요. 테스트 계정으로는 바로 체험할 수 있습니다.",
+authSub:"Google 계정으로 로그인하거나, 테스트 계정으로 바로 체험해 주세요.",googleSetup:"구글 로그인 설정 중입니다. 잠시 후 다시 시도해 주세요. 테스트 계정으로는 바로 체험할 수 있습니다.",
 toSignup:"계정이 없나요? 회원가입",toLogin:"이미 계정이 있나요? 로그인",
 forgotPw:"비밀번호를 잊으셨나요?",forgotTitle:"비밀번호 찾기",forgotSubmit:"임시 비밀번호 발송",
 forgotSub:"가입하신 이메일로 임시 비밀번호를 보내드립니다. 로그인 후 새 비밀번호로 변경해 주세요.",
@@ -8704,7 +8720,7 @@ impression:"Artist's impression from data",discovered:"ACTUALLY DISCOVERED",
 methods:{"Transit":"Transit","Radial Velocity":"Radial Velocity","Microlensing":"Microlensing","Imaging":"Imaging","Transit Timing Variations":"Transit Timing Variations"},
 rarity:{common:"COMMON",rare:"RARE",epic:"EPIC",legendary:"LEGENDARY"},
 login:"LOG IN",signup:"SIGN UP",logout:"LOG OUT",email:"EMAIL",password:"PASSWORD",captainName:"CAPTAIN NAME",
-authSub:"Sign in with Google, or start right away with a test account. Test account data is deleted and reset when you log out or after 1 hour of inactivity.",googleSetup:"Google sign-in is being set up. Please try again shortly. A test account works right away.",
+authSub:"Sign in with Google, or start right away with a test account.",googleSetup:"Google sign-in is being set up. Please try again shortly. A test account works right away.",
 toSignup:"No account yet? Sign up",toLogin:"Already have an account? Log in",
 forgotPw:"Forgot your password?",forgotTitle:"RESET PASSWORD",forgotSubmit:"SEND TEMPORARY PASSWORD",
 forgotSub:"We will email a temporary password to your account address. Please change it after logging in.",
@@ -18768,6 +18784,7 @@ function updateAuthUI(){
  document.querySelectorAll('#authModal [data-legal]').forEach(b=>{
   b.textContent=b.dataset.legal==='terms'?commT().legalTerms:commT().legalPrivacy});
  if(!$('googleSetupNote').hidden)$('googleSetupNote').textContent=S.lang==='ko'?'Google 로그인을 불러오지 못했습니다. 네트워크를 확인하고 다시 시도해 주세요. 테스트 계정은 바로 이용할 수 있습니다.':'Could not load Google sign-in. Check your network and retry. A test account works right away.';
+ const gl=$('googleBtnLoadingText');if(gl)gl.textContent=S.lang==='ko'?'Google 로그인 불러오는 중…':'Loading Google sign-in…';
  const gr=$('googleRetryBtn');if(gr){gr.textContent=S.lang==='ko'?'Google 로그인 다시 시도':'Retry Google sign-in';gr.hidden=$('googleSetupNote').hidden;gr.onclick=()=>{gr.disabled=true;$('googleSetupNote').hidden=true;gr.hidden=true;initGoogleAuth(true).finally(()=>{gr.disabled=false})}}
  updateHeader();
 }
@@ -18787,43 +18804,92 @@ function openAuth(required=false){
  if(!$('authModal').classList.contains('on'))authReturnFocus=document.activeElement;
  authRequired=!!required&&!S.user;
  updateAuthUI();$('authMsg').textContent='';
+ /* Google 버튼이 아직 준비 안 됐으면 빈 공간 대신 로딩 자리를 즉시 보여준다 */
+ if(googleAuthState!=='ready')showGoogleLoading();
  $('authModal').classList.toggle('required',authRequired);
  $('authModal').classList.add('on');
  syncAuthInert();
  /* 모달을 열면 포커스를 모달 안으로 옮긴다 (Tab 트랩·스크린리더 시작점).
     구글 버튼은 모달 레이아웃이 확정된 뒤(2프레임) 실제 폭으로 다시 그린다. */
  requestAnimationFrame(()=>requestAnimationFrame(()=>{initGoogleAuth(true);(authRequired?$('testAuthBtn'):$('authClose'))?.focus({preventScroll:true})}))}
-let googleAuthInit=false,googleBtnKey='';
+/* Google 로그인 상태: idle → loading → ready | error.
+   스크립트가 늦거나 네트워크에 막혀도 빈 공간으로 남지 않게 로딩 자리를
+   먼저 보여주고, 8초 안에 준비 안 되면 안내+다시 시도 버튼으로 바꾼다.
+   (기존에는 로딩이 끝나기 전/멈춘 경우 버튼도 안내도 없이 빈칸만 보였다) */
+let googleAuthState='idle',googleBtnKey='',googleInitPromise=null,googleInitialized=false,googleRenderTimer=0,googleLoadAttempt=0;
+function showGoogleLoading(){
+ $('googleAuthWrap').hidden=false;
+ $('googleBtn').hidden=true;
+ $('googleBtnLoading').hidden=false;
+ $('googleSetupNote').hidden=true;
+ $('googleRetryBtn').hidden=true;
+}
+function showGoogleError(){
+ googleAuthState='error';googleInitPromise=null;
+ clearTimeout(googleRenderTimer);
+ $('googleAuthWrap').hidden=true;
+ $('googleSetupNote').hidden=false;
+ updateAuthUI(); /* 안내 문구·다시 시도 버튼 표시 동기화 */
+}
 function renderGoogleButton(force){
  /* 개인화 버튼(프로필·이메일·G 로고)은 내용 최소 폭이 커서, 폭이 좁으면
     오른쪽 G 로고가 밀려 잘린다. 모달 안쪽 폭 전체를 쓰고, 좁은 화면에서는
     medium 크기로 줄여 내용이 다 들어가게 한다. 언어·폭이 바뀌면 다시 그린다. */
- const wrap=$('googleBtn');if(!wrap||!window.google?.accounts?.id)return;
+ const wrap=$('googleBtn');if(!wrap||!window.google?.accounts?.id)return false;
  $('googleAuthWrap').hidden=false;
- const avail=Math.floor(wrap.clientWidth);
+ const avail=Math.floor($('googleAuthWrap').clientWidth);
  const width=Math.max(200,Math.min(400,(avail||300)-8)); /* 컨테이너에 눌려 줄어들며 잘리지 않게 8px 여유 */
  const size=width<340?'medium':'large';
  const key=width+'/'+size+'/'+S.lang;
- if(!force&&key===googleBtnKey&&wrap.childElementCount)return;
- googleBtnKey=key;wrap.innerHTML='';
- google.accounts.id.renderButton(wrap,
-  {theme:'filled_black',size,shape:'pill',text:'continue_with',locale:S.lang==='ko'?'ko':'en',width});
-}
-async function initGoogleAuth(force){
- if(googleAuthInit){renderGoogleButton(force);return}
- googleAuthInit=true;
+ if(!force&&key===googleBtnKey&&wrap.querySelector('iframe')){
+  wrap.hidden=false;$('googleBtnLoading').hidden=true;return true}
+ googleBtnKey=key;wrap.innerHTML='';wrap.hidden=false;
+ $('googleBtnLoading').hidden=false; /* iframe이 실제로 뜰 때까지 로딩 자리 유지 */
  try{
-  const cfg=await api('/api/config').catch(()=>null);
-  const clientId=cfg?.google_client_id;
-  if(!clientId){googleAuthInit=false;$('googleSetupNote').hidden=false;updateAuthUI();return}
-  await new Promise((resolve,reject)=>{
-   const sc=document.createElement('script');
-   sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.defer=true;
-   sc.onload=resolve;sc.onerror=reject;document.head.appendChild(sc);
-  });
-  google.accounts.id.initialize({client_id:clientId,callback:onGoogleCredential});
-  renderGoogleButton();
- }catch(e){googleAuthInit=false;$('googleSetupNote').hidden=false;updateAuthUI()}
+  google.accounts.id.renderButton(wrap,
+   {theme:'filled_black',size,shape:'pill',text:'continue_with',locale:S.lang==='ko'?'ko':'en',width});
+ }catch(e){showGoogleError();return false}
+ /* renderButton이 조용히 실패해 빈칸이 되는 경우까지 잡는다 */
+ clearTimeout(googleRenderTimer);
+ const check=(left)=>{
+  if(wrap.querySelector('iframe')){$('googleBtnLoading').hidden=true;return}
+  if(left<=0){showGoogleError();return}
+  googleRenderTimer=setTimeout(()=>check(left-1),250)};
+ check(10); /* 최대 2.5초 대기 */
+ return true;
+}
+function initGoogleAuth(force){
+ if(googleAuthState==='ready'){renderGoogleButton(force);return Promise.resolve()}
+ if(googleAuthState==='loading'&&googleInitPromise){showGoogleLoading();return googleInitPromise}
+ googleAuthState='loading';showGoogleLoading();
+ const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('google_timeout')),ms))]);
+ googleInitPromise=(async()=>{
+  try{
+   const cfg=await withTimeout(api('/api/config').catch(()=>null),8000);
+   const clientId=cfg?.google_client_id;
+   if(!clientId)throw new Error('google_no_client_id');
+   if(!window.google?.accounts?.id){
+    await withTimeout(new Promise((resolve,reject)=>{
+     document.querySelectorAll('script[src^="https://accounts.google.com/gsi/client"]').forEach(s=>s.remove());
+     const sc=document.createElement('script');
+     /* 멈춘 첫 요청과 합쳐져 재시도가 영원히 대기하지 않게 시도마다 URL을 바꾼다 */
+     googleLoadAttempt++;
+     sc.src='https://accounts.google.com/gsi/client'+(googleLoadAttempt>1?'?retry='+googleLoadAttempt:'');
+     sc.async=true;sc.defer=true;
+     sc.onload=resolve;sc.onerror=reject;document.head.appendChild(sc);
+    }),8000);
+   }
+   if(!window.google?.accounts?.id)throw new Error('google_no_gsi');
+   if(!googleInitialized){
+    google.accounts.id.initialize({client_id:clientId,callback:onGoogleCredential});
+    googleInitialized=true;
+   }
+   googleAuthState='ready';googleInitPromise=null;
+   $('googleSetupNote').hidden=true;$('googleRetryBtn').hidden=true;
+   renderGoogleButton(true);
+  }catch(e){showGoogleError()}
+ })();
+ return googleInitPromise;
 }
 let googleResizeTimer=0;
 addEventListener('resize',()=>{clearTimeout(googleResizeTimer);
@@ -21148,6 +21214,8 @@ function setBootProgress(p){
     <p class="desc">data/planets.json load failed — serve over HTTP.</p></div></div>`;
   });
  const meP=Promise.race([api('/api/auth/me').catch(()=>null),new Promise(r=>setTimeout(()=>r(null),8000))]);
+ /* 로그아웃 상태면 로그인 모달이 열리기 전에 Google 버튼을 미리 준비한다 */
+ meP.then(me=>{if(!me||!(me.name||me.email))initGoogleAuth()}).catch(()=>{});
  const [,me]=await Promise.all([planetsP,meP]);
  setBootProgress(.7);
  /* 로그인 복원 + 항행 복원 (새로고침 유지) */
