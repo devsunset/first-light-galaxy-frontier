@@ -4979,24 +4979,24 @@ async function handleLaunch(request, env) {
            AND EXISTS (SELECT 1 FROM discoveries
                        WHERE body_id = $2
                          AND (window_ends_at <= now() OR discoverer_id = $1))
-           AND (NOT $15::boolean OR NOT EXISTS (
+           AND (NOT $14::boolean OR NOT EXISTS (
                   SELECT 1 FROM missions WHERE user_id = $1))
          RETURNING id
        ), paid AS (
-         UPDATE wallets SET propellant = propellant - $9, updated_at = now()
-         WHERE user_id = $1 AND propellant >= $9 AND EXISTS (SELECT 1 FROM locked)
+         UPDATE wallets SET propellant = propellant - $8, updated_at = now()
+         WHERE user_id = $1 AND propellant >= $8 AND EXISTS (SELECT 1 FROM locked)
          RETURNING propellant
        ), ticket AS (
-         UPDATE event_state SET tickets = tickets - $14, updated_at = now()
-         WHERE user_id = $1 AND tickets >= $14 AND EXISTS (SELECT 1 FROM paid)
+         UPDATE event_state SET tickets = tickets - $13, updated_at = now()
+         WHERE user_id = $1 AND tickets >= $13 AND EXISTS (SELECT 1 FROM paid)
          RETURNING tickets
        ), mission AS (
          INSERT INTO missions (user_id, body_id, user_rocket_id, route, launched_at, eta_at,
                  distance_ly_snapshot, speed_factor_snapshot, route_factor,
                  propellant_cost, duration_seconds, formula_version, idempotency_key)
          SELECT $1, $2, $3, $4, now(),
-                now() + ($10::double precision * interval '1 second'),
-                $6, $7, $8, $9, $10, $11, $12 FROM ticket
+                now() + ($9::double precision * interval '1 second'),
+                $5, $6, $7, $8, $9, $10, $11 FROM ticket
          ON CONFLICT (user_id, idempotency_key) DO NOTHING
          RETURNING *
        ), claim_up AS (
@@ -5009,14 +5009,14 @@ async function handleLaunch(request, env) {
          RETURNING body_id
        ), led AS (
          INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
-         SELECT $1, 'propellant', -($9::bigint), 'launch', id::text FROM mission
+         SELECT $1, 'propellant', -($8::bigint), 'launch', id::text FROM mission
          UNION ALL
-         SELECT $1, 'event_ticket', -($14::bigint), 'rare_launch', id::text FROM mission
-         WHERE $14 > 0
+         SELECT $1, 'event_ticket', -($13::bigint), 'rare_launch', id::text FROM mission
+         WHERE $13 > 0
          RETURNING id
        ), evt AS (
          INSERT INTO mission_events (mission_id, body_id, user_id, event_type, payload)
-         SELECT id, $2, $1, 'launched', $13::jsonb FROM mission
+         SELECT id, $2, $1, 'launched', $12::jsonb FROM mission
          RETURNING id
        )
        SELECT m.*,
@@ -5024,7 +5024,7 @@ async function handleLaunch(request, env) {
                    THEN fl_fail('launch_failed') ELSE 1 END AS ok
        FROM (SELECT (SELECT id FROM mission) AS id) guard
        LEFT JOIN mission m ON m.id = guard.id`,
-      [user.id, bodyId, rocketId, route, eta, num(planet.distance_ly), speedFactor,
+      [user.id, bodyId, rocketId, route, num(planet.distance_ly), speedFactor,
        rFactor, cost, durationSec, FORMULA_VERSION, idempotencyKey,
        JSON.stringify({ route, eta_at: eta, speed_factor: speedFactor,
                         training_boost: trainingBoost, ticket_cost: ticketCost,

@@ -2217,4 +2217,20 @@ check('최종 베타: 정리 SQL 괄호·UUID 캐스트·테스트 세계 공유
   assert.ok(!index.includes('positionTour._scrolled=false;positionTour()'));
 });
 
+check('실계정 발사 SQL: 파라미터 번호에 빈칸이 없다 (42P18 방지)', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  const start = worker.indexOf('`WITH locks AS (');
+  const end = worker.indexOf('`,', start);
+  assert.ok(start > 0 && end > start);
+  const query = worker.slice(start, end);
+  const used = [...new Set([...query.matchAll(/\$(\d+)\b/g)].map(m => Number(m[1])))]
+    .sort((a, b) => a - b);
+  // $5(eta)를 빼고 $6부터 쓰면 Postgres가 타입을 정하지 못해
+  // 42P18로 모든 실계정 발사가 500이 된다 (2026-12-26 실기기 신고,
+  // 라이브 EXPLAIN으로 재현·수정 확인). 1..max 연속이어야 한다.
+  assert.deepEqual(used, Array.from({ length: used.length }, (_, i) => i + 1));
+  assert.ok(!worker.includes('[user.id, bodyId, rocketId, route, eta,'));
+  assert.ok(worker.includes('[user.id, bodyId, rocketId, route, num(planet.distance_ly)'));
+});
+
 console.log(`${passed} checks passed`);
