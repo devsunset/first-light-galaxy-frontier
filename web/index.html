@@ -8011,6 +8011,13 @@ html[lang="en"] #tabbar button{font-weight:600;letter-spacing:-.06em;border-inli
 /* 전체화면 조준경은 모바일 높이 제한(38dvh)을 받지 않는다 */
 .scope-full .scope-wrap{width:100vw;height:100dvh;max-height:none;aspect-ratio:auto;margin:0}
 .scope-full #scope{width:100%;height:100%}
+/* FL-B06: EN 1440 섹터 배지·신호 코드 말줄임 제거 (모바일 390 PASS 영역 무변경) */
+@media(min-width:1025px){
+ .sector-badge-main small{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3}
+ html[lang="en"] .sector-badge-main small{letter-spacing:.08em}
+ .sector-badge-name{white-space:normal;overflow:visible;text-overflow:clip}
+ .sig-name{letter-spacing:.02em;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
+}
 /* STATION-DOT-CLICK: 20자 이름도 잘리지 않게 두 줄까지 허용하고,
    라벨이 아래 카드 제목(h4 등)에 가려 클릭이 가로채이지 않게 최상단에 둔다 */
 #view-station .station-map{position:relative;z-index:1}
@@ -8933,6 +8940,18 @@ function graphemeSlice(str,max){
   if(out.length>=max)break;out.push(seg.segment)}return out.join('')}
  catch{return [...String(str??'')].slice(0,max).join('')}
 }
+/* data-grapheme-max 입력 한도 강제 (붙여넣기·IME 조합 포함) */
+document.addEventListener('input',e=>{
+ const el=e.target.closest?.('[data-grapheme-max]');if(!el)return;
+ const max=Number(el.dataset.graphemeMax);
+ if(!Number.isSafeInteger(max)||max<=0)return;
+ if(graphemeLength(el.value)>max){
+  const pos=el.selectionStart;
+  el.value=graphemeSlice(el.value,max);
+  try{el.setSelectionRange(Math.min(pos??el.value.length,el.value.length),Math.min(pos??el.value.length,el.value.length))}catch{}
+  el.dispatchEvent(new Event('grapheme-clamped',{bubbles:true}));
+ }
+},true);
 /* 로딩 스켈레톤: 제목 아래 빈 공백 대신 카드 모양 자리표시를 보여준다 */
 function validPriceInput(el,min=10,max=100000000){
  const raw=String(el?.value??'').trim();
@@ -12535,7 +12554,7 @@ function realDataStoryHTML(p){
   <div class="src">${ko?'출처: NASA Exoplanet Archive 실측 카탈로그':'Source: NASA Exoplanet Archive'}</div></div>`;
 }
 function renderPlanet(){
- document.body.dataset.view='planet';
+ if(S.route==='planet')document.body.dataset.view='planet';
  window.scrollTo(0,0);
  const p=S.current;if(!p)return;
  const year=p.distance_ly!=null?lightDepartureText(p):null;
@@ -16224,7 +16243,7 @@ async function enterBoard(){
  el.innerHTML=`<div class="list-page fade">${menuHeadHTML(S.user?.is_admin?rt.board:rt.myTitle)}
   ${loadingSkeletonHTML(4)}</div>`;
  if(!S.user){
-  S.board={rows:[],total:0,hasMore:false,admin:false,guest:true};
+  S.board={rows:[],total:0,hasMore:false,admin:false,guest:true,loaded:true,busy:false,error:null};
   renderBoard();return;
  }
  const prev=S.board||{};
@@ -17388,7 +17407,7 @@ function renderRankingSkeleton(errorMsg){
  const el=$('view-ranking');
  el.innerHTML=`<div class="list-page ranking-page fade" aria-busy="${!errorMsg}">
    ${rankHeroHTML(errorMsg||t().loading)}
-   ${S.user?.is_test?`<p class="rank-test-banner" role="note">🧪 ${S.lang==='ko'?'테스트 세션 전용 순위입니다. 이 세션의 기록만 표시되며 다른 체험자·실계정 순위와 섞이지 않습니다.':'Test-session-only ranking. Only this session is shown, never mixed with other testers or real accounts.'}</p>`:''}
+   ${S.user?.is_test?`<p class="rank-test-banner" role="note">🧪 ${S.lang==='ko'?'테스트 세계 전용 순위입니다. 테스트 계정끼리 함께 표시되며 실계정 순위와는 섞이지 않습니다.':'Test-world-only ranking. Test accounts are shown together, never mixed with real accounts.'}</p>`:''}
    ${rankControlsHTML()}
    ${errorMsg
      ?`<div class="actions" style="margin-top:12px"><button class="btn" id="rankRetry">${esc(t().retry)}</button></div>`
@@ -17441,7 +17460,7 @@ function renderRanking(){
      ?(S.lang==='ko'?'이번 주 로켓 선착으로 확보한 행성의 등급 점수로 겨룹니다. 발견만으로는 점수가 오르지 않습니다.'
        :'Ranked by grade points of planets won by first arrival this week. Discovery alone adds no points.')
      :t().rankSub,rows)}
-   ${S.user?.is_test?`<p class="rank-test-banner" role="note">🧪 ${S.lang==='ko'?'테스트 세션 전용 순위입니다. 이 세션의 기록만 표시되며 다른 체험자·실계정 순위와 섞이지 않습니다.':'Test-session-only ranking. Only this session is shown, never mixed with other testers or real accounts.'}</p>`:''}
+   ${S.user?.is_test?`<p class="rank-test-banner" role="note">🧪 ${S.lang==='ko'?'테스트 세계 전용 순위입니다. 테스트 계정끼리 함께 표시되며 실계정 순위와는 섞이지 않습니다.':'Test-world-only ranking. Test accounts are shown together, never mixed with real accounts.'}</p>`:''}
    ${rankControlsHTML()}
    ${rk.loading?`<div class="rank-loading" role="status"><i aria-hidden="true"></i><span>${esc(t().loading)}</span></div>`:''}
    ${rk.error?`<div class="rank-loading" role="alert"><span>${esc(rk.error)}</span>
@@ -17984,6 +18003,7 @@ async function pmCancelListing(id){
 }
 async function pmList(){
  if(!S.user){requireLogin();return}
+ S.mineOpen=S.mineOpen||{};S.mineOpen.planetMarket=true;
  const planetId=$('pmListPlanet')?.value,price=validPriceInput($('pmListPrice'),10,100000000);
  if(price==null||!planetId)return;
  if(S.pmBusy)return;
@@ -18101,7 +18121,7 @@ function renderProfileModal(){
    :`<div class="empty"><p>${esc(rt.gbEmpty)}</p></div>`;
   const gbForm=p.isMe?`<p class="note" style="margin-top:12px">${esc(rt.gbOwn)}</p>`
    :S.user?`<form class="gb-form" id="gbForm">
-      <textarea id="gbInput" maxlength="480" data-grapheme-max="120" placeholder="${esc(rt.gbPh)}" aria-label="${esc(rt.guestbook)}"></textarea>
+      <textarea id="gbInput" maxlength="480" data-grapheme-max="120" placeholder="${esc(rt.gbPh)}" aria-label="${esc(rt.guestbook)}">${esc(S.profile.gbDraft||'')}</textarea>
       <button class="btn gold" type="submit" ${busy?'disabled':''}>${busy?esc(rt.gbWriting):esc(rt.gbWrite)}</button></form>`
    :'';
   inner=`<div class="profile-head">
@@ -18163,6 +18183,7 @@ async function postGuestbook(){
  const p=S.profile?.data;if(!p||S.profile.busy)return;
  const body=($('gbInput')?.value||'').trim();
  if(!body){notice(roadT().gbBad);return}
+ S.profile.gbDraft=body;
  S.profile.busy=true;renderProfileModal();
  try{
   const d=await api('/api/users/'+encodeURIComponent(p.id)+'/guestbook',{method:'POST',
@@ -18171,8 +18192,9 @@ async function postGuestbook(){
   if(entry&&entry.id)p.guestbook.unshift(normGuestbook(entry));
   else p.guestbook.unshift({id:'tmp-'+Date.now(),author_id:S.user.id,author_name:S.user.name,
    body,created_at:new Date().toISOString(),is_mine:true});
+  S.profile.gbDraft='';
   notice(roadT().gbDone);
- }catch(e){notice(e.message)}
+ }catch(e){S.profile.gbDraft=body;notice(e.message)}
  S.profile.busy=false;renderProfileModal();
 }
 async function deleteGuestbook(id){
@@ -20293,6 +20315,7 @@ const GUILD_EMBLEM_ICON={star:'★',comet:'☄',nebula:'✦',orbit:'◎',nova:'�
 const GUILD_EMBLEM_NAME={ko:{star:'별',comet:'혜성',nebula:'성운',orbit:'궤도',nova:'신성',eclipse:'일식'},
  en:{star:'Star',comet:'Comet',nebula:'Nebula',orbit:'Orbit',nova:'Nova',eclipse:'Eclipse'}};
 async function loadWeeklyEvent(){
+ if(!S.user){S.weeklyEvent=null;return null}
  try{const d=await api('/api/weekly-event');S.weeklyEvent=d.event||null}catch(e){}
  return S.weeklyEvent;
 }
@@ -21476,6 +21499,7 @@ document.addEventListener('click',async e=>{
  }catch(err){notice(err.message);b.disabled=false}
 });
 function b5InjectPanels(){
+ if(!S.user)return;
  if(S.route==='ranking')b5Panel('view-ranking','/api/season/division',b5DivisionHTML);
  if(S.route==='guild')b5Panel('view-guild','/api/guilds/goal',b5GuildGoalHTML);
  if(S.route==='catalog'||(S.route==='mine'&&mineTab()==='gear'))b5Panel('view-'+S.route,'/api/collection/sets',b5SetsHTML);

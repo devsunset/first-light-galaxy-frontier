@@ -1900,7 +1900,7 @@ check('최종 검증: 테스트 세션 격리·태블릿 계정명·EN 라벨·a
   assert.ok(index.includes('.sector-badge-name em{font-size:11px!important'));
   assert.ok(index.includes('declutterStationLabels'));
   assert.ok(index.includes('station-dot-name'));
-  assert.ok(index.includes('테스트 세션 전용 순위입니다'));
+  assert.ok(index.includes('테스트 세계 전용 순위입니다'));
 });
 
 check('테스트 계정 TTL: 전 API 기회 정리·외부 스케줄러·안내 문구', () => {
@@ -2231,6 +2231,20 @@ check('실계정 발사 SQL: 파라미터 번호에 빈칸이 없다 (42P18 방�
   assert.deepEqual(used, Array.from({ length: used.length }, (_, i) => i + 1));
   assert.ok(!worker.includes('[user.id, bodyId, rocketId, route, eta,'));
   assert.ok(worker.includes('[user.id, bodyId, rocketId, route, num(planet.distance_ly)'));
+});
+
+check('FL-B01~B07 guest board, test banner, grapheme, guest 401, planet view, EN ellipsis, pm accordion', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('guest:true,loaded:true'));
+  assert.ok(html.includes('테스트 세계 전용 순위입니다'));
+  assert.ok(!html.includes('테스트 세션 전용 순위입니다'));
+  assert.ok(html.includes("closest?.('[data-grapheme-max]')"));
+  assert.ok(html.includes('S.profile.gbDraft=body'));
+  assert.ok(html.includes('if(!S.user){S.weeklyEvent=null;return null}'));
+  assert.ok(html.includes('function b5InjectPanels(){\n if(!S.user)return;'));
+  assert.ok(html.includes("if(S.route==='planet')document.body.dataset.view='planet'"));
+  assert.ok(html.includes('FL-B06'));
+  assert.ok(html.includes('S.mineOpen.planetMarket=true'));
 });
 
 console.log(`${passed} checks passed`);
