@@ -2739,7 +2739,15 @@ check('로켓 고유 이미지: 발사 선택·비행·경쟁 로켓이 변형 �
   // 비행 캔버스도 변형 아트 + 기수 위쪽 보정 + 종횡비 유지
   assert.ok(html.includes('function rocketImg(tier,variantId)'));
   assert.ok(html.includes("isVariant?-Math.PI/2:"));
-  assert.ok(html.includes('const sc=Math.min(iw/img.naturalWidth,ih/img.naturalHeight)'));
+  assert.ok(html.includes('const sc=Math.min(iw/img.width,ih/img.height)'));
+  // 비행 로켓은 사각 사진 타일이 아니라 배경을 녹인 키잉 이미지로 그린다
+  assert.ok(html.includes('function keyedRocket(tier,variantId)'));
+  assert.ok(html.includes('const img=keyedRocket(tier,variantId)'));
+  assert.ok(!html.includes('x.roundRect(-iw/2,-ih/2,iw,ih,iw*.18);x.clip()'));
+  // 엔진 화염·입자 꼬리·흔들림 연출
+  assert.ok(html.includes("x.globalCompositeOperation='lighter'"));
+  assert.ok(html.includes('입자 꼬리'));
+  assert.ok(html.includes('엔진 화염'));
   assert.ok(html.includes('rv.variantId'));
   assert.ok(html.includes('tr.variantId||flightMission?.rocket_variant_id'));
   // 보관함 산 장비·장터 매물도 변형 아트 (기존 유지 확인)

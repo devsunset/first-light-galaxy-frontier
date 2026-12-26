@@ -13411,11 +13411,48 @@ function trajPoint(k,off){
  const x0=w*.10,y0=h*.93,x1=w*.74,y1=h*.40;
  return[x0+(x1-x0)*k, y0+(y1-y0)*Math.pow(k,1.55)-Math.sin(k*Math.PI)*h*.07+off];
 }
-const rocketImgs={};
+const rocketImgs={},rocketKeyed={};
 function rocketImg(tier,variantId){
  const src=rocketArtSrc(variantId,clamp(tier||1,1,6));
  if(!rocketImgs[src]){const im=new Image();im.src=src;rocketImgs[src]=im}
  return rocketImgs[src];
+}
+/* 로켓 아트는 검은 우주 배경 사진이라 그대로 그리면 사각 타일을 붙인
+   모양이 된다. 밝기 기반 알파 키잉으로 어두운 배경을 녹여 로켓만
+   남긴 캔버스를 한 번 만들어 캐시한다. 반투명 경계 픽셀은 색을
+   되살려 어두운 테두리가 남지 않게 한다. */
+function keyedRocket(tier,variantId){
+ const src=rocketArtSrc(variantId,clamp(tier||1,1,6));
+ if(rocketKeyed[src])return rocketKeyed[src];
+ const img=rocketImg(tier,variantId);
+ if(!img.complete||!img.naturalWidth)return null;
+ const sc=Math.min(1,440/Math.max(img.naturalWidth,img.naturalHeight));
+ const w=Math.max(2,Math.round(img.naturalWidth*sc));
+ const h=Math.max(2,Math.round(img.naturalHeight*sc));
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ const cx=c.getContext('2d',{willReadFrequently:true});
+ cx.drawImage(img,0,0,w,h);
+ try{
+  const d=cx.getImageData(0,0,w,h),p=d.data;
+  for(let i=0;i<p.length;i+=4){
+   const m=Math.max(p[i],p[i+1],p[i+2]);
+   let a=(m-12)/70;a=a<=0?0:a>=1?1:a*a*(3-2*a);
+   p[i+3]=Math.round(255*a);
+   if(a>0&&a<1){const boost=1/Math.max(a,.32);
+    p[i]=Math.min(255,p[i]*boost);p[i+1]=Math.min(255,p[i+1]*boost);
+    p[i+2]=Math.min(255,p[i+2]*boost)}
+  }
+  cx.putImageData(d,0,0);
+  /* 성운 배경이 밝은 아트도 사각 경계가 남지 않게 가장자리를 페더링한다 */
+  cx.globalCompositeOperation='destination-in';
+  cx.save();cx.translate(w/2,h/2);cx.scale(1,h/w);
+  const rg=cx.createRadialGradient(0,0,w*.40,0,0,w*.515);
+  rg.addColorStop(0,'rgba(0,0,0,1)');rg.addColorStop(.45,'rgba(0,0,0,1)');
+  rg.addColorStop(1,'rgba(0,0,0,0)');
+  cx.fillStyle=rg;cx.fillRect(-w/2,-w/2,w,w);
+  cx.restore();cx.globalCompositeOperation='source-over';
+ }catch(e){/* 키잉 실패 시 원본을 그대로 쓴다 */}
+ rocketKeyed[src]=c;return c;
 }
 function trajAngle(k,off){
  const[ax,ay]=trajPoint(Math.max(0,k-.012),off),[bx,by]=trajPoint(Math.min(1,k+.012),off);
@@ -13423,40 +13460,97 @@ function trajAngle(k,off){
 }
 function drawShip(x,px,py,angle,size,tier,glow,now,mine,variantId){
  if(![px,py,angle,size].every(Number.isFinite)||size<=0)return;
- /* 엔진 글로우 (진행 반대 방향) */
- const ex=px-Math.cos(angle)*size*.52,ey=py-Math.sin(angle)*size*.52;
- const flick=REDUCED?1:.82+.18*Math.sin(now/90);
- const g=x.createRadialGradient(ex,ey,0,ex,ey,size*.95*flick);
- g.addColorStop(0,`rgba(255,236,190,${.95*glow})`);
- g.addColorStop(.28,`rgba(255,170,80,${.55*glow})`);
+ const dirX=Math.cos(angle),dirY=Math.sin(angle);
+ const perX=-dirY,perY=dirX;
+ /* 미세한 흔들림으로 떠서 날아가는 느낌을 준다 */
+ const wob=REDUCED?0:Math.sin(now/340)*size*.022;
+ const cxp=px+perX*wob,cyp=py+perY*wob;
+ const tailX=cxp-dirX*size*.70,tailY=cyp-dirY*size*.70;
+ const flick=REDUCED?1:.84+.16*Math.sin(now/78)+.07*Math.sin(now/31);
+ x.save();x.globalCompositeOperation='lighter';
+ /* 입자 꼬리: 꼬리에서 뒤로 흩어지며 사라진다 */
+ if(!REDUCED){
+  const N=mine?30:18;
+  for(let i=0;i<N;i++){
+   const seed=Math.sin(i*127.1+size)*43758.5453;
+   const rnd=seed-Math.floor(seed);
+   const ph=((now/(620+rnd*420))+i/N)%1;
+   const back=size*(.72+ph*2.1);
+   const spread=(rnd-.5)*size*.34*ph+Math.sin(now/260+i*1.7)*size*.03*ph;
+   const qx=cxp-dirX*back+perX*spread,qy=cyp-dirY*back+perY*spread;
+   const qr=Math.max(.5,size*.034*(1-ph)*(.6+rnd*.7));
+   x.fillStyle=`rgba(255,${Math.round(196-ph*90)},${Math.round(120-ph*70)},${(.38*(1-ph)*glow).toFixed(3)})`;
+   x.beginPath();x.arc(qx,qy,qr,0,7);x.fill();
+  }
+ }
+ /* 엔진 화염: 꼬리에서 진행 반대 방향으로 길게 뻗는 겹겹의 불꽃 */
+ const flame=(len,wid,stops)=>{
+  const tipX=tailX-dirX*len,tipY=tailY-dirY*len;
+  const gr=x.createLinearGradient(tailX,tailY,tipX,tipY);
+  stops.forEach(([o,c])=>gr.addColorStop(o,c));
+  x.fillStyle=gr;x.beginPath();
+  x.moveTo(tailX+perX*wid,tailY+perY*wid);
+  x.bezierCurveTo(tailX-dirX*len*.30+perX*wid*.92,
+   tailY-dirY*len*.30+perY*wid*.92,
+   tailX-dirX*len*.72+perX*wid*.30,
+   tailY-dirY*len*.72+perY*wid*.30,tipX,tipY);
+  x.bezierCurveTo(tailX-dirX*len*.72-perX*wid*.30,
+   tailY-dirY*len*.72-perY*wid*.30,
+   tailX-dirX*len*.30-perX*wid*.92,
+   tailY-dirY*len*.30-perY*wid*.92,tailX-perX*wid,tailY-perY*wid);
+  x.closePath();x.fill();
+ };
+ flame(size*1.30*flick,size*.20,[[0,`rgba(255,150,60,${.30*glow})`],
+  [.55,`rgba(255,110,40,${.13*glow})`],[1,'rgba(255,90,30,0)']]);
+ flame(size*.92*flick,size*.13,[[0,`rgba(255,205,110,${.62*glow})`],
+  [.6,`rgba(255,160,70,${.26*glow})`],[1,'rgba(255,140,60,0)']]);
+ flame(size*.54*flick,size*.07,[[0,`rgba(255,252,235,${.95*glow})`],
+  [1,'rgba(255,220,150,0)']]);
+ /* 엔진 글로우 */
+ const g=x.createRadialGradient(tailX,tailY,0,tailX,tailY,size*.58*flick);
+ g.addColorStop(0,`rgba(255,236,190,${.85*glow})`);
+ g.addColorStop(.3,`rgba(255,170,80,${.38*glow})`);
  g.addColorStop(1,'rgba(255,140,60,0)');
- x.fillStyle=g;x.beginPath();x.arc(ex,ey,size*.95*flick,0,7);x.fill();
+ x.fillStyle=g;x.beginPath();x.arc(tailX,tailY,size*.58*flick,0,7);x.fill();
  /* 외곽 헤일로 */
- const halo=x.createRadialGradient(px,py,0,px,py,size*1.15);
- halo.addColorStop(0,`rgba(190,225,255,${.34*glow})`);halo.addColorStop(1,'rgba(190,225,255,0)');
- x.fillStyle=halo;x.beginPath();x.arc(px,py,size*1.15,0,7);x.fill();
+ const halo=x.createRadialGradient(cxp,cyp,0,cxp,cyp,size*1.2);
+ halo.addColorStop(0,`rgba(190,225,255,${.30*glow})`);halo.addColorStop(1,'rgba(190,225,255,0)');
+ x.fillStyle=halo;x.beginPath();x.arc(cxp,cyp,size*1.2,0,7);x.fill();
+ x.restore();
  /* 로켓 이미지: 진행 방향 회전. 티어별 아트의 기수 방향이 서로 달라
     (t1 가파른 우상향, t2 좌상향, t4 우하향, t6 좌하향 등) 단일 보정값
     으로는 궤적 접선과 어긋난다. 원본 기수 각도를 실측해 티어별로
-    보정하면 기수가 궤적 접선과 정확히 일치하고 항적이 꼬리에서 이어진다. */
- const img=rocketImg(tier,variantId),r=size/2;
+    보정하면 기수가 궤적 접선과 정확히 일치하고 항적이 꼬리에서 이어진다.
+    배경을 녹인 키잉 캔버스를 써서 사각 사진 타일이 보이지 않는다. */
+ const img=keyedRocket(tier,variantId);
  /* 변형 고유 아트(rocket-v001~100)는 기수가 위쪽(-90°)을 향한다 */
  const isVariant=/^rk_t[1-6]_\d+$/.test(variantId||'');
  const NOSE={1:-1.13,2:-2.52,3:-0.44,4:0.53,5:-0.44,6:2.66};
- x.save();x.translate(px,py);
- x.rotate(angle-(isVariant?-Math.PI/2:(NOSE[clamp(tier||1,1,6)]??-0.6)));
- x.shadowColor=mine?'rgba(255,190,110,.85)':'rgba(159,227,242,.5)';
- x.shadowBlur=mine?26:14;
+ const vib=REDUCED?0:Math.sin(now/47)*.6;
+ x.save();x.translate(cxp+perX*vib,cyp+perY*vib);
+ x.rotate(angle-(isVariant?-Math.PI/2:(NOSE[clamp(tier||1,1,6)]??-0.6))
+  +(REDUCED?0:Math.sin(now/430)*.018));
+ x.shadowColor=mine?'rgba(255,190,110,.8)':'rgba(159,227,242,.5)';
+ x.shadowBlur=mine?24:13;
  const iw=size*1.55,ih=size*1.55;
- x.beginPath();x.roundRect(-iw/2,-ih/2,iw,ih,iw*.18);x.clip();
- if(img.complete&&img.naturalWidth){
+ if(img){
   /* 세로로 긴 변형 아트가 찌그러지지 않게 종횡비를 유지해 맞춘다 */
-  const sc=Math.min(iw/img.naturalWidth,ih/img.naturalHeight);
-  const dw=img.naturalWidth*sc,dh=img.naturalHeight*sc;
+  const sc=Math.min(iw/img.width,ih/img.height);
+  const dw=img.width*sc,dh=img.height*sc;
   x.drawImage(img,-dw/2,-dh/2,dw,dh);
+ }else{
+  /* 이미지 로딩 전: 사각형 대신 빛나는 로켓 실루엣 */
+  const bg=x.createLinearGradient(0,-size*.62,0,size*.62);
+  bg.addColorStop(0,'#f2f7fd');bg.addColorStop(1,'#5a6f8c');
+  x.fillStyle=bg;x.beginPath();
+  x.moveTo(0,-size*.62);
+  x.quadraticCurveTo(size*.20,-size*.28,size*.17,size*.34);
+  x.lineTo(size*.34,size*.60);x.lineTo(size*.13,size*.52);
+  x.lineTo(-size*.13,size*.52);x.lineTo(-size*.34,size*.60);
+  x.lineTo(-size*.17,size*.34);
+  x.quadraticCurveTo(-size*.20,-size*.28,0,-size*.62);
+  x.closePath();x.fill();
  }
- else{const bg=x.createRadialGradient(0,-r*.3,0,0,0,r);
-  bg.addColorStop(0,'#dfe9f5');bg.addColorStop(1,'#3a4a61');x.fillStyle=bg;x.fillRect(-iw/2,-ih/2,iw,ih)}
  x.restore();x.shadowBlur=0;
 }
 function drawLabel(x,px,py,text,gold){
@@ -14558,11 +14652,11 @@ function drawFlight(now){
  /* 경쟁 로켓은 순위 패널에 표시한다. 궤적 위에 겹쳐 그리면 내 로켓과
     패널에 가려 지저분해져 비행 화면에서는 내 로켓만 크게 보여준다. */
  const[rocketX,rocketY]=flightPoint(visualK,w,h);
- const rocketSize=w<760?64:88;
+ const rocketSize=w<760?78:104;
  drawShip(x,rocketX,rocketY,flightAngle(visualK,w,h),rocketSize,
   tr.tier||flightMission?.rocket_tier||1,1,now,true,
   tr.variantId||flightMission?.rocket_variant_id);
- drawLabel(x,rocketX,rocketY-rocketSize*.68,
+ drawLabel(x,rocketX,rocketY-rocketSize*1.02,
   S.lang==='ko'?`내 로켓${tr.rank?` · ${tr.rank}위`:''}`:`MY ROCKET${tr.rank?` · #${tr.rank}`:''}`,true);
  const sec=Math.floor(nowMs()/1000);
  if(sec!==flightLastSecond){flightLastSecond=sec;updateFlightScreen()}
