@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import {
   durationHours, softCapHours, windowHours, propellantCost, routeFactor,
   voyageBaseSec, voyageDurationSec, rollVoyageEvent, VOYAGE_MIN_SEC, VOYAGE_MAX_SEC,
-  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL, stationListQuery, stationSupply, stationRepair, STATION_MAX_COUNT, stationBuildCost, pickActiveStation, stationSelectQueries, angularSeparationDeg, stationProximityFactor, stationProximityCutPct, isTestAccountEmail, testNameSuffix, sameWorldSql, isTestEmailSql, testAccountCleanupQueries, TEST_ACCOUNT_INACTIVE_HOURS,
+  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL, stationListQuery, stationSupply, stationRepair, STATION_MAX_COUNT, stationBuildCost, pickActiveStation, stationSelectQueries, angularSeparationDeg, stationProximityFactor, stationProximityCutPct, isTestAccountEmail, testNameSuffix, sameWorldSql, isTestEmailSql, testAccountCleanupQueries, TEST_ACCOUNT_INACTIVE_HOURS, leaderboardScopeSql, testSessionMarketScope,
   validateNoteInput, NOTE_MAX_LENGTH, NOTE_DAILY_SEND, NOTE_DAILY_RECEIVE,
   divisionForScore, guildGoalState, collectionSetState, setBonusForEquipped, voyageRiskLabel, streakMilestone,
   decideArrivals, rewardFor, hashPassword, verifyPassword, signJwt, verifyJwt,
@@ -1846,6 +1846,43 @@ check('v2 재검증: 유리병 신고·차단 CTE 가시성·닉네임 접미사
   assert.ok(index.includes('rt.loading') && index.includes('loaded:false'));
   assert.ok(index.includes('.fx-plate{max-width:100%;white-space:normal!important'));
   assert.ok(index.includes('#view-planet .real-story p{display:block!important'));
+});
+
+check('최종 검증: 테스트 세션 격리·태블릿 계정명·EN 라벨·a11y·정거장 라벨', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  const index = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  const tid = '00000000-0000-4000-8000-0000000000aa';
+  // 순위: 테스트 세션은 자기 행만, 실계정은 실월드 전체
+  assert.ok(leaderboardScopeSql({ id: tid, email: 't@test.first-light.invalid' })
+    .includes(`p.id = '${tid}'`));
+  assert.ok(!leaderboardScopeSql({ id: tid, email: 'a@example.com' }).includes('p.id ='));
+  assert.ok(!leaderboardScopeSql(null).includes('p.id ='));
+  // 장터: 테스트 공유 목록 차단, 내 매물·실계정은 그대로
+  assert.ok(testSessionMarketScope(true, false).includes('false'));
+  assert.equal(testSessionMarketScope(true, true), '');
+  assert.equal(testSessionMarketScope(false, false), '');
+  const pm = planetMarketListQuery(21, 0, { isTest: true, viewerId: tid });
+  assert.ok(pm.query.includes('false /* test session isolation */'));
+  const pmMine = planetMarketListQuery(21, 0, { isTest: true, viewerId: tid, mineOnly: true });
+  assert.ok(!pmMine.query.includes('test session isolation'));
+  const st = stationListQuery('', 'recent', '', true, tid);
+  assert.ok(st.text.includes('st.owner_id = $3'));
+  assert.deepEqual(st.params, [null, null, tid]);
+  assert.ok(!stationListQuery('', 'recent', '', false, tid).text.includes('st.owner_id = $3'));
+  assert.ok(worker.includes('vm.guild_id = g.id AND vm.user_id = $2'));
+  assert.ok(worker.includes('Date.now() - lastTestCleanupAt > 60_000'));
+  // CSS 최종 보정 블록이 뒤쪽 규칙보다 뒤에 있다
+  const finalCss = index.indexOf('최종 검증 보정 (2026-12-26)');
+  assert.ok(finalCss > index.lastIndexOf('header .captain{display:none!important}'));
+  assert.ok(index.includes('header .captain[hidden]{display:none!important}'));
+  assert.ok(index.includes('html[lang="en"] #view-ranking .rank-sort{'));
+  assert.ok(index.includes('header .main-nav button{min-width:44px;min-height:44px}'));
+  assert.ok(index.includes('#tabbar button{font-size:11px!important'));
+  assert.ok(index.includes('.sector-badge-main small{font-size:11px!important'));
+  assert.ok(index.includes('.sector-badge-name em{font-size:11px!important'));
+  assert.ok(index.includes('declutterStationLabels'));
+  assert.ok(index.includes('station-dot-name'));
+  assert.ok(index.includes('테스트 세션 전용 순위입니다'));
 });
 
 console.log(`${passed} checks passed`);

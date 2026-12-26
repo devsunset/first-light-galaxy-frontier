@@ -7902,6 +7902,69 @@ html[lang="en"] .sig-grade,html[lang="en"] .sig-rate,.sig-stat label,.sig-stat b
 #view-ranking .rank-score span,#view-mine .mine-stat-chips .cur label,
 .sector-stats label,.sector-stats b small,.hunt-hub-head small,
 .hunt-hub .star-credit,.collection-grade .cg-stat small,#tabbar button{font-size:11px}
+
+/* ══ 최종 검증 보정 (2026-12-26) ══ */
+/* HDR-02: 태블릿 계정명이 뒤쪽 display:none 규칙에 덮이지 않게
+   이 블록을 스타일 맨 끝에 둔다. 게스트(hidden)는 그대로 숨긴다. */
+@media(min-width:761px) and (max-width:1024px){
+ header .captain{display:inline-flex!important;order:9;flex:0 1 auto;
+  max-width:118px;min-width:0;padding:3px 8px;gap:5px}
+ header .captain[hidden]{display:none!important}
+ header .captain .cap-avatar{width:22px;height:22px;font-size:11px;flex:none}
+ header .captain .cap-name{display:block!important;max-width:76px;font-size:11px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ header .captain .cap-role,header .captain .title-chip{display:none!important}
+ header .header-actions .wallet{flex:1 1 auto!important;order:10}
+ html[lang="en"] header .main-nav button{
+  font-size:11.5px;letter-spacing:-.03em;padding-inline:0}
+}
+/* EN-04: 발견 방식(Radial Velocity) 등 신호 통계 잘림 0 */
+.sig-stat b{white-space:normal!important;overflow:visible!important;
+ text-overflow:clip!important;overflow-wrap:anywhere;line-height:1.35}
+.sig-stat{min-width:0}
+@media(max-width:760px){
+ html[lang="en"] #view-ranking .rank-sort{
+  grid-template-columns:.82fr .78fr .85fr .68fr 1.18fr 1.09fr;gap:4px}
+ html[lang="en"] #view-ranking .rank-sort button{
+  padding-inline:0!important;font-size:11px!important;letter-spacing:-.03em;
+  white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15}
+ #view-ranking .rank-sort button{overflow:visible;text-overflow:clip}
+}
+/* A11Y-01: 데스크톱 nav 버튼 최소 44×44 */
+@media(min-width:1025px) and (max-width:1440px){
+ header .main-nav button{min-width:44px;min-height:44px}
+}
+/* A11Y-02: 탭바·섹터 배지 정보성 텍스트 최소 11px */
+#tabbar button{font-size:11px!important;letter-spacing:-.02em;
+ padding-inline:0!important;overflow:visible;text-overflow:clip}
+html[lang="en"] #tabbar button{font-weight:600;letter-spacing:-.06em;border-inline-width:0!important}
+@media(max-width:760px){
+ /* EN 하단 메뉴: 긴 라벨(EXPLORE·RANKING)에 폭을 더 줘 11px에서도 잘림 0 */
+ html[lang="en"] #tabbar{gap:2px;padding-inline:4px;
+  grid-template-columns:1.11fr .98fr 1.02fr .66fr 1fr .98fr 1.12fr}
+ /* 섹터 배지: 이름·조준 칩이 선택 버튼 아래로 겹치지 않게 줄바꿈 허용 */
+ .sector-badge-btn{gap:9px}
+ .sector-badge-main{flex:1 1 auto;min-width:0}
+ .sector-badge-name{flex-wrap:wrap;gap:4px 7px}
+ .sector-badge-name em{flex:none}
+ .sector-badge-btn .sector-badge-action{flex:none;padding:8px 9px}
+}
+.sector-badge-main small{font-size:11px!important;letter-spacing:.16em}
+.sector-badge-name em{font-size:11px!important;letter-spacing:.08em;padding:3px 7px}
+/* STATION-04: 겹치는 라벨은 이름만 숨기고 점(아이콘)은 남긴다 */
+#view-station .station-map{overflow:hidden}
+#view-station .station-dot.label-hidden .station-dot-name,
+#view-station .station-dot.label-hidden .station-dot-coord{display:none!important}
+#view-station .station-dot{z-index:4}
+#view-station .station-dot.mine{z-index:5}
+#view-station .station-dot.label-hidden{z-index:2;width:34px;height:34px;
+ min-width:34px;min-height:34px;padding:4px;border-radius:50%}
+#view-station .station-dot.label-hidden .station-dot-main{
+ max-width:none;padding:0;border-radius:50%;justify-content:center}
+#view-station .station-map.many .station-dot{max-width:76px}
+#view-station .station-map.many .station-dot-main{max-width:76px;font-size:11px}
+#view-station .station-map.many .station-dot-coord{display:none!important}
+#view-station .station-dot-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 </head>
 <body data-view="hunt">
@@ -16845,7 +16908,7 @@ function renderRankingSkeleton(errorMsg){
  const el=$('view-ranking');
  el.innerHTML=`<div class="list-page ranking-page fade" aria-busy="${!errorMsg}">
    ${rankHeroHTML(errorMsg||t().loading)}
-   ${S.user?.is_test?`<p class="rank-test-banner" role="note">🧪 ${S.lang==='ko'?'테스트 계정 전용 순위입니다. 테스트 계정끼리만 따로 표시되며 실계정 순위와 섞이지 않습니다.':'Test-account-only ranking. Shown only among test accounts, never mixed with real accounts.'}</p>`:''}
+   ${S.user?.is_test?`<p class="rank-test-banner" role="note">🧪 ${S.lang==='ko'?'테스트 세션 전용 순위입니다. 이 세션의 기록만 표시되며 다른 체험자·실계정 순위와 섞이지 않습니다.':'Test-session-only ranking. Only this session is shown, never mixed with other testers or real accounts.'}</p>`:''}
    ${rankControlsHTML()}
    ${errorMsg
      ?`<div class="actions" style="margin-top:12px"><button class="btn" id="rankRetry">${esc(t().retry)}</button></div>`
@@ -16897,7 +16960,7 @@ function renderRanking(){
      ?(S.lang==='ko'?'이번 주 로켓 선착으로 확보한 행성의 등급 점수로 겨룹니다. 발견만으로는 점수가 오르지 않습니다.'
        :'Ranked by grade points of planets won by first arrival this week. Discovery alone adds no points.')
      :t().rankSub,rows)}
-   ${S.user?.is_test?`<p class="rank-test-banner" role="note">🧪 ${S.lang==='ko'?'테스트 계정 전용 순위입니다. 테스트 계정끼리만 따로 표시되며 실계정 순위와 섞이지 않습니다.':'Test-account-only ranking. Shown only among test accounts, never mixed with real accounts.'}</p>`:''}
+   ${S.user?.is_test?`<p class="rank-test-banner" role="note">🧪 ${S.lang==='ko'?'테스트 세션 전용 순위입니다. 이 세션의 기록만 표시되며 다른 체험자·실계정 순위와 섞이지 않습니다.':'Test-session-only ranking. Only this session is shown, never mixed with other testers or real accounts.'}</p>`:''}
    ${rankControlsHTML()}
    ${rk.loading?`<div class="rank-loading" role="status"><i aria-hidden="true"></i><span>${esc(t().loading)}</span></div>`:''}
    ${rk.error?`<div class="rank-loading" role="alert"><span>${esc(rk.error)}</span>
@@ -20160,6 +20223,22 @@ function renderStation(){
     ${w?` · ${esc(c.have)}: ${esc(stationCostText(w))}`:''}</p>
    ${buildFormHTML}</div>`;
  }else mineHTML='';
+ const declutterStationLabels=()=>{
+  const map=el.querySelector('.station-map');if(!map)return;
+  const dots=[...map.querySelectorAll('.station-dot')];
+  dots.forEach(d=>d.classList.remove('label-hidden'));
+  // 내 정거장 먼저, 나머지는 목록 순서(단계순)대로 라벨을 지킨다
+  const ordered=[...dots].sort((a,b)=>
+   (b.classList.contains('mine')?1:0)-(a.classList.contains('mine')?1:0));
+  const kept=[];
+  for(const d of ordered){
+   const r=d.getBoundingClientRect();
+   if(!r.width&&!r.height)continue;
+   const hit=kept.some(k=>r.left<k.right+2&&r.right>k.left-2&&
+    r.top<k.bottom+2&&r.bottom>k.top-2);
+   if(hit)d.classList.add('label-hidden');else kept.push(r);
+  }
+ };
  const stationMapPos=st=>({
   x:Math.max(13,Math.min(87,(((Number(st.orbit_ra)||0)%360+360)%360)/360*100)),
   y:Math.max(14,Math.min(82,50-(Number(st.orbit_dec)||0)/90*44))});
@@ -20170,7 +20249,7 @@ function renderStation(){
    :`View ${st.name} station in the scope`;
   return`<button type="button" class="station-dot${S.user&&st.is_mine&&st.owner_id===S.user.id?' mine':''}" data-station-aim="${st.id}"
    style="left:${pos.x}%;top:${pos.y}%" title="${esc(aimLabel)}" aria-label="${esc(aimLabel)}">
-   <span class="station-dot-main">${curIcon('station')}${esc(st.name)}</span>
+   <span class="station-dot-main">${curIcon('station')}<span class="station-dot-name">${esc(st.name)}</span></span>
    <span class="station-dot-coord">RA ${esc(st.orbit_ra)}° · DEC ${esc(st.orbit_dec)}°</span></button>`;
  }).join('');
  el.innerHTML=`<div class="list-page">
@@ -20199,6 +20278,27 @@ function renderStation(){
   ${(d.stations||[]).length?`<div class="card-grid">${d.stations.map(stationCardHTML).join('')}</div>`
    :`<div class="empty"><p>${esc(S.stationQ||S.stationLevel?c.noResult:c.empty)}</p></div>`}
  </div>`;
+ requestAnimationFrame(declutterStationLabels);
+ if(!window.__flStationDeclutterResize){
+  window.__flStationDeclutterResize=true;let rzT=null;
+  addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{
+   const v=document.querySelector('#view-station .station-map');
+   if(v&&document.body.dataset.view==='station'){
+    // 현재 화면의 지도 기준으로 다시 계산한다
+    const dots=[...v.querySelectorAll('.station-dot')];
+    dots.forEach(d=>d.classList.remove('label-hidden'));
+    const ordered=[...dots].sort((a,b)=>
+     (b.classList.contains('mine')?1:0)-(a.classList.contains('mine')?1:0));
+    const kept=[];
+    for(const d of ordered){
+     const r=d.getBoundingClientRect();if(!r.width&&!r.height)continue;
+     const hit=kept.some(k=>r.left<k.right+2&&r.right>k.left-2&&
+      r.top<k.bottom+2&&r.bottom>k.top-2);
+     if(hit)d.classList.add('label-hidden');else kept.push(r);
+    }
+   }
+  },180)});
+ }
  const form=$('stationBuildForm');
  if(form){
   const saveDraft=()=>{S.stationDraft={name:$('stationName').value,motto:$('stationMotto').value}};

@@ -1390,6 +1390,19 @@ export function isTestEmailSql(emailExpr) {
 export function sameWorldSql(emailExpr, viewerIsTest) {
   return `(${isTestEmailSql(emailExpr)} = ${viewerIsTest ? 'true' : 'false'})`;
 }
+/** 테스트 세션 격리: 다른 체험자의 정거장·탐사단·매물·순위가 쌓여
+ *  새 세션에 보이지 않게, 공유 목록은 내 세션 것만 보여준다.
+ *  (24시간 비활성 정리 정책은 그대로 유지한다.) */
+export function leaderboardScopeSql(user) {
+  if (isTestUser(user) && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(user.id || ''))) {
+    return `${sameWorldSql('p.email', true)} AND p.id = '${user.id}'`;
+  }
+  return sameWorldSql('p.email', isTestUser(user));
+}
+/** 장터 공유 목록 격리 조건. 내 매물(mine=1)은 그대로 본다. */
+export function testSessionMarketScope(isTest, mineOnly) {
+  return isTest && !mineOnly ? 'AND false /* test session isolation */' : '';
+}
 export const TEST_ACCOUNT_INACTIVE_HOURS = 24;
 export const TEST_ACCOUNT_CLEANUP_BATCH = 100;
 
@@ -3681,9 +3694,10 @@ async function handleMarketList(request, env, url) {
               WHERE rl.status = 'active'
                 AND ${sameWorldSql('sp.email', isTestUser(user))}
                 AND rl.seller_id ${mineOnly ? '=' : '<>'} $3
+                ${testSessionMarketScope(isTestUser(user), mineOnly)}
               ORDER BY rl.created_at DESC, rl.id DESC LIMIT $1 OFFSET $2`,
       params: [limit + 1, offset, user.id] },
-    { query: `SELECT count(*)::int AS n FROM rocket_listings rl JOIN profiles sp ON sp.id = rl.seller_id WHERE rl.status = 'active' AND ${sameWorldSql('sp.email', isTestUser(user))} AND rl.seller_id ${mineOnly ? '=' : '<>'} $1`, params: [user.id] },
+    { query: `SELECT count(*)::int AS n FROM rocket_listings rl JOIN profiles sp ON sp.id = rl.seller_id WHERE rl.status = 'active' AND ${sameWorldSql('sp.email', isTestUser(user))} AND rl.seller_id ${mineOnly ? '=' : '<>'} $1 ${testSessionMarketScope(isTestUser(user), mineOnly)}`, params: [user.id] },
     { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`,
       params: [user.id] },
   ]);
@@ -3849,6 +3863,7 @@ async function handleItemMarketList(request, env, url) {
   const where = `il.status = 'active'
     AND ${sameWorldSql('sp.email', isTestUser(user))}
     AND il.seller_id ${mineOnly ? '=' : '<>'} $1
+    ${testSessionMarketScope(isTestUser(user), mineOnly)}
     AND ($2::text IS NULL OR d.tier = $2)
     AND ($3 = '' OR d.name_ko ILIKE $3 OR d.name_en ILIKE $3
          OR sp.name ILIKE $3 OR d.effect_ko ILIKE $3)`;
@@ -5086,7 +5101,7 @@ async function handleLeaderboard(request, env, url, ctx) {
   const user = await currentUser(request, env);
   const boardSql = (period === 'week' ? LEADERBOARD_WEEKLY_SQL : LEADERBOARD_SQL)
     .replace('__RANK_ORDER__', RANK_ORDERS[sort])
-    .replace('__WORLD__', sameWorldSql('p.email', isTestUser(user)));
+    .replace('__WORLD__', leaderboardScopeSql(user));
   // 지난 주 시즌 보상 lazy 정산: 캐시가 신선하면 그 값을, 아니면 백그라운드로 돌리고
   // 이번 응답에는 캐시된 값(없으면 null)만 실어 랭킹 조회를 막지 않는다.
   const prevWeek = previousSeasonInfo(Date.now());
@@ -5111,7 +5126,7 @@ async function handleLeaderboard(request, env, url, ctx) {
   let total = rows.length ? int(rows[0].total)
     : (meRows.length ? int(meRows[0].total) : null);
   if (total === null) {
-    const counts = await sql(env, `SELECT count(*)::int AS n FROM profiles WHERE ${sameWorldSql('email', isTestUser(user))}`);
+    const counts = await sql(env, `SELECT count(*)::int AS n FROM profiles p WHERE ${leaderboardScopeSql(user)}`);
     total = counts[0]?.n ?? 0;
   }
   return json({
@@ -6611,6 +6626,8 @@ export function planetMarketListQuery(limit, offset, opts = {}) {
   if (opts.viewerId) {
     params.push(opts.viewerId);
     where.push(`pl.seller_id ${opts.mineOnly ? '=' : '<>'} $${params.length}`);
+    // 테스트 세션 격리: 다른 체험자의 탐사권 매물은 보이지 않는다
+    if (opts.isTest && !opts.mineOnly) where.push('false /* test session isolation */');
   }
   const q = String(opts.q || '').trim().slice(0, 60);
   if (q) {
@@ -8246,7 +8263,7 @@ const STATION_SELECT = `SELECT st.*, p.name AS owner_name
   FROM space_stations st JOIN profiles p ON p.id = st.owner_id`;
 
 /** 정거장 공개 목록 조회 조건: 이름·소개 검색, 단계 필터, 단계/최신/발사순 정렬 */
-export function stationListQuery(qRaw, sortRaw, levelRaw, isTest = false) {
+export function stationListQuery(qRaw, sortRaw, levelRaw, isTest = false, viewerId = null) {
   const q = String(qRaw || '').trim().slice(0, 40);
   const like = q ? `%${q.replace(/[%_\\]/g, '\\$&')}%` : null;
   const levelNum = Number(levelRaw);
@@ -8255,13 +8272,17 @@ export function stationListQuery(qRaw, sortRaw, levelRaw, isTest = false) {
   const sort = sortRaw === 'recent' ? 'st.created_at DESC'
     : sortRaw === 'launches' ? 'st.launches DESC, st.level DESC, st.created_at ASC'
     : 'st.level DESC, st.launches DESC, st.created_at ASC';
+  // 테스트 세션 격리: 공개 목록에도 내 정거장만 보여 다른 체험자
+  // 정거장이 쌓여 보이지 않게 한다. 실월드·게스트는 공개 목록 그대로.
+  const scoped = isTest && !!viewerId;
   return {
     text: `${STATION_SELECT}
        WHERE ($1::text IS NULL OR st.name ILIKE $1 OR st.motto ILIKE $1)
          AND ($2::int IS NULL OR st.level = $2)
          AND st.world_is_test = ${isTest ? 'true' : 'false'}
+         ${scoped ? 'AND st.owner_id = $3' : ''}
        ORDER BY ${sort} LIMIT 100`,
-    params: [like, level],
+    params: scoped ? [like, level, viewerId] : [like, level],
   };
 }
 
@@ -8269,7 +8290,7 @@ export function stationListQuery(qRaw, sortRaw, levelRaw, isTest = false) {
 async function handleStations(request, env, url) {
   const user = await optionalUser(request, env);
   const query = stationListQuery(url.searchParams.get('q'),
-    url.searchParams.get('sort'), url.searchParams.get('level'), isTestUser(user));
+    url.searchParams.get('sort'), url.searchParams.get('level'), isTestUser(user), user?.id ?? null);
   let list = [], mine = null, mineStations = [], wallet = null;
   try {
     list = await sql(env, query.text, query.params);
@@ -8614,8 +8635,11 @@ async function handleGuilds(request, env, url) {
      FROM guilds g LEFT JOIN profiles lp ON lp.id = g.leader_id
      WHERE ($1::text IS NULL OR g.name ILIKE $1)
        AND g.world_is_test = ${isTestUser(user) ? 'true' : 'false'}
+       ${isTestUser(user)
+         ? `AND EXISTS (SELECT 1 FROM guild_members vm
+                        WHERE vm.guild_id = g.id AND vm.user_id = $2)` : ''}
      ORDER BY weekly_score DESC, member_count DESC, g.created_at ASC
-     LIMIT 50`, [like]);
+     LIMIT 50`, isTestUser(user) ? [like, user.id] : [like]);
   let mine = null;
   if (user) {
     const mem = await sql(env,
@@ -9290,12 +9314,12 @@ let lastTestCleanupAt = 0;
 async function handleApi(request, env, url, ctx) {
   const path = url.pathname.replace(/\/+$/, '') || '/';
   const method = request.method;
-  /* Pages 배포에는 크론이 없어, 목록 조회 때 5분에 한 번 비활성
+  /* Pages 배포에는 크론이 없어, 목록 조회 때 1분에 한 번 비활성
      테스트 계정(24시간) 정리를 백그라운드로 돌린다. */
   if (method === 'GET' && (path === '/api/stations' || path === '/api/guilds'
       || path.startsWith('/api/market/') || path === '/api/leaderboard'
       || path === '/api/notes' || path === '/api/auth/me')
-      && Date.now() - lastTestCleanupAt > 300_000) {
+      && Date.now() - lastTestCleanupAt > 60_000) {
     lastTestCleanupAt = Date.now();
     const cleanup = cleanupStaleTestAccounts(env)
       .catch(e => console.error('test account cleanup failed', e.message));
