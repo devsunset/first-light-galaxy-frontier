@@ -2305,4 +2305,16 @@ check('진짜 마지막 베타: 전초기지 수령·테스트 전초기지·탐
   assert.ok(html.includes('sec.scrollIntoView'));
 });
 
+check('FL-5R-01~03 태블릿 조준경 겹침·EN 내비 넘침·계정명 잘림', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 01: 태블릿 1열 강제는 패널이 1행을 넘쳐 조준경이 신호 카드를 덮는다
+  assert.ok(!html.includes('.hunt-grid{grid-template-columns:minmax(0,1fr)!important}'));
+  assert.ok(html.includes('FL-5R-01'));
+  assert.ok(html.includes('.hunt-grid{grid-template-columns:minmax(290px,360px) minmax(0,1fr)}'));
+  // 02: EN 768 EXPLORE/RANKING 56px > 버튼 54px
+  assert.ok(html.includes('font-size:11px;letter-spacing:-.05em!important;padding-inline:0'));
+  // 03: 계정명 max-width 76px → 102px
+  assert.ok(html.includes('header .captain .cap-name{display:block!important;max-width:102px'));
+});
+
 console.log(`${passed} checks passed`);

@@ -7937,15 +7937,17 @@ html[lang="en"] .sig-grade,html[lang="en"] .sig-rate,.sig-stat label,.sig-stat b
    이 블록을 스타일 맨 끝에 둔다. 게스트(hidden)는 그대로 숨긴다. */
 @media(min-width:761px) and (max-width:1024px){
  header .captain{display:inline-flex!important;order:9;flex:0 1 auto;
-  max-width:118px;min-width:0;padding:3px 8px;gap:5px}
+  max-width:146px;min-width:0;padding:3px 8px;gap:5px}
  header .captain[hidden]{display:none!important}
  header .captain .cap-avatar{width:22px;height:22px;font-size:11px;flex:none}
- header .captain .cap-name{display:block!important;max-width:76px;font-size:11px;
+ /* FL-5R-03: 계정명이 76px에서 잘리던 것을 넓힌다 (92~95px 이름 표시) */
+ header .captain .cap-name{display:block!important;max-width:102px;font-size:11px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  header .captain .cap-role,header .captain .title-chip{display:none!important}
  header .header-actions .wallet{flex:1 1 auto!important;order:10}
+ /* FL-5R-02: EN 768 EXPLORE/RANKING(56px)이 버튼(54px) 밖으로 넘침 */
  html[lang="en"] header .main-nav button{
-  font-size:11.5px;letter-spacing:-.03em;padding-inline:0}
+  font-size:11px;letter-spacing:-.05em!important;padding-inline:0}
 }
 /* EN-04: 발견 방식(Radial Velocity) 등 신호 통계 잘림 0 */
 .sig-stat b{white-space:normal!important;overflow:visible!important;
@@ -8319,8 +8321,11 @@ button:disabled{cursor:not-allowed}
  .mine-chip,.vault-chip{white-space:nowrap}
  .scope-wrap .readout{font-size:10px!important;column-gap:8px!important}
 }
+/* FL-5R-01: 태블릿 탐사는 기존 2열(패널|조준경) 유지.
+   1열로 강제하면 height:100% 그리드의 자동 행에서 패널이 넘쳐
+   2행 조준경이 신호 카드를 덮는다 (768×1024 실측 겹침 728×430). */
 @media(min-width:761px) and (max-width:1024px){
- .hunt-grid{grid-template-columns:minmax(0,1fr)!important}
+ .hunt-grid{grid-template-columns:minmax(290px,360px) minmax(0,1fr)}
 }
 .scope-wrap .readout>span{white-space:nowrap}
 .sector-badge{letter-spacing:.08em}
