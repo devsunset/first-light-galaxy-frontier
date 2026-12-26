@@ -313,7 +313,7 @@ header #authBtn{color:#ffeec4;border-color:rgba(var(--accent-rgb),.82);
 .obs-compare-grid>div{padding:6px 4px;border-radius:10px;text-align:center;background:rgba(4,8,14,.55);
  border:1px solid rgba(255,214,140,.22)}
 .obs-compare-grid label{display:block;font-size:10px;font-weight:750;color:var(--muted)}
-.obs-compare-grid b{display:block;margin-top:2px;font-size:11.5px;line-height:1.35;color:#fff3d6;white-space:nowrap}
+.obs-compare-grid b{display:block;margin-top:2px;font-size:11.5px;line-height:1.35;color:#fff3d6;white-space:normal;overflow-wrap:anywhere}
 .obs-compare-grid b i{font-style:normal;color:var(--accent-text)}
 @media(max-width:760px){.obs-compare-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* 신호 목록 그룹핑 패널 */
@@ -9005,7 +9005,7 @@ const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const S={lang:(()=>{try{const v=localStorage.getItem('fl-lang');
   if(v==='ko'||v==='en')return v}catch(e){}
   return (navigator.language||'').toLowerCase().startsWith('ko')?'ko':'en'})(),user:null,wallet:null,summary:null,enroute:[],enrouteConfirmed:false,enrouteState:'unknown',enrouteError:null,enrouteCheckedAt:0,clockOffset:0,
- route:'hunt',huntMode:'aim',telescope:null,telescopes:[],teleportCores:0,energy:{energy:12,energy_max:12},guestEnergy:{energy:12,at:Date.now()},huntDirty:true,signals:[],scanId:null,guestPool:[],sector:1,region:'milkyway',scanCounts:null,guestDiscoveries:0,bannerOpen:false,bannerTouched:false,
+ route:'hunt',huntMode:'aim',telescope:null,telescopes:[],teleportCores:0,energy:{energy:12,energy_max:12},guestEnergy:{energy:12,at:Date.now()},huntDirty:true,signals:[],scanId:null,guestPool:[],sector:1,region:'milkyway',regionSectors:{solar:1,milkyway:1,galaxies:1,cosmic:1},scanCounts:null,guestDiscoveries:0,bannerOpen:false,bannerTouched:false,
  current:null,detail:null,launchState:'idle',myMission:null,rivals:[],rivalsCount:0,
  rockets:[],rocketDefs:[],rocketId:null,guestRocketTier:6,craftBusy:null,
  rocketsLoaded:false,rocketsLoading:false,rocketsLoadError:null,
@@ -9920,14 +9920,79 @@ function foldDec(ra,dec){
  if(dec<-90)return[ra+180,-180-dec];
  return[ra,dec];
 }
+
+/* 영역별 배경 표현: 태양계는 황도면+태양빛, 거대구조는 우주 거미줄
+   필라멘트. 은하수는 기존 은하수 띠, 외부 은하는 은하 얼룩 레이어가 맡는다.
+   섹터가 깊을수록 태양빛은 멀어지고 필라멘트는 짙어진다. */
+function drawRegionBackdrop(x,W,H,ppd,cRa,cDec,viewDeg,prof,m){
+ const proj={};
+ if(prof.ecliptic){
+  const eps=.409; /* 황도 경사 23.4° */
+  x.lineCap='round';x.lineJoin='round';
+  for(const[frac,alpha]of[[1,.028],[.35,.055],[0,.18]]){
+   x.strokeStyle=`rgba(255,205,130,${alpha})`;
+   x.lineWidth=frac?Math.max(2,15*ppd*frac):1.4;
+   x.beginPath();let pen=false;
+   for(let i=0;i<=96;i++){
+    const a=i/96*Math.PI*2;
+    scopeProject([Math.cos(a),Math.sin(a)*Math.cos(eps),Math.sin(a)*Math.sin(eps)],m,proj);
+    if(proj.theta>viewDeg+32){pen=false;continue}
+    if(!pen){x.moveTo(proj.px,proj.py);pen=true}else x.lineTo(proj.px,proj.py);
+   }
+   x.stroke();
+  }
+  /* 태양빛: 안쪽 섹터일수록 크고 따뜻하게, 바깥 섹터일수록 멀고 차갑게 */
+  scopeProjectRaDec(286.1,23.4,m,proj);
+  const depth=prof.regionDepth||0;
+  const rad=Math.min(W,H)*(.42-depth*.2);
+  if(proj.px>-rad&&proj.px<W+rad&&proj.py>-rad&&proj.py<H+rad){
+   const g=x.createRadialGradient(proj.px,proj.py,0,proj.px,proj.py,rad);
+   g.addColorStop(0,`rgba(255,226,170,${.3-depth*.17})`);
+   g.addColorStop(.35,`rgba(255,190,110,${.13-depth*.07})`);
+   g.addColorStop(1,'rgba(255,180,100,0)');
+   x.fillStyle=g;x.beginPath();x.arc(proj.px,proj.py,rad,0,7);x.fill();
+  }
+ }
+ if(prof.filament){
+  const cell=scopeMobileFull()?12:9;
+  const nodeAt=(iy,ix)=>{
+   const cols=Math.round(360/cell),col=((ix%cols)+cols)%cols;
+   let ra=(col+.2+cellHash(col,iy,201)*.6)*cell;
+   let dec=(iy+.2+cellHash(col,iy,202)*.6)*cell;
+   [ra,dec]=foldDec(ra,dec);
+   if(Math.abs(dec)>78)return null;
+   scopeProjectRaDec(ra,dec,m,proj);
+   return proj.theta>viewDeg+cell?null:[proj.px,proj.py];
+  };
+  const j0=Math.floor((cDec-viewDeg-cell)/cell),j1=Math.floor((cDec+viewDeg+cell)/cell);
+  const i0=Math.floor((cRa-viewDeg-cell)/cell),i1=Math.floor((cRa+viewDeg+cell)/cell);
+  x.lineCap='round';
+  for(let iy=j0;iy<=j1;iy++)for(let ix=i0;ix<=i1;ix++){
+   const a=nodeAt(iy,ix);if(!a)continue;
+   for(const b of[nodeAt(iy,ix+1),nodeAt(iy+1,ix)]){
+    if(!b)continue;
+    x.strokeStyle=`rgba(180,150,255,${.05+.1*prof.filament})`;
+    x.lineWidth=1.6;
+    x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke();
+   }
+   const glowR=16+22*prof.filament;
+   x.globalAlpha=.1+.14*prof.filament;
+   x.drawImage(glowSprite('#b79aff'),a[0]-glowR,a[1]-glowR,glowR*2,glowR*2);
+   x.globalAlpha=1;
+  }
+ }
+}
 function drawDeepLayers(x,CX,CY,W,H,ppd,cRa,cDec,viewDeg,now){
  const prof=observationProfile();
  const zoom=scope.zoom*prof.deepReveal; /* 깊은 섹터·좋은 망원경일수록 심층 별이 일찍 드러난다 */
  viewDeg=Math.max(viewDeg,(W/2)/ppd,(H/2)/ppd)+2;
  const m={cx:CX,cy:CY,ppd},proj={};
- /* 우주 천체: 성운/은하 — 확대할수록 드러나고 크기도 함께 커진다 */
- if(zoom>1.6&&!scopeMobileFull()&&!(innerWidth<760&&scope.dragging)){
-  const fade=smooth01((zoom-1.6)/2.4)*clamp(prof.nebula,0,1.6),cell=3.2;
+ /* 우주 천체: 성운/은하 — 확대할수록 드러나고 크기도 함께 커진다.
+    전체화면에서도 영역 분위기가 느껴지도록 모바일 전체화면에서도 그리되
+    셀을 키워 그라데이션 수를 줄인다 (드래그 중 작은 화면만 생략). */
+ if(zoom>.75&&!(innerWidth<760&&scope.dragging&&!scopeMobileFull())){
+  const fade=smooth01((zoom-.75)/1.8)*clamp(prof.nebula,0,1.6);
+  const cell=scopeMobileFull()?5.2:3.2;
   const j0=Math.floor((cDec-viewDeg-2)/cell),j1=Math.floor((cDec+viewDeg+2)/cell);
   for(let iy=j0;iy<=j1;iy++){
    const row=scopeRowCells(cell,iy,cRa,cDec,viewDeg+2);
@@ -9935,7 +10000,7 @@ function drawDeepLayers(x,CX,CY,W,H,ppd,cRa,cDec,viewDeg,now){
    for(let ix=row.i0;ix<=row.i1;ix++){
     const col=((ix%row.cols)+row.cols)%row.cols;
     const h1=cellHash(col,iy,91);
-    if(h1>Math.min(.42,.16*prof.nebula))continue; /* 깊은 섹터일수록 성운·은하가 잦다 */
+    if(h1>(prof.blobDensity??.16))continue; /* 영역·섹터마다 성운·은하 빈도가 다르다 */
     let ra=(col+cellHash(col,iy,92))*row.width;
     let dec=(iy+cellHash(col,iy,93))*cell;
     [ra,dec]=foldDec(ra,dec);
@@ -9943,12 +10008,13 @@ function drawDeepLayers(x,CX,CY,W,H,ppd,cRa,cDec,viewDeg,now){
     scopeProjectRaDec(ra,dec,m,proj);
     if(proj.theta>viewDeg+3)continue;
     const px=proj.px,py=proj.py;
-    const radDeg=.35+cellHash(col,iy,94)*.95;
+    const radDeg=(.35+cellHash(col,iy,94)*.95)*(prof.blobScale||1)*(cell/3.2);
     const rad=Math.min(Math.min(W,H)*.5,radDeg*ppd);
     if(px<-rad||py<-rad||px>W+rad||py>H+rad)continue;
     const hue=cellHash(col,iy,95);
-    const cols=hue<.34?['190,170,255','120,90,200']:hue<.67?['140,220,230','60,140,180']:['255,205,160','200,130,80'];
-    const galaxy=cellHash(col,iy,96)>.55;
+    const palette=prof.blobCols||[['190,170,255','120,90,200']];
+    const cols=palette[Math.min(palette.length-1,Math.floor(hue*palette.length))];
+    const galaxy=cellHash(col,iy,96)>(1-(prof.galaxyFrac??.45));
     x.save();x.translate(px,py);x.rotate(cellHash(col,iy,97)*Math.PI);
     x.scale(1,galaxy?.38:.72);
     const g=x.createRadialGradient(0,0,0,0,0,rad);
@@ -10047,7 +10113,8 @@ function drawScope(now){
   }
   x.stroke();
  }
- /* 우주 천체 + 심층 별 레이어 (확대할수록 새로 드러남) */
+ /* 영역 배경(황도면·태양빛·필라멘트) + 우주 천체 + 심층 별 레이어 */
+ drawRegionBackdrop(x,W,H,ppd,cRa,cDec,viewDeg,prof,m);
  drawDeepLayers(x,CX,CY,W,H,ppd,cRa,cDec,viewDeg,now);
  /* 실제 별 전체 하늘: 시야 안만 컬링해 벡터로 렌더링 (구면 투영) */
  const starGrow=.72+.34*Math.sqrt(scope.zoom); /* 확대해도 코어는 완만하게 성장 */
@@ -11001,13 +11068,24 @@ function gradeColor(g){return GRADE_COLORS[clamp((g||1)-1,0,11)]}
    천체 카탈로그가 신호가 된다. 해금은 누적 발견 + 망원경 등급. */
 const EXPLORE_REGIONS=[
  {id:'solar',ko:'태양계',en:'Solar System',scaleKo:'0.4–162 AU',scaleEn:'0.4–162 AU',
-  baseSignals:6,unlockDiscoveries:0,unlockTier:1,g7:2,density:.4},
+  baseSignals:6,unlockDiscoveries:0,unlockTier:1,density:.4,
+  sectorCount:9,sectorDiscoveryStep:2,sectorEdgesAU:[0,1,2,6,12,22,35,50,90,220],
+  g7BySector:[0,0,0,0,0,17,29,50,100]},
  {id:'milkyway',ko:'은하수',en:'Milky Way',scaleKo:'4–42만 광년',scaleEn:'4–420k ly',
-  baseSignals:6,unlockDiscoveries:0,unlockTier:1,g7:null,density:null},
+  baseSignals:6,unlockDiscoveries:0,unlockTier:1,density:null,
+  sectorCount:99,sectorDiscoveryStep:3},
  {id:'galaxies',ko:'외부 은하',en:'Galaxies',scaleKo:'16만–135억 광년',scaleEn:'163k–13.5B ly',
-  baseSignals:8,unlockDiscoveries:6,unlockTier:2,g7:97,density:.85},
+  baseSignals:8,unlockDiscoveries:6,unlockTier:2,density:.85,
+  sectorCount:11,sectorDiscoveryStep:3,
+  sectorEdges:[0,250000,2000000,5000000,15000000,35000000,100000000,300000000,
+   700000000,1500000000,11000000000,14000000000],
+  g7BySector:Array(11).fill(100)},
  {id:'cosmic',ko:'거대구조',en:'Cosmic',scaleKo:'300만–465억 광년',scaleEn:'3M–46.5B ly',
-  baseSignals:6,unlockDiscoveries:15,unlockTier:4,g7:100,density:1.7}];
+  baseSignals:6,unlockDiscoveries:15,unlockTier:4,density:1.7,
+  sectorCount:10,sectorDiscoveryStep:4,
+  sectorEdges:[0,10000000,70000000,200000000,400000000,800000000,1500000000,
+   4000000000,8000000000,11000000000,46500000000],
+  g7BySector:Array(10).fill(100)}];
 function regionDef(id=S.region){return EXPLORE_REGIONS.find(r=>r.id===id)||EXPLORE_REGIONS[1]}
 function regionName(id=S.region){const r=regionDef(id);return S.lang==='ko'?r.ko:r.en}
 function regionAccess(id){
@@ -11022,6 +11100,68 @@ function regionLockReason(id){
  if(!a.discoveryOk)return ko?`발견 ${r.unlockDiscoveries}회 필요 (현재 ${a.discoveries}회)`
   :`Needs ${r.unlockDiscoveries} discoveries (${a.discoveries} now)`;
  return ko?`T${r.unlockTier} 이상 망원경 필요`:`Needs a T${r.unlockTier}+ telescope`;
+}
+/* 영역 섹터 (서버 regionSector* 미러): 모든 영역에 섹터가 있고, 섹터마다
+   거리 구간·신호 수·등급 분포·해금 조건이 실제로 달라진다. 은하수는
+   기존 섹터 1~99 규칙(발견 3회 간격 + 망원경 관측 범위)을 유지한다. */
+function regionSectorRequirement(id,sec){
+ const r=regionDef(id);
+ if(id==='milkyway')return{discoveries:sec<=1?0:(sec-1)*3,tier:1};
+ return{discoveries:r.unlockDiscoveries+(sec-1)*r.sectorDiscoveryStep,
+  tier:Math.min(6,r.unlockTier+Math.floor((sec-1)/4))};
+}
+function regionSectorAccess(id,sec){
+ const discoveries=myDiscoveryCount(),tele=curTelescope();
+ const req=regionSectorRequirement(id,sec);
+ const discoveryOk=discoveries>=req.discoveries;
+ const telescopeOk=id==='milkyway'?sec<=tele.max_sector:(tele.tier||1)>=req.tier;
+ return{discoveries,tele,req,discoveryOk,telescopeOk,unlocked:discoveryOk&&telescopeOk};
+}
+function regionMaxAccessibleSector(id){
+ const r=regionDef(id);
+ let max=1;
+ for(let sec=1;sec<=r.sectorCount;sec++){
+  if(regionSectorAccess(id,sec).unlocked)max=sec;else break;
+ }
+ return max;
+}
+function regionSectorSignalCount(id,sec){
+ const r=regionDef(id);
+ return id==='milkyway'?sectorPlan(sec).count
+  :r.baseSignals+Math.floor((sec-1)/3);
+}
+function regionSectorRangeLy(id,sec){
+ const r=regionDef(id),s=clamp(sec,1,r.sectorCount);
+ if(id==='milkyway')return sectorDistanceRange(s);
+ if(id==='solar')return[r.sectorEdgesAU[s-1]*1.58125e-5,r.sectorEdgesAU[s]*1.58125e-5];
+ return[r.sectorEdges[s-1],r.sectorEdges[s]];
+}
+function regionSectorDistanceLabel(id,sec){
+ const ko=S.lang==='ko',[lo,hi]=regionSectorRangeLy(id,sec);
+ if(id==='milkyway'){
+  const fmt=n=>Math.round(n).toLocaleString(ko?'ko-KR':'en-US');
+  return sec<=1?(ko?`${fmt(hi)}광년 이내`:`Within ${fmt(hi)} ly`)
+   :(ko?`${fmt(lo)}–${fmt(hi)}광년`:`${fmt(lo)}–${fmt(hi)} ly`);
+ }
+ if(id==='solar'){
+  const au=v=>{const a=v/1.58125e-5;
+   return a<10?a.toFixed(2).replace(/0+$/,'').replace(/\.$/,''):String(Math.round(a))};
+  return lo<=0?(ko?`${au(hi)} AU 이내`:`Within ${au(hi)} AU`):`${au(lo)}–${au(hi)} AU`;
+ }
+ /* 구간 양쪽을 같은 단위로 표기한다 (Mly–Gly 혼합 방지) */
+ const trim=v=>v>=100?String(Math.round(v))
+  :v>=10?String(Math.round(v*10)/10)
+  :String(Math.round(v*100)/100);
+ let div,unit;
+ if(ko){ if(hi<1e8){div=1e4;unit='만 광년'}else{div=1e8;unit='억 광년'} }
+ else if(hi<=2e9){div=1e6;unit='Mly'}else{div=1e9;unit='Gly'}
+ return lo<=0?(ko?`${trim(hi/div)}${unit} 이내`:`Within ${trim(hi/div)} ${unit}`)
+  :ko?`${trim(lo/div)}–${trim(hi/div)}${unit}`:`${trim(lo/div)}–${trim(hi/div)} ${unit}`;
+}
+function regionSectorLabel(id,sec){
+ if(id==='milkyway')return t().sectorName(sec);
+ return S.lang==='ko'?`섹터 ${String(sec).padStart(2,'0')}`
+  :`SECTOR ${String(sec).padStart(2,'0')}`;
 }
 /* 거리 표기: 태양계 AU, 은하 바깥 만/억 광년, 그 외 광년 */
 function fmtDistanceLy(ly,region){
@@ -11048,12 +11188,8 @@ function bodyTypeText(p){
  return S.lang==='ko'?(p.type_ko||''):(p.type_en||'');
 }
 function scopeRegionLabel(prof){
- if(S.region==='milkyway'){
-  const[dLo,dHi]=sectorDistanceRange(S.sector);
-  return`SECTOR ${String(S.sector).padStart(2,'0')} · ${fmtLyShort(dLo)}–${fmtLyShort(dHi)} ly · ★×${prof.density.toFixed(1)}`;
- }
  const r=regionDef();
- return`${r.en.toUpperCase()} · ${r.scaleEn} · ★×${prof.density.toFixed(1)}`;
+ return`${r.en.toUpperCase()} · SECTOR ${String(S.sector).padStart(2,'0')} · ${regionSectorDistanceLabel(S.region,S.sector)} · ★×${prof.density.toFixed(1)}`;
 }
 function sectorPlan(sec){
  /* 신호 수는 섹터 4에서 멈추지 않고 후반까지 천천히 늘어난다:
@@ -11076,18 +11212,38 @@ function observationProfile(sec=S.sector,tele=curTelescope()){
   limitingMag:3.2+depth*1.6+power*1.8,              /* 보이는 가장 어두운 별 등급 */
   nebula:.25+depth*1.15+power*.6,
   deepReveal:1+depth*.9+power*.8,                   /* 심층 별이 드러나는 속도 */
-  tint:null,bandMul:1};
+  tint:null,bandMul:1,regionDepth:depth,
+  /* 전체화면 체감: 성운/은하 얼룩 빈도·은하 비율·크기·색감 */
+  blobDensity:.16,galaxyFrac:.45,blobScale:1,filament:0,ecliptic:0,
+  blobCols:[['190,170,255','120,90,200'],['140,220,230','60,140,180'],
+   ['255,205,160','200,130,80']]};
  /* 영역별 하늘 분위기: 태양계는 성긴 별+따뜻한 빛, 외부 은하는 은하 얼룩이
     잦고 은하수 띠가 사라지며, 거대구조는 딥필드처럼 빽빽하고 보랏빛이다. */
- if(S.region==='solar')return{...base,depth:0,density:.38+power*.3,brightness:.95+power*.3,
-  starSize:1.05,limitingMag:3.4+power*1.2,nebula:.06,deepReveal:.8,
-  tint:[10,9,14],bandMul:.25};
- if(S.region==='galaxies')return{...base,depth:.8,density:.8+power*.7,
-  brightness:.8+power*.4,starSize:.85,limitingMag:4.6+power*1.6,nebula:2.1,
-  deepReveal:1.7,tint:[6,7,20],bandMul:.12};
- if(S.region==='cosmic')return{...base,depth:1,density:1.7+power*.8,
-  brightness:.75+power*.4,starSize:.78,limitingMag:5.2+power*1.6,nebula:1.5,
-  deepReveal:2,tint:[12,6,24],bandMul:.04};
+ const rDepth=regionDef().sectorCount>1
+  ?clamp(((sec||1)-1)/(regionDef().sectorCount-1),0,1):0;
+ if(S.region==='solar')return{...base,depth:rDepth*.4,
+  density:.38+power*.3+rDepth*.45,brightness:.95+power*.3,
+  starSize:1.05-rDepth*.12,limitingMag:3.4+power*1.2+rDepth*.8,
+  nebula:.35+rDepth*.45,deepReveal:.95+rDepth*.5,
+  tint:[16-rDepth*8,11-rDepth*4,10+rDepth*6],bandMul:.12,regionDepth:rDepth,
+  blobDensity:.07+rDepth*.1,galaxyFrac:.05,blobScale:.75,filament:0,ecliptic:1,
+  blobCols:[['255,214,150','205,140,70'],['255,190,140','190,110,60'],
+   ['220,225,235','140,155,180']]};
+ if(S.region==='galaxies')return{...base,depth:.55+rDepth*.45,
+  density:.8+power*.7+rDepth*.55,
+  brightness:.8+power*.4,starSize:.85,limitingMag:4.6+power*1.6+rDepth*.7,
+  nebula:2.1,deepReveal:1.7,tint:[5,7,22],bandMul:.05,regionDepth:rDepth,
+  blobDensity:.44,galaxyFrac:.94,blobScale:1.4,filament:0,ecliptic:0,
+  blobCols:[['190,210,255','90,120,205'],['255,232,190','205,160,95'],
+   ['205,190,255','125,105,205']]};
+ if(S.region==='cosmic')return{...base,depth:.7+rDepth*.3,
+  density:1.7+power*.8+rDepth*.5,
+  brightness:.75+power*.4,starSize:.78,limitingMag:5.2+power*1.6+rDepth*.6,
+  nebula:1.5,deepReveal:2,tint:[13,6,27],bandMul:.02,regionDepth:rDepth,
+  blobDensity:.4,galaxyFrac:.8,blobScale:1.15,
+  filament:.55+rDepth*.45,ecliptic:0,
+  blobCols:[['215,190,255','140,100,220'],['170,200,255','95,120,210'],
+   ['255,205,225','190,120,165']]};
  return base;
 }
 function fmtLyShort(v){
@@ -11095,21 +11251,24 @@ function fmtLyShort(v){
  return String(Math.round(v));
 }
 function obsSnapshot(sec=S.sector,tele=curTelescope(),actual=false){
- const prof=observationProfile(sec,tele),plan=sectorPlan(sec);
- const expected=Math.min(14,plan.count+(tele?.signal_bonus||0));
+ const prof=observationProfile(sec,tele);
+ const expected=Math.min(14,regionSectorSignalCount(S.region,sec)+(tele?.signal_bonus||0));
  const grades=actual?S.signals.map(sg=>sg.grade||1):[];
- return{sec,teleName:tele?telescopeName(tele):'',teleNameKo:tele?.name_ko||'',teleNameEn:tele?.name_en||'',tier:tele?.tier||1,
+ const high=S.region==='milkyway'?sectorGradeStats(sec,tele?.grade_bias).high
+  :(regionDef().g7BySector?.[sec-1]??0);
+ return{sec,region:S.region,teleName:tele?telescopeName(tele):'',teleNameKo:tele?.name_ko||'',teleNameEn:tele?.name_en||'',tier:tele?.tier||1,
   maxSector:tele?.max_sector||1,
   signals:actual?S.signals.length:expected,
   avgGrade:grades.length?grades.reduce((a,b)=>a+b,0)/grades.length:null,
   maxGrade:grades.length?Math.max(...grades):null,
-  high:sectorGradeStats(sec,tele?.grade_bias).high,
+  high,
   density:prof.density,limitingMag:prof.limitingMag,
-  dist:sectorDistanceRange(sec)};
+  dist:regionSectorRangeLy(S.region,sec),
+  distLabel:regionSectorDistanceLabel(S.region,sec)};
 }
 function obsCompareText(before,after){
  const ko=S.lang==='ko';
- const dist=a=>`${fmtLyShort(a.dist[0])}–${fmtLyShort(a.dist[1])}${ko?'광년':' ly'}`;
+ const dist=a=>a.distLabel||`${fmtLyShort(a.dist[0])}–${fmtLyShort(a.dist[1])}${ko?'광년':' ly'}`;
  return ko
   ?`신호 ${before.signals}→${after.signals}개 · G7+ ${before.high.toFixed(1)}→${after.high.toFixed(1)}% · 별 밀도 ×${before.density.toFixed(1)}→×${after.density.toFixed(1)} · 거리 ${dist(before)}→${dist(after)}`
   :`Signals ${before.signals}→${after.signals} · G7+ ${before.high.toFixed(1)}→${after.high.toFixed(1)}% · star density ×${before.density.toFixed(1)}→×${after.density.toFixed(1)} · ${dist(before)}→${dist(after)}`;
@@ -11124,8 +11283,8 @@ function obsCompareHTML(){
      +(ko?(b.teleNameKo||b.teleName):(b.teleNameEn||b.teleName))+' → '
      +(ko?(a.teleNameKo||a.teleName):(a.teleNameEn||a.teleName))
    :c.title;
- const dist=x=>`${fmtLyShort(x.dist[0])}–${fmtLyShort(x.dist[1])}`;
- const cell=(label,from,to)=>`<div><label>${label}</label><b>${from} <i>→</i> ${to}</b></div>`;
+ const dist=x=>x.distLabel||`${fmtLyShort(x.dist[0])}–${fmtLyShort(x.dist[1])}`;
+ const cell=(label,from,to)=>`<div><label>${label}</label><b>${esc(String(from))} <i>→</i> ${esc(String(to))}</b></div>`;
  return`<section class="obs-compare" aria-label="${ko?'변경 전후 비교':'Before and after'}">
   <div class="obs-compare-head"><span>${esc(title)}</span>
    <button type="button" id="obsCompareClose" aria-label="${ko?'비교 안내 닫기':'Dismiss comparison'}">✕</button></div>
@@ -11133,7 +11292,7 @@ function obsCompareHTML(){
    ${cell(ko?'신호':'Signals',b.signals+(ko?'개':''),a.signals+(ko?'개':''))}
    ${cell('G7+',b.high.toFixed(1)+'%',a.high.toFixed(1)+'%')}
    ${cell(ko?'별 밀도':'Star density','×'+b.density.toFixed(1),'×'+a.density.toFixed(1))}
-   ${cell(ko?'거리(광년)':'Distance (ly)',dist(b),dist(a))}
+   ${cell(ko?'거리':'Distance',dist(b),dist(a))}
   </div></section>`;
 }
 /* ── 구매·장착 체감: 적용 전후 비교 패널 ──
@@ -11659,95 +11818,85 @@ function regionRowHTML(){
  }).join('');
  return`<div class="region-row" role="group" aria-label="${ko?'탐사 영역 선택':'Choose exploration region'}">${btns}</div>`;
 }
-function regionStatsHTML(){
- const ko=S.lang==='ko',tele=curTelescope(),r=regionDef();
- const prof=observationProfile(S.sector,tele);
- const signalTotal=(!S.huntDirty&&S.signals.length)?S.signals.length
-  :Math.min(14,r.baseSignals+(tele.signal_bonus||0));
- const counts=S.scanCounts;
- const mix=counts?(ko?`실측 ${counts.observed} · 이론 ${counts.theoretical}`
-   :`obs ${counts.observed} · theo ${counts.theoretical}`)
-  :(ko?'알려진 천체 우선':'Known objects first');
- return`<div class="sector-stats region-stats">
-  <div><label>${ko?'거리':'DISTANCE'}</label><b>${esc(ko?r.scaleKo:r.scaleEn)}</b></div>
-  <div><label>${ko?'신호':'SIGNALS'}</label><b>${signalTotal}<small>${esc(mix)}</small></b></div>
-  <div><label>G7+</label><b>${r.g7}%</b></div>
-  <div><label>${ko?'별 밀도':'STAR DENSITY'}</label><b>×${prof.density.toFixed(1)}<small>${ko?`한계등급 ${prof.limitingMag.toFixed(1)}`:`lim. mag ${prof.limitingMag.toFixed(1)}`}</small></b></div>
- </div>`;
-}
 function sectorNavHTML(){
- const ko=S.lang==='ko',tele=curTelescope(),discoveries=myDiscoveryCount();
- const discoveryMax=Math.floor(discoveries/3)+1;
- const accessible=Math.max(1,Math.min(99,discoveryMax,tele.max_sector));
+ const ko=S.lang==='ko',tele=curTelescope(),r=regionDef();
+ const accessible=regionMaxAccessibleSector(S.region);
  const fmt=n=>Math.round(n).toLocaleString(ko?'ko-KR':'en-US');
- const [dLo,dHi]=sectorDistanceRange(S.sector);
- const distance=S.sector<=1
-  ?(ko?`${fmt(dHi)}광년 이내`:`Within ${fmt(dHi)} ly`)
-  :(ko?`${fmt(dLo)}–${fmt(dHi)}광년`:`${fmt(dLo)}–${fmt(dHi)} ly`);
- const plan=sectorPlan(S.sector),bonus=tele.signal_bonus||0;
+ const distance=regionSectorDistanceLabel(S.region,S.sector);
+ const bonus=tele.signal_bonus||0;
  const prof=observationProfile(S.sector,tele);
  const signalTotal=(!S.huntDirty&&S.signals.length)?S.signals.length
-  :Math.min(14,plan.count+bonus);
- const observed=S.scanCounts?S.scanCounts.observed
-  :S.sector>=4?0:Math.min(signalTotal,(plan.count-plan.theoretical)+bonus);
- const theoretical=S.scanCounts?S.scanCounts.theoretical:signalTotal-observed;
- const stats=sectorGradeStats(S.sector,tele.grade_bias);
- /* 섹터 01~99를 전부 보여준다. 잠긴 섹터는 비활성으로 두고
+  :Math.min(14,regionSectorSignalCount(S.region,S.sector)+bonus);
+ let mix;
+ if(S.scanCounts){
+  mix=ko?`실측 ${S.scanCounts.observed} · 이론 ${S.scanCounts.theoretical}`
+   :`obs ${S.scanCounts.observed} · theo ${S.scanCounts.theoretical}`;
+ }else if(S.region==='milkyway'){
+  const plan=sectorPlan(S.sector);
+  const observed=S.sector>=4?0:Math.min(signalTotal,(plan.count-plan.theoretical)+bonus);
+  mix=ko?`실측 ${observed} · 이론 ${signalTotal-observed}`
+   :`obs ${observed} · theo ${signalTotal-observed}`;
+ }else{
+  mix=ko?'알려진 천체 우선':'Known objects first';
+ }
+ const stats=S.region==='milkyway'?sectorGradeStats(S.sector,tele.grade_bias):null;
+ const g7=stats?stats.high:(r.g7BySector?.[S.sector-1]??0);
+ /* 모든 영역의 섹터를 전부 보여준다. 잠긴 섹터는 비활성으로 두고
     해금 조건(발견 횟수/망원경)을 이유와 함께 표시한다. */
- const chips=Array.from({length:99},(_,i)=>i+1).map(sec=>{
+ const chips=Array.from({length:r.sectorCount},(_,i)=>i+1).map(sec=>{
   const current=sec===S.sector,unlocked=sec<=accessible;
   if(unlocked){
-   const label=current?(ko?`섹터 ${sec}, 현재 탐사 중`:`Sector ${sec}, current`)
-    :(ko?`섹터 ${sec}로 이동`:`Go to sector ${sec}`);
+   const label=current?(ko?`${regionName()} 섹터 ${sec}, 현재 탐사 중`:`${regionName()} sector ${sec}, current`)
+    :(ko?`${regionName()} 섹터 ${sec}로 이동`:`Go to ${regionName()} sector ${sec}`);
    return`<button type="button" class="sector-chip${current?' current':''}" data-sector="${sec}"
     aria-pressed="${current}" aria-label="${esc(label)}" title="${esc(label)}">${String(sec).padStart(2,'0')}</button>`;
   }
-  const access=sectorAccess(sec);
+  const access=regionSectorAccess(S.region,sec);
   const reason=!access.discoveryOk
-   ?(ko?`발견 ${access.required}회 필요 (현재 ${access.discoveries}회)`:`Needs ${access.required} discoveries (${access.discoveries} now)`)
-   :(ko?`섹터 ${sec}까지 보는 망원경 필요`:`Needs a telescope reaching sector ${sec}`);
-  const label=ko?`섹터 ${sec} 잠김 · ${reason}`:`Sector ${sec} locked · ${reason}`;
+   ?(ko?`발견 ${access.req.discoveries}회 필요`:`Needs ${access.req.discoveries} discoveries`)
+   :S.region==='milkyway'
+    ?(ko?`섹터 ${sec}까지 보는 망원경 필요`:`Needs a telescope reaching sector ${sec}`)
+    :(ko?`T${access.req.tier} 이상 망원경 필요`:`Needs a T${access.req.tier}+ telescope`);
+  const label=ko?`${regionName()} 섹터 ${sec} 잠김 · ${reason}`:`${regionName()} sector ${sec} locked · ${reason}`;
   return`<button type="button" class="sector-chip locked" data-sector-locked="${sec}" disabled
    aria-disabled="true" aria-label="${esc(label)}" title="${esc(label)}">
    <span aria-hidden="true">🔒</span>${String(sec).padStart(2,'0')}<small>${esc(reason)}</small></button>`;
  }).join('');
- const next=accessible<99?accessible+1:0;
+ const next=accessible<r.sectorCount?accessible+1:0;
  let nextHTML='';
  if(next){
-  const access=sectorAccess(next);
-  const remain=Math.max(0,access.required-access.discoveries);
-  const pct=access.required?Math.min(100,Math.round(access.discoveries/access.required*100)):100;
+  const access=regionSectorAccess(S.region,next);
+  const remain=Math.max(0,access.req.discoveries-access.discoveries);
+  const pct=access.req.discoveries?Math.min(100,Math.round(access.discoveries/access.req.discoveries*100)):100;
   const text=!access.discoveryOk
-   ?(ko?`다음 섹터 ${String(next).padStart(2,'0')} · 발견 ${remain}회 더 (${access.discoveries}/${access.required})`
-       :`Next sector ${String(next).padStart(2,'0')} · ${remain} more discoveries (${access.discoveries}/${access.required})`)
-   :(ko?`다음 섹터 ${String(next).padStart(2,'0')} · 위에서 섹터 ${next}까지 보는 망원경으로 교체하면 열립니다`
-       :`Next sector ${String(next).padStart(2,'0')} · equip a telescope that reaches sector ${next} above to open it`);
+   ?(ko?`다음 섹터 ${String(next).padStart(2,'0')} · 발견 ${remain}회 더 (${access.discoveries}/${access.req.discoveries})`
+       :`Next sector ${String(next).padStart(2,'0')} · ${remain} more discoveries (${access.discoveries}/${access.req.discoveries})`)
+   :S.region==='milkyway'
+    ?(ko?`다음 섹터 ${String(next).padStart(2,'0')} · 위에서 섹터 ${next}까지 보는 망원경으로 교체하면 열립니다`
+        :`Next sector ${String(next).padStart(2,'0')} · equip a telescope that reaches sector ${next} above to open it`)
+    :(ko?`다음 섹터 ${String(next).padStart(2,'0')} · T${access.req.tier} 이상 망원경으로 교체하면 열립니다`
+        :`Next sector ${String(next).padStart(2,'0')} · equip a T${access.req.tier}+ telescope to open it`);
   nextHTML=`<div class="sector-next"><span>${esc(text)}</span>${
-   access.discoveryOk?'':`<span class="sector-next-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${access.required}" aria-valuenow="${access.discoveries}" aria-label="${esc(text)}"><i style="width:${pct}%"></i></span>`}</div>`;
+   access.discoveryOk?'':`<span class="sector-next-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${access.req.discoveries}" aria-valuenow="${access.discoveries}" aria-label="${esc(text)}"><i style="width:${pct}%"></i></span>`}</div>`;
  }else{
   nextHTML=`<div class="sector-next"><span>${ko?'전 섹터 개방':'All sectors open'}</span></div>`;
  }
  const open=!!S.sectorPickerOpen;
- if(S.region!=='milkyway'){
-  return`<div class="sector-select-wrap hunt-step hunt-step-sector">
-   ${regionRowHTML()}
-   ${regionStatsHTML()}
-  </div>`;
- }
+ const badgeSmall=ko?`${regionName()} · 탐사 구역`:`${r.en.toUpperCase()} · SECTOR`;
  return`<div class="sector-select-wrap hunt-step hunt-step-sector">
   ${regionRowHTML()}
   <button type="button" id="sectorBadgeBtn" class="sector-badge sector-badge-btn"
    aria-expanded="${open}" aria-controls="sectorPickerPanel"
-   aria-label="${ko?`현재 ${t().sectorName(S.sector)}, 눌러서 섹터 선택`:`Current ${t().sectorName(S.sector)}, tap to choose sector`}"
-   title="${ko?'눌러서 섹터 선택':'Tap to choose sector'}"><span class="sector-orb" aria-hidden="true"><i></i></span><span class="sector-badge-main"><small>${ko?'은하수 · 탐사 구역':'MILKY WAY · SECTOR'}</small><span class="sector-badge-name">${esc(t().sectorName(S.sector))}<em>${S.huntMode==='aim'?t().aim:t().list}</em></span></span><span class="sector-badge-action">${ko?'섹터 선택':'Choose sector'} <span class="sector-badge-chev" aria-hidden="true">▾</span></span></button>
-  <div class="sector-stats region-stats" title="${ko?`기대 크레딧 ${fmt(stats.credits)} · 조각 ${fmt(stats.shards)}`:`expected ${fmt(stats.credits)} credits · ${fmt(stats.shards)} shards`}">
+   aria-label="${ko?`현재 ${regionName()} ${regionSectorLabel(S.region,S.sector)}, 눌러서 섹터 선택`:`Current ${regionName()} ${regionSectorLabel(S.region,S.sector)}, tap to choose sector`}"
+   title="${ko?'눌러서 섹터 선택':'Tap to choose sector'}"><span class="sector-orb" aria-hidden="true"><i></i></span><span class="sector-badge-main"><small>${esc(badgeSmall)}</small><span class="sector-badge-name">${esc(regionSectorLabel(S.region,S.sector))}<em>${S.huntMode==='aim'?t().aim:t().list}</em></span></span><span class="sector-badge-action">${ko?'섹터 선택':'Choose sector'} <span class="sector-badge-chev" aria-hidden="true">▾</span></span></button>
+  <div class="sector-stats region-stats"${stats?` title="${ko?`기대 크레딧 ${fmt(stats.credits)} · 조각 ${fmt(stats.shards)}`:`expected ${fmt(stats.credits)} credits · ${fmt(stats.shards)} shards`}"`:''}>
    <div><label>${ko?'거리':'DISTANCE'}</label><b>${esc(distance)}</b></div>
-   <div><label>${ko?'신호':'SIGNALS'}</label><b>${signalTotal}<small>${ko?`실측 ${observed} · 이론 ${theoretical}`:`obs ${observed} · theo ${theoretical}`}</small></b></div>
-   <div><label>G7+</label><b>${stats.high.toFixed(1)}%</b></div>
+   <div><label>${ko?'신호':'SIGNALS'}</label><b>${signalTotal}<small>${esc(mix)}</small></b></div>
+   <div><label>G7+</label><b>${Number.isInteger(g7)?g7:g7.toFixed(1)}%</b></div>
    <div><label>${ko?'별 밀도':'STAR DENSITY'}</label><b>×${prof.density.toFixed(1)}<small>${ko?`한계등급 ${prof.limitingMag.toFixed(1)}`:`lim. mag ${prof.limitingMag.toFixed(1)}`}</small></b></div>
   </div>
   <section id="sectorPickerPanel" class="sector-picker" ${open?'':'hidden'} aria-label="${ko?'섹터 선택':'Choose sector'}">
-  <div class="sector-chips" role="group" aria-label="${ko?'섹터 선택 (01~99)':'Choose sector (01-99)'}">${chips}</div>
+  <div class="sector-chips" role="group" aria-label="${ko?`섹터 선택 (01~${String(r.sectorCount).padStart(2,'0')})`:`Choose sector (01-${String(r.sectorCount).padStart(2,'0')})`}">${chips}</div>
   ${nextHTML}
   </section>
  </div>`;
@@ -11762,12 +11911,17 @@ function bindSectorNav(){
     notice(ko?`${regionName(id)} 영역은 ${regionLockReason(id)}`
      :`${regionName(id)}: ${regionLockReason(id)}`);return}
    const from=regionName();
-   S.region=id;S.huntDirty=true;S.sectorPickerOpen=false;S.scanCounts=null;S.obsCompare=null;
+   /* 영역마다 마지막 섹터를 기억한다. 망원경을 바꿔 잠긴 섹터가 됐으면
+      열려 있는 가장 깊은 섹터로 내려가 스캔이 막히지 않게 한다. */
+   S.regionSectors[S.region]=S.sector;
+   S.region=id;
+   S.sector=Math.min(S.regionSectors[id]||1,regionMaxAccessibleSector(id));
+   S.regionSectors[id]=S.sector;
+   S.huntDirty=true;S.sectorPickerOpen=false;S.scanCounts=null;S.obsCompare=null;
    await enterHunt(true);
    if(S.route!=='hunt'||S.huntDirty)return;
-   const r=regionDef();
-   notice(ko?`${from} → ${regionName()} · 신호 ${S.signals.length}개 · 거리 ${r.scaleKo}`
-    :`${from} → ${regionName()} · ${S.signals.length} signals · ${r.scaleEn}`);
+   notice(ko?`${from} → ${regionName()} ${regionSectorLabel(id,S.sector)} · 신호 ${S.signals.length}개 · 거리 ${regionSectorDistanceLabel(id,S.sector)}`
+    :`${from} → ${regionName()} ${regionSectorLabel(id,S.sector)} · ${S.signals.length} signals · ${regionSectorDistanceLabel(id,S.sector)}`);
   };
  });
  const badge=$('sectorBadgeBtn'),panel=$('sectorPickerPanel');
@@ -11788,9 +11942,10 @@ function bindSectorNav(){
  document.querySelectorAll('#view-hunt [data-sector]').forEach(btn=>{
   btn.onclick=async()=>{
    const sec=Number(btn.dataset.sector),ko=S.lang==='ko';
-   if(sec===S.sector){notice(ko?`이미 섹터 ${sec}을 탐사 중입니다.`:`Already exploring sector ${sec}.`);return}
+   if(sec===S.sector){notice(ko?`이미 ${regionName()} 섹터 ${sec}을 탐사 중입니다.`:`Already exploring ${regionName()} sector ${sec}.`);return}
    const before=obsSnapshot(S.sector,curTelescope(),true);
-   S.sector=sec;S.huntDirty=true;S.sectorPickerOpen=false;
+   S.sector=sec;S.regionSectors[S.region]=sec;S.scanCounts=null;
+   S.huntDirty=true;S.sectorPickerOpen=false;
    await enterHunt(true);
    if(S.route!=='hunt'||S.huntDirty)return; /* 로딩 실패 시 비교를 만들지 않는다 */
    const after=obsSnapshot(sec,curTelescope(),true);
@@ -17345,14 +17500,18 @@ function telescopeCompareHTML(x){
  const ko=S.lang==='ko',cur=curTelescope();
  if(!cur||cur.id===x.id)return'';
  const eb=S.equipment?.bonuses||{};
- const sig=t=>Math.min(14,sectorPlan(S.sector).count+(t.signal_bonus||0)+(eb.signal_bonus||0));
- const g7=t=>sectorGradeStats(S.sector,(t.grade_bias||1)+(eb.grade_bias_bonus||0)).high.toFixed(1)+'%';
+ const sig=t=>Math.min(14,regionSectorSignalCount(S.region,S.sector)+(t.signal_bonus||0)+(eb.signal_bonus||0));
+ const g7=t=>S.region==='milkyway'
+  ?sectorGradeStats(S.sector,(t.grade_bias||1)+(eb.grade_bias_bonus||0)).high.toFixed(1)+'%'
+  :(regionDef().g7BySector?.[S.sector-1]??0)+'%';
+ const sectorBlocked=S.region==='milkyway'?x.max_sector<S.sector
+  :(x.tier||1)<regionSectorRequirement(S.region,S.sector).tier;
  return`<div class="fx-compare"><b>${ko?'장착하면 (현재 섹터 기준)':'If equipped (current sector)'}</b><br>
   ${ko?'신호':'Signals'} ${sig(cur)}${ko?'개':' '} → <b>${sig(x)}${ko?'개':''}</b> ·
   G7+ ${g7(cur)} → <b>${g7(x)}</b> ·
   ${ko?'관측 섹터':'Sectors'} ${cur.max_sector>=99?(ko?'전체':'all'):cur.max_sector} → <b>${x.max_sector>=99?(ko?'전체':'all'):x.max_sector}</b> ·
   ${ko?'배율':'Zoom'} ×${effectiveZoom(cur)} → <b>×${effectiveZoom(x)}</b>
-  ${x.max_sector<S.sector?`<br><span style="color:#ffb27a">${ko?`⚠ 현재 섹터 ${S.sector}는 이 망원경으로 관측할 수 없습니다 (최대 ${x.max_sector})`:`⚠ Sector ${S.sector} is beyond this scope (max ${x.max_sector})`}</span>`:''}</div>`;
+  ${sectorBlocked?`<br><span style="color:#ffb27a">${ko?`⚠ 현재 ${regionName()} 섹터 ${S.sector}는 이 망원경으로 관측할 수 없습니다`:`⚠ ${regionName()} sector ${S.sector} is beyond this scope`}</span>`:''}</div>`;
 }
 function itemCompareHTML(it){
  const ko=S.lang==='ko';
@@ -19523,7 +19682,7 @@ $('authBtn').onclick=async()=>{
   let logoutOk=false;
   try{const lr=await fetch('/api/auth/logout',{method:'POST'});logoutOk=lr.ok}catch(e){}
   if(!logoutOk)notice(ko?'로그아웃 처리에 실패했습니다. 테스트 데이터가 남아 있을 수 있으니 잠시 후 다시 시도해 주세요.':'Logout failed. Test data may remain; please retry shortly.');
-  S.user=null;S.wallet=null;S.summary=null;S.rank=null;S.pendingKeys={};S.enroute=[];S.mineCache=null;S.sector=1;S.region='milkyway';S.scanCounts=null;S.signals=[];S.scanId=null;S.cosmeticsEquipped={};S.cosPreview=null;if(typeof applyCosmetics==='function')applyCosmetics({});try{localStorage.removeItem('fl-enroute')}catch(e){}
+  S.user=null;S.wallet=null;S.summary=null;S.rank=null;S.pendingKeys={};S.enroute=[];S.mineCache=null;S.sector=1;S.region='milkyway';S.regionSectors={solar:1,milkyway:1,galaxies:1,cosmic:1};S.scanCounts=null;S.signals=[];S.scanId=null;S.cosmeticsEquipped={};S.cosPreview=null;if(typeof applyCosmetics==='function')applyCosmetics({});try{localStorage.removeItem('fl-enroute')}catch(e){}
   S.eventState=null;S.eventOdds=null;S.eventGradeOdds=null;S.eventPity=null;
   S.eventHistory=[];S.eventError=null;S.daily=null;hideEventFx();
   S.rockets=[];S.rocketDefs=[];S.rocketId=null;S.rocketsLoaded=false;S.rocketsLoadError=null;S.listings=[];

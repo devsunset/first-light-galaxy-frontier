@@ -42,6 +42,8 @@ import {
   itemMarketOnly, validateItemListing,
   EXPLORE_REGIONS, KNOWN_UNIVERSE_CATALOG, knownUniverseBody, generateRegionTheoreticalBody,
   regionUnlocked, pickRegionSignals, voyageFarMul, VOYAGE_FAR_MAX_SEC,
+  regionSectorRequirement, regionSectorUnlocked, regionSectorDistanceRange,
+  regionSectorPlan,
 } from './worker.js';
 import workerDefault from './worker.js';
 import { readFileSync } from 'node:fs';
@@ -2136,7 +2138,7 @@ check('전수 재검토: 클라이언트 계약 (제목/섹터/줌/등급카드/
   const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
   assert.ok(index.includes("shop:'탐사 장비'"));
   assert.ok(index.includes('menuHeadHTML(catT().title)'));
-  assert.ok(index.includes('Array.from({length:99}'));
+  assert.ok(index.includes('Array.from({length:r.sectorCount}'));
   assert.ok(index.includes('data-sector-locked'));
   assert.ok(index.includes('loadingSkeletonHTML'));
   assert.ok(index.includes('loginGateHTML'));
@@ -2431,8 +2433,11 @@ check('탐사 영역 이론 천체: 실측과 구분되고 영역 거리 구간�
     assert.equal(b.raw.known, false);
   }
   assert.ok(generateRegionTheoreticalBody('s', 'solar').distance_ly < 0.01);
-  assert.ok(generateRegionTheoreticalBody('g', 'galaxies').distance_ly >= 1e6);
-  assert.ok(generateRegionTheoreticalBody('c', 'cosmic').distance_ly >= 5e7);
+  // 섹터 1 구간 안, 깊은 섹터는 그만큼 멀다
+  assert.ok(generateRegionTheoreticalBody('g', 'galaxies', 1).distance_ly < 250000);
+  assert.ok(generateRegionTheoreticalBody('g', 'galaxies', 11).distance_ly >= 1.1e10);
+  assert.ok(generateRegionTheoreticalBody('c', 'cosmic', 1).distance_ly < 1e7);
+  assert.ok(generateRegionTheoreticalBody('c', 'cosmic', 10).distance_ly >= 1.1e10);
 });
 
 check('탐사 영역 신호 선택: 망원경이 좋을수록 고등급 쪽으로 기운다', () => {
@@ -2474,14 +2479,85 @@ check('탐사 영역 UI: 균등 버튼·영역 전환·신호 종류 표시', ()
   assert.ok(html.includes('grid-template-columns:repeat(4,minmax(0,1fr))'));
   assert.ok(html.includes("data-region=\"${r.id}\""));
   assert.ok(html.includes('region:S.region'));
-  assert.ok(html.includes('은하수 · 탐사 구역'));
-  // 은하수 통계 카드(거리·신호·G7+·별 밀도)는 섹터 선택 패널 밖에 항상 보여야 한다
-  const statsAt = html.indexOf('class="sector-stats region-stats" title=');
+  assert.ok(html.includes('탐사 구역'));
+  // 통계 카드(거리·신호·G7+·별 밀도)는 섹터 선택 패널 밖에 항상 보여야 한다
+  const statsAt = html.indexOf('class="sector-stats region-stats"');
   const panelAt = html.indexOf('id="sectorPickerPanel"');
-  assert.ok(statsAt > 0 && panelAt > statsAt, 'milkyway stats must render outside the hidden sector picker');
+  assert.ok(statsAt > 0 && panelAt > statsAt, 'stats must render outside the hidden sector picker');
+  // 섹터 배지·선택은 은하수만이 아니라 전 영역에 나와야 한다
+  assert.ok(!html.includes("if(S.region!=='milkyway'){\n  return`<div class=\"sector-select-wrap"));
+  assert.ok(html.includes('id="sectorBadgeBtn"'));
+  assert.ok(html.includes('regionSectors:{solar:1,milkyway:1,galaxies:1,cosmic:1}'));
   assert.ok(worker.includes("'region_locked'"));
   assert.ok(worker.includes('materializeKnown'));
   assert.ok(worker.includes('Sagittarius A*'));
+});
+
+check('영역 섹터: 전 영역 섹터·거리 구간·신호·해금이 실제로 달라진다', () => {
+  assert.equal(EXPLORE_REGIONS.solar.sectorCount, 9);
+  assert.equal(EXPLORE_REGIONS.milkyway.sectorCount, 99);
+  assert.equal(EXPLORE_REGIONS.galaxies.sectorCount, 11);
+  assert.equal(EXPLORE_REGIONS.cosmic.sectorCount, 10);
+  // 섹터 1 해금은 영역 해금과 같고 깊어질수록 조건이 오른다
+  assert.deepEqual(regionSectorRequirement('solar', 1), { discoveries: 0, tier: 1 });
+  assert.deepEqual(regionSectorRequirement('galaxies', 1), { discoveries: 6, tier: 2 });
+  assert.deepEqual(regionSectorRequirement('cosmic', 1), { discoveries: 15, tier: 4 });
+  assert.ok(regionSectorRequirement('solar', 9).discoveries > 0);
+  assert.ok(regionSectorRequirement('galaxies', 11).tier > 2);
+  assert.ok(regionSectorRequirement('cosmic', 10).tier > 4);
+  assert.ok(regionSectorUnlocked('solar', 1, 0, 1));
+  assert.ok(!regionSectorUnlocked('solar', 9, 0, 6));
+  assert.ok(!regionSectorUnlocked('galaxies', 5, 99, 2));
+  assert.ok(regionSectorUnlocked('galaxies', 5, 99, 3));
+  // 거리 구간은 섹터마다 겹치지 않고 멀어진다
+  for (const region of ['solar', 'galaxies', 'cosmic']) {
+    let prevHi = 0;
+    for (let sec = 1; sec <= EXPLORE_REGIONS[region].sectorCount; sec++) {
+      const [lo, hi] = regionSectorDistanceRange(region, sec);
+      assert.ok(hi > lo && lo >= prevHi - 1e-9, `${region} sector ${sec}`);
+      prevHi = hi;
+    }
+    // 신호 수는 깊어질수록 늘어난다
+    assert.ok(regionSectorPlan(region, EXPLORE_REGIONS[region].sectorCount).signalCount
+      > regionSectorPlan(region, 1).signalCount, region);
+    // 이론 천체는 섹터 거리 구간 안에서 생성된다
+    for (const sec of [1, EXPLORE_REGIONS[region].sectorCount]) {
+      const [lo, hi] = regionSectorDistanceRange(region, sec);
+      for (let i = 0; i < 20; i++) {
+        const b = generateRegionTheoreticalBody(`sec-${region}-${sec}-${i}`, region, sec);
+        assert.ok(b.distance_ly >= lo && b.distance_ly <= hi,
+          `${region} sector ${sec} distance ${b.distance_ly} in [${lo},${hi}]`);
+        assert.equal(b.raw.region_sector, sec);
+      }
+    }
+  }
+  // 알려진 천체는 정확히 한 섹터 구간에 속한다
+  for (const region of ['solar', 'galaxies', 'cosmic']) {
+    for (const entry of KNOWN_UNIVERSE_CATALOG[region]) {
+      const b = knownUniverseBody(region, entry);
+      let hits = 0;
+      for (let sec = 1; sec <= EXPLORE_REGIONS[region].sectorCount; sec++) {
+        const [lo, hi] = regionSectorDistanceRange(region, sec);
+        const last = sec === EXPLORE_REGIONS[region].sectorCount;
+        if (b.distance_ly >= lo && (last ? b.distance_ly <= hi : b.distance_ly < hi)) hits++;
+      }
+      assert.equal(hits, 1, `${region} ${entry[0]} in exactly one sector`);
+    }
+  }
+  // 은하수 기존 섹터 규칙 유지
+  assert.deepEqual(regionSectorDistanceRange('milkyway', 1), [5, 100]);
+  assert.equal(regionSectorPlan('milkyway', 99).signalCount, 12);
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  assert.ok(worker.includes('region.sector * 100 + sector'));
+  assert.ok(worker.includes("'sector_locked'"));
+  // 전체화면에서도 영역·섹터 분위기가 달라야 한다 (황도면·필라멘트·은하 얼룩)
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('function drawRegionBackdrop'));
+  assert.ok(html.includes('drawRegionBackdrop(x,W,H,ppd,cRa,cDec,viewDeg,prof,m)'));
+  assert.ok(html.includes('galaxyFrac:.94'));
+  assert.ok(html.includes('filament:.55+rDepth*.45'));
+  assert.ok(html.includes('ecliptic:1'));
+  assert.ok(!html.includes('zoom>1.6&&!scopeMobileFull()'));
 });
 
 check('용어 사전: 검색 + 항목별 아코디언 (버튼 벽 제거)', () => {

@@ -698,16 +698,28 @@ export function sectorUnlockRequirement(sector) {
 // (100/101/102/103)로 실체화되고 발견·발사·소유·거래·순위 흐름을 공유한다.
 export const KNOWN_UNIVERSE_SOURCE = 'FIRST LIGHT Known Universe Catalog';
 export const EXPLORE_REGIONS = {
+  // sectorCount/sectorEdges: 영역 안 섹터. 섹터마다 거리 구간이 달라 신호로
+  // 나오는 알려진 천체와 이론 천체 거리·등급이 실제로 바뀐다.
+  // solar sectorEdges는 AU, 나머지는 광년.
   solar:    { id: 'solar',    sector: 100, baseSignals: 6, unlockDiscoveries: 0,  unlockTier: 1,
+              sectorCount: 9, sectorDiscoveryStep: 2,
+              sectorEdges: [0, 1, 2, 6, 12, 22, 35, 50, 90, 220],
               name_ko: '태양계', name_en: 'Solar System',
               facility: 'NASA Solar System Exploration' },
   milkyway: { id: 'milkyway', sector: 103, baseSignals: 6, unlockDiscoveries: 0,  unlockTier: 1,
+              sectorCount: 99, sectorDiscoveryStep: 3,
               name_ko: '은하수', name_en: 'Milky Way',
               facility: 'SIMBAD / Messier Catalog' },
   galaxies: { id: 'galaxies', sector: 101, baseSignals: 8, unlockDiscoveries: 6,  unlockTier: 2,
+              sectorCount: 11, sectorDiscoveryStep: 3,
+              sectorEdges: [0, 250000, 2000000, 5000000, 15000000, 35000000,
+                100000000, 300000000, 700000000, 1500000000, 11000000000, 14000000000],
               name_ko: '외부 은하', name_en: 'Galaxies',
               facility: 'NASA/IPAC Extragalactic Database' },
   cosmic:   { id: 'cosmic',   sector: 102, baseSignals: 6, unlockDiscoveries: 15, unlockTier: 4,
+              sectorCount: 10, sectorDiscoveryStep: 4,
+              sectorEdges: [0, 10000000, 70000000, 200000000, 400000000, 800000000,
+                1500000000, 4000000000, 8000000000, 11000000000, 46500000000],
               name_ko: '거대구조', name_en: 'Cosmic Structures',
               facility: 'NASA/IPAC large-scale structure surveys' },
 };
@@ -720,6 +732,45 @@ export function regionUnlocked(regionId, discoveries, telescopeTier) {
   if (!r) return false;
   return (Number(discoveries) || 0) >= r.unlockDiscoveries
     && (Number(telescopeTier) || 1) >= r.unlockTier;
+}
+/**
+ * 영역 섹터 해금 조건. 섹터 1은 영역 해금과 같고, 깊어질수록 누적 발견과
+ * 망원경 등급이 함께 오른다 (은하수는 기존 섹터 1~99 규칙을 그대로 쓴다).
+ */
+export function regionSectorRequirement(regionId, sector) {
+  const r = exploreRegion(regionId);
+  if (!r) return null;
+  const s = Math.max(1, Math.trunc(Number(sector)) || 1);
+  if (regionId === 'milkyway') {
+    return { discoveries: sectorUnlockRequirement(s), tier: 1, maxSector: s };
+  }
+  return {
+    discoveries: r.unlockDiscoveries + (s - 1) * r.sectorDiscoveryStep,
+    tier: Math.min(6, r.unlockTier + Math.floor((s - 1) / 4)),
+  };
+}
+export function regionSectorUnlocked(regionId, sector, discoveries, telescopeTier) {
+  const req = regionSectorRequirement(regionId, sector);
+  if (!req) return false;
+  return (Number(discoveries) || 0) >= req.discoveries
+    && (Number(telescopeTier) || 1) >= req.tier;
+}
+/** 영역 섹터 거리 구간(광년). 태양계 경계는 AU라 광년으로 환산한다. */
+export function regionSectorDistanceRange(regionId, sector) {
+  const r = exploreRegion(regionId);
+  if (!r) return null;
+  const s = Math.max(1, Math.min(r.sectorCount, Math.trunc(Number(sector)) || 1));
+  if (regionId === 'milkyway') return sectorDistanceRange(s);
+  const mul = regionId === 'solar' ? AU_LY : 1;
+  return [r.sectorEdges[s - 1] * mul, r.sectorEdges[s] * mul];
+}
+/** 영역 섹터 신호 수: 깊어질수록 조금씩 늘어난다 (보너스 포함 상한 14). */
+export function regionSectorPlan(regionId, sector) {
+  const r = exploreRegion(regionId);
+  if (!r) return null;
+  const s = Math.max(1, Math.min(r.sectorCount, Math.trunc(Number(sector)) || 1));
+  if (regionId === 'milkyway') return sectorSignalPlan(s);
+  return { sector: s, signalCount: r.baseSignals + Math.floor((s - 1) / 3) };
 }
 const AU_LY = 1.58125e-5; // 1 AU = 1.58125e-5 광년
 // 카탈로그 튜플: [id, 이름(영문 공식명), 한국어명, 종류(한), 종류(영), RA°, Dec°,
@@ -906,23 +957,35 @@ export function knownUniverseBody(regionId, entry) {
  * 영역 실측이 소진됐을 때의 이론상 천체. 실측인 척하지 않는다:
  * origin='theoretical', 이름도 FL- 접두사로 구분한다.
  */
-export function generateRegionTheoreticalBody(seedKey, regionId) {
+export function generateRegionTheoreticalBody(seedKey, regionId, sector = 1) {
   const region = exploreRegion(regionId) || EXPLORE_REGIONS.galaxies;
-  const rng = mulberry32(seedHash(`region-theoretical:${regionId}:${String(seedKey)}`));
+  const sec = Math.max(1, Math.min(region.sectorCount, Math.trunc(Number(sector)) || 1));
+  const rng = mulberry32(seedHash(`region-theoretical:${regionId}:${sec}:${String(seedKey)}`));
   const code = (seedHash(`region-name:${String(seedKey)}`) % 0xFFFFFF)
     .toString(36).toUpperCase().padStart(5, '0');
   const spec = {
     solar:    { prefix: 'FL-KBO', typeKo: '카이퍼벨트 천체', typeEn: 'Kuiper belt object',
-                dist: () => logUniform(rng, 30, 140) * AU_LY, rarity: [34, 58] },
+                dist: () => logUniform(rng, 30, 140) * AU_LY, rarity: [34, 58],
+                rarityShift: -16 + (sec - 1) * 2.5 },
     milkyway: { prefix: 'FL-MW', typeKo: '미확인 성운', typeEn: 'Uncharted nebula',
-                dist: () => logUniform(rng, 300, 40000), rarity: [36, 68] },
+                dist: () => logUniform(rng, 300, 40000), rarity: [36, 68], rarityShift: 0 },
     galaxies: { prefix: 'FL-GX', typeKo: '미확인 은하', typeEn: 'Uncharted galaxy',
-                dist: () => logUniform(rng, 1e6, 1.4e10), rarity: [54, 90] },
+                dist: () => logUniform(rng, 1e6, 1.4e10), rarity: [54, 90],
+                rarityShift: (sec - 1) * 0.8 },
     cosmic:   { prefix: 'FL-CS', typeKo: '미확인 은하단', typeEn: 'Uncharted cluster',
-                dist: () => logUniform(rng, 5e7, 4.65e10), rarity: [68, 95] },
+                dist: () => logUniform(rng, 5e7, 4.65e10), rarity: [68, 95],
+                rarityShift: (sec - 1) * 0.5 },
   }[regionId] || {};
-  const distanceLy = spec.dist();
-  const rarity = Math.round(uniform(rng, spec.rarity[0], spec.rarity[1]) * 10) / 10;
+  // 섹터 거리 구간 안에서 생성한다. 은하수는 기존 생성 규칙을 유지한다.
+  let distanceLy;
+  if (regionId !== 'milkyway') {
+    const [lo, hi] = regionSectorDistanceRange(regionId, sec);
+    distanceLy = logUniform(rng, Math.max(lo, hi / 500), hi);
+  } else {
+    distanceLy = spec.dist();
+  }
+  const rarity = Math.min(98, Math.round(
+    (uniform(rng, spec.rarity[0], spec.rarity[1]) + (spec.rarityShift || 0)) * 10) / 10);
   const au = regionId === 'solar' ? distanceLy / AU_LY : null;
   return {
     source: THEORETICAL_SOURCE,
@@ -946,7 +1009,7 @@ export function generateRegionTheoreticalBody(seedKey, regionId) {
     visual_seed: seedHash(`visual:${String(seedKey)}`) % 2147483647,
     origin: 'theoretical', gen_seed: String(seedKey),
     gen_version: THEORETICAL_GEN_VERSION,
-    raw: { region: regionId, name_ko: `${spec.prefix}-${code}`,
+    raw: { region: regionId, region_sector: sec, name_ko: `${spec.prefix}-${code}`,
            type_ko: spec.typeKo, type_en: spec.typeEn, known: false,
            ...(au ? { distance_au: Math.round(au * 10) / 10 } : {}) },
   };
@@ -955,10 +1018,14 @@ export function generateRegionTheoreticalBody(seedKey, regionId) {
  * 영역 신호 선택: 망원경 등급 보너스가 높을수록 고등급 천체가 더 자주
  * 뽑힌다. grade_bias=1이면 균등, 최고 망원경일수록 희귀 천체 쪽으로 기운다.
  */
-export function pickRegionSignals(candidates, count, gradeBias = 1, rand = Math.random) {
+export function pickRegionSignals(candidates, count, gradeBias = 1, rand = Math.random,
+  sector = 1, sectorCount = 1) {
   const pool = [...candidates];
   const picked = [];
-  const tilt = Math.min(1, Math.max(0, ((Number(gradeBias) || 1) - 1) / 4));
+  // 섹터가 깊을수록 고등급 쪽으로 더 기운다 (망원경 보너스와 합산).
+  const depth = sectorCount > 1
+    ? Math.max(0, Math.min(1, ((Number(sector) || 1) - 1) / (sectorCount - 1))) : 0;
+  const tilt = Math.min(1.2, Math.max(0, ((Number(gradeBias) || 1) - 1) / 4) + depth * 0.6);
   while (picked.length < count && pool.length) {
     const weights = pool.map(c => Math.exp((signalGrade(c.rarity_score) - 7) * tilt * 0.3));
     let x = rand() * weights.reduce((a, b) => a + b, 0);
@@ -3509,11 +3576,21 @@ async function materializeTheoretical(env, sector, count, gradeBias = 1, isTest 
  * 채운다. 테스트 세계는 실측 카탈로그 행을 공유하고 발견·소유만 오버레이로
  * 분리되므로(외계행성과 동일) 제외하지 않는다.
  */
-async function materializeKnown(env, regionId, count, gradeBias = 1, isTest = false) {
+async function materializeKnown(env, regionId, count, gradeBias = 1, isTest = false,
+  sector = null) {
   if (count <= 0) return [];
   const region = exploreRegion(regionId);
-  const catalog = (KNOWN_UNIVERSE_CATALOG[regionId] || [])
+  let catalog = (KNOWN_UNIVERSE_CATALOG[regionId] || [])
     .map(entry => knownUniverseBody(regionId, entry));
+  // 영역 섹터가 지정되면 그 거리 구간의 알려진 천체만 신호가 된다.
+  // 구간 밖 천체로 채우지 않는다 (부족분은 이론 천체가 채운다).
+  if (sector != null && regionId !== 'milkyway') {
+    const [lo, hi] = regionSectorDistanceRange(regionId, sector);
+    const last = sector >= region.sectorCount;
+    catalog = catalog.filter(b => b.distance_ly >= lo
+      && (last ? b.distance_ly <= hi : b.distance_ly < hi));
+    for (const b of catalog) b.raw.region_sector = sector;
+  }
   let discovered = new Set(), claimed = new Set();
   if (!isTest) {
     const rows = await sql(env,
@@ -3529,9 +3606,11 @@ async function materializeKnown(env, regionId, count, gradeBias = 1, isTest = fa
   }
   const fresh = catalog.filter(b => !discovered.has(b.source_id));
   const race = catalog.filter(b => discovered.has(b.source_id) && !claimed.has(b.source_id));
-  const chosen = pickRegionSignals(fresh, Math.min(count, fresh.length), gradeBias);
+  const chosen = pickRegionSignals(fresh, Math.min(count, fresh.length), gradeBias,
+    Math.random, sector || 1, region.sectorCount);
   if (chosen.length < count) {
-    chosen.push(...pickRegionSignals(race, count - chosen.length, gradeBias));
+    chosen.push(...pickRegionSignals(race, count - chosen.length, gradeBias,
+      Math.random, sector || 1, region.sectorCount));
   }
   const out = [];
   for (const g of chosen) out.push(await insertBodyRow(env, g, { isTest: false }));
@@ -3539,15 +3618,18 @@ async function materializeKnown(env, regionId, count, gradeBias = 1, isTest = fa
 }
 
 /** 영역 실측 소진 시 이론상 천체로 채운다 (테스트 세계는 행 자체를 분리). */
-async function materializeRegionTheoretical(env, regionId, count, gradeBias = 1, isTest = false) {
+async function materializeRegionTheoretical(env, regionId, count, gradeBias = 1,
+  isTest = false, sector = 1) {
   if (count <= 0) return [];
+  const region = exploreRegion(regionId);
   const candidates = [];
   for (let i = 0; i < Math.max(32, count * 8); i++) {
     const seedKey = [...crypto.getRandomValues(new Uint8Array(9))]
       .map(b => b.toString(36).padStart(2, '0')).join('');
-    candidates.push(generateRegionTheoreticalBody(seedKey, regionId));
+    candidates.push(generateRegionTheoreticalBody(seedKey, regionId, sector));
   }
-  const chosen = pickRegionSignals(candidates, count, gradeBias);
+  const chosen = pickRegionSignals(candidates, count, gradeBias, Math.random,
+    sector, region?.sectorCount || 1);
   const out = [];
   for (const g of chosen) out.push(await insertBodyRow(env, g, { isTest, testPrefix: true }));
   return out;
@@ -3734,8 +3816,9 @@ async function handleScan(request, env) {
       'region은 solar·milkyway·galaxies·cosmic 중 하나여야 합니다.');
   }
   const sectorRaw = body.sector_id === undefined ? 1 : (typeof body.sector_id === 'number' ? strictInt(body.sector_id) : null);
-  if (sectorRaw === null || sectorRaw < 1 || sectorRaw > 99) {
-    throw new HttpError(400, 'bad_sector', 'sector_id는 1~99 정수여야 합니다.');
+  if (sectorRaw === null || sectorRaw < 1 || sectorRaw > region.sectorCount) {
+    throw new HttpError(400, 'bad_sector',
+      `sector_id는 ${region.name_ko} 영역의 1~${region.sectorCount} 정수여야 합니다.`);
   }
   const sector = sectorRaw;
   if (body.rescan !== undefined && typeof body.rescan !== 'boolean') {
@@ -3761,16 +3844,22 @@ async function handleScan(request, env) {
       throw new HttpError(403, 'telescope_required',
         `섹터 ${sector}는 지금 망원경(${telescope.name_ko})으로 관측할 수 없습니다. 더 큰 망원경이 필요합니다. (관측 가능 섹터 ${telescope.max_sector}까지)`);
     }
-  } else if (!regionUnlocked(regionId, await discoveryCount(), telescope.tier)) {
-    throw new HttpError(403, 'region_locked',
-      `${region.name_ko} 영역은 누적 발견 ${region.unlockDiscoveries}회와 T${region.unlockTier} 이상 망원경이 필요합니다.`);
+  } else {
+    // 영역 섹터 해금: 섹터 1은 영역 해금과 같고 깊어질수록 조건이 오른다.
+    const discoveries = await discoveryCount();
+    const req = regionSectorRequirement(regionId, sector);
+    if (discoveries < req.discoveries || telescope.tier < req.tier) {
+      throw new HttpError(403, sector <= 1 ? 'region_locked' : 'sector_locked',
+        `${region.name_ko} 섹터 ${sector}는 누적 발견 ${req.discoveries}회와 T${req.tier} 이상 망원경이 필요합니다. (현재 발견 ${discoveries}회 · T${telescope.tier})`);
+    }
   }
   const equip = equipmentBonuses(await equippedParts(env, user.id));
   const gradeBias = telescope.grade_bias + equip.grade_bias_bonus;
   const basePlan = sectorSignalPlan(sector);
   const signalCount = regionId === 'milkyway'
     ? Math.min(14, telescopeSignalCount(basePlan, telescope) + equip.signal_bonus)
-    : Math.min(14, region.baseSignals + (telescope.signal_bonus || 0) + equip.signal_bonus);
+    : Math.min(14, regionSectorPlan(regionId, sector).signalCount
+      + (telescope.signal_bonus || 0) + equip.signal_bonus);
   // 클라이언트 sectorNavHTML 미러: 섹터 4+는 실측 0·전부 이론, 그 아래는
   // 기본 실측 수에 망원경 보너스를 더한 만큼 실측으로 채운다.
   const observedCount = sector >= 4 ? 0
@@ -3780,8 +3869,9 @@ async function handleScan(request, env) {
     observedCount,
     theoreticalCount: signalCount - observedCount,
   };
-  // 스캔 세션 키: 은하수는 섹터 번호, 다른 영역은 영역 센티넬을 쓴다.
-  const sessionSector = regionId === 'milkyway' ? sector : region.sector;
+  // 스캔 세션 키: 은하수는 섹터 번호, 다른 영역은 영역 센티넬×100+섹터로
+  // 영역 안 섹터마다 세션을 분리한다 (섹터를 바꾸면 새 신호를 받는다).
+  const sessionSector = regionId === 'milkyway' ? sector : region.sector * 100 + sector;
   const signalOut = (rows, coords, failCounts = {}) => rows.map((r, i) => {
     const raw = parseJsonObject(r.raw_json);
     return {
@@ -3836,11 +3926,12 @@ async function handleScan(request, env) {
   const testWorld = isTestUser(user);
   let rows = [];
   if (regionId !== 'milkyway') {
-    // 영역 신호: 알려진 천체 우선, 소진되면 이론상 천체로 채운다.
-    rows = await materializeKnown(env, regionId, signalCount, gradeBias, testWorld);
+    // 영역 신호: 섹터 거리 구간의 알려진 천체 우선, 부족하면 같은 구간의
+    // 이론상 천체로 채운다.
+    rows = await materializeKnown(env, regionId, signalCount, gradeBias, testWorld, sector);
     if (rows.length < signalCount) {
       rows = rows.concat(await materializeRegionTheoretical(
-        env, regionId, signalCount - rows.length, gradeBias, testWorld));
+        env, regionId, signalCount - rows.length, gradeBias, testWorld, sector));
     }
   } else {
     // 실측 신호: 미발견 우선, 부족하면 탐사권 미확보로 채운다 (경주 합류).
