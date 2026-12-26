@@ -8467,30 +8467,32 @@ body.scope-full-open #notice{
    아래로 밀려 사라진 것처럼 보였다. 모바일 탐사 상단을 압축해
    토글과 신호 카드 첫 줄이 첫 화면 안에 들어오게 한다. */
 @media(max-width:760px){
- #view-hunt{--hunt-gap:8px}
- #view-hunt .scope-side .scope-wrap{width:min(76vw,32dvh);margin-block:2px}
+ #view-hunt{--hunt-gap:6px}
+ /* 조준경이 주인공: 상단 카드들을 압축한 만큼 조준경을 키운다
+    (270px→295px @390×844, 토글은 첫 화면 안에 유지) */
+ #view-hunt .scope-side .scope-wrap{width:min(88vw,35dvh);margin-block:2px}
  #view-hunt .hunt-energy-slot{min-height:0}
- #view-hunt .hunt-energy-slot .b5-energy{padding:5px 10px;min-height:34px}
+ #view-hunt .hunt-energy-slot .b5-energy{padding:4px 10px;min-height:30px}
  body[data-view="hunt"] #banner:not(:empty){margin:6px 12px 0!important}
- body[data-view="hunt"] .voyage-chip{min-height:44px!important}
+ body[data-view="hunt"] .voyage-chip{min-height:44px!important;padding-block:4px!important}
  #view-hunt .scope-tele-label{display:none}
- #view-hunt .hunt-panel .scope-chip{grid-template-columns:64px minmax(0,1fr) auto;border-radius:14px}
- #view-hunt .scope-tele-art,#view-hunt .scope-tele-art img{min-height:64px}
- #view-hunt .scope-tele-main{padding:7px 8px;gap:2px}
+ #view-hunt .hunt-panel .scope-chip{grid-template-columns:56px minmax(0,1fr) auto;border-radius:14px;padding:5px 8px}
+ #view-hunt .scope-tele-art,#view-hunt .scope-tele-art img{min-height:56px}
+ #view-hunt .scope-tele-main{padding:6px 8px;gap:1px}
  #view-hunt .scope-tele-label{font-size:9.5px}
- #view-hunt .scope-tele-name{font-size:14px;line-height:1.2;white-space:nowrap;
+ #view-hunt .scope-tele-name{font-size:13.5px;line-height:1.2;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis}
- #view-hunt .scope-tele-stats{font-size:10.5px;gap:2px 6px;line-height:1.3}
+ #view-hunt .scope-tele-stats{font-size:10px;gap:1px 6px;line-height:1.25}
  #view-hunt .hunt-panel .scope-chip #teleChangeBtn{min-width:54px;height:44px;
   margin-right:8px;padding:0 9px}
  #view-hunt .sector-select-wrap{gap:6px}
  #view-hunt .region-btn{min-height:44px;padding:4px 2px}
- #view-hunt .sector-badge-btn{min-height:52px;padding:6px 10px}
- #view-hunt .sector-orb{width:34px;height:34px}
- #view-hunt .sector-badge-name{font-size:17px}
- #view-hunt .sector-badge-btn .sector-badge-action{padding:6px 9px}
+ #view-hunt .sector-badge-btn{min-height:46px;padding:4px 10px}
+ #view-hunt .sector-orb{width:30px;height:30px}
+ #view-hunt .sector-badge-name{font-size:16px}
+ #view-hunt .sector-badge-btn .sector-badge-action{padding:5px 9px}
  #view-hunt .sector-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
- #view-hunt .sector-stats>div{padding:6px 2px 5px;border-radius:10px}
+ #view-hunt .sector-stats>div{padding:4px 2px 3px;border-radius:10px}
  #view-hunt .sector-stats label{font-size:8.5px;letter-spacing:.04em}
  #view-hunt .sector-stats b{font-size:12px;line-height:1.2;white-space:normal;
   word-break:keep-all;overflow-wrap:anywhere}
@@ -8508,8 +8510,21 @@ body.scope-full-open #notice{
  #view-hunt .scope-expand{padding:6px 10px;font-size:12px}
  /* 항행 칩이 떠 있으면 조준경을 조금 줄여 토글이 탭바 아래로 밀리지 않게 */
  body[data-view="hunt"]:has(#banner:not(:empty)) #view-hunt .scope-side .scope-wrap{
-  width:min(66vw,26dvh)}
+  width:min(76vw,29dvh)}
  body[data-view="hunt"]:has(#banner:not(:empty)) #view-hunt .scope-expand-label{display:none}
+}
+/* 짧은 화면(360×740 등)에서는 토글이 탭바 뒤로 밀리지 않게 조준경을
+   화면 높이에 맞춰 줄인다 */
+@media(max-width:760px) and (max-height:780px){
+ #view-hunt .scope-side .scope-wrap{width:min(80vw,32dvh)}
+ body[data-view="hunt"]:has(#banner:not(:empty)) #view-hunt .scope-side .scope-wrap{
+  width:min(68vw,25dvh)}
+ #view-hunt .hunt-panel .scope-chip{grid-template-columns:44px minmax(0,1fr) auto}
+ #view-hunt .scope-tele-art{height:52px;min-height:52px}
+ #view-hunt .scope-tele-art img{height:52px;min-height:52px;object-fit:cover}
+ #view-hunt .hunt-panel .scope-chip #teleChangeBtn{height:44px}
+ #view-hunt .scope-tele-stats{flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+ #view-hunt .sector-stats b small{display:none}
 }
 </style>
 </head>
@@ -10355,29 +10370,40 @@ function drawScope(now){
    const selected=st.id===selectedId;
    scopeProjectRaDec(st.ra,st.dec,m,proj);
    const px=proj.px,py=proj.py;
-   const inside=px>=-24&&px<=W+24&&py>=-24&&py<=H+24;
-   if(!inside)continue; /* 시야 밖 정거장은 화살표·이름표로 쫓지 않는다 */
+   /* 정거장은 고정된 천구 좌표에 있다. 마커·이름표·항로권을 화면
+      가장자리에 붙이거나(clamp) 위/아래로 뒤집지 않고, 투영 좌표
+      그대로 그려 배경 별과 같은 속도로 흘러 들어오고 나가게 한다.
+      이름표 폭만큼 여유를 두고 그리기 시작해 가장자리에서 부분적으로
+      보이는 상태부터 자연스럽게 들어온다(팝인 방지). */
+   /* 정거장 데이터가 늦게 도착해도 갑자기 나타나지 않게 첫 등장만
+      짧게 페이드인한다. 시야 밖에서 도착하면 이동해 들어올 때는 이미
+      fully 표시 상태라 배경과 함께 흘러 들어온다. */
+   const seen=scope._stationSeen||(scope._stationSeen={});
+   if(seen[st.id]==null)seen[st.id]=now;
+   const appear=REDUCED?1:clamp((now-seen[st.id])/500,0,1);
+   const ringR=selected?30*m.ppd:0;
+   const ringVisible=selected&&ringR>44&&ringR<Math.max(W,H)*1.4&&
+    px>-ringR-24&&px<W+ringR+24&&py>-ringR-24&&py<H+ringR+24;
+   const inside=px>=-190&&px<=W+190&&py>=-130&&py<=H+130;
+   if(!inside&&!ringVisible)continue; /* 시야 밖 정거장은 화살표로 쫓지 않는다 */
    const mx=px,my=py;
    {
-    if(selected){
-     /* 30° 근접 항로권 */
-     const ringR=30*m.ppd;
-     if(ringR>44&&ringR<Math.max(W,H)*1.4){
-      x.save();x.setLineDash([7,7]);
-      x.strokeStyle='rgba(232,201,122,.42)';x.lineWidth=1.3;
-      x.beginPath();x.arc(px,py,ringR,0,7);x.stroke();x.setLineDash([]);
-      x.font=canvasFont(700,10);x.fillStyle='rgba(255,226,168,.86)';
-      x.textAlign='center';
-      const ringLabelY=clamp(py-ringR-8,16,H-16);
-      x.fillText(S.lang==='ko'?'근접 항로권 30°':'PROXIMITY ROUTE 30°',px,ringLabelY);
-      x.textAlign='left';x.restore();
-     }
+    if(ringVisible){
+     /* 30° 근접 항로권: 중심이 시야 밖이어도 원호가 닿으면 그린다 */
+     x.save();x.globalAlpha=appear;x.setLineDash([7,7]);
+     x.strokeStyle='rgba(232,201,122,.42)';x.lineWidth=1.3;
+     x.beginPath();x.arc(px,py,ringR,0,7);x.stroke();x.setLineDash([]);
+     x.font=canvasFont(700,10);x.fillStyle='rgba(255,226,168,.86)';
+     x.textAlign='center';
+     x.fillText(S.lang==='ko'?'근접 항로권 30°':'PROXIMITY ROUTE 30°',px,py-ringR-8);
+     x.textAlign='left';x.restore();
     }
+    if(!inside)continue;
     const pulse=REDUCED?0:3*Math.sin(now/420);
     const glowR=selected?42:28;
-    x.globalAlpha=selected?.34:.2;
+    x.globalAlpha=(selected?.34:.2)*appear;
     x.drawImage(glowSprite(selected?'#e8c97a':'#9fd8f2'),px-glowR,py-glowR,glowR*2,glowR*2);
-    x.globalAlpha=1;
+    x.globalAlpha=appear;
     x.strokeStyle=selected?'rgba(232,201,122,.92)':'rgba(159,216,242,.72)';
     x.lineWidth=selected?1.8:1.3;
     x.beginPath();x.arc(px,py,(selected?25:18)+pulse,0,7);x.stroke();
@@ -10405,10 +10431,10 @@ function drawScope(now){
    const labelW=Math.max(x.measureText(label).width,
     coord?(()=>{x.font=canvasFont(600,10);return x.measureText(coord).width})():0)+20;
    const labelH=coord?40:26;
-   const lx=rect?clamp(mx-labelW/2,8,Math.max(8,W-labelW-8))
-    :clamp(mx-labelW/2,CX-R*.8,Math.max(CX-R*.8,CX+R*.8-labelW));
-   /* 중심 부근에서는 이름표를 마커 위에 둬 하단 섹터 라벨과 겹치지 않게 한다 */
-   const ly=clamp(my>H*.42?my-42-labelH:my+38,8,Math.max(8,H-labelH-8));
+   /* 이름표는 마커 아래 고정 오프셋. 화면에 붙이거나 뒤집으면 이동
+      중에 이름표만 따로 움직여 정거장이 갑자기 나타난 것처럼 보인다. */
+   const lx=mx-labelW/2;
+   const ly=my+38;
    x.fillStyle='rgba(3,6,11,.82)';
    x.beginPath();x.roundRect(lx,ly,labelW,labelH,10);x.fill();
    x.strokeStyle=selected?'rgba(232,201,122,.68)':'rgba(159,216,242,.45)';
@@ -10421,7 +10447,7 @@ function drawScope(now){
     x.font=canvasFont(600,10);x.fillStyle='rgba(205,220,240,.82)';
     x.fillText(coord,lx+labelW/2,ly+31);
    }
-   x.textAlign='left';
+   x.textAlign='left';x.globalAlpha=1;
   }
  }
  x.restore();

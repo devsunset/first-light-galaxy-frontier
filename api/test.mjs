@@ -2598,11 +2598,31 @@ check('탐사 목록·영역 기본값: 첫 화면 토글 노출, 기본 태양�
   assert.ok(html.includes("e.code==='region_locked'||e.code==='sector_locked'"));
   // 모바일 상단 압축: 통계 한 줄, 토글이 첫 화면 안
   assert.ok(html.includes('#view-hunt .sector-stats{grid-template-columns:repeat(4,minmax(0,1fr))'));
-  assert.ok(html.includes('#view-hunt .scope-side .scope-wrap{width:min(76vw,32dvh)'));
+  assert.ok(html.includes('#view-hunt .scope-side .scope-wrap{width:min(88vw,35dvh)'));
   // 비교 카드가 토글·목록을 밀지 않는다
   assert.ok(html.includes('#view-hunt .obs-compare{order:10}'));
   const shell = html.slice(html.indexOf('function huntShell'));
   assert.ok(shell.indexOf('${modeToggleHTML()}') < shell.indexOf('${obsCompareHTML()}'));
+});
+
+check('조준경 크기·정거장 고정 좌표: 팝인 없이 흘러 들어온다', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 조준경 확대 + 항행 칩/짧은 화면에서도 토글 유지
+  assert.ok(html.includes('width:min(88vw,35dvh)'));
+  assert.ok(html.includes('width:min(76vw,29dvh)'));
+  assert.ok(html.includes('@media(max-width:760px) and (max-height:780px)'));
+  // 정거장 이름표는 마커 아래 고정 오프셋, 화면 clamp/뒤집기 없음
+  assert.ok(html.includes('const lx=mx-labelW/2;'));
+  assert.ok(html.includes('const ly=my+38;'));
+  assert.ok(!html.includes('const ly=clamp(my>H*.42'));
+  assert.ok(!html.includes('clamp(mx-labelW/2,8'));
+  // 가장자리에서 부분적으로 보이는 상태부터 그린다 (팝인 방지)
+  assert.ok(html.includes('const inside=px>=-190&&px<=W+190&&py>=-130&&py<=H+130;'));
+  // 근접 항로권은 중심이 시야 밖이어도 원호가 닿으면 그린다
+  assert.ok(html.includes('const ringVisible=selected&&ringR>44'));
+  assert.ok(!html.includes('const ringLabelY=clamp('));
+  // 데이터 늦은 도착 시 첫 등장 페이드인
+  assert.ok(html.includes('scope._stationSeen'));
 });
 
 console.log(`${passed} checks passed`);
