@@ -2244,7 +2244,23 @@ check('FL-B01~B07 guest board, test banner, grapheme, guest 401, planet view, EN
   assert.ok(html.includes('function b5InjectPanels(){\n if(!S.user)return;'));
   assert.ok(html.includes("if(S.route==='planet')document.body.dataset.view='planet'"));
   assert.ok(html.includes('FL-B06'));
-  assert.ok(html.includes('S.mineOpen.planetMarket=true'));
+  assert.ok(html.includes("S.mineOpen['trade-planets']=true"));
+});
+
+check('FL-C01~C03 탐사권 등록 즉시 취소 버튼·섹터 배지 넘침·아코디언 키', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // C01: 201 응답 매물로 내 매물을 먼저 갱신해 취소 버튼을 즉시 노출한다.
+  // 전체 새로고침을 기다리면 약 3초 늦었다. 축약형(즉시 판매 경합) 응답은
+  // 낙관 표시하지 않고 전체 새로고침으로 맞춘다.
+  assert.ok(html.includes('if(d?.listing?.planet_name){'));
+  assert.ok(html.includes('S.myPlanetListings=[listed,...(S.myPlanetListings||[])'));
+  // C02: 장식 링이 버튼 밖으로 나가면 scrollWidth>clientWidth (EN 1440 486>440)
+  assert.ok(!html.includes('right:-46px'));
+  assert.ok(html.includes('repeating-radial-gradient(circle at 95px 50%'));
+  // C03: 실제 아코디언 키는 trade-planets, planetMarket은 매물 종류 키
+  assert.ok(html.includes("S.mineOpen['trade-planets']=true"));
+  assert.ok(!html.includes('S.mineOpen.planetMarket=true'));
+  assert.ok(html.includes("mineAccordion('trade-planets'"));
 });
 
 check('로딩 재시작 방지: SW 업데이트가 페이지를 새로고침하지 않는다', () => {

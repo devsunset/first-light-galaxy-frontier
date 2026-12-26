@@ -6004,11 +6004,14 @@ header #authBtn svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) 
  box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -14px 24px rgba(0,0,0,.5),
   inset 0 0 0 1px rgba(0,0,0,.55),0 14px 30px rgba(0,0,0,.48);
  transition:border-color .15s ease,filter .15s ease,transform .15s ease}
-.sector-badge-btn::before{content:"";position:absolute;z-index:-1;right:-46px;top:50%;
- width:190px;height:190px;transform:translateY(-50%);border-radius:50%;pointer-events:none;
- background:repeating-radial-gradient(circle,transparent 0 21px,rgba(159,227,242,.13) 21px 22px,transparent 22px 43px,rgba(255,214,140,.12) 43px 44px);
- -webkit-mask-image:radial-gradient(circle,#000 30%,transparent 72%);
- mask-image:radial-gradient(circle,#000 30%,transparent 72%)}
+/* FL-C02: 장식 링이 버튼 밖으로 나가면 overflow:hidden이어도
+   scrollWidth/scrollHeight가 clientWidth/Height보다 커진다(EN 1440 실측 486>440).
+   링 중심(오른쪽에서 49px)은 그대로 두고 상자만 버튼 안으로 잘라 넣는다. */
+.sector-badge-btn::before{content:"";position:absolute;z-index:-1;right:0;top:0;
+ width:144px;height:100%;pointer-events:none;
+ background:repeating-radial-gradient(circle at 95px 50%,transparent 0 21px,rgba(159,227,242,.13) 21px 22px,transparent 22px 43px,rgba(255,214,140,.12) 43px 44px);
+ -webkit-mask-image:radial-gradient(circle at 95px 50%,#000 40px,transparent 97px);
+ mask-image:radial-gradient(circle at 95px 50%,#000 40px,transparent 97px)}
 .sector-badge-btn::after{content:"";position:absolute;inset:0;pointer-events:none;
  background:linear-gradient(112deg,transparent 34%,rgba(255,255,255,.10) 47%,transparent 60%)}
 .sector-badge-btn:hover{border-color:rgba(255,226,168,.95);filter:brightness(1.07)}
@@ -18039,17 +18042,34 @@ async function pmCancelListing(id){
 }
 async function pmList(){
  if(!S.user){requireLogin();return}
- S.mineOpen=S.mineOpen||{};S.mineOpen.planetMarket=true;
+ /* FL-C03: 실제 아코디언 키는 'trade-planets'다('planetMarket'은 매물 종류 키).
+    등록 중 재렌더와 등록 후에도 취소 버튼이 보이도록 이 키를 연다. */
+ S.mineOpen=S.mineOpen||{};S.mineOpen['trade-planets']=true;
  const planetId=$('pmListPlanet')?.value,price=validPriceInput($('pmListPrice'),10,100000000);
  if(price==null||!planetId)return;
  if(S.pmBusy)return;
  S.pmBusy='list';rerenderMineView();
  try{
-  await api('/api/market/planets',{method:'POST',
+  const d=await api('/api/market/planets',{method:'POST',
    body:JSON.stringify({planet_id:planetId,body_id:planetId,price_credits:price})});
   notice(S.user?.is_test
    ?(S.lang==='ko'?'탐사권을 장터에 등록했습니다. 테스트 세계의 다른 테스트 계정이 구매할 수 있으며, 실계정에게는 보이지 않습니다. 로그아웃하거나 1시간 비활성 시 삭제됩니다.':'Claim listed. Other test accounts in the test world can buy it; real accounts cannot see it. Deleted on logout or after 1 hour idle.')
-   :roadT().pmListDone);await pmRefreshAndRender();
+   :roadT().pmListDone);
+  /* FL-C01: 201 응답에 완성된 매물이 들어 있으므로 내 매물을 먼저 갱신해
+     취소 버튼을 즉시 보여준다. 전체 새로고침(공개 목록·제안까지 4요청)을
+     기다리면 취소 버튼 노출이 약 3초 늦었다. 공개 목록은 장터 진입 때,
+     제안은 등록으로 바뀌지 않으므로 여기서 다시 받지 않는다.
+     단, 등록 직후 판매된 경합 응답(행성명 없는 축약형)은 낙관 표시하지 않고
+     기존처럼 전체 새로고침으로 실제 상태를 맞춘다. */
+  if(d?.listing?.planet_name){
+   const listed=normListing(d.listing);
+   S.myPlanetListings=[listed,...(S.myPlanetListings||[]).filter(l=>String(l.id)!==String(listed.id))];
+   S.pmLoaded=true;S.pmError=null;
+   S.pmBusy=null;rerenderMineView();
+   refreshSummary();
+   return;
+  }
+  await pmRefreshAndRender();
  }catch(e){notice(roadT().pmFail+' — '+e.message);await pmRefreshAndRender()}
  S.pmBusy=null;rerenderMineView();
 }
