@@ -2874,7 +2874,7 @@ button.podium-name{display:block;margin-left:auto;margin-right:auto;text-align:c
 .road-subhead{margin:26px 0 0;font-size:19px;font-weight:900;display:flex;align-items:center;gap:10px}
 .road-subhead .count{font-family:var(--mono);font-size:12px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:3px 11px}
 .profile-back,.confirm-back{position:fixed;inset:0;z-index:70;}
-.confirm-back{z-index:92}/* 확인 모달은 프로필 등 다른 모달보다 항상 위 (생성 순서 무관) */
+.confirm-back{z-index:260!important}/* 확인 모달은 도움말(230)·설정·신고 등 모든 모달보다 항상 위 */
 .profile-back,.confirm-back{display:none;align-items:center;justify-content:center;padding:16px;
  background:rgba(2,3,5,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .profile-back.on,.confirm-back.on{display:flex}
@@ -5457,6 +5457,17 @@ html[data-theme="deep"]{--bg:#040508}
 .btn.gold{color:#171208!important;background:linear-gradient(180deg,var(--accent-hi),var(--accent) 85%)!important;
  box-shadow:0 6px 18px rgba(var(--accent-rgb),.26),inset 0 1px 0 rgba(255,255,255,.5)!important}
 .sig-card{background:linear-gradient(150deg,rgba(var(--accent-rgb),.07),rgba(11,13,18,.90) 55%,rgba(6,7,10,.95))!important}
+/* 튜토리얼 카드는 불투명해야 뒤 화면 글자가 비쳐 보이지 않는다 */
+.tour-card{background:linear-gradient(160deg,#1c2739,#0a0f18 60%,#06090f)!important}
+/* 베타테스트 디자인 잔여: 터치 타깃 44px, 섹터 버튼 잘림, 알림 더 보기 */
+.gb-row .gb-del{min-height:44px;min-width:44px;padding:10px 12px}
+.notif-head .btn{min-height:44px}
+.notif-more,.gb-more{width:100%;min-height:48px;margin-top:10px}
+.skip-link{min-height:44px;display:inline-flex;align-items:center}
+.sector-btn{overflow:visible}
+.sector-btn-name,.sector-btn-state{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.settings-opt{min-height:64px}
+[data-owned-toggle],.owned-toggle{min-height:44px;min-width:44px}
 .theme-dot{box-shadow:inset 0 2px 6px rgba(255,255,255,.35),0 4px 10px rgba(0,0,0,.45)}
 /* 제목 폰트 설정이 후순위 레이어에 덮이지 않게 */
 html[data-font="display"] h1,html[data-font="display"] h2,html[data-font="display"] .list-page h1,
@@ -9121,7 +9132,12 @@ async function api(path,opts={}){
  }
  const d=await r.json().catch(()=>({}));
  if(d&&d.server_time)S.clockOffset=new Date(d.server_time).getTime()-Date.now();
- if(!r.ok){if(r.status===401&&S.user){S.user=null;updateAuthUI();notice(S.lang==='ko'?'세션이 만료됐습니다. 다시 로그인해 주세요.':'Session expired. Please sign in again.');openAuth()}const e=new Error(d.message||(S.lang==='ko'?'서버에서 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.':'Could not load from the server. Please retry shortly.'));e.status=r.status;e.code=d.code||d.error;throw e}
+ if(!r.ok){if(r.status===401&&S.user){S.user=null;updateAuthUI();notice(S.lang==='ko'?'세션이 만료됐습니다. 다시 로그인해 주세요.':'Session expired. Please sign in again.');openAuth(true)}
+  const code=d.code||d.error;
+  const EN_ERR={insufficient_credits:'Not enough credits.',insufficient_balance:'Not enough balance.',insufficient_energy:'Not enough energy.',insufficient_tickets:'Not enough event tickets.',not_found:'Not found.',listing_not_found:'Listing not found.',already_listed:'Already listed.',already_claimed:'This world is already claimed.',undiscovered:'This world has not been discovered yet.',rocket_not_found:'Rocket not found.',rocket_unavailable:'Rocket unavailable.',rocket_listed:'This rocket is listed on the market. Cancel the listing first.',own_listing:'You cannot buy your own listing.',bad_price:'Enter a valid price.',bad_request:'Invalid request.',rate_limited:'Too many requests. Please wait a moment.',unauthorized:'Please sign in again.',forbidden:'Not allowed.',conflict:'That action conflicts with the current state.',idempotency_key_reused:'This request key was already used for a different action.',enroute:'That rocket is already en route.',max_level:'Already at max enhancement level.'};
+  const msg=S.lang==='ko'?(d.message||'서버에서 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.')
+   :(EN_ERR[code]||(r.status>=500?'Server error. Please retry shortly.':'Request failed. Please check and retry.'));
+  const e=new Error(msg);e.status=r.status;e.code=code;throw e}
  return d;
 }
 /* ── 행성 텍스처 (시드 결정적, 썸네일 재사용) ── */
@@ -10562,7 +10578,7 @@ function showDiscoveryReveal(planet,detail,grade,reward,codeName){
    <button type="button" class="btn" id="drNickSave">${esc(t().nicknameSave)}</button>
   </div>
   <div class="dr-nick-suggest" role="group" aria-label="${ko?'별명 추천':'Name suggestions'}">${nickSuggestions(planet).map(n=>`<button type="button" class="dr-nick-chip" data-nick="${esc(n)}">${esc(n)}</button>`).join('')}</div>`}
-  <div class="dr-nick-status" id="drNickStatus" role="status">${testMode?(ko?'테스트 세션 안에서만 발견·소유·별명이 표시되며 실계정 세계에는 남지 않습니다. 로그아웃하거나 1시간 비활성 시 삭제됩니다.':'Discovery, ownership and nickname show only inside this test session, never in the real world. Deleted on logout or after 1 hour idle.'):(S.user&&detail?.discovery&&!detail.discovery.is_discoverer)?(ko?'별명은 최초 발견자만 지을 수 있습니다. 상세 화면에서 바로 로켓을 발사할 수 있습니다.':'Only the first discoverer can name it. You can launch from the details screen.'):S.user?(ko?'별명을 지으면 행성 도감에 등록됩니다':'Name it to register it in your Vault dex'):(ko?'게스트 별명은 이 기기에만 표시됩니다':'Guest names stay on this device')}</div>
+  <div class="dr-nick-status" id="drNickStatus" role="status">${testMode?(ko?'테스트 세계 안에서만 발견·소유·별명이 표시되며 실계정 세계에는 남지 않습니다. 로그아웃하거나 1시간 비활성 시 삭제됩니다.':'Discovery, ownership and nickname show only inside the test world, never in the real world. Deleted on logout or after 1 hour idle.'):(S.user&&detail?.discovery&&!detail.discovery.is_discoverer)?(ko?'별명은 최초 발견자만 지을 수 있습니다. 상세 화면에서 바로 로켓을 발사할 수 있습니다.':'Only the first discoverer can name it. You can launch from the details screen.'):S.user?(ko?'별명을 지으면 행성 도감에 등록됩니다':'Name it to register it in your Vault dex'):(ko?'게스트 별명은 이 기기에만 표시됩니다':'Guest names stay on this device')}</div>
   <div class="dr-actions">
    <button type="button" class="btn gold" id="drDetail">${ko?'행성 상세 · 로켓 발사':'Details · Launch rocket'}</button>
    <button type="button" class="btn" id="drContinue">${ko?'계속 탐사':'Keep exploring'}</button>
@@ -11288,7 +11304,7 @@ function bindTelescopes(root){
       note:ko?'탐사 화면으로 가면 조준경 별 밀도와 신호 목록이 새 망원경 기준으로 다시 스캔됩니다.'
        :'On the Explore screen the scope and signal list rescan with the new telescope.',
       cta:{label:ko?'탐사에서 확인하기':'See it in Explore',hash:'#/hunt'}};}
-    S.huntDirty=true;
+    S.huntDirty=true;S.signals=[];S.scanId=null;
     if(S.route==='mine')renderMine();else if(S.route==='catalog')renderCatalog();
    }catch(e){notice(e.message)}
   }});
@@ -14614,7 +14630,7 @@ async function itemMarketAction(kind,id){
    await api('/api/market/items',{method:'POST',body:JSON.stringify(payload)});
    await refreshMarketData();
    notice(S.user?.is_test
-   ?(ko?'장터에 등록했습니다. 테스트 세션에서는 다른 체험자·실계정에게 보이지 않으며, 로그아웃하면 삭제됩니다.':'Listed. In a test session it is not shown to other testers or real accounts, and is deleted on logout.')
+   ?(ko?'장터에 등록했습니다. 테스트 세계의 다른 테스트 계정이 구매할 수 있으며, 실계정에게는 보이지 않습니다. 로그아웃하거나 1시간 비활성 시 삭제됩니다.':'Listed. Other test accounts in the test world can buy it; real accounts cannot see it. Deleted on logout or after 1 hour idle.')
    :(ko?'장터에 등록했습니다. 다른 탐사대장이 장터에서 살 수 있습니다.':'Listed. Other captains can buy it in the Market.'));
   }
  }catch(e){
@@ -14674,7 +14690,7 @@ async function marketAction(kind,id){
     body:JSON.stringify({rocket_id:listRocketId,price_credits:listPrice})});
    await refreshMarketData();
    notice(S.user?.is_test
-    ?(S.lang==='ko'?'장터에 등록했습니다. 테스트 세션에서는 다른 체험자·실계정에게 보이지 않으며, 로그아웃하면 삭제됩니다.':'Listed. In a test session it is not shown to other testers or real accounts, and is deleted on logout.')
+    ?(S.lang==='ko'?'장터에 등록했습니다. 테스트 세계의 다른 테스트 계정이 구매할 수 있으며, 실계정에게는 보이지 않습니다. 로그아웃하거나 1시간 비활성 시 삭제됩니다.':'Listed. Other test accounts in the test world can buy it; real accounts cannot see it. Deleted on logout or after 1 hour idle.')
     :t().listDone);
   }
  }catch(e){
@@ -15548,13 +15564,14 @@ ko:{title:'탐사 안내 · 용어 사전',sub:'등급과 조건이 무슨 뜻�
   <tr><td>1~3등급</td><td>약 95~82%</td><td>흔한 신호, 연습·파밍용</td></tr>
   <tr><td>4~6등급</td><td>약 75~62%</td><td>쓸 만한 세계</td></tr>
   <tr><td>7~8등급</td><td>약 55~48%</td><td>희귀 — 경쟁이 붙습니다</td></tr>
-  <tr><td>9~10등급</td><td>약 42~35%</td><td>전설급 — 아주 드뭅니다</td></tr></table>
+  <tr><td>9~10등급</td><td>약 42~35%</td><td>전설급 — 아주 드뭅니다</td></tr>
+  <tr><td>11~12등급</td><td>약 30~25%</td><td>최고 등급 — 극히 드뭅니다</td></tr></table>
   <p>* T1 망원경 기준. 망원경 등급이 오를 때마다 +4%, 실패할 때마다 +12%(분석 진전)가 붙고 최대 98%까지 오릅니다.</p>`},
  {id:'sector',title:'섹터 — 더 먼 우주로 나가는 단계',body:`<p><b>섹터</b>는 관측 구역입니다. 섹터가 깊을수록 먼 행성과 고등급 신호가 나옵니다.</p>
   <ul><li>전체 섹터는 <b>1~99</b>입니다. 해금 조건은 누적 발견 <b>(섹터−1)×3회</b>와 그 섹터까지 볼 수 있는 <b>망원경</b>을 모두 만족하는 것입니다.</li>
-  <li>거리: 섹터 1은 100광년 이내, 2는 100~1,000광년, 3은 1,000~8,000광년입니다. 섹터 4부터는 8,000~24,000광년에서 시작해 깊어질수록 멀어지며 최대 6만~12만 광년 구간에서 멈춥니다.</li>
-  <li>신호: 기본 개수는 섹터 1~4에서 5·6·7·8개로 늘고 이후 8개입니다(망원경·장비 보너스 별도, 최대 10개). 섹터 1~3은 실측+이론, 4 이상은 이론상 천체만 나옵니다.</li>
-  <li>등급·보상: 깊어질수록 7등급 이상 신호 가중치가 최대 1.5배까지 오릅니다(섹터 8에서 상한). 발견 보상은 실제 신호 등급으로 정해지므로 고등급 확률이 오르면 기대 보상도 오릅니다.</li></ul>`},
+  <li>거리: 섹터가 깊어질수록 먼 행성이 나옵니다. 섹터 1은 5~100광년, 섹터 99는 180,000~420,000광년 구간입니다.</li>
+  <li>신호: 기본 개수는 섹터 1~2에서 6개, 섹터 99에서 12개까지 늘어납니다(망원경·장비 보너스 포함 최대 14개). 별 밀도와 한계등급도 섹터와 망원경에 따라 달라집니다.</li>
+  <li>등급·보상: 깊어질수록 7등급 이상 신호 가중치가 최대 2.2배까지 오릅니다. 발견 보상은 실제 신호 등급으로 정해지므로 고등급 확률이 오르면 기대 보상도 오릅니다.</li></ul>`},
  {id:'energy',title:'관측 에너지와 발견 성공률',body:`<p><b>관측 에너지</b>는 발견 시도의 비용입니다. 한 사람이 무한정 발견하지 못하게 막는 장치입니다.</p>
   <ul><li>최대 12개, 시도 1회당 1개 소모, <b>30분마다 1개</b> 재생됩니다.</li>
   <li>성공률은 신호 등급이 높을수록 낮고, 망원경이 좋을수록, 실패가 쌓일수록 높아집니다.</li>
@@ -15610,6 +15627,11 @@ ko:{title:'탐사 안내 · 용어 사전',sub:'등급과 조건이 무슨 뜻�
   <li>에픽·전설 결과에는 보너스 로켓이 함께 올 수 있습니다.</li></ul>`},
  {id:'teleport',title:'텔레포트 코어 — 즉시 도착하는 고가 소모품',body:`<p>항행 중에 사용하면 그 자리에서 즉시 도착합니다. 사용 시점 기준으로 선착이 판정됩니다.</p>
   <p>가격은 <b>크레딧 30,000 + 데이터 조각 1,500</b>으로, 장기 목표급입니다. 현금으로는 살 수 없으며, 가격이 곧 남용 제한입니다.</p>`},
+ {id:'station',title:'정거장 — 최대 6곳의 궤도 거점',body:`<p>정거장을 건설하면 그 거점에서 보급·정비·발사를 할 수 있습니다. 최대 <b>6곳</b>까지 지을 수 있습니다.</p><ul><li>선택한 정거장이 발사 거점이 되며, 목표 행성과 각도가 가까울수록 항행 속도 보너스가 붙습니다.</li><li>보급은 하루 1회, 정비는 로켓 쿨다운을 줄입니다.</li><li>조준경에서 내 정거장 아이콘을 눌러 거점을 바꿀 수 있습니다.</li></ul>`},
+ {id:'guild',title:'탐사단 — 함께 주간 목표 달성',body:`<p>탐사단에 가입하거나 직접 만들 수 있습니다. 단원들의 발견·선착이 주간 공동 목표에 쌓입니다.</p><ul><li>탐사단 게시판에서 단원들과 소통합니다.</li><li>주간 점수는 발견과 선착으로 오릅니다.</li></ul>`},
+ {id:'notes',title:'유리병 편지 — 우주로 던지는 메모',body:`<p>140자 이내의 편지를 유리병에 담아 던지면 다른 탐사대장이 건져 읽고 답장할 수 있습니다.</p><ul><li>던지기와 건지기는 하루 한도가 있습니다.</li><li>불편한 편지는 신고하거나 작성자를 차단할 수 있습니다.</li></ul>`},
+ {id:'social',title:'프로필 · 팔로우 · 방명록',body:`<p>탐사대장 이름을 누르면 프로필이 열립니다. 발견·보유·점수·선착 기록을 보고 팔로우하거나 방명록을 남길 수 있습니다.</p>`},
+ {id:'notifications',title:'알림 · 설정',body:`<p>상단 종 아이콘에서 도착·경쟁·거래·시즌·탐사단·신고 처리 알림을 확인합니다. 알림을 누르면 관련 화면으로 이동합니다.</p><p>설정에서는 테마·글꼴·연출 강도·효과음·진동을 바꿀 수 있으며, 바꾸는 즉시 화면에 적용됩니다.</p>`},
  {id:'filter',title:'검색·필터 조건 읽는 법',body:`<ul>
   <li><b>검색</b> — 선택한 종류 섹션 안에서만 이름·제조사·별칭으로 찾습니다. 보관함 전체에서는 행성 기록만 검색합니다.</li>
   <li><b>등급(T1~T6)</b> — 로켓은 추진 방식, 망원경은 관측 성능 단계입니다. 숫자가 클수록 강력합니다.</li>
@@ -15631,13 +15653,14 @@ en:{title:'Expedition Guide · Glossary',sub:'What every grade and condition mea
   <tr><td>1–3</td><td>~95–82%</td><td>Common signals, good practice</td></tr>
   <tr><td>4–6</td><td>~75–62%</td><td>Worthwhile worlds</td></tr>
   <tr><td>7–8</td><td>~55–48%</td><td>Rare — rivals will come</td></tr>
-  <tr><td>9–10</td><td>~42–35%</td><td>Legendary class — very scarce</td></tr></table>
+  <tr><td>9–10</td><td>~42–35%</td><td>Legendary class — very scarce</td></tr>
+  <tr><td>11–12</td><td>~30–25%</td><td>Top grades — extremely scarce</td></tr></table>
   <p>* With a T1 telescope. Each telescope tier adds +4%, each failure +12% (analysis), capped at 98%.</p>`},
  {id:'sector',title:'Sectors — steps into farther space',body:`<p>A <b>sector</b> is an observation region. Farther sectors hold more distant planets and higher-grade signals.</p>
   <ul><li>There are <b>sectors 1–99</b>. Unlocking requires both <b>(sector−1)×3</b> total discoveries and a <b>telescope</b> that can reach that sector.</li>
-  <li>Distance: sector 1 is within 100 ly, sector 2 is 100–1,000 ly, and sector 3 is 1,000–8,000 ly. Sector 4 starts at 8,000–24,000 ly and moves outward, capped at 60,000–120,000 ly.</li>
-  <li>Signals: the base count rises 5·6·7·8 across sectors 1–4, then stays at 8 (telescope/equipment bonuses extra, max 10). Sectors 1–3 mix observed and theoretical signals; sector 4+ is theoretical only.</li>
-  <li>Grade and reward: grade 7+ weight rises up to ×1.5 by sector 8. Rewards are paid by the actual signal grade, so higher high-grade odds raise expected rewards.</li></ul>`},
+  <li>Distance: deeper sectors hold farther planets. Sector 1 is 5–100 ly; sector 99 is 180,000–420,000 ly.</li>
+  <li>Signals: the base count is 6 in sectors 1–2 and rises to 12 in sector 99 (max 14 with telescope/equipment bonuses). Star density and limiting magnitude also change with sector and telescope.</li>
+  <li>Grade and reward: grade 7+ weight rises up to ×2.2 in deep sectors. Rewards are paid by the actual signal grade, so higher high-grade odds raise expected rewards.</li></ul>`},
  {id:'energy',title:'Observation energy and discovery chance',body:`<p><b>Observation energy</b> is the cost of a discovery attempt — it stops one captain from discovering everything by clicking forever.</p>
   <ul><li>Max 12, one attempt costs 1, regenerates <b>1 per 30 minutes</b>.</li>
   <li>Chance falls with signal grade and rises with telescope tier and accumulated failures.</li>
@@ -15692,6 +15715,11 @@ en:{title:'Expedition Guide · Glossary',sub:'What every grade and condition mea
   <li>Epic and legendary results can include a bonus rocket.</li></ul>`},
  {id:'teleport',title:'Teleport Core — instant arrival, high price',body:`<p>Use it mid-voyage to arrive instantly. First arrival is judged at the moment of use.</p>
   <p>It costs <b>30,000 credits + 1,500 data shards</b> — a long-term goal. It cannot be bought with cash; the price is the abuse limit.</p>`},
+ {id:'station',title:'Stations — up to 6 orbital bases',body:`<p>Build stations to resupply, repair, and launch from orbit. You can own up to <b>6</b>.</p><ul><li>The selected station is your launch base; a closer angle to the target grants a voyage speed bonus.</li><li>Supply is once a day; repair shortens rocket cooldown.</li><li>Tap your station icon in the scope to switch bases.</li></ul>`},
+ {id:'guild',title:'Guilds — weekly goals together',body:`<p>Join a guild or found your own. Members' discoveries and arrivals fill the weekly shared goal.</p><ul><li>Use the guild board to talk with members.</li><li>Weekly points come from discoveries and first arrivals.</li></ul>`},
+ {id:'notes',title:'Bottle notes — memos tossed into space',body:`<p>Toss a note of up to 140 characters in a bottle; another captain may fish it out and reply.</p><ul><li>Tossing and fishing have daily limits.</li><li>Report uncomfortable notes or block their senders.</li></ul>`},
+ {id:'social',title:'Profiles · follows · guestbook',body:`<p>Tap a captain's name to open their profile: discoveries, worlds held, score, and arrival wins. Follow them or sign their guestbook.</p>`},
+ {id:'notifications',title:'Notifications · settings',body:`<p>The bell icon collects arrival, race, trade, season, guild, and report updates. Tap one to jump to the related screen.</p><p>Settings change theme, font, effects, sound, and haptics, applied immediately.</p>`},
  {id:'filter',title:'Reading search and filter conditions',body:`<ul>
   <li><b>Search</b> — matches names, makers, and nicknames within the selected kind only. In the Vault “All”, it searches planet records only.</li>
   <li><b>Tier (T1–T6)</b> — propulsion type for rockets, observing power for telescopes. Higher is stronger.</li>
@@ -17499,7 +17527,7 @@ const ROAD_T={
    guestbook:'방명록',follow:'팔로우',discovery:'발견',report_status:'신고 처리',guild_join:'탐사단 합류',guild_leader:'단장 승계',system:'안내'},
   notifDefault:{arrival:'로켓이 도착했습니다.',rival:'경쟁 로켓이 항행을 시작했습니다.',trade:'거래 소식이 있습니다.',
    offer:'가격 제안 소식이 있습니다.',season:'시즌 소식이 있습니다.',guestbook:'방명록이 도착했습니다.',
-   follow:'새 팔로워가 생겼습니다.',discovery:'새 발견 기록이 있습니다.',system:'새 소식이 있습니다.'},
+   follow:'새 팔로워가 생겼습니다.',discovery:'새 발견 기록이 있습니다.',guild_join:'탐사단에 새 단원이 합류했습니다.',guild_leader:'탐사단 단장이 승계됐습니다.',report_status:'신고 처리 결과가 도착했습니다.',system:'새 소식이 있습니다.'},
   chronicle:'행성 연대기',chronicleEmpty:'아직 기록된 연대기가 없습니다. 발견과 항행이 쌓이면 여기에 남습니다.',
   chrMore:n=>`연대기 ${n}건 더 보기`,chrLess:'연대기 접기',
   chrTypes:{discovered:'최초 포착',nickname:'별칭 변경',launched:'로켓 발사',arrived_won:'선착 · 탐사권 확보',
@@ -17560,7 +17588,7 @@ const ROAD_T={
    guestbook:'Guestbook',follow:'Follow',discovery:'Discovery',report_status:'Report update',guild_join:'Guild joined',guild_leader:'Guild leader',item_sold:'Item sold',item_bought:'Item bought',system:'Notice'},
   notifDefault:{arrival:'Your rocket has arrived.',rival:'A rival rocket has launched.',trade:'Trade update.',
    offer:'Offer update.',season:'Season update.',guestbook:'New guestbook entry.',
-   follow:'You have a new follower.',discovery:'New discovery record.',system:'New update.'},
+   follow:'You have a new follower.',discovery:'New discovery record.',guild_join:'A new member joined your guild.',guild_leader:'Guild leadership has passed to you.',report_status:'Your report has been reviewed.',system:'New update.'},
   chronicle:'World chronicle',chronicleEmpty:'No chronicle yet. Discoveries and voyages will be recorded here.',
   chrMore:n=>`Show ${n} more`,chrLess:'Show less',
   chrTypes:{discovered:'First capture',nickname:'Nickname changed',launched:'Rocket launched',arrived_won:'First arrival · claim secured',
@@ -17964,7 +17992,7 @@ async function pmList(){
   await api('/api/market/planets',{method:'POST',
    body:JSON.stringify({planet_id:planetId,body_id:planetId,price_credits:price})});
   notice(S.user?.is_test
-   ?(S.lang==='ko'?'탐사권을 장터에 등록했습니다. 테스트 세션에서는 다른 체험자·실계정에게 보이지 않으며, 로그아웃하면 삭제됩니다.':'Claim listed. In a test session it is not shown to other testers or real accounts, and is deleted on logout.')
+   ?(S.lang==='ko'?'탐사권을 장터에 등록했습니다. 테스트 세계의 다른 테스트 계정이 구매할 수 있으며, 실계정에게는 보이지 않습니다. 로그아웃하거나 1시간 비활성 시 삭제됩니다.':'Claim listed. Other test accounts in the test world can buy it; real accounts cannot see it. Deleted on logout or after 1 hour idle.')
    :roadT().pmListDone);await pmRefreshAndRender();
  }catch(e){notice(roadT().pmFail+' — '+e.message);await pmRefreshAndRender()}
  S.pmBusy=null;rerenderMineView();
@@ -18014,7 +18042,8 @@ function normProfile(d,id){
   followingCount:Number(d.following??u.following_count??0),
   isFollowing:!!(d.is_following??u.is_following),
   isMe:!!(d.is_self||u.is_me||(S.user&&u.id===S.user.id)),
-  guestbook:(d.guestbook||u.guestbook||d.entries||[]).map(normGuestbook)};
+  guestbook:(d.guestbook||u.guestbook||d.entries||[]).map(normGuestbook),
+  guestbookHasMore:!!d.guestbook_has_more};
 }
 function normGuestbook(g){
  return{id:g.id,author_id:g.author_id||g.from_user_id||g.user_id||null,
@@ -18089,7 +18118,8 @@ function renderProfileModal(){
      ${statCell(rt.profScore,fmtNum(p.score))}${statCell(rt.profWon,fmtNum(p.won))}
     </div>${followBtn}
     <h3 class="road-subhead">${esc(rt.guestbook)}<span class="count">${S.lang==='ko'?'방명록':'Entries'} ${p.guestbook.length}${S.lang==='ko'?'개':''}</span></h3>
-    <div class="gb-list">${gbRows}</div>${gbForm}`;
+    <div class="gb-list">${gbRows}</div>
+    ${p.guestbookHasMore?`<button type="button" class="btn gb-more" data-gb-more ${busy?'disabled':''}>${S.lang==='ko'?'방명록 더 보기':'Load more entries'}</button>`:''}${gbForm}`;
  }
  back.innerHTML=`<div class="profile-modal">
    <button type="button" class="modal-close" data-prof-close aria-label="${esc(rt.close)}">×</button>${inner}</div>`;
@@ -18102,6 +18132,18 @@ function renderProfileModal(){
  const form=back.querySelector('#gbForm');
  if(form)form.onsubmit=e=>{e.preventDefault();postGuestbook()};
  back.querySelectorAll('[data-gb-del]').forEach(b=>b.onclick=()=>deleteGuestbook(b.dataset.gbDel));
+ const gbMore=back.querySelector('[data-gb-more]');
+ if(gbMore)gbMore.onclick=async()=>{
+  const p=S.profile?.data;if(!p||S.profile.busy)return;
+  S.profile.busy=true;renderProfileModal();
+  try{
+   const d=await api('/api/users/'+encodeURIComponent(p.id)+'?limit=50&offset='+p.guestbook.length);
+   const np=normProfile(d,p.id);
+   p.guestbook=[...p.guestbook,...np.guestbook.filter(g=>!p.guestbook.some(x=>x.id===g.id))];
+   p.guestbookHasMore=np.guestbookHasMore;
+  }catch(e){notice(e.message)}
+  S.profile.busy=false;renderProfileModal();
+ };
 }
 async function toggleFollow(){
  const p=S.profile?.data;if(!p||S.profile.busy)return;
@@ -18166,11 +18208,14 @@ function normNotif(n){
   read:!!(n.is_read??n.read??n.read_at),
   created_at:n.created_at||null};
 }
-async function loadNotifications(silent){
+async function loadNotifications(silent,more=false){
  if(!S.user){S.notifications=[];S.notifUnread=0;updateNotifBadge();return}
  try{
-  const d=await api('/api/notifications',silent?{poll:true}:{});
-  S.notifications=(d.notifications||d.items||[]).map(normNotif);
+  const off=more?S.notifications.length:0;
+  const d=await api('/api/notifications?limit=50&offset='+off,silent?{poll:true}:{});
+  const page=(d.notifications||d.items||[]).map(normNotif);
+  S.notifications=more?[...S.notifications,...page.filter(n=>!S.notifications.some(x=>x.id===n.id))]:page;
+  S.notifHasMore=!!d.has_more;
   S.notifUnread=d.unread_count??d.unread??S.notifications.filter(n=>!n.read).length;
  }catch(e){
   if(!silent)notice(roadT().notifLoadFail+' — '+e.message);
@@ -18234,7 +18279,8 @@ function renderNotifPanel(){
     <span class="notif-main"><span class="notif-type">${esc(rt.notifTypes[n.type]||n.type)}</span>
      <span class="notif-text" style="display:block">${esc(notifText(n))}</span>
      ${n.created_at?`<span class="notif-when" style="display:block">${esc(dateTimeText(new Date(n.created_at).getTime()))}</span>`:''}
-    </span><span class="notif-dot" aria-hidden="true"></span></button>`).join('')}</div>`;
+    </span><span class="notif-dot" aria-hidden="true"></span></button>`).join('')}</div>
+   ${S.notifHasMore&&f==='all'?`<button type="button" class="btn notif-more" data-notif-more>${S.lang==='ko'?'알림 더 보기':'Load more'}</button>`:''}`;
  }
  panel.innerHTML=`<div class="notif-head"><h2>${esc(rt.notif)}</h2>
    ${S.user&&S.notifUnread?`<button class="btn" data-notif-readall>${esc(rt.notifReadAll)}</button>`:''}
@@ -18245,6 +18291,8 @@ function renderNotifPanel(){
  panel.querySelectorAll('[data-notif]').forEach(b=>b.onclick=()=>openNotif(b.dataset.notif));
  panel.querySelectorAll('[data-notif-filter]').forEach(b=>b.onclick=()=>{
   S.notifFilter=b.dataset.notifFilter;renderNotifPanel()});
+ const moreBtn=panel.querySelector('[data-notif-more]');
+ if(moreBtn)moreBtn.onclick=async()=>{moreBtn.disabled=true;await loadNotifications(false,true)};
 }
 function closeNotifPanel(){
  S.notifOpen=false;
@@ -18259,10 +18307,10 @@ async function toggleNotifPanel(){
  if(S.user)await loadNotifications(false);
 }
 async function markNotifsRead(ids,all){
- if(!ids.length)return true;
+ if(!ids.length&&!all)return true;
  const prev=S.notifications.map(n=>({...n})),prevUnread=S.notifUnread;
- S.notifications.forEach(n=>{if(ids.includes(n.id))n.read=true});
- S.notifUnread=S.notifications.filter(n=>!n.read).length;
+ S.notifications.forEach(n=>{if(all||ids.includes(n.id))n.read=true});
+ S.notifUnread=all?0:S.notifications.filter(n=>!n.read).length;
  updateNotifBadge();if(S.notifOpen)renderNotifPanel();
  try{
   await api('/api/notifications/read',{method:'POST',
@@ -18284,6 +18332,9 @@ async function openNotif(id){
   openProfile(n.actor_id||n.ref_id);return;
  }
  if(n.type==='season'||n.type==='season_reward'){S.rankPeriod='week';location.hash='#/ranking';return}
+ if(n.type==='guild_join'||n.type==='guild_leader'){
+  if(location.hash==='#/guild')enterGuild();else location.hash='#/guild';return;
+ }
  if(n.type==='report_status'){
   if(S.board)S.board.openId=n.ref_id||null;
   if(location.hash==='#/board')enterBoard();else location.hash='#/board';
@@ -18782,8 +18833,8 @@ function updateAuthUI(){
  $('authDivider').textContent=ko?'또는':'or';
  $('testAuthBtn').textContent=ko?'테스트 계정으로 체험하기':'Try with a test account';
  $('testAuthNote').textContent=ko
-  ?'세션마다 별도의 “테스트 계정”이 새로 만들어집니다. 발견·소유·별명·순위는 테스트 세션 안에서만 표시되고 실계정 세계에는 남지 않으며, 로그아웃하거나 1시간 비활성 시 삭제됩니다.'
-  :'Each session gets its own “Test Account”. Discoveries, ownership, nicknames and rankings show only inside the test session, never in the real world, and are deleted on logout or after 1 hour idle.';
+  ?'세션마다 별도의 “테스트 계정”이 새로 만들어집니다. 테스트 계정끼리는 장터·탐사단·순위를 함께 쓰지만 실계정 세계와는 완전히 분리되며, 로그아웃하거나 1시간 비활성 시 삭제됩니다.'
+  :'Each session gets its own “Test Account”. Test accounts share the market, guilds and rankings with each other, fully separate from the real world, and are deleted on logout or after 1 hour idle.';
  document.querySelectorAll('#authModal [data-legal]').forEach(b=>{
   b.textContent=b.dataset.legal==='terms'?commT().legalTerms:commT().legalPrivacy});
  if(!$('googleSetupNote').hidden)$('googleSetupNote').textContent=S.lang==='ko'?'Google 로그인을 불러오지 못했습니다. 네트워크를 확인하고 다시 시도해 주세요. 테스트 계정은 바로 이용할 수 있습니다.':'Could not load Google sign-in. Check your network and retry. A test account works right away.';
@@ -19009,7 +19060,9 @@ $('authBtn').onclick=async()=>{
  if(S.user){
   const ko=S.lang==='ko';
   if(!await confirmDialog(ko?'로그아웃':'Log out',ko?(S.user?.is_test?'로그아웃하면 테스트 계정 데이터가 모두 삭제·초기화됩니다. 정말 로그아웃하시겠습니까?':'정말 로그아웃하시겠습니까?'):(S.user?.is_test?'Logging out deletes and resets all test account data. Are you sure you want to log out?':'Are you sure you want to log out?'),ko?'로그아웃':'Log out'))return;
-  try{await fetch('/api/auth/logout',{method:'POST'})}catch(e){}
+  let logoutOk=false;
+  try{const lr=await fetch('/api/auth/logout',{method:'POST'});logoutOk=lr.ok}catch(e){}
+  if(!logoutOk)notice(ko?'로그아웃 처리에 실패했습니다. 테스트 데이터가 남아 있을 수 있으니 잠시 후 다시 시도해 주세요.':'Logout failed. Test data may remain; please retry shortly.');
   S.user=null;S.wallet=null;S.summary=null;S.rank=null;S.pendingKeys={};S.enroute=[];S.mineCache=null;S.sector=1;S.signals=[];S.scanId=null;S.cosmeticsEquipped={};S.cosPreview=null;if(typeof applyCosmetics==='function')applyCosmetics({});try{localStorage.removeItem('fl-enroute')}catch(e){}
   S.eventState=null;S.eventOdds=null;S.eventGradeOdds=null;S.eventPity=null;
   S.eventHistory=[];S.eventError=null;S.daily=null;hideEventFx();
@@ -19210,7 +19263,7 @@ const COMM_T={
   todaySignup:'가입하고 기록 남기기',todayInvite:'친구 초대 보상',
   tourSkip:'건너뛰기',tourNext:'다음',tourDone:'탐사 시작',
   tour:[
-   {title:'신호를 골라 보세요',body:'망원경이 실제 외계행성의 신호를 잡았습니다. 등급이 높을수록 귀하고 보상도 큽니다. 마음에 드는 신호 카드를 눌러 보세요.'},
+   {title:'신호를 골라 보세요',body:'망원경이 실제 외계행성의 신호를 잡았습니다. 등급이 높을수록 귀하고 보상도 큽니다. 안내가 끝나면 마음에 드는 신호 카드를 누르면 조준이 시작됩니다.'},
    {title:'망원경으로 조준하세요',body:'화면을 드래그해 하늘을 둘러보고, 신호를 조준경 중심에 맞추면 조준이 고정됩니다. 휠이나 두 손가락으로 확대할 수도 있습니다.'},
    {title:'포착은 발견이 아닙니다',body:'조준이 고정되면 포착 버튼을 클릭하세요. 그다음 발견 시도를 선택해야 최초 발견자로 기록됩니다. 성공 확률과 에너지 비용이 먼저 표시됩니다.'},
    {title:'발사해서 선착하세요',body:'발견한 행성은 로켓이 먼저 도착한 탐사대가 탐사권을 가집니다. 발견자에게는 먼저 발사할 수 있는 우선 기간이 주어집니다.'},
@@ -19244,7 +19297,7 @@ const COMM_T={
   todaySignup:'Sign up & keep records',todayInvite:'Invite rewards',
   tourSkip:'Skip',tourNext:'Next',tourDone:'Start exploring',
   tour:[
-   {title:'Pick a signal',body:'Your telescope caught signals from real exoplanets. Higher grades are rarer and pay more. Tap a signal card you like.'},
+   {title:'Pick a signal',body:'Your telescope caught signals from real exoplanets. Higher grades are rarer and pay more. After this guide, tap a signal card to start aiming.'},
    {title:'Aim the telescope',body:'Drag to sweep the sky and center a signal to lock on. Scroll or pinch to zoom.'},
    {title:'Capture is not discovery',body:'Once locked, click the capture button. Then choose to attempt discovery to be recorded as first discoverer. Odds and energy cost are shown first.'},
    {title:'Launch and arrive first',body:'The claim goes to the first rocket to arrive. As discoverer, you get a priority launch window.'},
@@ -20011,33 +20064,33 @@ const LEGAL_T={
  ko:{terms:{title:'이용약관',body:`
   <h3>1. 서비스 소개</h3><p>FIRST LIGHT: GALAXY FRONTIER(이하 "서비스")는 실제 천문 관측 데이터(NASA Exoplanet Archive, HYG Database)를 기반으로 행성을 발견하고, 로켓 선착 경쟁으로 서비스 내 탐사권을 확보하는 게임입니다. 이론상 천체는 관측 분포를 따라 절차 생성되며 실측 천체와 구분해 표시합니다.</p>
   <h3>2. 탐사권의 성격</h3><p>탐사권은 서비스 안에서만 유효한 게임 내 권리입니다. 실제 천체에 대한 법적 소유권·재산권을 부여하지 않으며, 현금으로 환전할 수 없습니다. 최초 발견자 기록은 서비스 운영 기간 동안 유지됩니다.</p>
-  <h3>3. 계정</h3><p>Google 계정으로 가입할 수 있습니다. 계정 정보의 관리 책임은 이용자에게 있으며, 타인의 계정을 도용하거나 부정하게 이용해서는 안 됩니다.</p>
+  <h3>3. 계정</h3><p>실계정은 Google 로그인으로만 만들 수 있으며 이메일·비밀번호 가입은 제공하지 않습니다. 테스트 계정은 체험 전용이며 로그아웃하거나 1시간 동안 활동이 없으면 데이터가 삭제·초기화됩니다. 실계정은 게임 설정에서 직접 삭제할 수 있으며, 삭제 시 보유 자산과 개인 기록은 삭제되고 발견 연대기는 익명 탐사대장으로 남습니다. 계정 정보의 관리 책임은 이용자에게 있습니다.</p>
   <h3>4. 게임 재화와 아이템</h3><p>크레딧·데이터 조각·추진제 등 게임 재화는 서비스 안에서만 사용되며 현금 가치가 없습니다. 확률형 이벤트의 확률은 화면에 공개됩니다. 속도·성능·발견 확률은 유료로 판매하지 않습니다.</p>
   <h3>5. 금지 행위</h3><ul><li>자동화 프로그램·매크로를 이용한 부정 플레이</li><li>서버 취약점 악용, 데이터 변조 시도</li><li>욕설·혐오 표현이 포함된 별칭·방명록 작성</li><li>타인의 권리를 침해하는 행위</li></ul>
   <h3>6. 서비스 변경·중단</h3><p>운영자는 밸런스 조정, 기능 추가·변경, 점검을 위해 서비스를 일시 중단할 수 있습니다. 중대한 변경은 서비스 안에서 사전에 알립니다.</p>
-  <h3>7. 문의</h3><p>건의·버그 신고 기능으로 문의해 주세요. 신고 내용은 운영자만 확인할 수 있습니다.</p>`},
+  <h3>7. 문의</h3><p>문의: devsunset@gmail.com 또는 게임 내 건의·버그 신고 기능. 신고 내용은 운영자만 확인할 수 있습니다.</p><p>시행일: 2026년 12월 26일</p>`},
   privacy:{title:'개인정보처리방침',body:`
   <h3>1. 수집하는 정보</h3><ul><li>Google 로그인 시: Google이 제공하는 이메일, 이름, 계정 식별자 (비밀번호는 수집·저장하지 않습니다)</li><li>게임 이용 기록: 발견·항행·거래·보상 기록</li><li>신고 시: 작성 내용과 화면·기기 정보(자동 첨부)</li></ul>
   <h3>2. 이용 목적</h3><p>계정 인증, 게임 진행 저장, 순위·연대기 표시, 부정 이용 방지, 문의 응대에만 사용합니다.</p>
-  <h3>3. 보관과 파기</h3><p>계정이 유지되는 동안 보관하며, 삭제 요청 시 지체 없이 파기합니다. 로그인은 Google 계정으로만 이뤄지며 비밀번호는 수집·저장하지 않습니다.</p>
+  <h3>3. 보관과 파기</h3><p>계정이 유지되는 동안 보관하며, 설정에서 계정을 삭제하면 보유 자산과 개인 기록을 지체 없이 파기합니다(발견 연대기는 익명화). 테스트 계정 데이터는 로그아웃하거나 1시간 비활성 시 삭제됩니다. Google 사용자 데이터는 Google API 서비스 사용자 데이터 정책(Limited Use)을 따르며, 광고·판매 목적으로 사용하지 않습니다. 열람·정정·삭제·처리정지는 문의로 요청할 수 있습니다.</p>
   <h3>4. 제3자 제공</h3><p>법령에 따른 경우를 제외하고 개인정보를 제3자에게 제공하지 않습니다. 인프라는 Cloudflare와 Neon을 사용합니다.</p>
   <h3>5. 쿠키</h3><p>로그인 세션 유지용 쿠키(HttpOnly)를 사용합니다. 광고·추적 쿠키는 사용하지 않습니다.</p>
-  <h3>6. 문의</h3><p>개인정보 관련 문의는 건의·버그 신고로 접수해 주세요.</p>`}},
+  <h3>6. 문의</h3><p>개인정보 관련 문의: devsunset@gmail.com 또는 건의·버그 신고.</p><p>시행일: 2026년 12월 26일</p>`}},
  en:{terms:{title:'Terms of Service',body:`
   <h3>1. The Service</h3><p>FIRST LIGHT: GALAXY FRONTIER is a game where you discover planets from real astronomical data (NASA Exoplanet Archive, HYG Database) and secure in-service exploration claims through rocket races. Theoretical bodies are procedurally generated from observed distributions and are always labeled as such.</p>
   <h3>2. Nature of Claims</h3><p>Claims are in-service game rights only. They grant no legal ownership of real celestial bodies and cannot be exchanged for cash. First-discoverer records persist for the life of the service.</p>
-  <h3>3. Accounts</h3><p>Sign-in is with a Google account only; we never collect or store passwords. You are responsible for keeping your Google account secure.</p>
+  <h3>3. Accounts</h3><p>Real accounts use Google sign-in only; there is no email/password signup and we never collect or store passwords. Test accounts are for trial only and their data is deleted on logout or after 1 hour idle. You can delete your real account in Settings; assets and personal records are removed and discovery chronicles are anonymized.</p>
   <h3>4. Game Currency and Items</h3><p>Credits, data shards, and propellant have no cash value. Random-event odds are disclosed in-game. Speed, performance, and discovery odds are never sold.</p>
   <h3>5. Prohibited Conduct</h3><ul><li>Automation or macros for unfair play</li><li>Exploiting vulnerabilities or tampering with data</li><li>Abusive nicknames or guestbook messages</li><li>Infringing others' rights</li></ul>
   <h3>6. Changes</h3><p>We may adjust balance, add or change features, or pause the service for maintenance, with notice in-game for major changes.</p>
-  <h3>7. Contact</h3><p>Use the feedback/bug report feature. Reports are visible only to the operator.</p>`},
+  <h3>7. Contact</h3><p>Contact devsunset@gmail.com or use the in-game feedback/bug report. Reports are visible only to the operator.</p><p>Effective: December 26, 2026</p>`},
   privacy:{title:'Privacy Policy',body:`
   <h3>1. What We Collect</h3><ul><li>Google sign-in: email, name, and account identifier from Google (passwords are never collected or stored)</li><li>Gameplay records: discoveries, voyages, trades, rewards</li><li>Reports: your message plus attached screen/device info</li></ul>
   <h3>2. Purpose</h3><p>Authentication, saving progress, rankings and chronicles, abuse prevention, and support only.</p>
-  <h3>3. Retention</h3><p>Kept while your account exists and deleted on request. Sign-in is Google-only; passwords are never collected or stored.</p>
+  <h3>3. Retention</h3><p>Kept while your account exists; deleting your account in Settings removes assets and personal records without delay (chronicles are anonymized). Test-account data is deleted on logout or after 1 hour idle. Google user data follows the Google API Services User Data Policy (Limited Use) and is never used for advertising or sale. You may request access, correction, deletion, or restriction via contact.</p>
   <h3>4. Third Parties</h3><p>We do not sell or share personal data except as required by law. Infrastructure runs on Cloudflare and Neon.</p>
   <h3>5. Cookies</h3><p>We use an HttpOnly session cookie only. No advertising or tracking cookies.</p>
-  <h3>6. Contact</h3><p>Use the feedback/bug report feature for privacy inquiries.</p>`}}};
+  <h3>6. Contact</h3><p>Privacy inquiries: devsunset@gmail.com or the feedback/bug report.</p><p>Effective: December 26, 2026</p>`}}};
 function openLegal(kind){
  const doc=(LEGAL_T[S.lang]||LEGAL_T.ko)[kind];if(!doc)return;
  const back=ensureHelpModal();
@@ -20102,7 +20155,6 @@ function renderTourStep(){
    <div class="tour-step">FIRST LIGHT · ${tourStep+1} / ${steps.length}</div>
    <h2 id="tourTitle">${esc(step.title)}</h2><p>${esc(step.body)}</p>
    <div class="tour-dots">${steps.map((_,i)=>`<i class="${i===tourStep?'on':''}"></i>`).join('')}</div>
-   <div class="tour-progress" aria-hidden="true"><i style="width:${Math.round((tourStep+1)/steps.length*100)}%"></i></div>
    <div class="tour-actions">
     ${tourStep>0?`<button type="button" class="tour-skip" id="tourPrev">${S.lang==='ko'?'이전':'Back'}</button>`:''}
     <button type="button" class="tour-skip" id="tourSkip">${esc(c.tourSkip)}</button>
@@ -20135,12 +20187,16 @@ function positionTour(){
   return;
  }
  const el=tourTargetEl(tourStep);
- /* 대상이 화면 밖에 있으면 먼저 보이게 스크롤한 뒤 다시 잰다 */
- if(el){
+ /* 대상이 카드에 가리지 않게 화면 위쪽 영역으로 스크롤한 뒤 다시 잰다 */
+ if(el&&!positionTour._scrolled){
   const r0=el.getBoundingClientRect();
-  if(r0.bottom<70||r0.top>innerHeight-70){
-   el.scrollIntoView({block:'nearest',behavior:REDUCED?'auto':'smooth'});
-   setTimeout(positionTour,420);return;
+  const cardH0=$('tourCard')?.offsetHeight||260;
+  const limit=innerHeight-cardH0-36;
+  if(r0.bottom>limit||r0.top<64){
+   positionTour._scrolled=true;
+   const dy=r0.top-Math.max(72,Math.min(limit-r0.height,innerHeight*0.32));
+   scrollBy({top:dy,behavior:REDUCED?'auto':'smooth'});
+   setTimeout(()=>{positionTour._scrolled=false;positionTour()},REDUCED?60:460);return;
   }
  }
  const vw=innerWidth,vh=innerHeight;
@@ -20153,8 +20209,11 @@ function positionTour(){
  if(dim)dim.style.background=rect?'transparent':'rgba(2,4,8,.72)';
  if(rect){
   const pad=8;
-  spot.style.left=(rect.left-pad)+'px';spot.style.top=(rect.top-pad)+'px';
-  spot.style.width=(rect.width+pad*2)+'px';spot.style.height=(rect.height+pad*2)+'px';
+  const top=Math.max(4,rect.top-pad),bottom=Math.min(vh-4,rect.bottom+pad);
+  const leftS=Math.max(4,rect.left-pad),rightS=Math.min(vw-4,rect.right+pad);
+  spot.style.left=leftS+'px';spot.style.top=top+'px';
+  spot.style.width=Math.max(0,rightS-leftS)+'px';
+  spot.style.height=Math.max(0,bottom-top)+'px';
   spot.style.opacity='1';
  }else{
   spot.style.opacity='0';spot.style.width='0';spot.style.height='0';
@@ -20176,7 +20235,7 @@ function positionTour(){
  }else if(rect.top-cardH-24>0){
   left=clamp(rect.left+rect.width/2-cardW/2,12,vw-cardW-12);top=rect.top-cardH-18;
  }else{
-  left=(vw-cardW)/2;top=clamp(vh-cardH-90,70,vh-cardH-16);
+  left=(vw-cardW)/2;top=clamp(vh-cardH-16,70,vh-cardH-16);
  }
  card.style.left=left+'px';card.style.top=top+'px';
 }
@@ -20577,7 +20636,7 @@ function renderNotes(){
  el.querySelectorAll('[data-note-report]').forEach(b=>b.onclick=async()=>{
   if(b.disabled)return;b.disabled=true;
   try{await api(`/api/notes/${b.dataset.noteReport}/report`,{method:'POST',body:'{}'});
-   b.textContent=c.reported;notice(c.reported)}
+   notice(c.reported);S.notesData=await api('/api/notes');renderNotes()}
   catch(e){notice(e.message);b.disabled=false}
  });
  el.querySelectorAll('[data-note-block]').forEach(b=>b.onclick=async()=>{
@@ -21042,7 +21101,7 @@ function renderGuild(){
  const mineHTML=d.mine?`<div class="guild-leave-row"><b>${esc(mineGuildName||c.guildMine)}</b>
    <button type="button" class="btn" data-guild-leave ${S.guildBusy?'disabled':''}>${esc(c.guildLeave)}</button></div>
   <div class="card-grid">${(d.mine.members||[]).map(m=>`<article class="gcard" style="padding:14px">
-    <b>${esc(m.name)}</b>${m.role==='leader'?` <span class="badge ready">${esc(c.guildLeader)}</span>`:''}
+    <b>${userLinkHTML(m.user_id||m.id,m.name)}</b>${m.role==='leader'?` <span class="badge ready">${esc(c.guildLeader)}</span>`:''}
     <div class="note">${esc(c.guildScore)} ${fmtNum(m.weekly_points)} ${esc(c.pts)}</div></article>`).join('')}</div>
   <form id="guildPostForm" novalidate style="display:flex;gap:8px;margin:14px 0;flex-wrap:wrap">
    <input id="guildPostInput" maxlength="2000" data-grapheme-max="500" placeholder="${esc(c.guildPostPh)}" value="${esc(S.guildPostDraft||'')}"
@@ -21050,7 +21109,7 @@ function renderGuild(){
    <button type="submit" class="btn" ${S.guildBusy?'disabled':''}>${esc(c.guildPost)}</button>
   </form>
   ${(d.mine.posts||[]).length?`<div style="display:grid;gap:8px">${d.mine.posts.map(p=>`<article class="gcard" style="padding:12px 16px">
-    <b>${esc(p.author_name)}</b> <span class="note">${esc(new Date(p.created_at).toLocaleString(S.lang==='ko'?'ko-KR':'en-US'))}</span>
+    <b>${userLinkHTML(p.author_id,p.author_name)}</b> <span class="note">${esc(new Date(p.created_at).toLocaleString(S.lang==='ko'?'ko-KR':'en-US'))}</span>
     ${S.user&&(p.author_id===S.user.id||d.mine.role==='leader')?`<button type="button" class="btn" data-guild-post-del="${p.id}" style="float:right" aria-label="${esc(c.guildPostDelete)}" title="${esc(c.guildPostDelete)}">✕</button>`:''}
     <div style="margin-top:6px;white-space:pre-wrap">${esc(p.body)}</div></article>`).join('')}</div>`:`<div class="empty"><p>${esc(c.guildNoPosts)}</p></div>`}`
   :S.user?`<form id="guildCreateForm" novalidate class="gcard" style="padding:16px;display:grid;gap:10px">
@@ -21146,6 +21205,7 @@ function renderGuild(){
    S.guildPostDraft='';notice(c.guildPosted);await loadGuilds();
   }catch(err){notice(err.message)}S.guildBusy=false;renderGuild()};}
  el.querySelectorAll('[data-guild-post-del]').forEach(b=>{b.onclick=async()=>{
+  if(!await confirmDialog(c.guildPostDelete,S.lang==='ko'?'이 게시글을 삭제하시겠습니까?':'Delete this post?',c.guildPostDelete))return;
   try{await api(`/api/guilds/posts/${b.dataset.guildPostDel}`,{method:'DELETE'});
    await loadGuilds();renderGuild();
   }catch(e){notice(e.message)}}});
@@ -21210,11 +21270,14 @@ function setBootProgress(p){
  $('offlineClose').onclick=()=>{offlineDismissed=true;updateOfflineUI()};
  if(storedRefCode()&&!S.user)setTimeout(()=>notice(commT().refWelcome('FIRST LIGHT')),1200);
  /* 행성 데이터와 로그인 복원을 병렬로 받아 로딩 시간을 줄인다 */
- const planetsP=fetch('data/planets.json').then(r=>r.json())
+ const planetsP=Promise.race([fetch('data/planets.json').then(r=>r.json()),
+   new Promise((_,rej)=>setTimeout(()=>rej(new Error('planets timeout')),10000))])
   .then(d=>{S.guestPool=d.planets;setBootProgress(.55)})
   .catch(()=>{
+   S.guestPool=S.guestPool||[];
    $('view-hunt').innerHTML=`<div class="hunt-grid"><div class="hunt-panel">
-    <p class="desc">data/planets.json load failed — serve over HTTP.</p></div></div>`;
+    <p class="desc">${S.lang==='ko'?'행성 데이터를 불러오지 못했습니다. 새로고침해 주세요.':'Could not load planet data. Please refresh.'}</p>
+    <button type="button" class="btn gold" onclick="location.reload()">${S.lang==='ko'?'새로고침':'Refresh'}</button></div></div>`;
   });
  const meP=Promise.race([api('/api/auth/me').catch(()=>null),new Promise(r=>setTimeout(()=>r(null),8000))]);
  /* 로그아웃 상태면 로그인 모달이 열리기 전에 Google 버튼을 미리 준비한다 */
@@ -21537,12 +21600,8 @@ function b5SettingsInject(){
   notice(b5t('설정이 적용됐습니다','Setting applied'));});
 }
 new MutationObserver(()=>b5SettingsInject()).observe(document.body,{childList:true,subtree:true});
-/* 튜토리얼 행동 힌트 */
-new MutationObserver(()=>{const tour=$('tourRoot');
- if(tour&&tour.classList.contains('on')&&!tour.querySelector('.b5-tour-hint')){
-  const d=document.createElement('div');d.className='b5-tour-hint b5-chip';
-  d.textContent=b5t('직접 드래그해 하늘을 돌려보세요','Try dragging to rotate the sky');
-  tour.appendChild(d);}}).observe(document.body,{childList:true,subtree:true,attributes:true});
+/* 튜토리얼 힌트 칩 제거: 위치 없이 헤더 위에 겹쳐 뜨고 단계와도 맞지 않았다.
+   드래그 안내는 2단계 본문이 이미 설명한다. */
 /* 공유: Web Share API 우선 */
 document.addEventListener('click',async e=>{
  const btn=e.target.closest('[data-share],.share-btn');if(!btn||!navigator.share)return;

@@ -1175,7 +1175,7 @@ check('초대 코드: 형식·정규화·보상표', () => {
 });
 check('설정 정제: 음악·햅틱 불리언 통과', () => {
   assert.deepEqual(sanitizeSettings({ music: true, haptics: false }),
-    { music: true, haptics: false });
+    { haptics: false });
   assert.deepEqual(sanitizeSettings({ music: 'yes', haptics: 1 }), {});
 });
 check('상점·초대 스키마 멱등', () => {
@@ -1379,7 +1379,7 @@ check('스키마: 강화·탐사단·복귀 컬럼 멱등', () => {
 });
 
 check('REVIEW100: 볼륨 설정 검증', () => {
-  assert.deepEqual(sanitizeSettings({ sfxVol: 40, musicVol: 0 }), { sfxVol: 40, musicVol: 0 });
+  assert.deepEqual(sanitizeSettings({ sfxVol: 40, musicVol: 0 }), { sfxVol: 40 });
   assert.deepEqual(sanitizeSettings({ sfxVol: 101, musicVol: -1 }), {});
   assert.deepEqual(sanitizeSettings({ sfxVol: '50' }), { sfxVol: 50 });
 });
@@ -1870,24 +1870,24 @@ check('최종 검증: 테스트 세션 격리·태블릿 계정명·EN 라벨·a
   const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
   const index = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
   const tid = '00000000-0000-4000-8000-0000000000aa';
-  // 순위: 테스트 세션은 자기 행만, 실계정은 실월드 전체
-  assert.ok(leaderboardScopeSql({ id: tid, email: 't@test.first-light.invalid' })
-    .includes(`p.id = '${tid}'`));
+  // 순위: 테스트 세계는 테스트 계정끼리 공유, 실계정 세계와만 분리
+  assert.ok(!leaderboardScopeSql({ id: tid, email: 't@test.first-light.invalid' })
+    .includes('p.id ='));
   assert.ok(!leaderboardScopeSql({ id: tid, email: 'a@example.com' }).includes('p.id ='));
   assert.ok(!leaderboardScopeSql(null).includes('p.id ='));
-  // 장터: 테스트 공유 목록 차단, 내 매물·실계정은 그대로
-  assert.ok(testSessionMarketScope(true, false).includes('false'));
+  // 장터: 테스트 계정끼리 매물 공유 (실계정과는 sameWorldSql로 분리)
+  assert.equal(testSessionMarketScope(true, false), '');
   assert.equal(testSessionMarketScope(true, true), '');
   assert.equal(testSessionMarketScope(false, false), '');
   const pm = planetMarketListQuery(21, 0, { isTest: true, viewerId: tid });
-  assert.ok(pm.query.includes('false /* test session isolation */'));
+  assert.ok(!pm.query.includes('test session isolation'));
   const pmMine = planetMarketListQuery(21, 0, { isTest: true, viewerId: tid, mineOnly: true });
   assert.ok(!pmMine.query.includes('test session isolation'));
   const st = stationListQuery('', 'recent', '', true, tid);
   assert.ok(st.text.includes('st.owner_id = $3'));
   assert.deepEqual(st.params, [null, null, tid]);
   assert.ok(!stationListQuery('', 'recent', '', false, tid).text.includes('st.owner_id = $3'));
-  assert.ok(worker.includes('vm.guild_id = g.id AND vm.user_id = $2'));
+  assert.ok(!worker.includes('vm.guild_id = g.id AND vm.user_id = $2'));
   assert.ok(worker.includes('shouldRunTestCleanup(Date.now(), lastTestCleanupAt)'));
   // CSS 최종 보정 블록이 뒤쪽 규칙보다 뒤에 있다
   const finalCss = index.indexOf('최종 검증 보정 (2026-12-26)');
@@ -2044,15 +2044,15 @@ check('전 기능 라이브 테스트 결함 회귀 방지', () => {
   // 테스트 카운터 일관성 (summary/도감/업적/패스/발견 목록)
   assert.ok(worker.includes("reason = 'test_launch')) AS missions_count"));
   assert.ok(worker.includes("l.reason = 'test_discover'"));
-  assert.ok(worker.includes('test_mode: true,\n      })),\n      next_cursor: null'));
+  assert.ok(worker.includes('next_cursor, server_time: serverTime'));
   // 강화 비UUID 400, 설정 병합, 편지 읽음 404, 방명록 GET
   assert.ok(worker.includes('rockets\\/([^/]+)\\/enhance'));
   assert.ok(worker.includes('...sanitizeSettings(parseJsonObject(existingRows[0]?.settings))'));
   assert.ok(worker.includes("'note_not_found'"));
   assert.ok(worker.includes("method === 'GET' && userGuestbookMatch"));
-  // 세션 격리 직접 ID 우회 차단
-  assert.ok(worker.includes('seller[0].seller_id !== user.id'));
-  assert.ok(worker.includes('rows0[0].seller_id !== user.id'));
+  // 테스트 세계 공유, 실계정 세계와는 이메일 월드 검사로 분리
+  assert.ok(worker.includes('isTestAccountEmail(seller[0].email) !== isTestUser(user)'));
+  assert.ok(worker.includes('isTestAccountEmail(rows0[0].email) !== isTestUser(user)'));
 });
 
 check('QA P2/P3 잔여 회귀 방지', () => {
@@ -2089,7 +2089,7 @@ check('QA P2/P3 잔여 회귀 방지', () => {
   assert.ok(index.includes('#view-station .station-dot>*{pointer-events:none}'));
   assert.ok(index.includes('max-width:min(216px,68vw)'));
   // 테스트 세션 장터 등록 문구는 격리 사실을 알린다
-  assert.ok(index.includes('테스트 세션에서는 다른 체험자·실계정에게 보이지 않으며'));
+  assert.ok(index.includes('테스트 세계의 다른 테스트 계정이 구매할 수 있으며'));
 });
 
 check('전수 재검토: 입력 검증 (NUL/제어/RLO/제로폭/이모지/소수/타입)', () => {
@@ -2181,6 +2181,30 @@ check('로그인: X 닫기 — 모달 display는 .on일 때만 flex', () => {
   // X 핸들러와 필수 게이트에서 X 숨김은 그대로 유지
   assert.ok(index.includes("$('authClose').onclick=()=>{if(authRequired&&!S.user)return;closeAuth()}"));
   assert.ok(index.includes('#authModal.required #authClose{display:none}'));
+});
+
+check('최종 베타: 정리 SQL 괄호·UUID 캐스트·테스트 세계 공유·튜토리얼', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  const index = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  for (const q of testAccountCleanupQueries({})) {
+    const open = (q.query.match(/\(/g) || []).length;
+    const close = (q.query.match(/\)/g) || []).length;
+    assert.equal(open, close, q.query.slice(0, 80));
+  }
+  assert.ok(worker.includes("hashtext('refine:' || $1::uuid::text)"));
+  assert.ok(worker.includes("'test-nickname:' || l.user_id::text"));
+  assert.ok(worker.includes('runTestPlanetTrade'));
+  assert.ok(worker.includes("body.all === true"));
+  assert.ok(worker.includes('ur.enhance_level'));
+  assert.ok(worker.includes('rocket_listed'));
+  assert.ok(index.includes('.confirm-back{z-index:260!important}'));
+  assert.ok(index.includes('.tour-card{background:linear-gradient(160deg,#1c2739'));
+  assert.ok(!index.includes('b5-tour-hint'));
+  assert.ok(!index.includes('class="tour-progress"'));
+  assert.ok(index.includes('data-notif-more'));
+  assert.ok(index.includes('data-gb-more'));
+  assert.ok(index.includes('guild_join'));
+  assert.ok(!index.includes('다른 체험자·실계정에게 보이지 않으며'));
 });
 
 console.log(`${passed} checks passed`);
