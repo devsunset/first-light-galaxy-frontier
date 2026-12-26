@@ -20122,6 +20122,7 @@ function tourTargetEl(i){
  const sel=TOUR_TARGETS[i];
  let el=sel?document.querySelector(sel):null;
  if(el&&el.offsetParent===null&&getComputedStyle(el).position!=='fixed')el=null;
+ if(!el&&i===2)el=document.querySelector('.scope-wrap');
  if(!el&&i>=3)el=document.querySelector('#tabbar')?.offsetParent?$('tabbar'):$('mainNav');
  return el;
 }
@@ -20133,7 +20134,7 @@ function startTour(force=false){
   if(skippedAt&&Date.now()-skippedAt<3*86400000)return; // 건너뛴 경우 3일 뒤 다시 안내
  }catch(e){}}
  if(S.route!=='hunt'){location.hash='#/hunt'}
- tourStep=0;
+ tourStep=0;positionTour._scrollStep=-1;
  const root=$('tourRoot');root.classList.add('on');
  renderTourStep();
 }
@@ -20163,11 +20164,11 @@ function renderTourStep(){
  $('tourSkip').onclick=()=>endTour(false);
  const prev=$('tourPrev');if(prev)prev.onclick=()=>{tourStep--;renderTourStep()};
  $('tourNext').onclick=()=>{sfx('click');tourStep++;renderTourStep()};
- positionTour();
+ positionTour._scrollStep=-1;positionTour();
  requestAnimationFrame(()=>$('tourNext')?.focus({preventScroll:true}));
 }
 addEventListener('resize',()=>{if(tourStep>=0)positionTour()});
-addEventListener('scroll',()=>{if(tourStep>=0&&tourStep<3)positionTour()},{passive:true});
+addEventListener('scroll',()=>{if(tourStep>=0&&tourStep<3&&!positionTour._scrolling)positionTour()},{passive:true,capture:true});
 function positionTour(){
  if(tourStep<0)return;
  const spot=$('tourSpot'),card=$('tourCard');if(!spot||!card)return;
@@ -20187,16 +20188,26 @@ function positionTour(){
   return;
  }
  const el=tourTargetEl(tourStep);
- /* 대상이 카드에 가리지 않게 화면 위쪽 영역으로 스크롤한 뒤 다시 잰다 */
- if(el&&!positionTour._scrolled){
+ /* 대상이 카드에 가리지 않게 화면 위쪽 영역으로 스크롤한 뒤 다시 잰다.
+    탐사 화면은 window가 아니라 .view/.hunt-panel 내부가 스크롤되므로
+    실제 스크롤 조상을 굴려야 한다. window만 굴리면 대상이 영원히
+    화면 밖에 남아 카드가 좌표 없이 좌측 상단(0,0)에 붙었다.
+    단계당 한 번만 시도하고, 실패해도 아래에서 카드를 반드시 배치한다. */
+ if(el&&positionTour._scrollStep!==tourStep){
   const r0=el.getBoundingClientRect();
   const cardH0=$('tourCard')?.offsetHeight||260;
   const limit=innerHeight-cardH0-36;
   if(r0.bottom>limit||r0.top<64){
-   positionTour._scrolled=true;
+   positionTour._scrollStep=tourStep;
    const dy=r0.top-Math.max(72,Math.min(limit-r0.height,innerHeight*0.32));
-   scrollBy({top:dy,behavior:REDUCED?'auto':'smooth'});
-   setTimeout(()=>{positionTour._scrolled=false;positionTour()},REDUCED?60:460);return;
+   let scroller=null;
+   for(let n=el.parentElement;n&&n!==document.body;n=n.parentElement){
+    const oy=getComputedStyle(n).overflowY;
+    if((oy==='auto'||oy==='scroll')&&n.scrollHeight>n.clientHeight+4){scroller=n;break}
+   }
+   positionTour._scrolling=true;
+   (scroller||window).scrollBy({top:dy,behavior:REDUCED?'auto':'smooth'});
+   setTimeout(()=>{positionTour._scrolling=false;positionTour()},REDUCED?60:480);
   }
  }
  const vw=innerWidth,vh=innerHeight;
