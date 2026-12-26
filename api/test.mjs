@@ -2260,4 +2260,33 @@ check('로딩 재시작 방지: SW 업데이트가 페이지를 새로고침하�
   assert.ok(sw.includes("fetch(req, { cache: 'no-store' })"));
 });
 
+check('진짜 마지막 베타: 전초기지 수령·테스트 전초기지·탐사권 정리·UI 잔존', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 전초기지 수령: pay CTE는 credits만 반환하므로 id 참조 시 42703으로 항상 500
+  assert.ok(!worker.includes('(SELECT id FROM pay)'));
+  assert.ok(worker.includes('NOT EXISTS (SELECT 1 FROM pay)'));
+  // 테스트 세계 전초기지: claims를 건드리지 않고 test_outpost에 보관
+  assert.ok(worker.includes('testOutpostRow'));
+  assert.ok(worker.includes("'test-outpost:'"));
+  // 테스트 탐사권 거래: 옛 매물/제안 정리 + 시세 기록 + 로열티
+  assert.ok(worker.includes('clean_lst'));
+  assert.ok(worker.includes('clean_off'));
+  assert.ok(worker.includes('INSERT INTO planet_trades'));
+  assert.ok(worker.includes('royalty_credits: royalty'));
+  assert.ok(!worker.includes('discoverer_bonus: false'));
+  assert.ok(worker.includes('discovererBonus > 1'));
+  // 카탈로그 tier 필터·장착 메시지 순서·강화 키 사용자 스코프·정거장 단계 가드
+  assert.ok(worker.includes('CATALOG_RARITIES[f.tier - 1]'));
+  assert.ok(worker.includes('int(mine[0].quantity) >= v.quantity'));
+  assert.ok(worker.includes('`enhance:${user.id}:${rawKey}`'));
+  assert.ok(worker.includes('expected_level'));
+  assert.ok(html.includes('expected_level:mine.level'));
+  // UI 잔존
+  assert.ok(html.includes('.gb-row .gb-body{word-break:break-word;overflow-wrap:anywhere}'));
+  assert.ok(html.includes('.b5-pref-row input[type="checkbox"]:checked'));
+  assert.ok(html.includes("gap===1?'point':'points'"));
+  assert.ok(html.includes('sec.scrollIntoView'));
+});
+
 console.log(`${passed} checks passed`);

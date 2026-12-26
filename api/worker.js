@@ -2728,10 +2728,11 @@ async function handleEventDraw(request, env) {
   const body = await readJson(request);
   const source = body.source === 'free' ? 'free' : body.source === 'ticket' ? 'ticket' : null;
   if (!source) throw new HttpError(400, 'bad_source', "source는 'ticket' 또는 'free'여야 합니다.");
-  const key = body.idempotency_key;
-  if (!validIdempotencyKey(key)) {
+  const rawKey = body.idempotency_key;
+  if (!validIdempotencyKey(rawKey)) {
     throw new HttpError(400, 'bad_request', 'idempotency_key가 필요합니다.');
   }
+  const key = `enhance:${user.id}:${rawKey}`;
   const today = new Date().toISOString().slice(0, 10);
 
   // 동시 추첨으로 천장이 바뀌면(pity_changed) 새 상태로 재추첨한다 (최대 3회)
@@ -3582,6 +3583,14 @@ async function planetDetail(env, bodyId, viewerId, viewerIsTest = false) {
         r.claim_status = 'claimed';
         r.claimed_at = arrived.eta_at;
         r.first_arrival_name = mine[0]?.captain_name || null;
+        const stRows = await sql(env,
+          `SELECT payload FROM reward_grants
+            WHERE idempotency_key = 'test-outpost:' || $2::uuid::text || ':' || $1::uuid::text`,
+          [bodyId, viewerId]).catch(() => []);
+        const st = parseJsonObject(stRows[0]?.payload);
+        r.outpost_level = int(st.level) ?? 0;
+        r.outpost_theme = st.theme || 'aurora';
+        r.outpost_collected_at = st.collected_at || null;
       }
     }
   }
@@ -3641,7 +3650,10 @@ async function planetDetail(env, bodyId, viewerId, viewerIsTest = false) {
       nickname: r.nickname, nickname_by: r.nickname ? r.discoverer_name : null,
       is_owner: !!viewerId && viewerId === r.owner_id,
       outpost: r.owner_id ? outpostOut(r, Date.now(), await collectibleBonusFor(env, r.owner_id),
-        await outpostCtx(env, r.owner_id, r.rarity_score)) : null,
+        viewerIsTest && r.owner_id === viewerId
+          ? { outpostCount: await testOutpostCount(env, viewerId),
+              signalGrade: signalGrade(r.rarity_score) }
+          : await outpostCtx(env, r.owner_id, r.rarity_score)) : null,
       owner_title: titleOut(r.owner_title_id),
     },
     enroute: [...testEnroute, ...enroute.map(m => ({
@@ -4517,7 +4529,7 @@ async function handleItemMarketCreate(request, env) {
        LEFT JOIN inventory i ON i.item_id = d.id AND i.user_id = $2::uuid
        WHERE d.id = $1::text`, [v.itemId, user.id]);
     if (!mine.length) throw new HttpError(404, 'item_not_found', '아이템을 찾을 수 없습니다.');
-    if (mine[0].equipped && int(mine[0].quantity) - v.quantity < 1) {
+    if (mine[0].equipped && int(mine[0].quantity) >= v.quantity && int(mine[0].quantity) - v.quantity < 1) {
       throw new HttpError(409, 'equipped_item',
         '장착 중인 아이템은 마지막 1개를 등록할 수 없습니다. 장착을 해제하거나 여분만 등록해 주세요.');
     }
@@ -4821,7 +4833,7 @@ async function handleLaunch(request, env) {
           formula_version: FORMULA_VERSION, training_boost: !!pl.training_boost,
           test_mode: true },
         training_boost: !!pl.training_boost, test_mode: true, deduplicated: true,
-        rank: null, rivals_enroute: 0, discoverer_bonus: false,
+        rank: null, rivals_enroute: 0, discoverer_bonus: discovererBonus > 1,
         voyage_sec: pl.duration_seconds, planet_grade: planetGrade,
         tickets_spent: pl.ticket_cost ?? ticketCost,
         message: '테스트 세션 안에서만 표시되며 실계정 세계의 소유 기록에는 남지 않습니다. 로그아웃하거나 1시간 비활성 시 삭제됩니다.',
@@ -4939,7 +4951,7 @@ async function handleLaunch(request, env) {
         duration_seconds: durationSec, propellant_cost: cost,
         formula_version: FORMULA_VERSION, training_boost: trainingBoost, test_mode: true },
       training_boost: trainingBoost, test_mode: true,
-      rank: null, rivals_enroute: 0, discoverer_bonus: false,
+      rank: null, rivals_enroute: 0, discoverer_bonus: discovererBonus > 1,
       voyage_event: voyage.event, launch_site: launchSite,
       station: station ? { id: station.id, name: station.name, level: station.level,
         speed_factor: stationFactor,
@@ -6784,16 +6796,95 @@ async function ownedClaimRow(env, userId, bodyId) {
     throw new HttpError(403, 'not_owner', '탐사권 보유자만 전초기지를 개발할 수 있습니다.');
   return rows[0];
 }
+
+/** 테스트 세계 전초기지 상태는 reward_grants(test_outpost)에 보관한다.
+ *  실 claims를 건드리면 실세계 소유와 섞이므로 절대 claims에 쓰지 않는다. */
+async function testOutpostRow(env, user, bodyId) {
+  if (!UUID_RE.test(bodyId)) {
+    throw new HttpError(403, 'not_owner', '탐사권 보유자만 전초기지를 개발할 수 있습니다.');
+  }
+  const rows = await sql(env,
+    `SELECT b.rarity_score,
+            EXISTS (SELECT 1 FROM reward_grants
+                     WHERE user_id = $2 AND source = 'test_launch'
+                       AND payload->>'body_id' = $1::uuid::text
+                       AND (payload->>'eta_at')::timestamptz <= now()) AS owned,
+            (SELECT payload FROM reward_grants
+              WHERE idempotency_key = 'test-outpost:' || $2::uuid::text || ':' || $1::uuid::text)
+              AS state
+       FROM celestial_bodies b WHERE b.id = $1`, [bodyId, user.id]);
+  if (!rows.length || !rows[0].owned) {
+    throw new HttpError(403, 'not_owner', '탐사권 보유자만 전초기지를 개발할 수 있습니다.');
+  }
+  const st = parseJsonObject(rows[0].state);
+  return { body_id: bodyId, owner_id: user.id,
+           outpost_level: int(st.level) ?? 0,
+           outpost_theme: st.theme || 'aurora',
+           outpost_collected_at: st.collected_at || null,
+           rarity_score: rows[0].rarity_score, _test: true };
+}
+async function saveTestOutpost(env, user, bodyId, state) {
+  await sql(env,
+    `INSERT INTO reward_grants (user_id, source, payload, idempotency_key, applied_at)
+     VALUES ($1, 'test_outpost', $2::jsonb, $3, now())
+     ON CONFLICT (idempotency_key) DO UPDATE SET payload = EXCLUDED.payload`,
+    [user.id, JSON.stringify(state), `test-outpost:${user.id}:${bodyId}`]);
+}
+async function testOutpostCount(env, userId) {
+  const rows = await sql(env,
+    `SELECT count(*)::int AS n FROM reward_grants
+      WHERE user_id = $1 AND source = 'test_outpost'
+        AND COALESCE((payload->>'level')::int, 0) > 0`, [userId]).catch(() => [{ n: 1 }]);
+  return Math.max(1, int(rows[0]?.n) ?? 1);
+}
 async function handleOutpostUpgrade(request, env, bodyId) {
   const user = await requireUser(request, env);
   rateLimit('outpost:' + user.id, 60, 3600_000);
-  const row = await ownedClaimRow(env, user.id, bodyId);
+  const row = isTestUser(user) ? await testOutpostRow(env, user, bodyId)
+                               : await ownedClaimRow(env, user.id, bodyId);
   const level = int(row.outpost_level) ?? 0;
   const next = OUTPOST_LEVELS[level + 1];
   if (!next) throw new HttpError(409, 'outpost_max', '이미 최고 단계입니다.');
   const cost = next.upgrade;
   const bonusPct = await collectibleBonusFor(env, user.id);
-  const ctx = await outpostCtx(env, user.id, row.rarity_score);
+  const ctx = row._test
+    ? { outpostCount: await testOutpostCount(env, user.id),
+        signalGrade: signalGrade(row.rarity_score) }
+    : await outpostCtx(env, user.id, row.rarity_score);
+  if (row._test) {
+    let auto = { credits: 0, data_shards: 0, hours: 0 };
+    if (level > 0 && row.outpost_collected_at) {
+      auto = outpostAccrued(level, new Date(row.outpost_collected_at).getTime(),
+        Date.now(), bonusPct, ctx);
+    }
+    const paid = await sql(env,
+      `WITH ded AS (
+         UPDATE wallets SET credits = credits - $2 + $4,
+                            data_shards = data_shards - $3 + $5, updated_at = now()
+          WHERE user_id = $1 AND credits >= $2 AND data_shards >= $3
+          RETURNING user_id
+       ), led AS (
+         INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+         SELECT $1, 'credits', -($2::bigint), 'outpost_upgrade', $6 FROM ded
+         UNION ALL
+         SELECT $1, 'data_shards', -($3::bigint), 'outpost_upgrade', $6 FROM ded
+         RETURNING id
+       ) SELECT (SELECT user_id FROM ded) AS user_id`,
+      [user.id, cost.credits, cost.data_shards, auto.credits || 0,
+       auto.data_shards || 0, bodyId]);
+    if (!paid.length || !paid[0].user_id) {
+      throw new HttpError(409, 'insufficient_funds', '업그레이드 비용이 부족합니다.');
+    }
+    const nowIso = new Date().toISOString();
+    await saveTestOutpost(env, user, bodyId,
+      { level: next.level, theme: row.outpost_theme, collected_at: nowIso });
+    const outRow = { ...row, outpost_level: next.level, outpost_collected_at: nowIso };
+    return json({ ok: true,
+      outpost: outpostOut(outRow, Date.now(), bonusPct,
+        { outpostCount: await testOutpostCount(env, user.id),
+          signalGrade: signalGrade(row.rarity_score) }),
+      auto_collected: auto, wallet: await walletOut(env, user.id) });
+  }
   // 업그레이드 전에 기존 단계 생산량을 먼저 수령한다. 안 그러면 수령 시각이
   // 그대로라 과거 누적분이 새 단계 생산율로 소급 계산된다.
   let autoCollected = { credits: 0, data_shards: 0, hours: 0 };
@@ -6877,11 +6968,43 @@ async function handleOutpostUpgrade(request, env, bodyId) {
 async function handleOutpostCollect(request, env, bodyId) {
   const user = await requireUser(request, env);
   rateLimit('outpost:' + user.id, 60, 3600_000);
-  const row = await ownedClaimRow(env, user.id, bodyId);
+  const row = isTestUser(user) ? await testOutpostRow(env, user, bodyId)
+                               : await ownedClaimRow(env, user.id, bodyId);
   const level = int(row.outpost_level) ?? 0;
   if (level <= 0) throw new HttpError(409, 'outpost_none', '먼저 전초기지를 건설해 주세요.');
   const bonusPct = await collectibleBonusFor(env, user.id);
-  const ctx = await outpostCtx(env, user.id, row.rarity_score);
+  const ctx = row._test
+    ? { outpostCount: await testOutpostCount(env, user.id),
+        signalGrade: signalGrade(row.rarity_score) }
+    : await outpostCtx(env, user.id, row.rarity_score);
+  if (row._test) {
+    const nowIso = new Date().toISOString();
+    if (!row.outpost_collected_at) {
+      await saveTestOutpost(env, user, bodyId,
+        { level, theme: row.outpost_theme, collected_at: nowIso });
+      return json({ ok: true, collected: { credits: 0, data_shards: 0, hours: 0 },
+        outpost: outpostOut({ ...row, outpost_collected_at: nowIso },
+          Date.now(), bonusPct, ctx),
+        wallet: await walletOut(env, user.id) });
+    }
+    const accruedT = outpostAccrued(level,
+      new Date(row.outpost_collected_at).getTime(), Date.now(), bonusPct, ctx);
+    if (accruedT.credits <= 0 && accruedT.data_shards <= 0) {
+      return json({ ok: true, collected: accruedT,
+        outpost: outpostOut(row, Date.now(), bonusPct, ctx),
+        wallet: await walletOut(env, user.id) });
+    }
+    await sql(env,
+      `UPDATE wallets SET credits = credits + $2, data_shards = data_shards + $3,
+                          updated_at = now() WHERE user_id = $1`,
+      [user.id, accruedT.credits, accruedT.data_shards]);
+    await saveTestOutpost(env, user, bodyId,
+      { level, theme: row.outpost_theme, collected_at: nowIso });
+    return json({ ok: true, collected: accruedT,
+      outpost: outpostOut({ ...row, outpost_collected_at: nowIso },
+        Date.now(), bonusPct, ctx),
+      wallet: await walletOut(env, user.id) });
+  }
   if (!row.outpost_collected_at) {
     const moved = await sql(env,
       `UPDATE claims SET outpost_collected_at = now(), updated_at = now()
@@ -6936,7 +7059,7 @@ async function handleOutpostCollect(request, env, bodyId) {
          RETURNING id
        )
        SELECT m.*,
-              CASE WHEN m.body_id IS NULL OR (SELECT id FROM pay) IS NULL
+              CASE WHEN m.body_id IS NULL OR NOT EXISTS (SELECT 1 FROM pay)
                    THEN fl_fail('collect_failed') ELSE 1 END AS ok
        FROM (SELECT (SELECT body_id FROM moved) AS body_id) guard
        LEFT JOIN moved m ON m.body_id = guard.body_id`,
@@ -6959,6 +7082,17 @@ async function handleOutpostTheme(request, env, bodyId) {
   const theme = typeof body.theme === 'string' ? body.theme : '';
   if (!OUTPOST_THEMES.includes(theme))
     throw new HttpError(400, 'bad_theme', '알 수 없는 테마입니다.');
+  if (isTestUser(user)) {
+    const trow = await testOutpostRow(env, user, bodyId);
+    await saveTestOutpost(env, user, bodyId,
+      { level: int(trow.outpost_level) ?? 0, theme,
+        collected_at: trow.outpost_collected_at });
+    return json({ ok: true, outpost: outpostOut(
+      { ...trow, outpost_theme: theme }, Date.now(),
+      await collectibleBonusFor(env, user.id),
+      { outpostCount: await testOutpostCount(env, user.id),
+        signalGrade: signalGrade(trow.rarity_score) }) });
+  }
   const owned = await ownedClaimRow(env, user.id, bodyId);
   const rows = await sql(env,
     `UPDATE claims SET outpost_theme = $3, updated_at = now()
@@ -7858,7 +7992,7 @@ async function handleCatalogItems(request, env, url) {
        AND ($4 = '' OR d.name_ko ILIKE '%' || $4 || '%'
                      OR d.name_en ILIKE '%' || $4 || '%')
      ORDER BY d.sort`,
-    [user?.id ?? null, f.rarity, f.category, f.q]);
+    [user?.id ?? null, f.rarity || (f.tier ? (CATALOG_RARITIES[f.tier - 1] || '__none__') : null), f.category, f.q]);
   let discoveries = 0;
   const discount = user ? await craftDiscountFor(env, user.id) : 0;
   if (user) {
@@ -8030,7 +8164,16 @@ async function testPlanetOwner(env, bodyId) {
   return rows[0] || null;
 }
 async function runTestPlanetTrade(env, { listingId = null, offerId = null, buyerId, sellerId, bodyId, price }) {
-  const fee = Math.floor(price * PLANET_TRADE_FEE_RATE);
+  const fees = planetTradeFees(price);
+  const fee = fees.fee_credits;
+  const discRows = await sql(env,
+    `SELECT l.user_id FROM ledger l JOIN profiles p ON p.id = l.user_id
+      WHERE l.reason = 'test_discover' AND l.ref_id = $1::uuid::text
+        AND ${isTestEmailSql('p.email')}
+      ORDER BY l.created_at ASC LIMIT 1`, [bodyId]).catch(() => []);
+  const discovererId = discRows[0]?.user_id || null;
+  const royalty = discovererId ? fees.royalty_credits : 0;
+  const burn = fees.burn_credits + (discovererId ? 0 : fees.royalty_credits);
   const rows = await sql(env,
     `WITH lock AS (
        SELECT pg_advisory_xact_lock(hashtext('body:' || $3::uuid::text)) AS v
@@ -8064,12 +8207,35 @@ async function runTestPlanetTrade(env, { listingId = null, offerId = null, buyer
        RETURNING id
      ), lst AS (
        UPDATE planet_listings SET status = 'sold', buyer_id = $1,
-              fee_credits = $6, sold_at = now()
+              fee_credits = $6, royalty_credits = $10, sold_at = now()
         WHERE id = $7 AND status = 'active' AND EXISTS (SELECT 1 FROM bought)
        RETURNING id
      ), off AS (
        UPDATE planet_offers SET status = 'accepted', resolved_at = now()
         WHERE id = $8 AND status = 'pending' AND EXISTS (SELECT 1 FROM bought)
+       RETURNING id
+     ), roy AS (
+       UPDATE wallets SET credits = credits + $10, updated_at = now()
+        WHERE user_id = $9 AND $10 > 0 AND EXISTS (SELECT 1 FROM bought)
+       RETURNING user_id
+     ), trade AS (
+       INSERT INTO planet_trades (body_id, seller_id, buyer_id, discoverer_id,
+         price_credits, fee_credits, royalty_credits, burn_credits,
+         season_pool_credits, listing_id, offer_id)
+       SELECT $3, $2, $1, $9, $4, $6, $10, $11, $12, $7, $8
+        WHERE EXISTS (SELECT 1 FROM bought)
+       RETURNING id
+     ), clean_lst AS (
+       UPDATE planet_listings SET status = 'cancelled', cancelled_at = now()
+        WHERE body_id = $3 AND status = 'active'
+          AND ($7::uuid IS NULL OR id <> $7)
+          AND EXISTS (SELECT 1 FROM trade)
+       RETURNING id
+     ), clean_off AS (
+       UPDATE planet_offers SET status = 'expired', resolved_at = now()
+        WHERE body_id = $3 AND status = 'pending'
+          AND ($8::uuid IS NULL OR id <> $8)
+          AND EXISTS (SELECT 1 FROM trade)
        RETURNING id
      ), led AS (
        INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
@@ -8078,15 +8244,19 @@ async function runTestPlanetTrade(env, { listingId = null, offerId = null, buyer
        UNION ALL
        SELECT $2, 'credits', $5::bigint, 'planet_sold', $3::uuid::text
         WHERE EXISTS (SELECT 1 FROM bought)
+       UNION ALL
+       SELECT $9, 'credits', $10::bigint, 'planet_royalty', $3::uuid::text
+        WHERE EXISTS (SELECT 1 FROM roy)
        RETURNING id
      )
      SELECT CASE WHEN (SELECT id FROM bought) IS NULL
                    OR ($7::uuid IS NOT NULL AND (SELECT id FROM lst) IS NULL)
                    OR ($8::uuid IS NOT NULL AND (SELECT id FROM off) IS NULL)
                  THEN fl_fail('test_trade_failed') ELSE 1 END AS ok`,
-    [buyerId, sellerId, bodyId, price, price - fee, fee, listingId, offerId]);
+    [buyerId, sellerId, bodyId, price, price - fee, fee, listingId, offerId,
+     discovererId, royalty, burn, fees.season_pool_credits]);
   void rows;
-  return { fee_credits: fee, royalty_credits: 0 };
+  return { fee_credits: fee, royalty_credits: royalty };
 }
 
 /** POST /api/market/planets {body_id, price_credits} — 보유 탐사권 등록 */
@@ -10029,6 +10199,9 @@ async function handleStationUpgrade(request, env) {
   const cur = await myStationRow(env, user.id, body);
   if (!cur) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
   const level = int(cur.level) || 1;
+  if (body.expected_level != null && strictInt(body.expected_level) !== level) {
+    throw new HttpError(409, 'station_changed', '정거장 단계가 바뀌었습니다. 다시 확인해 주세요.');
+  }
   if (level >= STATION_MAX_LEVEL) {
     throw new HttpError(409, 'station_max', '이미 최고 단계 정거장입니다.');
   }
