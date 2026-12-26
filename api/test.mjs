@@ -2015,6 +2015,8 @@ check('출시 점검: 거래·항행·계정·멱등성 회귀 방지', () => {
   assert.ok(!terms.includes('다른 가입 방식'));
   assert.ok(!privacy.includes('이메일 가입을 이용하는 경우'));
   assert.ok(privacy.includes('테스트 계정은 로그아웃 시 즉시'));
+  assert.ok(!/-\$\d/.test(worker));
+  assert.ok(index.includes('.scope-full .scope-wrap{width:100vw;height:100dvh;max-height:none'));
 });
 
 console.log(`${passed} checks passed`);

@@ -7982,6 +7982,9 @@ html[lang="en"] #tabbar button{font-weight:600;letter-spacing:-.06em;border-inli
  .hunt-panel .telescope-card,.hunt-panel .sector-badge-btn{min-height:56px}
  #tabbar button{min-width:0;flex:1 1 0}
 }
+/* 전체화면 조준경은 모바일 높이 제한(38dvh)을 받지 않는다 */
+.scope-full .scope-wrap{width:100vw;height:100dvh;max-height:none;aspect-ratio:auto;margin:0}
+.scope-full #scope{width:100%;height:100%}
 </style>
 </head>
 <body data-view="hunt">

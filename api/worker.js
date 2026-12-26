@@ -3120,9 +3120,9 @@ async function handleTelescopeCraft(request, env) {
        RETURNING telescope_id
      ), led AS (
        INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
-       SELECT $1,'credits',-$4,'telescope_craft',$3 WHERE EXISTS (SELECT 1 FROM ded) AND $4 > 0
+       SELECT $1,'credits',-($4::bigint),'telescope_craft',$3 WHERE EXISTS (SELECT 1 FROM ded) AND $4 > 0
        UNION ALL
-       SELECT $1,'data_shards',-$5,'telescope_craft',$3 WHERE EXISTS (SELECT 1 FROM ded) AND $5 > 0
+       SELECT $1,'data_shards',-($5::bigint),'telescope_craft',$3 WHERE EXISTS (SELECT 1 FROM ded) AND $5 > 0
        RETURNING id
      )
      SELECT (SELECT telescope_id FROM ins) AS telescope_id,
@@ -3565,7 +3565,7 @@ async function handleDiscover(request, env) {
            RETURNING attempt_key
          ), led AS (
            INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
-           SELECT $2, 'event_ticket', -$7, 'rare_discover', $1
+           SELECT $2, 'event_ticket', -($7::bigint), 'rare_discover', $1
            WHERE EXISTS (SELECT 1 FROM ins) AND $7 > 0
            RETURNING id
          )
@@ -3860,9 +3860,9 @@ async function handleCraftRocket(request, env) {
          SELECT $1, id, $2, $3, $4, $5, $6 FROM rocket RETURNING id
        ), led AS (
          INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
-         SELECT $1, 'credits', -$3, 'rocket_craft', id::text FROM craft
+         SELECT $1, 'credits', -($3::bigint), 'rocket_craft', id::text FROM craft
          UNION ALL
-         SELECT $1, 'data_shards', -$4, 'rocket_craft', id::text FROM craft
+         SELECT $1, 'data_shards', -($4::bigint), 'rocket_craft', id::text FROM craft
          RETURNING id
        )
        SELECT r.id, r.tier, r.status, r.cooldown_until, r.durability,
@@ -4558,9 +4558,9 @@ async function handleLaunch(request, env) {
          RETURNING body_id
        ), led AS (
          INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
-         SELECT $1, 'propellant', -$9, 'launch', id::text FROM mission
+         SELECT $1, 'propellant', -($9::bigint), 'launch', id::text FROM mission
          UNION ALL
-         SELECT $1, 'event_ticket', -$14, 'rare_launch', id::text FROM mission
+         SELECT $1, 'event_ticket', -($14::bigint), 'rare_launch', id::text FROM mission
          WHERE $14 > 0
          RETURNING id
        ), evt AS (
@@ -5672,9 +5672,9 @@ async function handleTeleportBuy(request, env) {
        RETURNING quantity
      ), led AS (
        INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
-       SELECT $1, 'credits', -$4, 'teleport_buy', $3 WHERE EXISTS (SELECT 1 FROM ded)
+       SELECT $1, 'credits', -($4::bigint), 'teleport_buy', $3 WHERE EXISTS (SELECT 1 FROM ded)
        UNION ALL
-       SELECT $1, 'data_shards', -$5, 'teleport_buy', $3 WHERE EXISTS (SELECT 1 FROM ded)
+       SELECT $1, 'data_shards', -($5::bigint), 'teleport_buy', $3 WHERE EXISTS (SELECT 1 FROM ded)
        RETURNING id
      )
      SELECT (SELECT quantity FROM inv) AS quantity,
@@ -6099,9 +6099,9 @@ async function handleOutpostUpgrade(request, env, bodyId) {
          RETURNING body_id, outpost_level, outpost_theme, outpost_collected_at
        ), led AS (
          INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
-         SELECT $2, 'credits', -$3, 'outpost_upgrade', $1::text FROM upd
+         SELECT $2, 'credits', -($3::bigint), 'outpost_upgrade', $1::text FROM upd
          UNION ALL
-         SELECT $2, 'data_shards', -$4, 'outpost_upgrade', $1::text FROM upd
+         SELECT $2, 'data_shards', -($4::bigint), 'outpost_upgrade', $1::text FROM upd
          UNION ALL
          SELECT $2, 'credits', $7, 'outpost_collect', $10 FROM collect_pay WHERE $7 > 0
          UNION ALL
@@ -6405,7 +6405,7 @@ async function handleRefine(request, env) {
        RETURNING id
      ), led AS (
        INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
-       SELECT $1, 'credits', -$2, 'refine', $7 FROM ins
+       SELECT $1, 'credits', -($2::bigint), 'refine', $7 FROM ins
        UNION ALL
        SELECT $1, 'propellant', $3, 'refine', $7 FROM ins
        RETURNING id
@@ -6595,9 +6595,9 @@ async function handleItemBuy(request, env, itemId) {
          RETURNING quantity
        ), led AS (
          INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
-         SELECT $1,'credits',-$4,'item_buy',$3 WHERE EXISTS (SELECT 1 FROM ded) AND $4 > 0
+         SELECT $1,'credits',-($4::bigint),'item_buy',$3 WHERE EXISTS (SELECT 1 FROM ded) AND $4 > 0
          UNION ALL
-         SELECT $1,'data_shards',-$5,'item_buy',$3 WHERE EXISTS (SELECT 1 FROM ded) AND $5 > 0
+         SELECT $1,'data_shards',-($5::bigint),'item_buy',$3 WHERE EXISTS (SELECT 1 FROM ded) AND $5 > 0
          RETURNING id
        )
        SELECT (SELECT quantity FROM ins) AS quantity,
@@ -8468,7 +8468,7 @@ async function handleShopBuy(request, env) {
          RETURNING cosmetic_id
        ), led AS (
          INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
-         SELECT $1, 'credits', -$3, 'cosmetic_buy', $2 FROM ins
+         SELECT $1, 'credits', -($3::bigint), 'cosmetic_buy', $2 FROM ins
          RETURNING id
        )
        SELECT (SELECT credits FROM ded) AS credits,
@@ -8712,9 +8712,9 @@ async function handleRocketEnhance(request, env, rocketId) {
          RETURNING idempotency_key
        ), led AS (
          INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
-         SELECT $1, 'credits', -$3, 'rocket_enhance', $7 FROM ins
+         SELECT $1, 'credits', -($3::bigint), 'rocket_enhance', $7 FROM ins
          UNION ALL
-         SELECT $1, 'data_shards', -$4, 'rocket_enhance', $7 FROM ins
+         SELECT $1, 'data_shards', -($4::bigint), 'rocket_enhance', $7 FROM ins
          RETURNING id
        )
        SELECT CASE WHEN (SELECT idempotency_key FROM ins) IS NULL
@@ -8923,7 +8923,7 @@ async function handleStationBuild(request, env) {
        ), led AS (
          INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
          SELECT $1, c.currency, c.delta, 'station_build', (SELECT id::text FROM st)
-         FROM (VALUES ('credits', -$4), ('data_shards', -$5), ('propellant', -$6))
+         FROM (VALUES ('credits', -($4::bigint)), ('data_shards', -($5::bigint)), ('propellant', -($6::bigint)))
               AS c(currency, delta)
          WHERE EXISTS (SELECT 1 FROM st)
          RETURNING id
@@ -8986,7 +8986,7 @@ async function handleStationUpgrade(request, env) {
        ), led AS (
          INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
          SELECT $1, c.currency, c.delta, 'station_upgrade', (SELECT id::text FROM up)
-         FROM (VALUES ('credits', -$3), ('data_shards', -$4), ('propellant', -$5))
+         FROM (VALUES ('credits', -($3::bigint)), ('data_shards', -($4::bigint)), ('propellant', -($5::bigint)))
               AS c(currency, delta)
          WHERE EXISTS (SELECT 1 FROM up)
          RETURNING id
@@ -9101,7 +9101,7 @@ async function handleStationRepair(request, env) {
          RETURNING durability
        ), led AS (
          INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
-         SELECT $1, 'credits', -$3, 'station_repair', $2::text FROM rep
+         SELECT $1, 'credits', -($3::bigint), 'station_repair', $2::text FROM rep
          RETURNING id
        )
        SELECT (SELECT durability FROM rep) AS durability,
@@ -9265,7 +9265,7 @@ async function handleGuildCreate(request, env) {
          RETURNING user_id
        ), led AS (
          INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
-         SELECT $1, 'credits', -$4, 'guild_create', (SELECT id::text FROM g) FROM m
+         SELECT $1, 'credits', -($4::bigint), 'guild_create', (SELECT id::text FROM g) FROM m
          RETURNING id
        )
        SELECT (SELECT id FROM g) AS id,
