@@ -2475,6 +2475,10 @@ check('탐사 영역 UI: 균등 버튼·영역 전환·신호 종류 표시', ()
   assert.ok(html.includes("data-region=\"${r.id}\""));
   assert.ok(html.includes('region:S.region'));
   assert.ok(html.includes('은하수 · 탐사 구역'));
+  // 은하수 통계 카드(거리·신호·G7+·별 밀도)는 섹터 선택 패널 밖에 항상 보여야 한다
+  const statsAt = html.indexOf('class="sector-stats region-stats" title=');
+  const panelAt = html.indexOf('id="sectorPickerPanel"');
+  assert.ok(statsAt > 0 && panelAt > statsAt, 'milkyway stats must render outside the hidden sector picker');
   assert.ok(worker.includes("'region_locked'"));
   assert.ok(worker.includes('materializeKnown'));
   assert.ok(worker.includes('Sagittarius A*'));
@@ -2487,6 +2491,19 @@ check('용어 사전: 검색 + 항목별 아코디언 (버튼 벽 제거)', () =
   assert.ok(html.includes('aria-expanded'));
   assert.ok(!html.includes('data-help-nav'));
   assert.ok(html.includes('.help-acc.open .help-acc-body{grid-template-rows:1fr}'));
+});
+
+check('토스트·과제 진행도: 거대 타원 방지와 한 줄 표시', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 배너가 있어도 토스트 top이 해제돼 세로로 늘어나지 않는다
+  assert.ok(html.includes('body:has(#banner:not(:empty)) #notice,'));
+  assert.ok(html.includes('top:auto!important;'));
+  assert.ok(html.includes('border-radius:18px!important'));
+  assert.ok(html.includes('max-height:96px!important'));
+  // 과제 진행도는 "0/1" 한 줄
+  assert.ok(html.includes('dailyProgress:(p,t)=>`${p}/${t}`'));
+  assert.ok(!html.includes('dailyProgress:(p,t)=>`${p} / ${t}`'));
+  assert.ok(html.includes('.daily-progress{font-family:var(--mono);font-weight:800;color:var(--cyan);white-space:nowrap;flex:none}'));
 });
 
 console.log(`${passed} checks passed`);

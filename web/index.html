@@ -1988,7 +1988,7 @@ section.sec,.mine-section{margin-top:22px}
 .daily-card h3{margin:0 0 6px;font-size:16px}
 .daily-card p{margin:0 0 10px;color:var(--muted);font-size:13.5px;line-height:1.55}
 .daily-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
-.daily-progress{font-family:var(--mono);font-weight:800;color:var(--cyan)}
+.daily-progress{font-family:var(--mono);font-weight:800;color:var(--cyan);white-space:nowrap;flex:none}
 .daily-card .btn{width:100%}
 .collection-panel{border:1px solid rgba(159,227,242,.28);border-radius:16px;padding:16px;margin:10px 0 18px;
  background:linear-gradient(165deg,rgba(24,40,58,.85),rgba(8,12,20,.92))}
@@ -8431,6 +8431,37 @@ button:disabled{cursor:not-allowed}
   letter-spacing:-.07em;overflow:hidden;text-overflow:ellipsis;max-width:100%}
  .catalog-wallet .cur b{grid-column:1/-1;font-size:15px;line-height:1.15}
 }
+
+/* 토스트 최종 고정: 배너/오프라인 레이어가 top을, 하단 레이어가 bottom을
+   동시에 !important로 걸어 고정 요소가 세로로 늘어나 거대한 타원이 됐다.
+   모든 상태에서 top을 해제하고 하단 compact 알약으로만 띄운다. */
+body #notice,body #toast,body .toast,
+body:has(#banner:not(:empty)) #notice,
+body:has(#offlineBanner.on) #notice,
+body[data-view="hunt"] #notice,
+body[data-view="hunt"]:has(#banner:not(:empty)) #notice,
+body[data-view="hunt"]:has(#offlineBanner.on) #notice{
+ top:auto!important;
+ bottom:calc(var(--tabbar-h,68px) + 14px + env(safe-area-inset-bottom))!important;
+ height:auto!important;min-height:0!important;max-height:96px!important;
+ width:max-content!important;max-width:min(92vw,440px)!important;
+ margin:0!important;padding:10px 16px!important;border-radius:18px!important;
+ font-size:13.5px!important;line-height:1.45!important;text-align:center!important;
+ white-space:normal!important;word-break:keep-all;overflow-wrap:break-word!important;
+ overflow:hidden!important;pointer-events:none!important}
+body[data-view="hunt"] #notice,
+body[data-view="hunt"]:has(#banner:not(:empty)) #notice,
+body[data-view="hunt"]:has(#offlineBanner.on) #notice{
+ bottom:calc(var(--tabbar-h,70px) + 82px)!important}
+body.scope-full-open #notice{
+ bottom:calc(118px + env(safe-area-inset-bottom))!important}
+@media(min-width:761px){
+ body #notice,body:has(#banner:not(:empty)) #notice,
+ body:has(#offlineBanner.on) #notice{bottom:28px!important}
+ body[data-view="hunt"] #notice{bottom:24px!important}
+ body.scope-full-open #notice{bottom:calc(118px + env(safe-area-inset-bottom))!important}
+}
+.ach-progress span{white-space:nowrap}
 </style>
 </head>
 <body data-view="hunt">
@@ -8773,7 +8804,7 @@ trainingBoostNote:"첫 항행 훈련 부스트 적용 — 계정 첫 발사는 �
 trainingBoostApplied:"첫 항행 훈련 부스트 적용 — 최대 5분 안에 도착합니다.",
 dailyTitle:"일일 관측 과제",dailySub:"오늘의 탐사 행동으로 완료하는 과제입니다. 매일 오전 9시(한국 시간)에 초기화되며, 보상은 하루 한 번씩 수령할 수 있습니다.",
 dailyQuests:{discover_planet:["행성 발견 1회","신호를 포착해 행성을 발견하세요."],observe_event:["이벤트 관측 1회","무료 기회나 티켓으로 이벤트를 관측하세요."],launch_rocket:["로켓 발사 1회","발견한 행성으로 로켓을 발사하세요."]},
-dailyClaim:"보상 수령",dailyClaimed:"수령 완료",dailyProgress:(p,t)=>`${p} / ${t}`,
+dailyClaim:"보상 수령",dailyClaimed:"수령 완료",dailyProgress:(p,t)=>`${p}/${t}`,
 dailyGuest:"일일 관측 과제는 로그인한 탐사대장에게 매일 주어집니다. 발견·이벤트 관측·발사로 크레딧을 모으세요.",
 dailyDone:r=>`일일 과제 보상 수령 — ${r}`,dailyFail:"과제 보상 수령에 실패했습니다",
 collectionTitle:"행성 도감 · 수집률",collectionSub:"실측 카탈로그 대비 수집 현황입니다. 이론상 천체는 분모에서 제외됩니다.",
@@ -8952,7 +8983,7 @@ trainingBoostNote:"First-voyage training boost active — your account's first l
 trainingBoostApplied:"First-voyage training boost applied — arrival within 5 minutes.",
 dailyTitle:"Daily observation quests",dailySub:"Quests completed by today's (UTC) exploration. Each reward can be claimed once a day.",
 dailyQuests:{discover_planet:["Discover 1 planet","Capture a signal and discover a planet."],observe_event:["Observe 1 space event","Use the free chance or a ticket to observe an event."],launch_rocket:["Launch 1 rocket","Launch a rocket to a discovered planet."]},
-dailyClaim:"CLAIM REWARD",dailyClaimed:"CLAIMED",dailyProgress:(p,t)=>`${p} / ${t}`,
+dailyClaim:"CLAIM REWARD",dailyClaimed:"CLAIMED",dailyProgress:(p,t)=>`${p}/${t}`,
 dailyGuest:"Daily observation quests are given to signed-in captains every day. Earn credits by discovering, observing events, and launching.",
 dailyDone:r=>`Daily quest reward claimed — ${r}`,dailyFail:"Failed to claim the quest reward",
 collectionTitle:"Planet dex · collection",collectionSub:"Collection against the observed catalog. Theoretical bodies are excluded from the denominator.",
@@ -11709,14 +11740,14 @@ function sectorNavHTML(){
    aria-expanded="${open}" aria-controls="sectorPickerPanel"
    aria-label="${ko?`현재 ${t().sectorName(S.sector)}, 눌러서 섹터 선택`:`Current ${t().sectorName(S.sector)}, tap to choose sector`}"
    title="${ko?'눌러서 섹터 선택':'Tap to choose sector'}"><span class="sector-orb" aria-hidden="true"><i></i></span><span class="sector-badge-main"><small>${ko?'은하수 · 탐사 구역':'MILKY WAY · SECTOR'}</small><span class="sector-badge-name">${esc(t().sectorName(S.sector))}<em>${S.huntMode==='aim'?t().aim:t().list}</em></span></span><span class="sector-badge-action">${ko?'섹터 선택':'Choose sector'} <span class="sector-badge-chev" aria-hidden="true">▾</span></span></button>
-  <section id="sectorPickerPanel" class="sector-picker" ${open?'':'hidden'} aria-label="${ko?'섹터 선택':'Choose sector'}">
-  <div class="sector-chips" role="group" aria-label="${ko?'섹터 선택 (01~99)':'Choose sector (01-99)'}">${chips}</div>
-  <div class="sector-stats" title="${ko?`기대 크레딧 ${fmt(stats.credits)} · 조각 ${fmt(stats.shards)}`:`expected ${fmt(stats.credits)} credits · ${fmt(stats.shards)} shards`}">
+  <div class="sector-stats region-stats" title="${ko?`기대 크레딧 ${fmt(stats.credits)} · 조각 ${fmt(stats.shards)}`:`expected ${fmt(stats.credits)} credits · ${fmt(stats.shards)} shards`}">
    <div><label>${ko?'거리':'DISTANCE'}</label><b>${esc(distance)}</b></div>
    <div><label>${ko?'신호':'SIGNALS'}</label><b>${signalTotal}<small>${ko?`실측 ${observed} · 이론 ${theoretical}`:`obs ${observed} · theo ${theoretical}`}</small></b></div>
    <div><label>G7+</label><b>${stats.high.toFixed(1)}%</b></div>
    <div><label>${ko?'별 밀도':'STAR DENSITY'}</label><b>×${prof.density.toFixed(1)}<small>${ko?`한계등급 ${prof.limitingMag.toFixed(1)}`:`lim. mag ${prof.limitingMag.toFixed(1)}`}</small></b></div>
   </div>
+  <section id="sectorPickerPanel" class="sector-picker" ${open?'':'hidden'} aria-label="${ko?'섹터 선택':'Choose sector'}">
+  <div class="sector-chips" role="group" aria-label="${ko?'섹터 선택 (01~99)':'Choose sector (01-99)'}">${chips}</div>
   ${nextHTML}
   </section>
  </div>`;
@@ -17003,11 +17034,11 @@ function achievementSectionHTML(){
    :a.claimed?`<div class="ach-equip">
       <button class="btn ${equipped?'gold':''}" data-title-equip="${equipped?'':a.id}" ${S.achBusy==='title'?'disabled':''}>
        ${esc(equipped?ownT().equippedTitle+' · '+ownT().unequipTitle:ownT().equipTitle)}</button></div>`
-   :`<button class="btn" disabled>${esc(ownT().achLocked)} ${a.progress} / ${a.target}</button>`;
+   :`<button class="btn" disabled>${esc(ownT().achLocked)} ${a.progress}/${a.target}</button>`;
   return`<article class="ach-card ${cls}">
    <div class="ach-top"><span class="ach-medal" aria-hidden="true">${medal}</span>
     <div><div class="ach-name">${esc(name)}</div><div class="ach-desc">${esc(desc)}</div></div></div>
-   <div class="ach-progress"><span>${a.progress} / ${a.target}</span>
+   <div class="ach-progress"><span>${a.progress}/${a.target}</span>
     <span class="bar"><i style="width:${Math.round(a.progress/a.target*100)}%"></i></span>
     <span>${a.completed?esc(ownT().achDone):''}</span></div>
    <div class="ach-reward">${titleChipHTML({title_ko:a.title_ko,title_en:a.title_en})}
