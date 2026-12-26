@@ -2317,4 +2317,16 @@ check('FL-5R-01~03 태블릿 조준경 겹침·EN 내비 넘침·계정명 잘�
   assert.ok(html.includes('header .captain .cap-name{display:block!important;max-width:102px'));
 });
 
+check('발사 버튼 → 발사 확정 버튼까지 스크롤', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // confirmBox.offsetTop은 offsetParent(행성 패널) 기준이라 뷰 스크롤
+  // 목표가 거의 0이 되어 확정 버튼이 화면 아래에 남았다 (2026-12-26 신고).
+  assert.ok(!html.includes('box.offsetTop-70'));
+  assert.ok(html.includes('function scrollConfirmLaunchIntoView()'));
+  assert.ok(html.includes("btn.scrollIntoView({behavior:REDUCED?'auto':'smooth',block:'end'"));
+  assert.ok(html.includes('#confirmLaunchBtn{scroll-margin-bottom:24px}'));
+  // 정거장 목록 늦은 도착으로 확인 상자가 길어져도 버튼 위치 유지
+  assert.ok(html.includes('S._confirmScrollAt=Date.now()'));
+});
+
 console.log(`${passed} checks passed`);
