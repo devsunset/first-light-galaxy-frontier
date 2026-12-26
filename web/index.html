@@ -3009,10 +3009,10 @@ body:has(.help-back.on,.modal-back.on,.profile-back.on,.confirm-back.on,#tourRoo
 #tourRoot{position:fixed;inset:0;z-index:105;display:none}
 #tourRoot.on{display:block}
 .tour-dim{position:absolute;inset:0;background:rgba(2,4,8,.72);backdrop-filter:blur(2px)}
-.tour-spot{position:absolute;border-radius:18px;border:2px solid rgba(var(--accent-bright-rgb),.95);
+.tour-spot{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0;border-radius:18px;border:2px solid rgba(var(--accent-bright-rgb),.95);
  box-shadow:0 0 0 9999px rgba(2,4,8,.72),0 0 34px rgba(var(--accent-bright-rgb),.55),inset 0 0 24px rgba(var(--accent-bright-rgb),.14);
  transition:all .45s cubic-bezier(.22,.8,.24,1);pointer-events:none}
-.tour-card{position:absolute;width:min(92vw,400px);padding:20px 21px;border-radius:20px;
+.tour-card{position:absolute;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px));margin-inline:auto;width:min(92vw,400px);padding:20px 21px;border-radius:20px;
  background:linear-gradient(160deg,rgba(36,50,74,.98),rgba(8,12,20,.98));border:1px solid rgba(var(--accent-rgb),.6);
  box-shadow:0 30px 80px rgba(0,0,0,.72),0 0 36px rgba(var(--accent-rgb),.16),inset 0 1px 0 rgba(255,255,255,.16);
  transition:all .45s cubic-bezier(.22,.8,.24,1)}
@@ -20141,6 +20141,7 @@ function startTour(force=false){
 function endTour(completed=true){
  tourStep=-1;
  const panel=document.querySelector('.hunt-panel');if(panel)panel.scrollTop=0;
+ const huntView=$('view-hunt');if(huntView)huntView.scrollTop=0;
  const root=$('tourRoot');root.classList.remove('on');root.innerHTML='';
  try{
   if(completed){localStorage.setItem('fl-tour-done','1');localStorage.removeItem('fl-tour-skipped-at')}
@@ -20164,91 +20165,76 @@ function renderTourStep(){
  $('tourSkip').onclick=()=>endTour(false);
  const prev=$('tourPrev');if(prev)prev.onclick=()=>{tourStep--;renderTourStep()};
  $('tourNext').onclick=()=>{sfx('click');tourStep++;renderTourStep()};
- positionTour._scrollStep=-1;positionTour();
+ positionTour._scrollStep=tourStep;positionTour._attempts=0;positionTour(true);
+ /* 신호 로딩·비동기 재렌더로 대상이 늦게 생기거나 위치가 바뀌어도
+    같은 단계에서 다시 배치한다. 카드가 좌측 상단에 남지 않게 한다. */
+ const stepAtRender=tourStep;
+ [300,900,1800,3200,5000].forEach(ms=>setTimeout(()=>{if(tourStep===stepAtRender)positionTour(true)},ms));
  requestAnimationFrame(()=>$('tourNext')?.focus({preventScroll:true}));
 }
 addEventListener('resize',()=>{if(tourStep>=0)positionTour()});
 addEventListener('scroll',()=>{if(tourStep>=0&&tourStep<3&&!positionTour._scrolling)positionTour()},{passive:true,capture:true});
-function positionTour(){
+function positionTour(allowScroll=false){
  if(tourStep<0)return;
  const spot=$('tourSpot'),card=$('tourCard');if(!spot||!card)return;
- /* 마지막 단계들은 전체 안내라 대상을 찾지 않고 즉시 화면 중앙에 둔다.
-    상단 내비게이션을 대상으로 삼으면 스크롤 판정에 걸려 카드가
-    좌표 없이 좌측 상단에 남는 버그가 있었다. */
- if(tourStep>=3){
-  const vw=innerWidth,vh=innerHeight;
-  const dim=document.querySelector('.tour-dim');
+ const vw=innerWidth,vh=innerHeight;
+ const cardW=Math.min(vw*.92,400);
+ card.style.width=cardW+'px';card.style.right='auto';card.style.bottom='auto';card.style.marginInline='0';
+ const cardH=card.offsetHeight||240;
+ const dim=document.querySelector('.tour-dim');
+ const placeCenter=()=>{
   if(dim)dim.style.background='rgba(2,4,8,.72)';
   spot.style.opacity='0';spot.style.width='0';spot.style.height='0';
-  const cardW=Math.min(vw*.92,400);
-  card.style.width=cardW+'px';
-  const cardH=card.offsetHeight||240;
   card.style.left=((vw-cardW)/2)+'px';
-  card.style.top=clamp((vh-cardH)/2,16,Math.max(16,vh-cardH-16))+'px';
-  return;
- }
+  card.style.top=clamp((vh-cardH)/2,12,Math.max(12,vh-cardH-12))+'px';
+ };
+ /* 마지막 단계들은 전체 안내라 대상을 찾지 않고 즉시 화면 중앙에 둔다. */
+ if(tourStep>=3){placeCenter();return}
  const el=tourTargetEl(tourStep);
- /* 대상이 카드에 가리지 않게 화면 위쪽 영역으로 스크롤한 뒤 다시 잰다.
-    탐사 화면은 window가 아니라 .view/.hunt-panel 내부가 스크롤되므로
-    실제 스크롤 조상을 굴려야 한다. window만 굴리면 대상이 영원히
-    화면 밖에 남아 카드가 좌표 없이 좌측 상단(0,0)에 붙었다.
-    단계당 한 번만 시도하고, 실패해도 아래에서 카드를 반드시 배치한다. */
- if(el&&positionTour._scrollStep!==tourStep){
-  const r0=el.getBoundingClientRect();
-  const cardH0=$('tourCard')?.offsetHeight||260;
-  const limit=innerHeight-cardH0-36;
-  if(r0.bottom>limit||r0.top<64){
-   positionTour._scrollStep=tourStep;
-   const dy=r0.top-Math.max(72,Math.min(limit-r0.height,innerHeight*0.32));
-   let scroller=null;
-   for(let n=el.parentElement;n&&n!==document.body;n=n.parentElement){
-    const oy=getComputedStyle(n).overflowY;
-    if((oy==='auto'||oy==='scroll')&&n.scrollHeight>n.clientHeight+4){scroller=n;break}
-   }
-   positionTour._scrolling=true;
-   (scroller||window).scrollBy({top:dy,behavior:REDUCED?'auto':'smooth'});
-   setTimeout(()=>{positionTour._scrolling=false;positionTour()},REDUCED?60:480);
+ let rect=el?el.getBoundingClientRect():null;
+ if(rect&&(rect.width<10||rect.height<10))rect=null;
+ const fitsBelow=r=>r.top>=56&&r.bottom+cardH+24<=vh;
+ const fitsAbove=r=>r.top-cardH-24>=0&&r.bottom<=vh-12;
+ /* 대상이 화면 밖에 있으면 즉시(동기) 스크롤해 다시 잰다.
+    부드러운 스크롤 + 타이머 재측정은 실기기에서 스크롤이 늦거나
+    비동기 재렌더에 밀리면 카드가 화면 밖 대상 기준으로 배치돼
+    좌측 상단에 붙고 신호가 안 보였다. */
+ if(allowScroll&&rect&&!fitsBelow(rect)&&!fitsAbove(rect)&&(positionTour._attempts||0)<3){
+  positionTour._attempts=(positionTour._attempts||0)+1;
+  const desiredTop=clamp((vh-cardH-rect.height-36)/2,64,180);
+  const dy=rect.top-desiredTop;
+  let scroller=null;
+  for(let n=el.parentElement;n&&n!==document.body;n=n.parentElement){
+   const cs=getComputedStyle(n);
+   if(cs.display!=='contents'&&(cs.overflowY==='auto'||cs.overflowY==='scroll')&&n.clientHeight>0&&n.scrollHeight>n.clientHeight+4){scroller=n;break}
   }
- }
- const vw=innerWidth,vh=innerHeight;
- let rect=null;
- if(el){
+  positionTour._scrolling=true;
+  (scroller||window).scrollBy({top:dy,behavior:'auto'});
+  positionTour._scrolling=false;
   rect=el.getBoundingClientRect();
   if(rect.width<10||rect.height<10)rect=null;
  }
- const dim=document.querySelector('.tour-dim');
- if(dim)dim.style.background=rect?'transparent':'rgba(2,4,8,.72)';
- if(rect){
-  const pad=8;
-  const top=Math.max(4,rect.top-pad),bottom=Math.min(vh-4,rect.bottom+pad);
-  const leftS=Math.max(4,rect.left-pad),rightS=Math.min(vw-4,rect.right+pad);
-  spot.style.left=leftS+'px';spot.style.top=top+'px';
-  spot.style.width=Math.max(0,rightS-leftS)+'px';
-  spot.style.height=Math.max(0,bottom-top)+'px';
-  spot.style.opacity='1';
- }else{
-  spot.style.opacity='0';spot.style.width='0';spot.style.height='0';
-  spot.style.left=vw/2+'px';spot.style.top=vh/2+'px';
- }
- const cardW=Math.min(vw*.92,400);
- card.style.width=cardW+'px';
- const cardH=card.offsetHeight||240;
+ /* 그래도 대상이 화면 밖이면 화면 밖 좌표로 카드를 배치하지 않는다. */
+ if(rect&&(rect.bottom<64||rect.top>vh-64))rect=null;
+ if(!rect){placeCenter();return}
+ if(dim)dim.style.background='transparent';
+ const pad=8;
+ const sTop=Math.max(4,rect.top-pad),sBottom=Math.min(vh-4,rect.bottom+pad);
+ const sLeft=Math.max(4,rect.left-pad),sRight=Math.min(vw-4,rect.right+pad);
+ spot.style.left=sLeft+'px';spot.style.top=sTop+'px';
+ spot.style.width=Math.max(0,sRight-sLeft)+'px';
+ spot.style.height=Math.max(0,sBottom-sTop)+'px';
+ spot.style.opacity='1';
  let left,top;
- /* 마지막 단계들은 특정 버튼이 아니라 전체 안내이므로 화면 중앙 카드로 보여준다.
-    상단 내비게이션을 가리키며 좌측 상단에 붙으면 버그처럼 보인다. */
- if(tourStep>=3||!rect){
-  if(dim)dim.style.background='rgba(2,4,8,.72)';
-  spot.style.opacity='0';
-  left=(vw-cardW)/2;
-  top=clamp((vh-cardH)/2,16,Math.max(16,vh-cardH-16));
- }else if(rect.bottom+cardH+24<vh){
-  left=clamp(rect.left+rect.width/2-cardW/2,12,vw-cardW-12);top=rect.bottom+18;
- }else if(rect.top-cardH-24>0){
-  left=clamp(rect.left+rect.width/2-cardW/2,12,vw-cardW-12);top=rect.top-cardH-18;
+ if(fitsBelow(rect)){
+  left=clamp(rect.left+rect.width/2-cardW/2,12,Math.max(12,vw-cardW-12));top=rect.bottom+18;
+ }else if(fitsAbove(rect)){
+  left=clamp(rect.left+rect.width/2-cardW/2,12,Math.max(12,vw-cardW-12));top=rect.top-cardH-18;
  }else{
-  left=(vw-cardW)/2;top=clamp(vh-cardH-16,70,vh-cardH-16);
+  left=(vw-cardW)/2;top=vh-cardH-16;
  }
- card.style.left=left+'px';card.style.top=top+'px';
+ card.style.left=left+'px';
+ card.style.top=clamp(top,12,Math.max(12,vh-cardH-12))+'px';
 }
 addEventListener('resize',()=>{if(tourStep>=0)positionTour()});
 /* 모달 포커스 트랩: Tab이 배경으로 빠져나가지 않게 가둔다 */

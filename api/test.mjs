@@ -2208,6 +2208,11 @@ check('최종 베타: 정리 SQL 괄호·UUID 캐스트·테스트 세계 공유
   // 튜토리얼 1단계: 내부 스크롤 컨테이너를 굴리고 카드 좌표를 반드시 배치
   assert.ok(index.includes('positionTour._scrollStep'));
   assert.ok(index.includes("n.scrollHeight>n.clientHeight+4"));
+  // 실기기: 부드러운 스크롤 재측정 실패 시 카드가 좌측 상단에 붙던 문제
+  assert.ok(index.includes("scrollBy({top:dy,behavior:'auto'})"));
+  assert.ok(index.includes('if(rect&&(rect.bottom<64||rect.top>vh-64))rect=null;'));
+  assert.ok(index.includes('.tour-card{position:absolute;left:12px;right:12px;bottom:'));
+  assert.ok(index.includes('[300,900,1800,3200,5000].forEach'));
   assert.ok(index.includes("{passive:true,capture:true}"));
   assert.ok(!index.includes('positionTour._scrolled=false;positionTour()'));
 });
