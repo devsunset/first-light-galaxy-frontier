@@ -4610,6 +4610,52 @@ input[type="radio"]:checked::after{content:"";position:absolute;inset:4px;border
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 .help-topic p,.help-topic li{letter-spacing:0;word-spacing:normal;word-break:keep-all}
+/* 용어 사전: 버튼 벽 제거 → 검색 한 줄 + 항목별 아코디언 */
+.help-tools{flex:none;display:flex;align-items:center;gap:10px;padding:12px 22px 4px}
+.help-search{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;
+ border-radius:13px;background:linear-gradient(180deg,rgba(20,30,46,.92),rgba(6,9,15,.96));
+ border:1px solid rgba(200,216,238,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -8px 16px rgba(0,0,0,.35)}
+.help-search span{color:var(--accent-text);font-size:17px;line-height:1;flex:none}
+.help-search input{flex:1;min-width:0;height:auto!important;min-height:0!important;border:0!important;outline:0;background:transparent!important;box-shadow:none!important;padding:0!important;border-radius:0!important;
+ color:#eef3fa;font-size:14px;font-weight:600}
+.help-search input::placeholder{color:#8fa3ba;font-weight:500}
+.help-search:focus-within{border-color:rgba(var(--accent-rgb),.75);box-shadow:0 0 0 2px rgba(var(--accent-rgb),.22)}
+.help-count{flex:none;font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}
+.help-acc{border-radius:15px;margin-bottom:8px;overflow:hidden;
+ background:linear-gradient(160deg,rgba(44,62,88,.5),rgba(8,11,17,.9) 58%);
+ border:1px solid rgba(200,216,238,.22);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 26px rgba(0,0,0,.38)}
+.help-acc.open{border-color:rgba(var(--accent-rgb),.8);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 14px 34px rgba(0,0,0,.45),0 0 26px rgba(var(--accent-rgb),.14)}
+.help-acc-head{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+ padding:10px 16px;cursor:pointer;text-align:left;font-size:14.5px;font-weight:800;color:#e8eff8;
+ background:linear-gradient(180deg,rgba(52,70,96,.55),rgba(10,14,22,.35));border:0}
+.help-acc.open .help-acc-head{color:var(--accent-text)}
+.help-acc-head:hover{color:#fff}
+.help-chev{flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;font-size:13px;
+ color:var(--accent-text);background:rgba(var(--accent-rgb),.14);border:1px solid rgba(var(--accent-rgb),.4);
+ transition:transform .25s ease}
+.help-acc.open .help-chev{transform:rotate(180deg)}
+.help-acc-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
+.help-acc.open .help-acc-body{grid-template-rows:1fr}
+.help-acc-inner{overflow:hidden;min-height:0;padding:0 16px}
+.help-acc.open .help-acc-inner{padding:2px 16px 16px}
+.help-acc-inner h3{font-size:16px;font-weight:900;color:var(--accent-text);margin:6px 0 8px;line-height:1.45}
+.help-acc-inner p,.help-acc-inner li{font-size:14px;line-height:1.75;color:#e2eaf5;word-break:keep-all}
+.help-acc-inner ul{margin:6px 0 2px 18px}
+.help-acc-inner b{color:#fff}
+.help-none{text-align:center;color:var(--muted);font-size:13.5px;padding:26px 10px}
+.help-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 2px}
+.help-actions .btn{width:100%;min-height:44px;padding:9px 8px;font-size:12.5px;white-space:nowrap}
+@media (max-width:760px){
+ .help-tools{padding:10px 14px 2px}
+ .help-acc-head{min-height:46px;padding:9px 14px;font-size:13.5px}
+ .help-acc-inner{padding:0 14px}.help-acc.open .help-acc-inner{padding:2px 14px 14px}
+ .help-acc-inner h3{font-size:15px}
+ .help-acc-inner p,.help-acc-inner li{font-size:13.5px;line-height:1.7}
+}
+@media (prefers-reduced-motion:reduce){.help-acc-body,.help-chev{transition:none}}
+
 .help-table{table-layout:fixed;border-collapse:separate;border-spacing:0}
 .help-table th,.help-table td{padding:10px 14px;white-space:normal;word-break:keep-all;
  overflow-wrap:break-word;line-height:1.6}
@@ -5977,6 +6023,34 @@ header #authBtn svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) 
  grid-template-areas:"energy help"}
 .hunt-energy-slot{grid-area:energy}
 .sector-select-wrap{display:flex;flex-direction:column;gap:6px}
+/* 탐사 영역 선택: 4개 버튼이 전체 폭을 균등하게 채운다 */
+.region-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}
+.region-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+ min-height:52px;padding:7px 4px;border-radius:14px;cursor:pointer;font:inherit;text-align:center;
+ color:#e8eff8;border:1px solid rgba(200,216,238,.35);
+ background:linear-gradient(180deg,rgba(46,62,86,.85),rgba(14,20,30,.9));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 20px rgba(0,0,0,.45);
+ transition:border-color .15s ease,transform .15s ease,filter .15s ease}
+.region-btn:hover{border-color:rgba(var(--accent-rgb),.9);transform:translateY(-1px)}
+.region-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.region-btn.current{border-color:rgba(255,214,140,.95);color:#fff3d6;
+ background:linear-gradient(180deg,rgba(122,90,32,.9),rgba(58,40,14,.95))}
+.region-btn.locked{border-style:dashed;color:rgba(220,230,244,.72)}
+.region-btn-name{font-size:14px;font-weight:850;line-height:1.15;white-space:nowrap}
+.region-btn-scale{font-size:10.5px;line-height:1.25;color:var(--muted);text-align:center;
+ overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.region-btn.current .region-btn-scale{color:#ffe2a8}
+.region-stats{margin-top:0}
+@media(max-width:760px){
+ .region-row{gap:6px}
+ .region-btn{min-height:50px;padding:6px 2px;border-radius:12px}
+ .region-btn-name{font-size:12px;letter-spacing:-.03em}
+ .region-btn-scale{font-size:9.5px;letter-spacing:-.02em}
+}
+@media(max-width:760px){
+ .sector-badge-main small{font-size:9.5px;letter-spacing:.08em;white-space:nowrap}
+ .sector-badge-action{font-size:11px;padding:7px 10px}
+}
 .sector-badge-btn{width:100%;justify-content:flex-start;cursor:pointer;
  font:inherit;text-align:left}
 .sector-badge-btn .sector-badge-action{margin-left:auto;letter-spacing:.08em;
@@ -8631,7 +8705,7 @@ noListable:"등록할 수 있는 로켓이 없습니다 (준비 완료 상태이
 warp:"실제 거리와 빛 도달 시간은 관측 데이터입니다. 게임 항행은 가상의 워프 항행으로 시간을 압축합니다.",
 labels:["거리","반지름","질량","공전 주기","평형 온도"],hour:"시간",min:"분",sec:"초",day:"일",ly:"광년",
 impression:"데이터 기반 상상도",discovered:"실제 발견",
-methods:{"Transit":"통과","Radial Velocity":"시선속도","Microlensing":"미세중력렌즈","Imaging":"직접촬영","Transit Timing Variations":"통과시각변동"},
+methods:{"Direct observation":"직접관측","Transit":"통과","Radial Velocity":"시선속도","Microlensing":"미세중력렌즈","Imaging":"직접촬영","Transit Timing Variations":"통과시각변동"},
 rarity:{common:"일반",rare:"희귀",epic:"에픽",legendary:"전설"},
 login:"로그인",signup:"회원가입",logout:"로그아웃",email:"이메일",password:"비밀번호",captainName:"탐사대장 이름",
 authSub:"Google 계정으로 로그인하거나, 테스트 계정으로 바로 체험해 주세요.",googleSetup:"구글 로그인 설정 중입니다. 잠시 후 다시 시도해 주세요. 테스트 계정으로는 바로 체험할 수 있습니다.",
@@ -8810,7 +8884,7 @@ noListable:"No listable rocket (must be ready and unlisted).",
 warp:"Distance and light-travel time are real observations. In-game transit compresses time via fictional warp travel.",
 labels:["DISTANCE","RADIUS","MASS","PERIOD","EQ. TEMP"],hour:"h",min:"m",sec:"s",day:"d",ly:"ly",
 impression:"Artist's impression from data",discovered:"ACTUALLY DISCOVERED",
-methods:{"Transit":"Transit","Radial Velocity":"Radial Velocity","Microlensing":"Microlensing","Imaging":"Imaging","Transit Timing Variations":"Transit Timing Variations"},
+methods:{"Direct observation":"Direct observation","Transit":"Transit","Radial Velocity":"Radial Velocity","Microlensing":"Microlensing","Imaging":"Imaging","Transit Timing Variations":"Transit Timing Variations"},
 rarity:{common:"COMMON",rare:"RARE",epic:"EPIC",legendary:"LEGENDARY"},
 login:"LOG IN",signup:"SIGN UP",logout:"LOG OUT",email:"EMAIL",password:"PASSWORD",captainName:"CAPTAIN NAME",
 authSub:"Sign in with Google, or start right away with a test account.",googleSetup:"Google sign-in is being set up. Please try again shortly. A test account works right away.",
@@ -8900,7 +8974,7 @@ const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const S={lang:(()=>{try{const v=localStorage.getItem('fl-lang');
   if(v==='ko'||v==='en')return v}catch(e){}
   return (navigator.language||'').toLowerCase().startsWith('ko')?'ko':'en'})(),user:null,wallet:null,summary:null,enroute:[],enrouteConfirmed:false,enrouteState:'unknown',enrouteError:null,enrouteCheckedAt:0,clockOffset:0,
- route:'hunt',huntMode:'aim',telescope:null,telescopes:[],teleportCores:0,energy:{energy:12,energy_max:12},guestEnergy:{energy:12,at:Date.now()},huntDirty:true,signals:[],scanId:null,guestPool:[],sector:1,guestDiscoveries:0,bannerOpen:false,bannerTouched:false,
+ route:'hunt',huntMode:'aim',telescope:null,telescopes:[],teleportCores:0,energy:{energy:12,energy_max:12},guestEnergy:{energy:12,at:Date.now()},huntDirty:true,signals:[],scanId:null,guestPool:[],sector:1,region:'milkyway',scanCounts:null,guestDiscoveries:0,bannerOpen:false,bannerTouched:false,
  current:null,detail:null,launchState:'idle',myMission:null,rivals:[],rivalsCount:0,
  rockets:[],rocketDefs:[],rocketId:null,guestRocketTier:6,craftBusy:null,
  rocketsLoaded:false,rocketsLoading:false,rocketsLoadError:null,
@@ -9166,12 +9240,16 @@ function rewardChips(reward){
 const softCap=(h,cap=168)=>cap*Math.tanh(h/cap);
 const durationHours=(ly,factor=1)=>softCap(1.6*Math.pow(Math.max(.01,ly||.01),.6)/Math.max(.1,factor));
 /* 항행 시간 미러: 가까운 행성 몇 초 ~ 먼 행성 최대 48시간, 발사마다 우주 날씨 */
-const VOYAGE_MIN_SEC=8,VOYAGE_MAX_SEC=48*3600;
+const VOYAGE_MIN_SEC=8,VOYAGE_MAX_SEC=48*3600,VOYAGE_FAR_MAX_SEC=14*24*3600;
 function voyageBaseSec(ly,rarity){
- const t=Math.min(1,Math.max(0,Math.log10(Math.max(.01,ly||.01)+1)/Math.log10(3001)));
+ const dist=Math.max(.01,ly||.01);
+ const t=Math.min(1,Math.max(0,Math.log10(dist+1)/Math.log10(3001)));
  const mul={common:.7,rare:1,epic:1.45,legendary:2.1}[rarity]??1;
- return Math.min(VOYAGE_MAX_SEC,Math.max(VOYAGE_MIN_SEC,
-  12*Math.pow(VOYAGE_MAX_SEC/12,Math.pow(t,1.12))*mul));
+ /* 은하 바깥(100만 광년 초과)은 멀수록 더 길어진다 (서버 voyageFarMul 미러) */
+ const farMul=dist>1e6?1+.5*Math.log10(dist/1e6):1;
+ const cap=dist>1e6?VOYAGE_FAR_MAX_SEC:VOYAGE_MAX_SEC;
+ return Math.min(cap,Math.max(VOYAGE_MIN_SEC,
+  12*Math.pow(VOYAGE_MAX_SEC/12,Math.pow(t,1.12))*mul*farMul));
 }
 function rollVoyageEvent(r=Math.random()){
  if(r<.05)return{id:'warp_window',mul:.05,label_ko:'워프 창 개방!',label_en:'Warp window open!'};
@@ -9180,7 +9258,7 @@ function rollVoyageEvent(r=Math.random()){
  if(r<.95)return{id:'headwind',mul:1.6,label_ko:'성간 역풍',label_en:'Interstellar headwind'};
  return{id:'deep_turbulence',mul:2.3,label_ko:'우주 난류',label_en:'Space turbulence'};
 }
-const voyageClamp=sec=>Math.round(Math.min(VOYAGE_MAX_SEC,Math.max(VOYAGE_MIN_SEC,sec)));
+const voyageClamp=(sec,ly)=>Math.round(Math.min((ly||0)>1e6?VOYAGE_FAR_MAX_SEC:VOYAGE_MAX_SEC,Math.max(VOYAGE_MIN_SEC,sec)));
 const propellantCost=r=>({common:100,rare:200,epic:400,legendary:800}[r]??100);
 const ROUTE_EXPECTED={safe:1,gravity:1.045,solar:1.062}; /* 기대 속도배율 */
 function announce(msg){$('live').textContent=msg}
@@ -9910,7 +9988,8 @@ function drawScope(now){
  x.setTransform(dpr,0,0,dpr,0,0);
  const prof=observationProfile();
  /* 배경: 섹터가 깊을수록 보랏빛 먼 우주로 물든다 */
- x.fillStyle=`rgb(${4+Math.round(prof.depth*10)},${6+Math.round(prof.depth*2)},${10+Math.round(prof.depth*16)})`;
+ x.fillStyle=prof.tint?`rgb(${prof.tint[0]},${prof.tint[1]},${prof.tint[2]})`
+  :`rgb(${4+Math.round(prof.depth*10)},${6+Math.round(prof.depth*2)},${10+Math.round(prof.depth*16)})`;
  x.fillRect(0,0,W,H);
  x.save();x.beginPath();
  if(rect)x.rect(0,0,W,H);else x.arc(CX,CY,R,0,7);
@@ -9919,7 +9998,7 @@ function drawScope(now){
  const viewDeg=Math.max(34/scope.zoom,(W/2)/ppd,(H/2)/ppd); /* 시야 반지름(도) */
  const proj={};
  /* 은하수 띠: 고정된 대원을 투영해 어느 방향으로 이동해도 하늘에 붙어 있다 */
- const bandA=.055*prof.density/(1+scope.zoom*.22); /* 밀도가 높을수록 은하수 띠도 짙어진다 */
+ const bandA=.055*prof.density*(prof.bandMul??1)/(1+scope.zoom*.22); /* 밀도가 높을수록 은하수 띠도 짙어진다 */
  const bandHalf=Math.min(Math.min(W,H)*.55,30*ppd);
  x.lineCap='round';x.lineJoin='round';
  for(const[frac,alpha]of[[1,.35],[.62,.55],[.3,.8]]){
@@ -10252,8 +10331,7 @@ function drawScope(now){
  }
  /* 섹터·거리·밀도 라벨: 지금 어디를 보고 있는지 조준경 안에 표시 */
  if(!lite){
-  const[dLo,dHi]=sectorDistanceRange(S.sector);
-  const label=`SECTOR ${String(S.sector).padStart(2,'0')} · ${fmtLyShort(dLo)}–${fmtLyShort(dHi)} ly · ★×${prof.density.toFixed(1)}`;
+  const label=scopeRegionLabel(prof);
   x.font=canvasFont(700,11);
   const tw2=x.measureText(label).width;
   x.fillStyle='rgba(3,6,11,.72)';
@@ -10304,8 +10382,7 @@ function drawScope(now){
    let ly=clamp(ty-Math.sin(ang)*30-11,6,Math.max(6,H-28));
    /* 하단 섹터 라벨과 겹치면 코드명을 그 위로 비켜 그린다 */
    if(!lite){
-    const[dLo,dHi]=sectorDistanceRange(S.sector);
-    const sW=x.measureText(`SECTOR ${String(S.sector).padStart(2,'0')} · ${fmtLyShort(dLo)}–${fmtLyShort(dHi)} ly · ★×${prof.density.toFixed(1)}`).width+20;
+    const sW=x.measureText(scopeRegionLabel(prof)).width+20;
     const sY=H-98;
     if(lx<CX+sW/2&&lx+codeW>CX-sW/2&&ly<sY+22&&ly+22>sY)ly=Math.max(6,sY-26);
    }
@@ -10431,8 +10508,9 @@ function signalCardHTML(sg,i,revealed,status){
    <span class="sig-rate" style="color:${gradeColor(sg.grade)}">${esc(t().successRateLabel(Math.round(signalRate(sg)*100)))}</span></span>
   <span class="sig-stats">
    <span class="sig-stat"><b class="sig-status-inline">${status}</b></span>
-   ${stat(t().dist,(sg.distBand??t().unknown)+' '+t().ly)}
-   ${stat(t().temp,sg.tempBand??t().unknown)}
+   ${stat(t().dist,distBandText(sg))}
+   ${sg.tempBand?stat(t().temp,sg.tempBand)
+     :stat(S.lang==='ko'?'종류':'Type',(S.lang==='ko'?sg.typeKo:sg.typeEn)||t().unknown)}
    ${stat(t().method,methodText(sg.method))}
   </span>
   <span class="sig-strength-wrap"><span class="sig-strength-label">${S.lang==='ko'?'신호 강도':'Signal strength'} <b class="sig-strength-pct">${Math.round(clamp(100-((sg._d==null?2.1:sg._d)/4.2),3,96))}%</b></span><span class="sig-strength" role="progressbar" aria-valuenow="${Math.round(clamp(100-((sg._d==null?2.1:sg._d)/4.2),3,96))}" aria-label="${S.lang==='ko'?'신호 강도':'Signal strength'}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.round(clamp(100-((sg._d==null?2.1:sg._d)/4.2),3,96))}%"></i></span></span>
@@ -10580,8 +10658,9 @@ function showAttemptConfirm(index,errorMsg){
   <div class="attempt-clues">
    <span>${esc(t().signal)} ${esc(sigLabel(index,sig))}</span>
    <span>${esc(t().gradeLabel(sig.grade||1).split(' —')[0])}</span>
-   <span>${esc(t().dist)} ${esc(sig.distBand??t().unknown)} ${esc(t().ly)}</span>
-   <span>${esc(t().temp)} ${esc(sig.tempBand??t().unknown)}</span>
+   <span>${esc(t().dist)} ${esc(distBandText(sig))}</span>
+   <span>${sig.tempBand?`${esc(t().temp)} ${esc(sig.tempBand)}`
+     :`${S.lang==='ko'?'종류':'Type'} ${esc((S.lang==='ko'?sig.typeKo:sig.typeEn)||t().unknown)}`}</span>
    <span>${esc(t().method)} ${esc(methodText(sig.method))}</span>
   </div>
   <p>${esc(t().attemptDesc(rate,curEnergy()))}</p>
@@ -10669,7 +10748,7 @@ function showDiscoveryReveal(planet,detail,grade,reward,codeName){
     <canvas width="640" height="640" aria-hidden="true"></canvas></button></div>
   <div class="dr-imagined">${ko?'데이터 기반 상상도 · 대륙·구름·고리는 추정입니다':'Data-based artist impression · continents, clouds and rings are estimated'}</div>
   <div class="dr-hint">${ko?'행성을 누르면 상세 화면으로 이동합니다':'Tap the planet to open its details'}</div>
-  <div class="dr-name">${esc(planet.name||'—')}</div>
+  <div class="dr-name">${esc(bodyDisplayName(planet))}</div>
   <div class="dr-meta${codeName?' has-code':''}">
    ${codeName?`<span>${ko?'신호':'Signal'} ${esc(codeName)}</span>`:''}
    <span class="dr-grade">${ko?'신호 등급':'Grade'} ${grade||1}/12 · ${stars}</span>
@@ -10886,6 +10965,65 @@ function signalGrade(score){const bands=[15,22,28,34,40,46,52,60,70,76,82];let g
  for(const b of bands){if((Number(score)||0)>=b)g++;else break}return Math.min(12,g)}
 const GRADE_COLORS=['#8fa3ba','#9db8cc','#8fd0d8','#7fe0c3','#8fd6a8','#c9d97a','#e6c98f','#f0b26a','#e88f5a','#ffd76a','#ffb3e2','#c9a7ff'];
 function gradeColor(g){return GRADE_COLORS[clamp((g||1)-1,0,11)]}
+/* 탐사 영역 (서버 EXPLORE_REGIONS 미러): 태양계·은하수·외부 은하·거대구조.
+   은하수는 기존 섹터 1~99 흐름에 유명 천체가 섞이고, 다른 영역은 알려진
+   천체 카탈로그가 신호가 된다. 해금은 누적 발견 + 망원경 등급. */
+const EXPLORE_REGIONS=[
+ {id:'solar',ko:'태양계',en:'Solar System',scaleKo:'0.4–162 AU',scaleEn:'0.4–162 AU',
+  baseSignals:6,unlockDiscoveries:0,unlockTier:1,g7:2,density:.4},
+ {id:'milkyway',ko:'은하수',en:'Milky Way',scaleKo:'4–42만 광년',scaleEn:'4–420k ly',
+  baseSignals:6,unlockDiscoveries:0,unlockTier:1,g7:null,density:null},
+ {id:'galaxies',ko:'외부 은하',en:'Galaxies',scaleKo:'16만–135억 광년',scaleEn:'163k–13.5B ly',
+  baseSignals:8,unlockDiscoveries:6,unlockTier:2,g7:97,density:.85},
+ {id:'cosmic',ko:'거대구조',en:'Cosmic',scaleKo:'300만–465억 광년',scaleEn:'3M–46.5B ly',
+  baseSignals:6,unlockDiscoveries:15,unlockTier:4,g7:100,density:1.7}];
+function regionDef(id=S.region){return EXPLORE_REGIONS.find(r=>r.id===id)||EXPLORE_REGIONS[1]}
+function regionName(id=S.region){const r=regionDef(id);return S.lang==='ko'?r.ko:r.en}
+function regionAccess(id){
+ const r=regionDef(id),discoveries=myDiscoveryCount(),tele=curTelescope();
+ return{def:r,discoveries,tele,
+  discoveryOk:discoveries>=r.unlockDiscoveries,
+  telescopeOk:(tele.tier||1)>=r.unlockTier,
+  unlocked:discoveries>=r.unlockDiscoveries&&(tele.tier||1)>=r.unlockTier};
+}
+function regionLockReason(id){
+ const a=regionAccess(id),ko=S.lang==='ko',r=a.def;
+ if(!a.discoveryOk)return ko?`발견 ${r.unlockDiscoveries}회 필요 (현재 ${a.discoveries}회)`
+  :`Needs ${r.unlockDiscoveries} discoveries (${a.discoveries} now)`;
+ return ko?`T${r.unlockTier} 이상 망원경 필요`:`Needs a T${r.unlockTier}+ telescope`;
+}
+/* 거리 표기: 태양계 AU, 은하 바깥 만/억 광년, 그 외 광년 */
+function fmtDistanceLy(ly,region){
+ if(ly==null||!Number.isFinite(+ly))return t().unknown;
+ const ko=S.lang==='ko',v=+ly;
+ if(region==='solar'||v<0.01){
+  const au=v/1.58125e-5;
+  return (au<0.1?au.toFixed(3):au<10?au.toFixed(2):au<100?au.toFixed(1):Math.round(au).toLocaleString())+' AU';
+ }
+ if(v>=1e8)return ko?`${(v/1e8).toFixed(v>=1e10?0:1)}억 광년`:`${(v/1e9).toFixed(1)} Gly`;
+ if(v>=1e6)return ko?`${Math.round(v/1e4).toLocaleString()}만 광년`:`${(v/1e6).toFixed(1)} Mly`;
+ return `${v<100?v.toFixed(1):Math.round(v).toLocaleString()} ${t().ly}`;
+}
+function distBandText(sg){
+ const band=sg?.distBand??t().unknown;
+ return /AU|Mly|Gly/.test(band)?band:`${band} ${t().ly}`;
+}
+function bodyDisplayName(p){
+ if(!p)return'—';
+ return S.lang==='ko'&&p.name_ko?p.name_ko:p.name;
+}
+function bodyTypeText(p){
+ if(!p)return'';
+ return S.lang==='ko'?(p.type_ko||''):(p.type_en||'');
+}
+function scopeRegionLabel(prof){
+ if(S.region==='milkyway'){
+  const[dLo,dHi]=sectorDistanceRange(S.sector);
+  return`SECTOR ${String(S.sector).padStart(2,'0')} · ${fmtLyShort(dLo)}–${fmtLyShort(dHi)} ly · ★×${prof.density.toFixed(1)}`;
+ }
+ const r=regionDef();
+ return`${r.en.toUpperCase()} · ${r.scaleEn} · ★×${prof.density.toFixed(1)}`;
+}
 function sectorPlan(sec){
  /* 신호 수는 섹터 4에서 멈추지 않고 후반까지 천천히 늘어난다:
     1:6 · 2:6 · 3:7 · 4:8 · 8:9 · 16:10 · 32:11 · 64:12 · 99:12 */
@@ -10900,13 +11038,26 @@ function observationProfile(sec=S.sector,tele=curTelescope()){
  const depth=Math.sqrt(Math.max(0,(sec||1)-1)/98); /* 1:0 · 8:.27 · 32:.56 · 99:1 */
  const power=clamp(((tele?.grade_bias||1)-1)/4,0,1)*.6
   +clamp(((tele?.tier||1)-1)/5,0,1)*.4;            /* T1:0 · 게스트 T3:.39 · T6:1 */
- return{depth,power,
+ const base={depth,power,
   density:.55+depth*1.5+power*1.1,                  /* 별 밀도 배율 .55~3.15 */
   brightness:.72+depth*.38+power*.5,
   starSize:.82+depth*.28+power*.34,
   limitingMag:3.2+depth*1.6+power*1.8,              /* 보이는 가장 어두운 별 등급 */
   nebula:.25+depth*1.15+power*.6,
-  deepReveal:1+depth*.9+power*.8};                  /* 심층 별이 드러나는 속도 */
+  deepReveal:1+depth*.9+power*.8,                   /* 심층 별이 드러나는 속도 */
+  tint:null,bandMul:1};
+ /* 영역별 하늘 분위기: 태양계는 성긴 별+따뜻한 빛, 외부 은하는 은하 얼룩이
+    잦고 은하수 띠가 사라지며, 거대구조는 딥필드처럼 빽빽하고 보랏빛이다. */
+ if(S.region==='solar')return{...base,depth:0,density:.38+power*.3,brightness:.95+power*.3,
+  starSize:1.05,limitingMag:3.4+power*1.2,nebula:.06,deepReveal:.8,
+  tint:[10,9,14],bandMul:.25};
+ if(S.region==='galaxies')return{...base,depth:.8,density:.8+power*.7,
+  brightness:.8+power*.4,starSize:.85,limitingMag:4.6+power*1.6,nebula:2.1,
+  deepReveal:1.7,tint:[6,7,20],bandMul:.12};
+ if(S.region==='cosmic')return{...base,depth:1,density:1.7+power*.8,
+  brightness:.75+power*.4,starSize:.78,limitingMag:5.2+power*1.6,nebula:1.5,
+  deepReveal:2,tint:[12,6,24],bandMul:.04};
+ return base;
 }
 function fmtLyShort(v){
  if(v>=1000)return (Math.round(v/100)/10).toLocaleString('en-US')+'k';
@@ -11104,14 +11255,14 @@ function pickGuestSignals(){
 }
 async function loadSignals(rescan=false){
  if(S.user){
-  const d=await api('/api/scan',{method:'POST',body:JSON.stringify({sector_id:S.sector,rescan:!!rescan})});
-  S.scanId=d.scan_id;if(d.energy)S.energy=d.energy;if(d.telescope)S.telescope=d.telescope;
+  const d=await api('/api/scan',{method:'POST',body:JSON.stringify({sector_id:S.sector,region:S.region,rescan:!!rescan})});
+  S.scanId=d.scan_id;S.scanCounts=d.counts||null;if(d.energy)S.energy=d.energy;if(d.telescope)S.telescope=d.telescope;
   const fallback=chartCoords('scan:'+d.scan_id,(d.signals||[]).length);
   S.signals=assignSignalCodes((d.signals||[]).map((sg,i)=>({index:sg.index??i,
    chart_x:typeof sg.chart_x==='number'?sg.chart_x:fallback[i].x,
    chart_y:typeof sg.chart_y==='number'?sg.chart_y:fallback[i].y,
    ra:sg.ra,dec:sg.dec,
-   distBand:sg.distance_band??null,tempBand:sg.temp_band??null,
+   distBand:sg.distance_band??null,tempBand:sg.temp_band??null,region:sg.region||S.region,typeKo:sg.type_ko||null,typeEn:sg.type_en||null,
    method:sg.discovery_method,grade:sg.signal_grade||1,success_rate:sg.success_rate,failCount:0,raw:sg})));
   scopeInitWorld('scan:'+d.scan_id);
   centerScopeNearFirstSignal();
@@ -11131,13 +11282,13 @@ async function enterHunt(force,rescan=false){
   if(Date.now()-(S.lastMissionPoll||0)>8000)pollMissions().catch(()=>{});
  }
  if(!force&&!S.huntDirty&&S.signals.length){renderHunt();applyPendingStationAim();return}
- const want={sector:S.sector,rescan:!!rescan,user:S.user?.id||null};
- if(huntLoading&&huntLoadToken&&huntLoadToken.sector===want.sector&&huntLoadToken.rescan===want.rescan&&huntLoadToken.user===want.user)return huntLoading;
+ const want={sector:S.sector,region:S.region,rescan:!!rescan,user:S.user?.id||null};
+ if(huntLoading&&huntLoadToken&&huntLoadToken.sector===want.sector&&huntLoadToken.region===want.region&&huntLoadToken.rescan===want.rescan&&huntLoadToken.user===want.user)return huntLoading;
  renderHuntLoading();
  const token=want;huntLoadToken=token;
  huntLoading=(async()=>{
   try{await loadSignals(rescan);
-   if(huntLoadToken!==token||S.sector!==token.sector){huntLoading=null;huntLoadToken=null;S.huntDirty=true;if(S.route==='hunt')return enterHunt(true,rescan);return}
+   if(huntLoadToken!==token||S.sector!==token.sector||S.region!==token.region){huntLoading=null;huntLoadToken=null;S.huntDirty=true;if(S.route==='hunt')return enterHunt(true,rescan);return}
    if(S.obsCompare?.pendingActual){S.obsCompare.after=obsSnapshot(S.sector,curTelescope(),true);
     S.obsCompare.pendingActual=false}
    if(S.route==='hunt'){renderHunt();applyPendingStationAim()}}
@@ -11462,6 +11613,37 @@ function sectorAccess(sec){
  const discoveryOk=discoveries>=required,telescopeOk=sec<=tele.max_sector;
  return{discoveries,required,tele,discoveryOk,telescopeOk,unlocked:discoveryOk&&telescopeOk};
 }
+function regionRowHTML(){
+ const ko=S.lang==='ko';
+ const btns=EXPLORE_REGIONS.map(r=>{
+  const current=S.region===r.id,access=regionAccess(r.id);
+  const name=ko?r.ko:r.en,scale=ko?r.scaleKo:r.scaleEn;
+  const label=current?(ko?`${name}, 현재 탐사 중`:`${name}, current`)
+   :access.unlocked?(ko?`${name} 탐사`:`Explore ${name}`)
+   :(ko?`${name} 잠김 · ${regionLockReason(r.id)}`:`${name} locked · ${regionLockReason(r.id)}`);
+  return`<button type="button" class="region-btn${current?' current':''}${access.unlocked?'':' locked'}"
+   data-region="${r.id}" aria-pressed="${current}" aria-label="${esc(label)}" title="${esc(label)}">
+   <span class="region-btn-name">${access.unlocked?'':'🔒 '}${esc(name)}</span>
+   <span class="region-btn-scale">${esc(access.unlocked?scale:regionLockReason(r.id))}</span></button>`;
+ }).join('');
+ return`<div class="region-row" role="group" aria-label="${ko?'탐사 영역 선택':'Choose exploration region'}">${btns}</div>`;
+}
+function regionStatsHTML(){
+ const ko=S.lang==='ko',tele=curTelescope(),r=regionDef();
+ const prof=observationProfile(S.sector,tele);
+ const signalTotal=(!S.huntDirty&&S.signals.length)?S.signals.length
+  :Math.min(14,r.baseSignals+(tele.signal_bonus||0));
+ const counts=S.scanCounts;
+ const mix=counts?(ko?`실측 ${counts.observed} · 이론 ${counts.theoretical}`
+   :`obs ${counts.observed} · theo ${counts.theoretical}`)
+  :(ko?'알려진 천체 우선':'Known objects first');
+ return`<div class="sector-stats region-stats">
+  <div><label>${ko?'거리':'DISTANCE'}</label><b>${esc(ko?r.scaleKo:r.scaleEn)}</b></div>
+  <div><label>${ko?'신호':'SIGNALS'}</label><b>${signalTotal}<small>${esc(mix)}</small></b></div>
+  <div><label>G7+</label><b>${r.g7}%</b></div>
+  <div><label>${ko?'별 밀도':'STAR DENSITY'}</label><b>×${prof.density.toFixed(1)}<small>${ko?`한계등급 ${prof.limitingMag.toFixed(1)}`:`lim. mag ${prof.limitingMag.toFixed(1)}`}</small></b></div>
+ </div>`;
+}
 function sectorNavHTML(){
  const ko=S.lang==='ko',tele=curTelescope(),discoveries=myDiscoveryCount();
  const discoveryMax=Math.floor(discoveries/3)+1;
@@ -11475,8 +11657,9 @@ function sectorNavHTML(){
  const prof=observationProfile(S.sector,tele);
  const signalTotal=(!S.huntDirty&&S.signals.length)?S.signals.length
   :Math.min(14,plan.count+bonus);
- const observed=S.sector>=4?0:Math.min(signalTotal,(plan.count-plan.theoretical)+bonus);
- const theoretical=signalTotal-observed;
+ const observed=S.scanCounts?S.scanCounts.observed
+  :S.sector>=4?0:Math.min(signalTotal,(plan.count-plan.theoretical)+bonus);
+ const theoretical=S.scanCounts?S.scanCounts.theoretical:signalTotal-observed;
  const stats=sectorGradeStats(S.sector,tele.grade_bias);
  /* 섹터 01~99를 전부 보여준다. 잠긴 섹터는 비활성으로 두고
     해금 조건(발견 횟수/망원경)을 이유와 함께 표시한다. */
@@ -11514,11 +11697,18 @@ function sectorNavHTML(){
   nextHTML=`<div class="sector-next"><span>${ko?'전 섹터 개방':'All sectors open'}</span></div>`;
  }
  const open=!!S.sectorPickerOpen;
+ if(S.region!=='milkyway'){
+  return`<div class="sector-select-wrap hunt-step hunt-step-sector">
+   ${regionRowHTML()}
+   ${regionStatsHTML()}
+  </div>`;
+ }
  return`<div class="sector-select-wrap hunt-step hunt-step-sector">
+  ${regionRowHTML()}
   <button type="button" id="sectorBadgeBtn" class="sector-badge sector-badge-btn"
    aria-expanded="${open}" aria-controls="sectorPickerPanel"
    aria-label="${ko?`현재 ${t().sectorName(S.sector)}, 눌러서 섹터 선택`:`Current ${t().sectorName(S.sector)}, tap to choose sector`}"
-   title="${ko?'눌러서 섹터 선택':'Tap to choose sector'}"><span class="sector-orb" aria-hidden="true"><i></i></span><span class="sector-badge-main"><small>${ko?'현재 탐사 구역':'CURRENT SECTOR'}</small><span class="sector-badge-name">${esc(t().sectorName(S.sector))}<em>${S.huntMode==='aim'?t().aim:t().list}</em></span></span><span class="sector-badge-action">${ko?'섹터 선택':'Choose sector'} <span class="sector-badge-chev" aria-hidden="true">▾</span></span></button>
+   title="${ko?'눌러서 섹터 선택':'Tap to choose sector'}"><span class="sector-orb" aria-hidden="true"><i></i></span><span class="sector-badge-main"><small>${ko?'은하수 · 탐사 구역':'MILKY WAY · SECTOR'}</small><span class="sector-badge-name">${esc(t().sectorName(S.sector))}<em>${S.huntMode==='aim'?t().aim:t().list}</em></span></span><span class="sector-badge-action">${ko?'섹터 선택':'Choose sector'} <span class="sector-badge-chev" aria-hidden="true">▾</span></span></button>
   <section id="sectorPickerPanel" class="sector-picker" ${open?'':'hidden'} aria-label="${ko?'섹터 선택':'Choose sector'}">
   <div class="sector-chips" role="group" aria-label="${ko?'섹터 선택 (01~99)':'Choose sector (01-99)'}">${chips}</div>
   <div class="sector-stats" title="${ko?`기대 크레딧 ${fmt(stats.credits)} · 조각 ${fmt(stats.shards)}`:`expected ${fmt(stats.credits)} credits · ${fmt(stats.shards)} shards`}">
@@ -11532,6 +11722,23 @@ function sectorNavHTML(){
  </div>`;
 }
 function bindSectorNav(){
+ document.querySelectorAll('#view-hunt [data-region]').forEach(btn=>{
+  btn.onclick=async()=>{
+   const id=btn.dataset.region,ko=S.lang==='ko';
+   if(id===S.region){notice(ko?`이미 ${regionName(id)} 영역을 탐사 중입니다.`
+    :`Already exploring ${regionName(id)}.`);return}
+   if(!regionAccess(id).unlocked){
+    notice(ko?`${regionName(id)} 영역은 ${regionLockReason(id)}`
+     :`${regionName(id)}: ${regionLockReason(id)}`);return}
+   const from=regionName();
+   S.region=id;S.huntDirty=true;S.sectorPickerOpen=false;S.scanCounts=null;S.obsCompare=null;
+   await enterHunt(true);
+   if(S.route!=='hunt'||S.huntDirty)return;
+   const r=regionDef();
+   notice(ko?`${from} → ${regionName()} · 신호 ${S.signals.length}개 · 거리 ${r.scaleKo}`
+    :`${from} → ${regionName()} · ${S.signals.length} signals · ${r.scaleEn}`);
+  };
+ });
  const badge=$('sectorBadgeBtn'),panel=$('sectorPickerPanel');
  if(badge&&panel)badge.onclick=()=>{
   S.sectorPickerOpen=!S.sectorPickerOpen;
@@ -12412,9 +12619,13 @@ function originBadgeHTML(p){
 }
 function planetKicker(p){
  const theo=isTheoretical(p);
- const units=[theo?t().badgeTheoretical:`${t().discovered} ${p.discovery_year??''}`.trim(),
-  methodText(p.discovery_method),rarityText(p.rarity_tier),
-  theo?t().impressionTheoretical:t().impression].filter(Boolean);
+ const units=p.region
+  ?[regionName(p.region),bodyTypeText(p),
+    theo?t().badgeTheoretical:(p.discovery_year?`${t().discovered} ${p.discovery_year}`:t().badgeObserved),
+    rarityText(p.rarity_tier)].filter(Boolean)
+  :[theo?t().badgeTheoretical:`${t().discovered} ${p.discovery_year??''}`.trim(),
+   methodText(p.discovery_method),rarityText(p.rarity_tier),
+   theo?t().impressionTheoretical:t().impression].filter(Boolean);
  return units.map(u=>`<span class="unit">${esc(u)}</span>`).join('<span class="sep">·</span>');
 }
 function actualDiscoveryText(p){
@@ -12438,6 +12649,16 @@ function planetCompareText(p){
  return parts.join(' · ');
 }
 function dataBarHTML(p){
+ if(p.region){
+  const ko=S.lang==='ko';
+  const cells=[
+   [t().dist,fmtDistanceLy(p.distance_ly,p.region)],
+   [ko?'종류':'Type',bodyTypeText(p)||t().unknown],
+   [ko?'영역':'Region',regionName(p.region)],
+   [ko?'등급':'Grade',`G${signalGrade(p.rarity_score)} · ${rarityText(p.rarity_tier)||''}`],
+   [ko?'출처':'Source',isTheoretical(p)?t().badgeTheoretical:t().badgeObserved]];
+  return cells.map(([l,v])=>`<div><label>${esc(l)}</label><output>${esc(v)}</output></div>`).join('');
+ }
  const L=t().labels;
  const f=(v,u,dec=2)=>v==null?t().unknown:`${(+v).toFixed(dec)} ${u}`;
  const vals=[f(p.distance_ly,t().ly,1),f(p.radius_earth,'R⊕'),f(p.mass_earth,'M⊕',3),
@@ -12546,8 +12767,8 @@ function estimateFor(rocketFactor,route){
  const factor=rocketFactor*discovererBonus()*ROUTE_EXPECTED[route]*stationFactorUI();
  const base=voyageBaseSec(S.current.distance_ly,S.current.rarity_tier)/Math.max(.1,factor);
  const accel=S.user?1:(S.accel?3600:1);
- let sec=voyageClamp(base)/accel;
- let lo=voyageClamp(base*.05)/accel, hi=voyageClamp(base*2.3)/accel;
+ let sec=voyageClamp(base,S.current.distance_ly)/accel;
+ let lo=voyageClamp(base*.05,S.current.distance_ly)/accel, hi=voyageClamp(base*2.3,S.current.distance_ly)/accel;
  /* 서버 TRAINING_BOOST_MAX_SEC=300 미러: 확인 ETA와 비행 ETA 상한 일치 */
  if(trainingBoostAvailable()){sec=Math.min(sec,300);lo=Math.min(lo,300);hi=Math.min(hi,300)}
  return{sec,arrival:nowMs()+sec*1000,rangeLo:lo,rangeHi:hi};
@@ -12616,8 +12837,32 @@ function bindNicknameEdit(){
 function realDataStoryHTML(p){
  const ko=S.lang==='ko';
  if(isTheoretical(p))return`<div class="real-story"><h4>${ko?'이론 모델':'THEORETICAL MODEL'}</h4>
-  <p>${ko?`아직 실제 관측 목록에 없는 세계입니다. 실제 외계행성 관측 분포(거리·반지름·온도)를 따라 생성됐고, 수치는 모델 추정값입니다.`
-         :`Not yet in the observed catalog. Generated from real exoplanet distributions; values are model estimates.`}</p></div>`;
+  <p>${p.region
+   ?(ko?`${regionName(p.region)} 영역의 이론상 ${bodyTypeText(p)}입니다. 실제 관측 목록 너머를 절차 생성으로 채웠고, 수치는 모델 추정값입니다.`
+       :`A theoretical ${bodyTypeText(p)} in the ${regionName(p.region)} region, procedurally generated beyond the observed catalog; values are model estimates.`)
+   :(ko?`아직 실제 관측 목록에 없는 세계입니다. 실제 외계행성 관측 분포(거리·반지름·온도)를 따라 생성됐고, 수치는 모델 추정값입니다.`
+       :`Not yet in the observed catalog. Generated from real exoplanet distributions; values are model estimates.`)}</p></div>`;
+ if(p.region){
+  const parts=[];
+  parts.push(ko?`${regionName(p.region)} 영역의 실제 ${bodyTypeText(p)}입니다. 지구에서 약 ${fmtDistanceLy(p.distance_ly,p.region)} 떨어져 있습니다.`
+   :`A real ${bodyTypeText(p)} in the ${regionName(p.region)} region, about ${fmtDistanceLy(p.distance_ly,p.region)} from Earth.`);
+  if(p.discovery_year)parts.push(ko?`${p.discovery_year}년에 실제 관측으로 확인됐습니다.`
+   :`Confirmed by real observation in ${p.discovery_year}.`);
+  if(p.radius_earth!=null)parts.push(ko?`반지름은 지구의 ${(+p.radius_earth).toFixed(2)}배입니다.`
+   :`Radius ${(+p.radius_earth).toFixed(2)}× Earth.`);
+  if(p.orbital_period_days!=null)parts.push(ko?`공전주기는 ${Math.round(p.orbital_period_days).toLocaleString()}일입니다.`
+   :`Orbital period ${Math.round(p.orbital_period_days).toLocaleString()} days.`);
+  if(p.eq_temp_k!=null)parts.push(ko?`온도는 약 ${Math.round(p.eq_temp_k)}K입니다.`
+   :`Temperature about ${Math.round(p.eq_temp_k)}K.`);
+  if(p.ra!=null&&p.dec!=null)parts.push(ko?`하늘 좌표는 적경 ${(p.ra/15).toFixed(2)}h, 적위 ${(+p.dec).toFixed(1)}°입니다.`
+   :`Sky position RA ${(p.ra/15).toFixed(2)}h, Dec ${(+p.dec).toFixed(1)}°.`);
+  const src={solar:ko?'출처: NASA 태양계 탐사 자료':'Source: NASA Solar System Exploration',
+   milkyway:ko?'출처: SIMBAD · 메시에 카탈로그':'Source: SIMBAD / Messier Catalog',
+   galaxies:ko?'출처: NASA/IPAC 외계은하 데이터베이스':'Source: NASA/IPAC Extragalactic Database',
+   cosmic:ko?'출처: NASA/IPAC 거대구조 탐사 자료':'Source: NASA/IPAC large-scale structure surveys'}[p.region];
+  return`<div class="real-story"><h4>${ko?'실제 관측 데이터':'REAL OBSERVATION DATA'}</h4>
+   <p>${esc(parts.join(' '))}</p><div class="src">${esc(src||'')}</div></div>`;
+ }
  const parts=[];
  if(p.discovery_year)parts.push(ko?`${p.discovery_year}년에 ${methodText(p.discovery_method)} 방식으로 실제 발견된 행성입니다.`
    :`Actually discovered in ${p.discovery_year} via ${methodText(p.discovery_method)}.`);
@@ -12654,12 +12899,16 @@ function renderPlanet(){
    <button type="button" class="btn planet-back-btn" id="planetVaultBtn">${S.lang==='ko'?'보관함':'Vault'}</button></div>
    <section class="planet-transit-hud" id="planetTransitHud" aria-live="off" hidden></section>
    <div class="kicker">${planetKicker(p)}</div>
-   <h1 class="${nameCls}">${esc(p.name)}${originBadgeHTML(p)}</h1>
+   <h1 class="${nameCls}">${esc(bodyDisplayName(p))}${originBadgeHTML(p)}</h1>
    ${nicknameHTML()}
    <div id="rareGuide"></div>
    <div id="launchZone"></div>
    <div class="status" id="planetStatus" role="status"></div>
-   <p class="desc">${esc(isTheoretical(p)?t().descTheoretical(p):t().desc(p,year))}</p>
+   <p class="desc">${esc(p.region
+     ?(S.lang==='ko'
+       ?`${regionName(p.region)}의 ${bodyTypeText(p)} · 지구에서 ${fmtDistanceLy(p.distance_ly,p.region)}${isTheoretical(p)?' · 이론상 천체':''}`
+       :`${bodyTypeText(p)} in the ${regionName(p.region)} region · ${fmtDistanceLy(p.distance_ly,p.region)} from Earth${isTheoretical(p)?' · theoretical':''}`)
+     :(isTheoretical(p)?t().descTheoretical(p):t().desc(p,year)))}</p>
    ${realDataStoryHTML(p)}
    <p class="note">${esc(planetCompareText(p))}</p>
    <div class="discoverer">${discovererLineHTML()}
@@ -13104,7 +13353,7 @@ function guestLaunch(){
  const rocketFactor=selectedRocket()?.race_speed_factor||1;
  const ev=rollVoyageEvent();
  const accel=S.accel?3600:1;
- const totalSec=voyageClamp(voyageBaseSec(p.distance_ly,p.rarity_tier)*ev.mul/(factor*rocketFactor*1.05))/accel;
+ const totalSec=voyageClamp(voyageBaseSec(p.distance_ly,p.rarity_tier)*ev.mul/(factor*rocketFactor*1.05),p.distance_ly)/accel;
  setTimeout(()=>notice((S.lang==='ko'?'우주 날씨: ':'Space weather: ')+(S.lang==='ko'?ev.label_ko:ev.label_en)
   +' · '+(S.lang==='ko'?'항행 ':'Voyage ')+etaText(totalSec)),900);
  const launched=Date.now(),eta=launched+totalSec*1000;
@@ -13627,7 +13876,7 @@ function showRegistrationCeremony(planet,detail){
  back.innerHTML=`<div class="reg-card">
   <div class="reg-kicker">FIRST LIGHT · ${ko?'행성 등록':'PLANET REGISTERED'}</div>
   <canvas class="reg-planet" width="380" height="380" aria-hidden="true"></canvas>
-  <div class="reg-name">${esc(planet.name||'—')}</div>
+  <div class="reg-name">${esc(bodyDisplayName(planet))}</div>
   <div class="reg-sub">${ko?'로켓이 도착했습니다. 이 행성이 행성 도감에 등록됩니다.'
                             :'Your rocket has arrived. This planet joins your owned-planet registry.'}</div>
   <div><span class="reg-stamp">${ko?'등록 완료':'REGISTERED'}</span></div>
@@ -13700,11 +13949,14 @@ function shareCardLines(){
  const p=S.current;if(!p)return[];
  const nick=S.detail?.claim?.nickname||p.nickname||null;
  const disc=S.detail?.discovery;
- const lines=[t().shareTitle,p.name];
+ const lines=[t().shareTitle,bodyDisplayName(p)];
  if(nick)lines.push(t().shareNickname(nick));
  lines.push(t().shareCoords(fmtRA(p.ra),fmtDec(p.dec)));
  if(p.distance_ly!=null)
-  lines.push(t().shareDistance((+p.distance_ly).toFixed(1),lightDepartureText(p)));
+  lines.push(p.region
+   ?(S.lang==='ko'?`거리 ${fmtDistanceLy(p.distance_ly,p.region)} · ${regionName(p.region)} ${bodyTypeText(p)}`
+     :`Distance ${fmtDistanceLy(p.distance_ly,p.region)} · ${regionName(p.region)} ${bodyTypeText(p)}`)
+   :t().shareDistance((+p.distance_ly).toFixed(1),lightDepartureText(p)));
  if(isTheoretical(p))lines.push(t().shareTheoretical);
  else if(p.discovery_year)lines.push(t().shareActual(p.discovery_year,methodText(p.discovery_method)));
  else if(p.discovery_method)lines.push(t().shareMethod(methodText(p.discovery_method)));
@@ -13920,7 +14172,7 @@ function bindCollectionGrades(root){
 /* ════════════════ 보관함 ════════════════ */
 function normItem(it){
  const p=it.planet||it.body||it;
- return{id:p.id||it.body_id||it.planet_id,name:p.name||it.body_name||it.name||'—',
+ return{id:p.id||it.body_id||it.planet_id,name:p.name||it.body_name||it.name||'—',name_ko:p.name_ko||null,region:p.region||null,type_ko:p.type_ko||null,type_en:p.type_en||null,
   host_name:p.host_name,distance_ly:p.distance_ly??it.distance_ly,
   radius_earth:p.radius_earth,eq_temp_k:p.eq_temp_k,
   visual_seed:p.visual_seed??it.visual_seed,
@@ -13984,14 +14236,19 @@ function mineRow(n,kind){
  return`<article class="gcard mine-planet-card rar-${esc(n.rarity||'common')}">
   <div class="gc-top"><span class="tier-chip">${esc(rarityText(n.rarity)||t().unknown)}</span>${originBadgeHTML(n)}${badge}</div>
   <div class="gc-art"><canvas class="thumb" width="296" height="296" data-thumb="${n.visual_seed??''}" aria-hidden="true"></canvas></div>
-  <div class="gc-name" title="${esc(n.name)}">${esc(n.name)}</div>
+  <div class="gc-name" title="${esc(n.name)}">${esc(bodyDisplayName(n))}</div>
   ${n.nickname?`<div class="gc-sub">“${esc(n.nickname)}”${n.nickname_by?` · ${esc(t().nicknameNamedBy(n.nickname_by))}`:''}</div>`:''}
-  ${n.host_name?`<div class="gc-sub">${esc(n.host_name)}</div>`:''}
+  ${n.region?`<div class="gc-sub">${esc(regionName(n.region))} · ${esc(bodyTypeText(n))}</div>`
+   :n.host_name?`<div class="gc-sub">${esc(n.host_name)}</div>`:''}
   ${role?`<div class="gc-role">${role}</div>`:''}
   <div class="stat-grid">
-   ${statCell(t().statDist,f(n.distance_ly,t().ly))}
-   ${statCell(t().statRadius,f(n.radius_earth,'R⊕',2))}
-   ${statCell(t().statTemp,f(n.eq_temp_k,'K',0))}
+   ${n.region
+     ?statCell(t().statDist,esc(fmtDistanceLy(n.distance_ly,n.region)))
+      +statCell(S.lang==='ko'?'종류':'Type',esc(bodyTypeText(n)||t().unknown))
+      +statCell(S.lang==='ko'?'등급':'Grade',`G${n.grade}`)
+     :statCell(t().statDist,f(n.distance_ly,t().ly))
+      +statCell(t().statRadius,f(n.radius_earth,'R⊕',2))
+      +statCell(t().statTemp,f(n.eq_temp_k,'K',0))}
   </div>
   ${kind==='claims'?outpostHTML(n):''}
   <div class="gc-spacer"></div>
@@ -15691,7 +15948,13 @@ ko:{title:'탐사 안내 · 용어 사전',sub:'등급과 조건이 무슨 뜻�
   <tr><td>9~10등급</td><td>약 42~35%</td><td>전설급 — 아주 드뭅니다</td></tr>
   <tr><td>11~12등급</td><td>약 30~25%</td><td>최고 등급 — 극히 드뭅니다</td></tr></table>
   <p>* T1 망원경 기준. 망원경 등급이 오를 때마다 +4%, 실패할 때마다 +12%(분석 진전)가 붙고 최대 98%까지 오릅니다.</p>`},
- {id:'sector',title:'섹터 — 더 먼 우주로 나가는 단계',body:`<p><b>섹터</b>는 관측 구역입니다. 섹터가 깊을수록 먼 행성과 고등급 신호가 나옵니다.</p>
+ {id:'region',title:'탐사 영역 — 태양계부터 관측 가능한 우주까지',body:`<p>탐사 화면 위쪽 버튼으로 <b>영역</b>을 바꿉니다. 영역마다 실제 알려진 천체가 신호가 되고, 거리·등급·보상·항행 시간이 달라집니다.</p>
+  <ul><li><b>태양계</b>: 행성·위성·왜행성·혜성·보이저 1호까지. 거리 AU 단위, 항행이 가장 빠릅니다.</li>
+  <li><b>은하수</b>: 우리은하 외계행성 섹터 1~99에 플레이아데스·오리온 성운·궁수자리 A* 같은 유명 천체가 섞입니다.</li>
+  <li><b>외부 은하</b>: 안드로메다부터 초기 우주 은하까지 16만~135억 광년. 누적 발견 6회 + T2 이상 망원경부터 열립니다.</li>
+  <li><b>거대구조</b>: 은하단·초은하단·거대 장벽·우주배경복사·관측 가능한 우주까지. 누적 발견 15회 + T4 이상 망원경부터 열립니다.</li>
+  <li>알려진 천체가 소진되면 <b>이론상 천체</b>로 채워지며, 실측과 배지로 구분됩니다. 먼 영역일수록 등급과 보상이 크지만 포착이 어렵고 항행이 깁니다.</li></ul>`},
+ {id:'sector',title:'섹터 — 더 먼 우주로 나가는 단계',body:`<p><b>섹터</b>는 은하수 영역 안의 관측 구역입니다. 섹터가 깊을수록 먼 행성과 고등급 신호가 나옵니다.</p>
   <ul><li>전체 섹터는 <b>1~99</b>입니다. 해금 조건은 누적 발견 <b>(섹터−1)×3회</b>와 그 섹터까지 볼 수 있는 <b>망원경</b>을 모두 만족하는 것입니다.</li>
   <li>거리: 섹터가 깊어질수록 먼 행성이 나옵니다. 섹터 1은 5~100광년, 섹터 99는 180,000~420,000광년 구간입니다.</li>
   <li>신호: 기본 개수는 섹터 1~2에서 6개, 섹터 99에서 12개까지 늘어납니다(망원경·장비 보너스 포함 최대 14개). 별 밀도와 한계등급도 섹터와 망원경에 따라 달라집니다.</li>
@@ -15780,7 +16043,13 @@ en:{title:'Expedition Guide · Glossary',sub:'What every grade and condition mea
   <tr><td>9–10</td><td>~42–35%</td><td>Legendary class — very scarce</td></tr>
   <tr><td>11–12</td><td>~30–25%</td><td>Top grades — extremely scarce</td></tr></table>
   <p>* With a T1 telescope. Each telescope tier adds +4%, each failure +12% (analysis), capped at 98%.</p>`},
- {id:'sector',title:'Sectors — steps into farther space',body:`<p>A <b>sector</b> is an observation region. Farther sectors hold more distant planets and higher-grade signals.</p>
+ {id:'region',title:'Exploration regions — Solar System to the observable universe',body:`<p>Switch <b>regions</b> with the buttons at the top of Explore. Each region signals real known objects, with different distances, grades, rewards and voyage times.</p>
+  <ul><li><b>Solar System</b>: planets, moons, dwarf planets, comets, even Voyager 1. Distances in AU, fastest voyages.</li>
+  <li><b>Milky Way</b>: exoplanet sectors 1–99 mixed with famous objects like the Pleiades, Orion Nebula and Sagittarius A*.</li>
+  <li><b>Galaxies</b>: Andromeda to early-universe galaxies, 163k–13.5B ly. Opens at 6 discoveries with a T2+ telescope.</li>
+  <li><b>Cosmic Structures</b>: clusters, superclusters, great walls, the CMB and the observable universe. Opens at 15 discoveries with a T4+ telescope.</li>
+  <li>When known objects run out, <b>theoretical bodies</b> fill in, badged separately from observed ones. Farther regions pay more but are harder to capture and slower to reach.</li></ul>`},
+ {id:'sector',title:'Sectors — steps into farther space',body:`<p>A <b>sector</b> is an observation region inside the Milky Way. Farther sectors hold more distant planets and higher-grade signals.</p>
   <ul><li>There are <b>sectors 1–99</b>. Unlocking requires both <b>(sector−1)×3</b> total discoveries and a <b>telescope</b> that can reach that sector.</li>
   <li>Distance: deeper sectors hold farther planets. Sector 1 is 5–100 ly; sector 99 is 180,000–420,000 ly.</li>
   <li>Signals: the base count is 6 in sectors 1–2 and rises to 12 in sector 99 (max 14 with telescope/equipment bonuses). Star density and limiting magnitude also change with sector and telescope.</li>
@@ -15875,40 +16144,68 @@ function syncHelpLayer(back){
   !!document.querySelector('#attemptBox.on,#discoverReveal.on'));
 }
 function openHelp(topic='start'){
- const h=helpT(),back=ensureHelpModal();
+ const h=helpT(),back=ensureHelpModal(),ko=S.lang==='ko';
  helpReturnFocus=document.activeElement;
+ const short=x=>x.id==='claim'?(ko?'발견자 우선 기간':'Discoverer priority'):x.title.split(' — ')[0];
  back.innerHTML=`<div class="help-modal">
   <div class="help-head"><span class="help-btn lg" aria-hidden="true">?</span>
    <div><h2 id="helpTitle">${esc(h.title)}</h2><p>${esc(h.sub)}</p></div>
-   <button type="button" class="help-close" aria-label="${S.lang==='ko'?'닫기':'Close'}">×</button></div>
-  <nav class="help-nav" aria-label="${esc(h.title)}">${h.topics.map(x=>
-   `<button type="button" data-help-nav="${x.id}" aria-current="${x.id===topic}" title="${esc(x.title)}">${esc(x.id==='claim'?(S.lang==='ko'?'발견자 우선 기간':'Discoverer priority'):x.title.split(' — ')[0])}</button>`).join('')}</nav>
+   <button type="button" class="help-close" aria-label="${ko?'닫기':'Close'}">×</button></div>
+  <div class="help-tools">
+   <label class="help-search"><span aria-hidden="true">⌕</span>
+    <input type="search" id="helpSearch" autocomplete="off"
+     placeholder="${ko?'용어 검색':'Search terms (e.g. sector, ticket)'}"
+     aria-label="${ko?'용어 검색':'Search terms'}"></label>
+   <span class="help-count" id="helpCount" aria-live="polite"></span>
+  </div>
   <div class="help-body">
+   ${h.topics.map(x=>`<section class="help-acc${x.id===topic?' open':''}" id="help-${x.id}"
+     data-search="${esc((x.title+' '+x.body.replace(/<[^>]+>/g,' ')).toLowerCase())}">
+    <button type="button" class="help-acc-head" data-help-acc="${x.id}"
+     aria-expanded="${x.id===topic}" aria-controls="help-body-${x.id}">
+     <span>${esc(short(x))}</span><span class="help-chev" aria-hidden="true">▾</span></button>
+    <div class="help-acc-body" id="help-body-${x.id}"><div class="help-acc-inner">
+     ${x.title!==short(x)?`<h3>${esc(x.title)}</h3>`:''}${x.body}</div></div></section>`).join('')}
+   <p class="help-none" id="helpNone" hidden>${ko?'검색 결과가 없습니다. 다른 단어로 찾아보세요.':'No matches. Try another word.'}</p>
    <div class="help-actions">
     <button type="button" class="btn gold" id="helpTourBtn">${esc(commT().replayTour)}</button>
     <button type="button" class="btn" data-legal="terms">${esc(commT().legalTerms)}</button>
     <button type="button" class="btn" data-legal="privacy">${esc(commT().legalPrivacy)}</button>
    </div>
-   ${h.topics.map(x=>
-   `<section class="help-topic${x.id===topic?' active':''}" id="help-${x.id}"><h3>${esc(x.title)}</h3>${x.body}</section>`).join('')}
   </div></div>`;
  back.classList.add('on');syncHelpLayer(back);
- const goto=(id,instant=false)=>{
-  back.querySelectorAll('[data-help-nav]').forEach(b=>{
-   const cur=b.dataset.helpNav===id;
-   b.setAttribute('aria-current',String(cur));
-   if(cur)b.scrollIntoView({block:'nearest',inline:'center',behavior:instant||REDUCED?'auto':'smooth'});
+ const body=back.querySelector('.help-body'),count=back.querySelector('#helpCount'),
+  none=back.querySelector('#helpNone'),input=back.querySelector('#helpSearch');
+ const setOpen=(sec,on)=>{sec.classList.toggle('open',on);
+  sec.querySelector('.help-acc-head').setAttribute('aria-expanded',String(on))};
+ const reveal=sec=>{if(!sec||!body)return;
+  const top=sec.offsetTop-body.offsetTop-6;
+  body.scrollTo({top:Math.max(0,top),behavior:REDUCED?'auto':'smooth'})};
+ back.querySelectorAll('[data-help-acc]').forEach(btn=>btn.onclick=()=>{
+  const sec=btn.closest('.help-acc'),willOpen=!sec.classList.contains('open');
+  back.querySelectorAll('.help-acc.open').forEach(x=>{if(x!==sec)setOpen(x,false)});
+  setOpen(sec,willOpen);
+  if(willOpen)requestAnimationFrame(()=>reveal(sec));
+ });
+ const applySearch=()=>{
+  const q=input.value.trim().toLowerCase();let shown=0,first=null;
+  back.querySelectorAll('.help-acc').forEach(sec=>{
+   const hit=!q||sec.dataset.search.includes(q);
+   sec.hidden=!hit;if(hit){shown++;if(!first)first=sec}
+   if(q&&hit&&sec!==first)setOpen(sec,false);
   });
-  back.querySelectorAll('.help-topic').forEach(s=>s.classList.toggle('active',s.id==='help-'+id));
-  const el=$('help-'+id),body=back.querySelector('.help-body');
-  if(el&&body)body.scrollTo({top:Math.max(0,el.offsetTop-body.offsetTop-2),
-   behavior:instant||REDUCED?'auto':'smooth'});
+  if(q&&first){setOpen(first,true)}
+  none.hidden=shown>0;
+  count.textContent=q?`${shown} / ${h.topics.length}`:`${h.topics.length}${ko?'개 항목':' topics'}`;
+  if(q&&first)requestAnimationFrame(()=>reveal(first));
  };
- back.querySelectorAll('[data-help-nav]').forEach(b=>b.onclick=()=>goto(b.dataset.helpNav));
+ input.addEventListener('input',applySearch);
  back.querySelector('.help-close').onclick=closeHelp;
  const ht=back.querySelector('#helpTourBtn');
  if(ht)ht.onclick=()=>{closeHelp();if(S.route!=='hunt')location.hash='#/hunt';setTimeout(()=>startTour(true),S.route==='hunt'?60:700)};
- requestAnimationFrame(()=>{goto(topic,true);back.querySelector('.help-close')?.focus({preventScroll:true})});
+ applySearch();
+ requestAnimationFrame(()=>{const sec=$('help-'+topic);if(sec)reveal(sec);
+  back.querySelector('.help-close')?.focus({preventScroll:true})});
 }
 function closeHelp(){
  const back=$('helpBack');if(!back)return;
@@ -19195,7 +19492,7 @@ $('authBtn').onclick=async()=>{
   let logoutOk=false;
   try{const lr=await fetch('/api/auth/logout',{method:'POST'});logoutOk=lr.ok}catch(e){}
   if(!logoutOk)notice(ko?'로그아웃 처리에 실패했습니다. 테스트 데이터가 남아 있을 수 있으니 잠시 후 다시 시도해 주세요.':'Logout failed. Test data may remain; please retry shortly.');
-  S.user=null;S.wallet=null;S.summary=null;S.rank=null;S.pendingKeys={};S.enroute=[];S.mineCache=null;S.sector=1;S.signals=[];S.scanId=null;S.cosmeticsEquipped={};S.cosPreview=null;if(typeof applyCosmetics==='function')applyCosmetics({});try{localStorage.removeItem('fl-enroute')}catch(e){}
+  S.user=null;S.wallet=null;S.summary=null;S.rank=null;S.pendingKeys={};S.enroute=[];S.mineCache=null;S.sector=1;S.region='milkyway';S.scanCounts=null;S.signals=[];S.scanId=null;S.cosmeticsEquipped={};S.cosPreview=null;if(typeof applyCosmetics==='function')applyCosmetics({});try{localStorage.removeItem('fl-enroute')}catch(e){}
   S.eventState=null;S.eventOdds=null;S.eventGradeOdds=null;S.eventPity=null;
   S.eventHistory=[];S.eventError=null;S.daily=null;hideEventFx();
   S.rockets=[];S.rocketDefs=[];S.rocketId=null;S.rocketsLoaded=false;S.rocketsLoadError=null;S.listings=[];

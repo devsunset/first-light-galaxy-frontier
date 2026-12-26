@@ -40,6 +40,8 @@ import {
   graphemeLength, graphemeSlice, hasUnsafeText, strictInt, stationIdArg, allowedMethodsForPath, parseMineParam,
   telescopeTierUnlocked, ITEM_RARITY_UNLOCK, itemUnlockDiscoveries, itemBuyPrice, rareTicketCost,
   itemMarketOnly, validateItemListing,
+  EXPLORE_REGIONS, KNOWN_UNIVERSE_CATALOG, knownUniverseBody, generateRegionTheoreticalBody,
+  regionUnlocked, pickRegionSignals, voyageFarMul, VOYAGE_FAR_MAX_SEC,
 } from './worker.js';
 import workerDefault from './worker.js';
 import { readFileSync } from 'node:fs';
@@ -2378,6 +2380,113 @@ check('신규 실계정이 순위에 바로 보임: 옛 순위 캐시·남은 �
   assert.ok(html.includes("if(h==='ranking'){S.rankQ='';enterRanking();return}"));
   // 진입할 때마다 서버 최신 순위를 다시 읽는다.
   assert.ok(html.includes("const d=await api('/api/leaderboard?limit='+RANK_PAGE_SIZE"));
+});
+
+check('탐사 영역: 태양계·은하수·외부 은하·거대구조 실제 카탈로그', () => {
+  assert.deepEqual(Object.keys(EXPLORE_REGIONS), ['solar', 'milkyway', 'galaxies', 'cosmic']);
+  for (const [region, catalog] of Object.entries(KNOWN_UNIVERSE_CATALOG)) {
+    assert.ok(catalog.length >= 26, `${region} catalog ${catalog.length}`);
+    const ids = new Set(catalog.map(e => e[0]));
+    assert.equal(ids.size, catalog.length, `${region} ids unique`);
+    for (const entry of catalog) {
+      const b = knownUniverseBody(region, entry);
+      assert.equal(b.origin, 'observed');
+      assert.equal(b.sector_id, EXPLORE_REGIONS[region].sector);
+      assert.ok(b.distance_ly > 0 && b.rarity_score > 0);
+      assert.ok(b.raw.name_ko && b.raw.type_ko && b.raw.type_en);
+    }
+  }
+  const names = Object.values(KNOWN_UNIVERSE_CATALOG).flat().map(e => e[1]);
+  for (const famous of ['Mars', 'Sagittarius A*', 'Andromeda Galaxy (M31)',
+    'Cosmic Microwave Background', 'Observable Universe', 'Voyager 1']) {
+    assert.ok(names.includes(famous), famous);
+  }
+  // 태양계 거리는 AU→광년 변환, 은하 바깥은 실제 광년 거리
+  const mars = knownUniverseBody('solar', KNOWN_UNIVERSE_CATALOG.solar.find(e => e[0] === 'mars'));
+  assert.ok(mars.distance_ly < 0.001 && mars.raw.distance_au === 1.524);
+  const andromeda = knownUniverseBody('galaxies',
+    KNOWN_UNIVERSE_CATALOG.galaxies.find(e => e[0] === 'andromeda'));
+  assert.equal(andromeda.distance_ly, 2537000);
+});
+
+check('탐사 영역 해금: 발견 횟수 + 망원경 등급 모두 필요', () => {
+  assert.ok(regionUnlocked('solar', 0, 1));
+  assert.ok(regionUnlocked('milkyway', 0, 1));
+  assert.ok(!regionUnlocked('galaxies', 5, 6));
+  assert.ok(!regionUnlocked('galaxies', 99, 1));
+  assert.ok(regionUnlocked('galaxies', 6, 2));
+  assert.ok(!regionUnlocked('cosmic', 14, 6));
+  assert.ok(!regionUnlocked('cosmic', 99, 3));
+  assert.ok(regionUnlocked('cosmic', 15, 4));
+  assert.ok(!regionUnlocked('nope', 99, 6));
+});
+
+check('탐사 영역 이론 천체: 실측과 구분되고 영역 거리 구간을 따른다', () => {
+  for (const region of ['solar', 'milkyway', 'galaxies', 'cosmic']) {
+    const b = generateRegionTheoreticalBody('seed-' + region, region);
+    assert.equal(b.origin, 'theoretical');
+    assert.ok(b.name.startsWith('FL-'));
+    assert.equal(b.sector_id, EXPLORE_REGIONS[region].sector);
+    assert.equal(b.raw.region, region);
+    assert.equal(b.raw.known, false);
+  }
+  assert.ok(generateRegionTheoreticalBody('s', 'solar').distance_ly < 0.01);
+  assert.ok(generateRegionTheoreticalBody('g', 'galaxies').distance_ly >= 1e6);
+  assert.ok(generateRegionTheoreticalBody('c', 'cosmic').distance_ly >= 5e7);
+});
+
+check('탐사 영역 신호 선택: 망원경이 좋을수록 고등급 쪽으로 기운다', () => {
+  const catalog = KNOWN_UNIVERSE_CATALOG.galaxies.map(e => knownUniverseBody('galaxies', e));
+  const avg = bias => {
+    let sum = 0;
+    for (let i = 0; i < 200; i++) {
+      let seed = i * 7919 + 13;
+      const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+      sum += pickRegionSignals(catalog, 8, bias, rand)
+        .reduce((a, b) => a + signalGrade(b.rarity_score), 0) / 8;
+    }
+    return sum / 200;
+  };
+  assert.ok(avg(5) > avg(1) + 0.3, `bias5 ${avg(5)} vs bias1 ${avg(1)}`);
+  const picked = pickRegionSignals(catalog, 8, 1, () => 0.5);
+  assert.equal(new Set(picked.map(p => p.source_id)).size, 8);
+});
+
+check('영역 거리 단서·항행: AU/Mly/Gly 단위와 먼 우주 항행 연장', () => {
+  assert.ok(distanceBand(1.524 * 1.58125e-5, 3, 'solar').endsWith('AU'));
+  assert.ok(distanceBand(2537000, 3, 'galaxies').includes('Mly'));
+  assert.ok(distanceBand(46500000000, 2, 'cosmic').includes('Gly'));
+  // 기존 섹터 거리(42만 광년 이하) 항행 상한은 그대로 48시간
+  assert.ok(voyageBaseSec(420000, 'legendary') <= VOYAGE_MAX_SEC);
+  assert.equal(voyageFarMul(420000), 1);
+  // 은하 바깥은 멀수록 길어지고 14일 상한
+  assert.ok(voyageBaseSec(2537000, 'legendary') > VOYAGE_MAX_SEC);
+  assert.ok(voyageBaseSec(46500000000, 'legendary') <= VOYAGE_FAR_MAX_SEC);
+  assert.ok(voyageBaseSec(46500000000, 'legendary')
+    > voyageBaseSec(2537000, 'legendary'));
+  assert.ok(voyageBaseSec(2.4e-5, 'rare') < 60); // 태양계는 수십 초
+});
+
+check('탐사 영역 UI: 균등 버튼·영역 전환·신호 종류 표시', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  assert.ok(html.includes("region:'milkyway'"));
+  assert.ok(html.includes('grid-template-columns:repeat(4,minmax(0,1fr))'));
+  assert.ok(html.includes("data-region=\"${r.id}\""));
+  assert.ok(html.includes('region:S.region'));
+  assert.ok(html.includes('은하수 · 탐사 구역'));
+  assert.ok(worker.includes("'region_locked'"));
+  assert.ok(worker.includes('materializeKnown'));
+  assert.ok(worker.includes('Sagittarius A*'));
+});
+
+check('용어 사전: 검색 + 항목별 아코디언 (버튼 벽 제거)', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="helpSearch"'));
+  assert.ok(html.includes('data-help-acc='));
+  assert.ok(html.includes('aria-expanded'));
+  assert.ok(!html.includes('data-help-nav'));
+  assert.ok(html.includes('.help-acc.open .help-acc-body{grid-template-rows:1fr}'));
 });
 
 console.log(`${passed} checks passed`);

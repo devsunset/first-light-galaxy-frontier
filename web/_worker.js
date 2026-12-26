@@ -124,12 +124,21 @@ export function durationHours(distanceLy, speedFactor) {
  */
 export const VOYAGE_MIN_SEC = 8;
 export const VOYAGE_MAX_SEC = 48 * 3600;
+// 은하 바깥(100만 광년 초과)은 거리가 멀수록 항행이 더 길어진다.
+// 기존 섹터 최대 거리(42만 광년)에는 닿지 않아 기존 항행 시간은 그대로다.
+export const VOYAGE_FAR_MAX_SEC = 14 * 24 * 3600;
+export function voyageFarMul(distanceLy) {
+  const ly = Number(distanceLy) || 0;
+  return ly > 1e6 ? 1 + 0.5 * Math.log10(ly / 1e6) : 1;
+}
 export function voyageBaseSec(distanceLy, rarityTier) {
   const ly = Math.max(0.01, Number(distanceLy) || 0.01);
   const t = Math.min(1, Math.max(0, Math.log10(ly + 1) / Math.log10(3001)));
   const rarityMul = { common: 0.7, rare: 1, epic: 1.45, legendary: 2.1 }[rarityTier] ?? 1;
-  const base = 12 * Math.pow(VOYAGE_MAX_SEC / 12, Math.pow(t, 1.12)) * rarityMul;
-  return Math.min(VOYAGE_MAX_SEC, Math.max(VOYAGE_MIN_SEC, base));
+  const base = 12 * Math.pow(VOYAGE_MAX_SEC / 12, Math.pow(t, 1.12)) * rarityMul
+    * voyageFarMul(ly);
+  const cap = ly > 1e6 ? VOYAGE_FAR_MAX_SEC : VOYAGE_MAX_SEC;
+  return Math.min(cap, Math.max(VOYAGE_MIN_SEC, base));
 }
 /** 발사 순간 우주 날씨: 같은 행성도 매번 다른 항행이 된다. */
 export function rollVoyageEvent(rand = Math.random()) {
@@ -143,7 +152,8 @@ export function voyageDurationSec(distanceLy, rarityTier, speedFactor, rand = Ma
   const factor = Math.max(0.1, Number(speedFactor) || 1);
   const ev = rollVoyageEvent(rand);
   const sec = voyageBaseSec(distanceLy, rarityTier) * ev.mul / factor;
-  return { sec: Math.round(Math.min(VOYAGE_MAX_SEC, Math.max(VOYAGE_MIN_SEC, sec))), event: ev };
+  const cap = (Number(distanceLy) || 0) > 1e6 ? VOYAGE_FAR_MAX_SEC : VOYAGE_MAX_SEC;
+  return { sec: Math.round(Math.min(cap, Math.max(VOYAGE_MIN_SEC, sec))), event: ev };
 }
 
 /** 우주정거장: 단계별 항행 단축과 건설/업그레이드 비용 */
@@ -671,6 +681,292 @@ export function sectorDistanceRange(sector) {
 export function sectorUnlockRequirement(sector) {
   const s = Math.max(1, Math.trunc(Number(sector)) || 1);
   return s <= 1 ? 0 : (s - 1) * 3;
+}
+
+
+// ───────────────────────── 탐사 영역 (태양계·은하수·외부 은하·거대구조) ─────────────────────────
+//
+// 섹터 1~99(은하수 외계행성) 바깥으로 탐사 범위를 넓힌다. 영역마다 실제로
+// 알려진 천체 카탈로그를 우선 신호로 내보내고, 실측이 소진되면 이론상
+// 천체(origin='theoretical')로 채워 스캔이 마르지 않게 한다. 실측/이론
+// 구분은 기존 origin 배지를 그대로 쓴다.
+//  - solar    태양계: 행성·위성·왜행성·혜성·탐사선. 거리 AU 단위, 즉시 항행급.
+//  - milkyway 은하수: 기존 섹터 흐름 + 유명 항성·성운·성단·궁수자리 A* 혼합.
+//  - galaxies 외부 은하: 국부은하군부터 초기 우주 은하·퀘이사까지.
+//  - cosmic   거대구조: 은하단·초은하단·거대 장벽·우주배경복사·관측 가능한 우주.
+// 스키마 변경 없음: 영역 천체는 celestial_bodies에 sector_id 센티넬
+// (100/101/102/103)로 실체화되고 발견·발사·소유·거래·순위 흐름을 공유한다.
+export const KNOWN_UNIVERSE_SOURCE = 'FIRST LIGHT Known Universe Catalog';
+export const EXPLORE_REGIONS = {
+  solar:    { id: 'solar',    sector: 100, baseSignals: 6, unlockDiscoveries: 0,  unlockTier: 1,
+              name_ko: '태양계', name_en: 'Solar System',
+              facility: 'NASA Solar System Exploration' },
+  milkyway: { id: 'milkyway', sector: 103, baseSignals: 6, unlockDiscoveries: 0,  unlockTier: 1,
+              name_ko: '은하수', name_en: 'Milky Way',
+              facility: 'SIMBAD / Messier Catalog' },
+  galaxies: { id: 'galaxies', sector: 101, baseSignals: 8, unlockDiscoveries: 6,  unlockTier: 2,
+              name_ko: '외부 은하', name_en: 'Galaxies',
+              facility: 'NASA/IPAC Extragalactic Database' },
+  cosmic:   { id: 'cosmic',   sector: 102, baseSignals: 6, unlockDiscoveries: 15, unlockTier: 4,
+              name_ko: '거대구조', name_en: 'Cosmic Structures',
+              facility: 'NASA/IPAC large-scale structure surveys' },
+};
+export function exploreRegion(regionId) {
+  return EXPLORE_REGIONS[regionId] || null;
+}
+/** 영역 해금 판정: 누적 발견 + 장착 망원경 등급을 모두 만족해야 한다. */
+export function regionUnlocked(regionId, discoveries, telescopeTier) {
+  const r = exploreRegion(regionId);
+  if (!r) return false;
+  return (Number(discoveries) || 0) >= r.unlockDiscoveries
+    && (Number(telescopeTier) || 1) >= r.unlockTier;
+}
+const AU_LY = 1.58125e-5; // 1 AU = 1.58125e-5 광년
+// 카탈로그 튜플: [id, 이름(영문 공식명), 한국어명, 종류(한), 종류(영), RA°, Dec°,
+//   거리(solar=AU, 그 외=광년), 희귀도점수, 실제 발견/확인 연도, 추가필드?]
+// 추가필드: { r:반지름(R⊕), m:질량(M⊕), p:공전주기(일), t:온도(K), host:모천체 }
+export const KNOWN_UNIVERSE_CATALOG = {
+  solar: [
+    ['sun','Sun','태양','항성','Star',286.1,23.4,1,55,null,{r:109,m:333000,t:5778,host:'Solar System'}],
+    ['mercury','Mercury','수성','행성','Planet',252.3,-24.4,0.387,18,null,{r:0.383,m:0.055,p:88,t:440,host:'Sun'}],
+    ['venus','Venus','금성','행성','Planet',181.9,0.9,0.723,22,null,{r:0.949,m:0.815,p:225,t:737,host:'Sun'}],
+    ['moon','Moon','달','위성','Moon',84.1,21.7,0.00257,28,null,{r:0.273,m:0.0123,p:27.3,t:250,host:'Earth'}],
+    ['mars','Mars','화성','행성','Planet',355.4,5.2,1.524,32,null,{r:0.532,m:0.107,p:687,t:210,host:'Sun'}],
+    ['jupiter','Jupiter','목성','행성','Planet',84.9,21.4,5.20,36,null,{r:11.21,m:317.8,p:4333,t:165,host:'Sun'}],
+    ['saturn','Saturn','토성','행성','Planet',353.9,-5.6,9.58,38,null,{r:9.45,m:95.2,p:10759,t:134,host:'Sun'}],
+    ['uranus','Uranus','천왕성','행성','Planet',57.4,17.2,19.2,40,1781,{r:4.01,m:14.5,p:30687,t:76,host:'Sun'}],
+    ['neptune','Neptune','해왕성','행성','Planet',0.4,-2.1,30.1,42,1846,{r:3.88,m:17.1,p:60190,t:72,host:'Sun'}],
+    ['pluto','Pluto','명왕성','왜행성','Dwarf planet',298.9,-22.7,39.5,44,1930,{r:0.187,m:0.0022,p:90560,t:44,host:'Sun'}],
+    ['ceres','Ceres','세레스','왜행성','Dwarf planet',140.2,19.6,2.77,26,1801,{r:0.076,m:0.00016,p:1682,t:168,host:'Sun'}],
+    ['eris','Eris','에리스','왜행성','Dwarf planet',27.5,-1.4,67.8,50,2005,{r:0.182,m:0.0028,p:203830,t:30,host:'Sun'}],
+    ['haumea','Haumea','하우메아','왜행성','Dwarf planet',218.4,18.4,43.1,46,2004,{r:0.12,m:0.0007,p:103774,t:32,host:'Sun'}],
+    ['makemake','Makemake','마케마케','왜행성','Dwarf planet',195.2,28.6,45.6,46,2005,{r:0.11,m:0.0005,p:112897,t:30,host:'Sun'}],
+    ['sedna','Sedna','세드나','왜행성','Dwarf planet',48.2,5.9,76,54,2003,{r:0.078,p:4160000,t:12,host:'Sun'}],
+    ['titan','Titan','타이탄','위성','Moon',353.9,-5.6,9.58,40,1655,{r:0.404,m:0.0225,p:15.9,t:94,host:'Saturn'}],
+    ['europa','Europa','유로파','위성','Moon',84.9,21.4,5.20,42,1610,{r:0.245,m:0.008,p:3.55,t:102,host:'Jupiter'}],
+    ['ganymede','Ganymede','가니메데','위성','Moon',84.9,21.4,5.20,38,1610,{r:0.413,m:0.025,p:7.15,t:110,host:'Jupiter'}],
+    ['callisto','Callisto','칼리스토','위성','Moon',84.9,21.4,5.20,36,1610,{r:0.378,m:0.018,p:16.7,t:134,host:'Jupiter'}],
+    ['io','Io','이오','위성','Moon',84.9,21.4,5.20,36,1610,{r:0.286,m:0.015,p:1.77,t:110,host:'Jupiter'}],
+    ['enceladus','Enceladus','엔셀라두스','위성','Moon',353.9,-5.6,9.58,44,1789,{r:0.039,p:1.37,t:75,host:'Saturn'}],
+    ['triton','Triton','트리톤','위성','Moon',0.4,-2.1,30.1,44,1846,{r:0.212,m:0.0036,p:5.88,t:38,host:'Neptune'}],
+    ['charon','Charon','카론','위성','Moon',298.9,-22.7,39.5,42,1978,{r:0.095,p:6.39,t:53,host:'Pluto'}],
+    ['halley','Halley’s Comet','핼리 혜성','혜성','Comet',130.5,12.8,17.8,48,1758,{p:27510,host:'Sun'}],
+    ['hale-bopp','Hale–Bopp','헤일-밥 혜성','혜성','Comet',290.5,-30.2,55,52,1995,{p:928000,host:'Sun'}],
+    ['vesta','Vesta','베스타','소행성','Asteroid',95.3,24.5,2.36,26,1807,{r:0.041,p:1325,t:168,host:'Sun'}],
+    ['pallas','Pallas','팔라스','소행성','Asteroid',210.4,8.9,2.77,28,1802,{r:0.04,p:1686,t:164,host:'Sun'}],
+    ['eros','Eros','에로스','소행성','Asteroid',320.6,-10.3,1.46,22,1898,{p:643,host:'Sun'}],
+    ['bennu','Bennu','베누','소행성','Asteroid',95.1,11.2,1.13,26,1999,{p:436,host:'Sun'}],
+    ['ryugu','Ryugu','류구','소행성','Asteroid',260.8,-15.4,1.19,26,1999,{p:474,host:'Sun'}],
+    ['arrokoth','Arrokoth','아로코스','카이퍼벨트 천체','Kuiper belt object',296.3,-20.5,44.6,48,2014,{p:108850,t:42,host:'Sun'}],
+    ['orcus','Orcus','오르쿠스','카이퍼벨트 천체','Kuiper belt object',130.9,12.1,39.2,42,2004,{p:89600,t:44,host:'Sun'}],
+    ['quaoar','Quaoar','콰오아','카이퍼벨트 천체','Kuiper belt object',259.8,-15.9,43.7,44,2002,{p:105700,t:44,host:'Sun'}],
+    ['gonggong','Gonggong','공궁','왜행성','Dwarf planet',15.6,9.8,67.5,48,2007,{p:202700,t:30,host:'Sun'}],
+    ['oumuamua','‘Oumuamua','오무아무아','성간 천체','Interstellar object',279.5,33.9,50,60,2017,{host:'Interstellar space'}],
+    ['borisov','2I/Borisov','보리소프 혜성','성간 혜성','Interstellar comet',165.2,18.6,30,58,2019,{host:'Interstellar space'}],
+    ['voyager1','Voyager 1','보이저 1호','탐사선','Space probe',258.0,12.4,162,62,1977,{host:'Interstellar space'}],
+  ],
+  milkyway: [
+    ['proxima','Proxima Centauri','프록시마 센타우리','적색왜성','Red dwarf',217.4,-62.7,4.25,34,1915],
+    ['alpha-cen','Alpha Centauri','알파 센타우리','쌍성','Binary star',219.9,-60.8,4.37,32,null],
+    ['barnard','Barnard’s Star','바너드 별','적색왜성','Red dwarf',269.5,4.7,5.96,36,1916],
+    ['sirius','Sirius','시리우스','항성','Star',101.3,-16.7,8.6,34,null],
+    ['eps-eri','Epsilon Eridani','엡실론 에리다니','항성','Star',52.2,-9.5,10.5,36,null],
+    ['tau-ceti','Tau Ceti','타우 세티','항성','Star',26.0,-15.9,11.9,36,null],
+    ['gliese667','Gliese 667 C','글리제 667 C','적색왜성','Red dwarf',259.9,-34.99,23.6,40,1860],
+    ['vega','Vega','베가','항성','Star',279.2,38.8,25,38,null],
+    ['fomalhaut','Fomalhaut','포말하우트','항성','Star',344.4,-29.6,25,38,null],
+    ['trappist1','TRAPPIST-1','트라피스트-1','적색왜성','Red dwarf',346.6,-5.0,39.5,44,1999],
+    ['pollux','Pollux','폴룩스','거성','Giant star',116.3,28.0,34,36,null],
+    ['arcturus','Arcturus','아크투루스','거성','Giant star',213.9,19.2,37,36,null],
+    ['capella','Capella','카펠라','쌍성','Binary star',79.2,46.0,43,38,null],
+    ['aldebaran','Aldebaran','알데바란','거성','Giant star',69.0,16.5,65,40,null],
+    ['regulus','Regulus','레굴루스','항성','Star',152.1,11.97,79,40,null],
+    ['hyades','Hyades','히아데스 성단','산개성단','Open cluster',66.8,15.9,153,44,null],
+    ['pleiades','Pleiades (M45)','플레이아데스 성단','산개성단','Open cluster',56.6,24.1,444,50,null],
+    ['polaris','Polaris','북극성','초거성','Supergiant',37.95,89.26,447,48,null],
+    ['betelgeuse','Betelgeuse','베텔게우스','적색초거성','Red supergiant',88.8,7.4,548,54,null],
+    ['antares','Antares','안타레스','적색초거성','Red supergiant',247.35,-26.43,554,52,null],
+    ['kepler186','Kepler-186','케플러-186','적색왜성','Red dwarf',298.5,43.96,582,46,2014],
+    ['rigel','Rigel','리겔','청색초거성','Blue supergiant',78.63,-8.2,863,52,null],
+    ['orion-nebula','Orion Nebula (M42)','오리온 성운','발광성운','Emission nebula',83.82,-5.39,1344,56,1610],
+    ['dumbbell','Dumbbell Nebula (M27)','아령 성운','행성상성운','Planetary nebula',297.7,22.72,1360,52,1764],
+    ['ring-nebula','Ring Nebula (M57)','고리 성운','행성상성운','Planetary nebula',283.4,33.03,2566,54,1779],
+    ['deneb','Deneb','데네브','초거성','Supergiant',310.36,45.28,2615,54,null],
+    ['cats-eye','Cat’s Eye Nebula','고양이눈 성운','행성상성운','Planetary nebula',269.64,66.63,3300,56,1786],
+    ['lagoon','Lagoon Nebula (M8)','석호 성운','발광성운','Emission nebula',270.92,-24.38,4100,56,1654],
+    ['vy-cma','VY Canis Majoris','큰개자리 VY','극대거성','Hypergiant',110.74,-25.77,4890,62,1801],
+    ['trifid','Trifid Nebula (M20)','삼렬 성운','발광성운','Emission nebula',270.62,-23.03,5200,56,1764],
+    ['eagle','Eagle Nebula (M16)','독수리 성운','발광성운','Emission nebula',274.7,-13.81,7000,60,1745],
+    ['cygnus-x1','Cygnus X-1','백조자리 X-1','블랙홀','Black hole',299.59,35.2,6070,68,1964],
+    ['crab','Crab Nebula (M1)','게 성운','초신성 잔해','Supernova remnant',83.63,22.01,6500,62,1731],
+    ['eta-carinae','Eta Carinae','에타 카리나에','극대거성','Hypergiant',161.26,-59.87,7500,64,1677],
+    ['47-tuc','47 Tucanae','47 투카나에','구상성단','Globular cluster',6.02,-72.08,13000,62,1751],
+    ['omega-cen','Omega Centauri','오메가 센타우리','구상성단','Globular cluster',201.7,-47.48,15800,64,1677],
+    ['sgr-a','Sagittarius A*','궁수자리 A*','초대질량 블랙홀','Supermassive black hole',266.42,-29.01,26673,90,1974],
+  ],
+  galaxies: [
+    ['lmc','Large Magellanic Cloud','대마젤란은하','왜소은하','Dwarf galaxy',80.89,-69.76,163000,58,null],
+    ['smc','Small Magellanic Cloud','소마젤란은하','왜소은하','Dwarf galaxy',13.19,-72.83,203000,58,null],
+    ['barnards-galaxy','Barnard’s Galaxy','바너드 은하','왜소은하','Dwarf galaxy',296.24,-14.8,1630000,60,1884],
+    ['ic10','IC 10','IC 10','왜소은하','Dwarf galaxy',5.13,59.29,2200000,62,1887],
+    ['ic1613','IC 1613','IC 1613','왜소은하','Dwarf galaxy',15.1,2.12,2380000,62,1906],
+    ['andromeda','Andromeda Galaxy (M31)','안드로메다 은하','나선은하','Spiral galaxy',10.68,41.27,2537000,72,964],
+    ['triangulum','Triangulum Galaxy (M33)','삼각형자리 은하','나선은하','Spiral galaxy',23.46,30.66,2730000,70,1654],
+    ['wlm','Wolf–Lundmark–Melotte','볼프-룬드마크-멜로테 은하','왜소은하','Dwarf galaxy',0.15,-15.46,3040000,64,1909],
+    ['sculptor','Sculptor Galaxy (NGC 253)','조각가 은하','나선은하','Spiral galaxy',11.89,-25.29,11400000,68,1783],
+    ['bodes','Bode’s Galaxy (M81)','보데 은하','나선은하','Spiral galaxy',148.89,69.07,11800000,68,1774],
+    ['cigar','Cigar Galaxy (M82)','시가 은하','폭발적 항성생성 은하','Starburst galaxy',148.97,69.68,12000000,70,1774],
+    ['centaurus-a','Centaurus A','센타우루스 A','전파은하','Radio galaxy',201.37,-43.02,12000000,72,1826],
+    ['southern-pinwheel','Southern Pinwheel (M83)','남쪽 바람개비 은하','나선은하','Spiral galaxy',204.25,-29.87,15000000,68,1752],
+    ['black-eye','Black Eye Galaxy (M64)','검은눈 은하','나선은하','Spiral galaxy',194.18,21.68,17000000,68,1779],
+    ['pinwheel','Pinwheel Galaxy (M101)','바람개비 은하','나선은하','Spiral galaxy',210.8,54.35,21000000,70,1781],
+    ['whirlpool','Whirlpool Galaxy (M51)','소용돌이 은하','나선은하','Spiral galaxy',202.47,47.2,23000000,72,1773],
+    ['sunflower','Sunflower Galaxy (M63)','해바라기 은하','나선은하','Spiral galaxy',198.96,42.03,29000000,68,1779],
+    ['sombrero','Sombrero Galaxy (M104)','솜브레로 은하','나선은하','Spiral galaxy',190.0,-11.62,29000000,72,1781],
+    ['m87','Messier 87','메시에 87','타원은하','Elliptical galaxy',187.71,12.39,53500000,78,1781],
+    ['antennae','Antennae Galaxies','더듬이 은하','충돌 은하','Interacting galaxies',180.47,-18.87,60000000,74,1785],
+    ['ngc1232','NGC 1232','NGC 1232','나선은하','Spiral galaxy',47.98,-20.58,60000000,70,1784],
+    ['ngc1275','Perseus A (NGC 1275)','페르세우스 A','활동은하','Active galaxy',49.95,41.51,237000000,80,1863],
+    ['tadpole','Tadpole Galaxy','올챙이 은하','충돌 은하','Interacting galaxy',244.44,55.43,420000000,80,2002],
+    ['cartwheel','Cartwheel Galaxy','수레바퀴 은하','고리은하','Ring galaxy',9.72,-33.72,500000000,82,1941],
+    ['hoags-object','Hoag’s Object','호그 천체','고리은하','Ring galaxy',230.08,21.58,600000000,84,1950],
+    ['cygnus-a','Cygnus A','백조자리 A','전파은하','Radio galaxy',299.87,40.73,760000000,84,1939],
+    ['3c273','3C 273','3C 273','퀘이사','Quasar',187.28,2.05,2440000000,88,1963],
+    ['baby-boom','Baby Boom Galaxy','베이비붐 은하','폭발적 항성생성 은하','Starburst galaxy',164.55,62.13,12200000000,90,2008],
+    ['cr7','CR7','CR7','초기 은하','Early galaxy',150.29,1.94,12500000000,90,2015],
+    ['himiko','Himiko','히미코','초기 은하','Early galaxy',34.65,-4.99,12900000000,90,2009],
+    ['iok1','IOK-1','IOK-1','초기 은하','Early galaxy',131.15,27.24,12880000000,90,2006],
+    ['egs-zs8','EGS-zs8-1','EGS-zs8-1','초기 은하','Early galaxy',215.0,52.87,13100000000,92,2015],
+    ['udfj','UDFj-39546284','UDFj-39546284','초기 은하','Early galaxy',53.16,-27.79,13200000000,92,2011],
+    ['macs0647','MACS0647-JD','MACS0647-JD','초기 은하','Early galaxy',101.98,70.24,13300000000,92,2012],
+    ['gn-z11','GN-z11','GN-z11','초기 은하','Early galaxy',189.22,62.24,13400000000,94,2016],
+    ['jades-z14','JADES-GS-z14-0','JADES-GS-z14-0','초기 은하','Early galaxy',53.16,-27.87,13500000000,96,2024],
+  ],
+  cosmic: [
+    ['local-group','Local Group','국부은하군','은하군','Galaxy group',0,0,3000000,72,null],
+    ['virgo-cluster','Virgo Cluster','처녀자리 은하단','은하단','Galaxy cluster',187.7,12.7,53800000,76,1781],
+    ['fornax-cluster','Fornax Cluster','화로자리 은하단','은하단','Galaxy cluster',54.6,-35.45,62000000,74,null],
+    ['virgo-supercluster','Virgo Supercluster','처녀자리 초은하단','초은하단','Supercluster',187.5,13.0,65000000,78,1953],
+    ['hydra-centaurus','Hydra–Centaurus Supercluster','바다뱀-센타우루스 초은하단','초은하단','Supercluster',200.0,-35.0,150000000,80,null],
+    ['perseus-cluster','Perseus Cluster','페르세우스 은하단','은하단','Galaxy cluster',49.95,41.51,240000000,80,null],
+    ['great-attractor','Great Attractor','거대 인력체','중력 이상','Gravitational anomaly',252.5,-44.0,250000000,86,1986],
+    ['laniakea','Laniakea Supercluster','라니아케아 초은하단','초은하단','Supercluster',252.5,-44.0,250000000,88,2014],
+    ['perseus-pisces','Perseus–Pisces Supercluster','페르세우스-물고기자리 초은하단','초은하단','Supercluster',49.0,42.0,250000000,80,null],
+    ['coma-cluster','Coma Cluster','머리털자리 은하단','은하단','Galaxy cluster',194.95,27.98,321000000,82,1933],
+    ['hercules-cluster','Hercules Cluster','헤르쿨레스 은하단','은하단','Galaxy cluster',246.2,17.75,500000000,82,null],
+    ['shapley','Shapley Supercluster','섀플리 초은하단','초은하단','Supercluster',201.0,-31.0,650000000,84,1930],
+    ['bootes-void','Boötes Void','목동자리 공동','공동','Cosmic void',218.0,46.0,700000000,86,1981],
+    ['corona-borealis','Corona Borealis Supercluster','북쪽왕관자리 초은하단','초은하단','Supercluster',231.0,30.0,1000000000,84,null],
+    ['sloan-wall','Sloan Great Wall','슬론 거대 장벽','은하 필라멘트','Galaxy filament',198.0,3.0,1370000000,88,2003],
+    ['kbc-void','KBC Void','KBC 공동','공동','Cosmic void',180.0,0.0,1000000000,86,2013],
+    ['bullet-cluster','Bullet Cluster','총알 은하단','충돌 은하단','Colliding clusters',104.65,-55.95,3700000000,90,2006],
+    ['phoenix-cluster','Phoenix Cluster','불사조 은하단','은하단','Galaxy cluster',14.24,-42.72,5700000000,88,2010],
+    ['el-gordo','El Gordo','엘 고르도 은하단','충돌 은하단','Colliding clusters',5.72,-49.25,7200000000,90,2012],
+    ['huge-lqg','Huge-Large Quasar Group','거대 퀘이사군','퀘이사군','Quasar group',164.0,21.0,9000000000,92,2013],
+    ['giant-arc','Giant Arc','자이언트 아크','은하 구조','Galaxy structure',207.5,26.0,9200000000,92,2021],
+    ['big-ring','Big Ring','빅 링','은하 구조','Galaxy structure',207.5,26.0,9200000000,92,2024],
+    ['idcs-j1426','IDCS J1426.5+3508','IDCS J1426 은하단','초기 은하단','Early cluster',216.6,35.14,10000000000,92,2012],
+    ['cold-spot','CMB Cold Spot','우주배경복사 콜드 스팟','우주배경복사 이상','CMB anomaly',48.0,-19.0,46500000000,96,2004],
+    ['cmb','Cosmic Microwave Background','우주배경복사','우주배경복사','Cosmic microwave background',168.0,-7.0,46500000000,98,1965],
+    ['observable-universe','Observable Universe','관측 가능한 우주','우주 지평선','Cosmic horizon',0,0,46500000000,99,null],
+  ],
+};
+function rarityTierForScore(score) {
+  return score >= 75 ? 'legendary' : score >= 55 ? 'epic' : score >= 35 ? 'rare' : 'common';
+}
+/** 알려진 천체 1개를 celestial_bodies 행 형태로 만든다. */
+export function knownUniverseBody(regionId, entry) {
+  const region = exploreRegion(regionId);
+  const [id, name, nameKo, typeKo, typeEn, ra, dec, dist, rarity, year, extra] = entry;
+  const distanceLy = regionId === 'solar' ? dist * AU_LY : dist;
+  return {
+    source: KNOWN_UNIVERSE_SOURCE,
+    source_id: `known:${regionId}:${id}`,
+    name, host_name: extra?.host || null,
+    ra, dec,
+    distance_pc: Math.round((distanceLy / 3.26156) * 1e9) / 1e9,
+    distance_ly: Math.round(distanceLy * 1e9) / 1e9,
+    radius_earth: extra?.r ?? null, mass_earth: extra?.m ?? null,
+    orbital_period_days: extra?.p ?? null, eq_temp_k: extra?.t ?? null,
+    discovery_year: year ?? null,
+    discovery_method: 'Direct observation',
+    discovery_facility: region.facility,
+    system_star_count: null, system_planet_count: null,
+    host_teff_k: null, host_radius_solar: null, host_mass_solar: null,
+    rarity_score: rarity, rarity_tier: rarityTierForScore(rarity),
+    sector_id: region.sector,
+    visual_seed: seedHash(`known:${regionId}:${id}`) % 2147483647,
+    origin: 'observed', gen_seed: null, gen_version: null,
+    raw: { region: regionId, known_id: id, name_ko: nameKo,
+           type_ko: typeKo, type_en: typeEn, known: true,
+           ...(regionId === 'solar' ? { distance_au: dist } : {}) },
+  };
+}
+/**
+ * 영역 실측이 소진됐을 때의 이론상 천체. 실측인 척하지 않는다:
+ * origin='theoretical', 이름도 FL- 접두사로 구분한다.
+ */
+export function generateRegionTheoreticalBody(seedKey, regionId) {
+  const region = exploreRegion(regionId) || EXPLORE_REGIONS.galaxies;
+  const rng = mulberry32(seedHash(`region-theoretical:${regionId}:${String(seedKey)}`));
+  const code = (seedHash(`region-name:${String(seedKey)}`) % 0xFFFFFF)
+    .toString(36).toUpperCase().padStart(5, '0');
+  const spec = {
+    solar:    { prefix: 'FL-KBO', typeKo: '카이퍼벨트 천체', typeEn: 'Kuiper belt object',
+                dist: () => logUniform(rng, 30, 140) * AU_LY, rarity: [34, 58] },
+    milkyway: { prefix: 'FL-MW', typeKo: '미확인 성운', typeEn: 'Uncharted nebula',
+                dist: () => logUniform(rng, 300, 40000), rarity: [36, 68] },
+    galaxies: { prefix: 'FL-GX', typeKo: '미확인 은하', typeEn: 'Uncharted galaxy',
+                dist: () => logUniform(rng, 1e6, 1.4e10), rarity: [54, 90] },
+    cosmic:   { prefix: 'FL-CS', typeKo: '미확인 은하단', typeEn: 'Uncharted cluster',
+                dist: () => logUniform(rng, 5e7, 4.65e10), rarity: [68, 95] },
+  }[regionId] || {};
+  const distanceLy = spec.dist();
+  const rarity = Math.round(uniform(rng, spec.rarity[0], spec.rarity[1]) * 10) / 10;
+  const au = regionId === 'solar' ? distanceLy / AU_LY : null;
+  return {
+    source: THEORETICAL_SOURCE,
+    source_id: `FLT-${regionId}-${String(seedKey)}`,
+    name: `${spec.prefix}-${code}`, host_name: regionId === 'solar' ? 'Sun' : null,
+    ra: Math.round(rng() * 360 * 1e4) / 1e4,
+    dec: Math.round((Math.asin(uniform(rng, -1, 1)) * 180 / Math.PI) * 1e4) / 1e4,
+    distance_pc: Math.round((distanceLy / 3.26156) * 1000) / 1000,
+    distance_ly: Math.round(distanceLy * 1e9) / 1e9,
+    radius_earth: regionId === 'solar' ? Math.round(uniform(rng, 0.03, 0.16) * 1000) / 1000 : null,
+    mass_earth: null,
+    orbital_period_days: au ? Math.round(Math.pow(au, 1.5) * 365.25) : null,
+    eq_temp_k: regionId === 'solar' ? Math.round(uniform(rng, 28, 52)) : null,
+    discovery_year: null,
+    discovery_method: 'Direct observation',
+    discovery_facility: 'FIRST LIGHT 우주 관측망',
+    system_star_count: null, system_planet_count: null,
+    host_teff_k: null, host_radius_solar: null, host_mass_solar: null,
+    rarity_score: rarity, rarity_tier: rarityTierForScore(rarity),
+    sector_id: region.sector,
+    visual_seed: seedHash(`visual:${String(seedKey)}`) % 2147483647,
+    origin: 'theoretical', gen_seed: String(seedKey),
+    gen_version: THEORETICAL_GEN_VERSION,
+    raw: { region: regionId, name_ko: `${spec.prefix}-${code}`,
+           type_ko: spec.typeKo, type_en: spec.typeEn, known: false,
+           ...(au ? { distance_au: Math.round(au * 10) / 10 } : {}) },
+  };
+}
+/**
+ * 영역 신호 선택: 망원경 등급 보너스가 높을수록 고등급 천체가 더 자주
+ * 뽑힌다. grade_bias=1이면 균등, 최고 망원경일수록 희귀 천체 쪽으로 기운다.
+ */
+export function pickRegionSignals(candidates, count, gradeBias = 1, rand = Math.random) {
+  const pool = [...candidates];
+  const picked = [];
+  const tilt = Math.min(1, Math.max(0, ((Number(gradeBias) || 1) - 1) / 4));
+  while (picked.length < count && pool.length) {
+    const weights = pool.map(c => Math.exp((signalGrade(c.rarity_score) - 7) * tilt * 0.3));
+    let x = rand() * weights.reduce((a, b) => a + b, 0);
+    let idx = weights.length - 1;
+    for (let i = 0; i < weights.length; i++) { if ((x -= weights[i]) <= 0) { idx = i; break; } }
+    picked.push(pool.splice(idx, 1)[0]);
+  }
+  return picked;
 }
 
 function gauss(rng) { // Box-Muller
@@ -1424,8 +1720,12 @@ const int = v => (v === null || v === undefined ? null : Math.trunc(Number(v)));
 
 function planetOut(r) {
   if (!r) return null;
+  const raw = parseJsonObject(r.raw_json);
   return {
     id: r.id, name: r.name, host_name: r.host_name,
+    region: raw.region || null, name_ko: raw.name_ko || null,
+    type_ko: raw.type_ko || null, type_en: raw.type_en || null,
+    distance_au: raw.distance_au ?? null,
     ra: num(r.ra), dec: num(r.dec),
     distance_ly: num(r.distance_ly), radius_earth: num(r.radius_earth),
     mass_earth: num(r.mass_earth), orbital_period_days: num(r.orbital_period_days),
@@ -3118,8 +3418,28 @@ async function settleAll(env, limit = 100) {
 
 // ───────────────────────── 스캔 / 발견 ─────────────────────────
 
-export function distanceBand(ly, clueLevel = 1) {
+export function distanceBand(ly, clueLevel = 1, region = null) {
   if (ly == null) return null;
+  if (region === 'solar') { // 태양계는 AU 단위
+    const au = ly / AU_LY;
+    if (clueLevel >= 3) {
+      const f = v => v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : String(Math.round(v));
+      return `${f(Math.max(0.001, au * 0.85))}–${f(au * 1.15)} AU`;
+    }
+    return au < 0.1 ? '<0.1 AU' : au < 1 ? '0.1–1 AU' : au < 5 ? '1–5 AU'
+      : au < 15 ? '5–15 AU' : au < 40 ? '15–40 AU' : '40+ AU';
+  }
+  if (region === 'galaxies' || region === 'cosmic') { // 은하 바깥은 Mly/Gly 단위
+    const fmt = v => v >= 1e9 ? `${(v / 1e9).toFixed(v >= 1e10 ? 0 : 1)} Gly`
+      : `${(v / 1e6).toFixed(v >= 1e8 ? 0 : 1)} Mly`;
+    if (clueLevel >= 3) return `${fmt(ly * 0.85)}–${fmt(ly * 1.15)}`;
+    if (clueLevel === 2) {
+      return ly < 1e6 ? '<1 Mly' : ly < 1e7 ? '1–10 Mly' : ly < 1e8 ? '10–100 Mly'
+        : ly < 1e9 ? '100 Mly–1 Gly' : ly < 1e10 ? '1–10 Gly' : '10+ Gly';
+    }
+    return ly < 1e7 ? '<10 Mly' : ly < 1e8 ? '10–100 Mly'
+      : ly < 1e9 ? '100 Mly–1 Gly' : '1+ Gly';
+  }
   if (clueLevel >= 3) { // 정밀 단서: ±15% 구간
     const lo = Math.max(1, Math.round(ly * 0.85)), hi = Math.round(ly * 1.15);
     return `${lo.toLocaleString()}-${hi.toLocaleString()}`;
@@ -3143,6 +3463,29 @@ export function tempBand(k, clueLevel = 1) {
 }
 
 /** 이론 천체를 DB에 실체화한다 (발견/소유/거래가 실측과 동일하게 동작하도록). */
+async function insertBodyRow(env, g, { isTest = false, testPrefix = false } = {}) {
+  const rows = await sql(env,
+    `INSERT INTO celestial_bodies
+       (source, source_id, name, host_name, ra, dec, distance_pc, distance_ly,
+        radius_earth, mass_earth, orbital_period_days, eq_temp_k, discovery_year,
+        discovery_method, discovery_facility, system_star_count, system_planet_count,
+        host_teff_k, host_radius_solar, host_mass_solar, rarity_score, rarity_tier,
+        sector_id, visual_seed, origin, gen_seed, gen_version, raw_json, status, world_is_test)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
+             $21,$22,$23,$24,$25,$26,$27,$28::jsonb,'released',$29)
+     ON CONFLICT (source, source_id) DO UPDATE SET updated_at = now()
+     RETURNING id, distance_ly, eq_temp_k, discovery_method, origin, rarity_score, ra, dec, raw_json, sector_id`,
+    [g.source, testPrefix && isTest ? `test:${g.source_id}` : g.source_id,
+     g.name, g.host_name, g.ra, g.dec, g.distance_pc, g.distance_ly,
+     g.radius_earth, g.mass_earth, g.orbital_period_days, g.eq_temp_k, g.discovery_year,
+     g.discovery_method, g.discovery_facility, g.system_star_count, g.system_planet_count,
+     g.host_teff_k, g.host_radius_solar, g.host_mass_solar, g.rarity_score, g.rarity_tier,
+     g.sector_id, g.visual_seed, g.origin, g.gen_seed, g.gen_version,
+     JSON.stringify(g.raw || { host_spectral_type: g.host_spectral_type, gen_version: g.gen_version }),
+     isTest]);
+  return rows[0];
+}
+
 async function materializeTheoretical(env, sector, count, gradeBias = 1, isTest = false) {
   // 후보를 넉넉히 생성한 뒤 신호 등급 목표 가중치로 뽑는다 (후보 자체는 DB에 남기지 않음).
   // 생성 원분포는 고등급이 흔하므로(G7+ 13~36%) 가중 선택이 희소성을 만든다.
@@ -3156,29 +3499,59 @@ async function materializeTheoretical(env, sector, count, gradeBias = 1, isTest 
   const chosen = pickSignalsByGrade(candidates, count, gradeBias, sector, Math.random,
     weeklyEvent().id === 'signal_surge' ? 1.8 : 1);
   const out = [];
-  for (const g of chosen) {
-    const rows = await sql(env,
-      `INSERT INTO celestial_bodies
-         (source, source_id, name, host_name, ra, dec, distance_pc, distance_ly,
-          radius_earth, mass_earth, orbital_period_days, eq_temp_k, discovery_year,
-          discovery_method, discovery_facility, system_star_count, system_planet_count,
-          host_teff_k, host_radius_solar, host_mass_solar, rarity_score, rarity_tier,
-          sector_id, visual_seed, origin, gen_seed, gen_version, raw_json, status, world_is_test)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
-               $21,$22,$23,$24,$25,$26,$27,$28::jsonb,'released',$29)
-       ON CONFLICT (source, source_id) DO UPDATE SET updated_at = now()
-       RETURNING id, distance_ly, eq_temp_k, discovery_method, origin, rarity_score, ra, dec`,
-      [g.source, isTest ? `test:${g.source_id}` : g.source_id, g.name, g.host_name, g.ra, g.dec, g.distance_pc, g.distance_ly,
-       g.radius_earth, g.mass_earth, g.orbital_period_days, g.eq_temp_k, g.discovery_year,
-       g.discovery_method, g.discovery_facility, g.system_star_count, g.system_planet_count,
-       g.host_teff_k, g.host_radius_solar, g.host_mass_solar, g.rarity_score, g.rarity_tier,
-       g.sector_id, g.visual_seed, g.origin, g.gen_seed, g.gen_version,
-       JSON.stringify({ host_spectral_type: g.host_spectral_type, gen_version: g.gen_version }), isTest]);
-    out.push(rows[0]);
-  }
+  for (const g of chosen) out.push(await insertBodyRow(env, g, { isTest, testPrefix: true }));
   return out;
 }
 
+/**
+ * 영역의 알려진 천체를 신호로 실체화한다. 실계정 세계에서는 이미 발견된
+ * 천체를 빼고, 부족하면 발견됐지만 아직 소유되지 않은 천체(선착 경주 합류)로
+ * 채운다. 테스트 세계는 실측 카탈로그 행을 공유하고 발견·소유만 오버레이로
+ * 분리되므로(외계행성과 동일) 제외하지 않는다.
+ */
+async function materializeKnown(env, regionId, count, gradeBias = 1, isTest = false) {
+  if (count <= 0) return [];
+  const region = exploreRegion(regionId);
+  const catalog = (KNOWN_UNIVERSE_CATALOG[regionId] || [])
+    .map(entry => knownUniverseBody(regionId, entry));
+  let discovered = new Set(), claimed = new Set();
+  if (!isTest) {
+    const rows = await sql(env,
+      `SELECT b.source_id,
+              (d.body_id IS NOT NULL) AS discovered,
+              (c.owner_id IS NOT NULL) AS claimed
+       FROM celestial_bodies b
+       LEFT JOIN discoveries d ON d.body_id = b.id
+       LEFT JOIN claims c ON c.body_id = b.id
+       WHERE b.sector_id = $1 AND b.source = $2`, [region.sector, KNOWN_UNIVERSE_SOURCE]);
+    discovered = new Set(rows.filter(r => r.discovered).map(r => r.source_id));
+    claimed = new Set(rows.filter(r => r.claimed).map(r => r.source_id));
+  }
+  const fresh = catalog.filter(b => !discovered.has(b.source_id));
+  const race = catalog.filter(b => discovered.has(b.source_id) && !claimed.has(b.source_id));
+  const chosen = pickRegionSignals(fresh, Math.min(count, fresh.length), gradeBias);
+  if (chosen.length < count) {
+    chosen.push(...pickRegionSignals(race, count - chosen.length, gradeBias));
+  }
+  const out = [];
+  for (const g of chosen) out.push(await insertBodyRow(env, g, { isTest: false }));
+  return out;
+}
+
+/** 영역 실측 소진 시 이론상 천체로 채운다 (테스트 세계는 행 자체를 분리). */
+async function materializeRegionTheoretical(env, regionId, count, gradeBias = 1, isTest = false) {
+  if (count <= 0) return [];
+  const candidates = [];
+  for (let i = 0; i < Math.max(32, count * 8); i++) {
+    const seedKey = [...crypto.getRandomValues(new Uint8Array(9))]
+      .map(b => b.toString(36).padStart(2, '0')).join('');
+    candidates.push(generateRegionTheoreticalBody(seedKey, regionId));
+  }
+  const chosen = pickRegionSignals(candidates, count, gradeBias);
+  const out = [];
+  for (const g of chosen) out.push(await insertBodyRow(env, g, { isTest, testPrefix: true }));
+  return out;
+}
 
 export const BASE_TELESCOPE_ID = 'scope_eye';
 export function telescopeSignalCount(plan, telescope) {
@@ -3354,6 +3727,12 @@ async function handleScan(request, env) {
   const user = await requireUser(request, env);
   rateLimit('scan:' + user.id, 60, 3600_000);
   const body = await readJson(request);
+  const regionId = body.region === undefined ? 'milkyway' : body.region;
+  const region = typeof regionId === 'string' ? exploreRegion(regionId) : null;
+  if (!region) {
+    throw new HttpError(400, 'bad_region',
+      'region은 solar·milkyway·galaxies·cosmic 중 하나여야 합니다.');
+  }
   const sectorRaw = body.sector_id === undefined ? 1 : (typeof body.sector_id === 'number' ? strictInt(body.sector_id) : null);
   if (sectorRaw === null || sectorRaw < 1 || sectorRaw > 99) {
     throw new HttpError(400, 'bad_sector', 'sector_id는 1~99 정수여야 합니다.');
@@ -3362,29 +3741,36 @@ async function handleScan(request, env) {
   if (body.rescan !== undefined && typeof body.rescan !== 'boolean') {
     throw new HttpError(400, 'bad_rescan', 'rescan은 true 또는 false여야 합니다.');
   }
-
-  // 섹터 해금: 누적 발견 수 기준 (먼 우주로 계속 나아간다)
-  const required = sectorUnlockRequirement(sector);
-  if (required > 0) {
+  const telescope = await equippedTelescope(env, user.id);
+  const discoveryCount = async () => {
     const dc = await sql(env,
       `SELECT (SELECT count(*)::int FROM discoveries WHERE discoverer_id = $1)
             + (SELECT count(DISTINCT ref_id)::int FROM ledger
                WHERE user_id = $1 AND reason = 'test_discover') AS n`, [user.id]);
-    if ((dc[0]?.n ?? 0) < required) {
-      throw new HttpError(403, 'sector_locked',
-        `섹터 ${sector}는 누적 발견 ${required}회부터 해금됩니다. (현재 ${dc[0]?.n ?? 0}회)`);
-    }
-  }
+    return dc[0]?.n ?? 0;
+  };
 
-  const telescope = await equippedTelescope(env, user.id);
-  if (sector > telescope.max_sector) {
-    throw new HttpError(403, 'telescope_required',
-      `섹터 ${sector}는 지금 망원경(${telescope.name_ko})으로 관측할 수 없습니다. 더 큰 망원경이 필요합니다. (관측 가능 섹터 ${telescope.max_sector}까지)`);
+  if (regionId === 'milkyway') {
+    // 섹터 해금: 누적 발견 수 기준 (먼 우주로 계속 나아간다)
+    const required = sectorUnlockRequirement(sector);
+    if (required > 0 && (await discoveryCount()) < required) {
+      throw new HttpError(403, 'sector_locked',
+        `섹터 ${sector}는 누적 발견 ${required}회부터 해금됩니다.`);
+    }
+    if (sector > telescope.max_sector) {
+      throw new HttpError(403, 'telescope_required',
+        `섹터 ${sector}는 지금 망원경(${telescope.name_ko})으로 관측할 수 없습니다. 더 큰 망원경이 필요합니다. (관측 가능 섹터 ${telescope.max_sector}까지)`);
+    }
+  } else if (!regionUnlocked(regionId, await discoveryCount(), telescope.tier)) {
+    throw new HttpError(403, 'region_locked',
+      `${region.name_ko} 영역은 누적 발견 ${region.unlockDiscoveries}회와 T${region.unlockTier} 이상 망원경이 필요합니다.`);
   }
   const equip = equipmentBonuses(await equippedParts(env, user.id));
   const gradeBias = telescope.grade_bias + equip.grade_bias_bonus;
   const basePlan = sectorSignalPlan(sector);
-  const signalCount = Math.min(14, telescopeSignalCount(basePlan, telescope) + equip.signal_bonus);
+  const signalCount = regionId === 'milkyway'
+    ? Math.min(14, telescopeSignalCount(basePlan, telescope) + equip.signal_bonus)
+    : Math.min(14, region.baseSignals + (telescope.signal_bonus || 0) + equip.signal_bonus);
   // 클라이언트 sectorNavHTML 미러: 섹터 4+는 실측 0·전부 이론, 그 아래는
   // 기본 실측 수에 망원경 보너스를 더한 만큼 실측으로 채운다.
   const observedCount = sector >= 4 ? 0
@@ -3394,6 +3780,29 @@ async function handleScan(request, env) {
     observedCount,
     theoreticalCount: signalCount - observedCount,
   };
+  // 스캔 세션 키: 은하수는 섹터 번호, 다른 영역은 영역 센티넬을 쓴다.
+  const sessionSector = regionId === 'milkyway' ? sector : region.sector;
+  const signalOut = (rows, coords, failCounts = {}) => rows.map((r, i) => {
+    const raw = parseJsonObject(r.raw_json);
+    return {
+      index: i, chart_x: coords[i].chart_x, chart_y: coords[i].chart_y,
+      ra: num(r.ra), dec: num(r.dec),
+      region: raw.region || regionId,
+      type_ko: raw.type_ko || null, type_en: raw.type_en || null,
+      distance_band: distanceBand(num(r.distance_ly), telescope.clue_level,
+        raw.region || regionId),
+      temp_band: tempBand(num(r.eq_temp_k), telescope.clue_level),
+      discovery_method: r.discovery_method,
+      signal_grade: signalGrade(r.rarity_score),
+      success_rate: captureSuccessRate(signalGrade(r.rarity_score), telescope.tier,
+        int(failCounts[String(i)]) || 0, equip.success_bonus,
+        weeklyEvent().id === 'capture_boost' ? 0.05 : 0),
+    };
+  });
+  const countsOut = rows => ({
+    observed: rows.filter(r => r.origin !== 'theoretical').length,
+    theoretical: rows.filter(r => r.origin === 'theoretical').length,
+  });
   // 스캔 세션 고정: 만료 전 재스캔은 같은 신호를 돌려준다.
   // 고등급이 나올 때까지 무한 리롤해 희소성을 무너뜨리는 것을 막는다.
   // 명시적 재스캔(body.rescan=true)만 새 신호를 뽑는다.
@@ -3402,11 +3811,11 @@ async function handleScan(request, env) {
       `SELECT id, signal_body_ids, expires_at, fail_counts FROM scan_sessions
        WHERE user_id = $1 AND sector_id = $2 AND expires_at > now()
          AND consumed_at IS NULL
-       ORDER BY created_at DESC LIMIT 1`, [user.id, sector]);
+       ORDER BY created_at DESC LIMIT 1`, [user.id, sessionSector]);
     if (prev.length && Array.isArray(prev[0].signal_body_ids) && prev[0].signal_body_ids.length) {
       const ids = prev[0].signal_body_ids;
       const bodies = await sql(env,
-        `SELECT id, distance_ly, eq_temp_k, discovery_method, origin, rarity_score, ra, dec
+        `SELECT id, distance_ly, eq_temp_k, discovery_method, origin, rarity_score, ra, dec, raw_json
          FROM celestial_bodies WHERE id = ANY($1::uuid[])`, [`{${ids.join(',')}}`]);
       const byId = new Map(bodies.map(b => [b.id, b]));
       const rows = ids.map(id => byId.get(id)).filter(Boolean);
@@ -3414,61 +3823,69 @@ async function handleScan(request, env) {
         const failCounts = parseJsonObject(prev[0].fail_counts);
         const coords = skyChartCoords(rows, prev[0].id);
         return json({
-          scan_id: prev[0].id, sector_id: sector, expires_at: prev[0].expires_at,
-          reused: true,
+          scan_id: prev[0].id, sector_id: sector, region: regionId,
+          expires_at: prev[0].expires_at, reused: true,
+          counts: countsOut(rows),
           chart_range_deg: CHART_RANGE_DEG, chart_min_sep_deg: CHART_MIN_SEP_DEG,
           telescope, energy: await currentEnergy(env, user.id),
-          signals: rows.map((r, i) => ({
-            index: i, chart_x: coords[i].chart_x, chart_y: coords[i].chart_y,
-            ra: num(r.ra), dec: num(r.dec),
-            distance_band: distanceBand(num(r.distance_ly), telescope.clue_level),
-            temp_band: tempBand(num(r.eq_temp_k), telescope.clue_level),
-            discovery_method: r.discovery_method,
-            signal_grade: signalGrade(r.rarity_score),
-            success_rate: captureSuccessRate(signalGrade(r.rarity_score), telescope.tier,
-              int(failCounts[String(i)]) || 0, equip.success_bonus,
-              weeklyEvent().id === 'capture_boost' ? 0.05 : 0),
-          })),
+          signals: signalOut(rows, coords, failCounts),
         });
       }
     }
   }
-  // 실측 신호: 미발견 우선, 부족하면 탐사권 미확보로 채운다 (경주 합류).
-  // 그래도 부족하면 이론 신호로 채워 스캔이 절대 마르지 않게 한다.
   const testWorld = isTestUser(user);
   let rows = [];
-  if (plan.observedCount > 0) {
-    // 후보 풀을 넉넉히 가져와 신호 등급 목표 가중치로 뽑는다.
-    // 고등급은 희소하게, 망원경 등급이 높을수록 확률이 오른다 (signalGradeWeights).
-    const poolLimit = Math.max(80, plan.observedCount * 16);
-    const pool = await sql(env,
-      `SELECT b.id, b.distance_ly, b.eq_temp_k, b.discovery_method, b.origin, b.rarity_score, b.ra, b.dec
-       FROM celestial_bodies b
-       WHERE b.sector_id = $1 AND b.status = 'released' AND b.origin = 'observed'
-         AND b.world_is_test = false
-         AND ($3::boolean OR NOT EXISTS (SELECT 1 FROM discoveries d WHERE d.body_id = b.id))
-       ORDER BY random() LIMIT $2`, [sector, poolLimit, testWorld]);
-    rows = pickSignalsByGrade(pool, plan.observedCount, gradeBias, sector, Math.random,
-      weeklyEvent().id === 'signal_surge' ? 1.8 : 1);
-    if (rows.length < plan.observedCount) {
-      const extraPool = await sql(env,
-        `SELECT b.id, b.distance_ly, b.eq_temp_k, b.discovery_method, b.origin, b.rarity_score, b.ra, b.dec
-         FROM celestial_bodies b JOIN claims c ON c.body_id = b.id
+  if (regionId !== 'milkyway') {
+    // 영역 신호: 알려진 천체 우선, 소진되면 이론상 천체로 채운다.
+    rows = await materializeKnown(env, regionId, signalCount, gradeBias, testWorld);
+    if (rows.length < signalCount) {
+      rows = rows.concat(await materializeRegionTheoretical(
+        env, regionId, signalCount - rows.length, gradeBias, testWorld));
+    }
+  } else {
+    // 실측 신호: 미발견 우선, 부족하면 탐사권 미확보로 채운다 (경주 합류).
+    // 그래도 부족하면 이론 신호로 채워 스캔이 절대 마르지 않게 한다.
+    if (plan.observedCount > 0) {
+      // 후보 풀을 넉넉히 가져와 신호 등급 목표 가중치로 뽑는다.
+      // 고등급은 희소하게, 망원경 등급이 높을수록 확률이 오른다 (signalGradeWeights).
+      const poolLimit = Math.max(80, plan.observedCount * 16);
+      const pool = await sql(env,
+        `SELECT b.id, b.distance_ly, b.eq_temp_k, b.discovery_method, b.origin, b.rarity_score, b.ra, b.dec, b.raw_json
+         FROM celestial_bodies b
          WHERE b.sector_id = $1 AND b.status = 'released' AND b.origin = 'observed'
            AND b.world_is_test = false
-           AND ($3::boolean OR c.owner_id IS NULL)
+           AND ($3::boolean OR NOT EXISTS (SELECT 1 FROM discoveries d WHERE d.body_id = b.id))
          ORDER BY random() LIMIT $2`, [sector, poolLimit, testWorld]);
-      const seen = new Set(rows.map(r => r.id));
-      const extra = pickSignalsByGrade(
-        extraPool.filter(r => !seen.has(r.id)),
-        plan.observedCount - rows.length, gradeBias, sector, Math.random,
+      rows = pickSignalsByGrade(pool, plan.observedCount, gradeBias, sector, Math.random,
         weeklyEvent().id === 'signal_surge' ? 1.8 : 1);
-      rows = rows.concat(extra);
+      if (rows.length < plan.observedCount) {
+        const extraPool = await sql(env,
+          `SELECT b.id, b.distance_ly, b.eq_temp_k, b.discovery_method, b.origin, b.rarity_score, b.ra, b.dec, b.raw_json
+           FROM celestial_bodies b JOIN claims c ON c.body_id = b.id
+           WHERE b.sector_id = $1 AND b.status = 'released' AND b.origin = 'observed'
+             AND b.world_is_test = false
+             AND ($3::boolean OR c.owner_id IS NULL)
+           ORDER BY random() LIMIT $2`, [sector, poolLimit, testWorld]);
+        const seen = new Set(rows.map(r => r.id));
+        const extra = pickSignalsByGrade(
+          extraPool.filter(r => !seen.has(r.id)),
+          plan.observedCount - rows.length, gradeBias, sector, Math.random,
+          weeklyEvent().id === 'signal_surge' ? 1.8 : 1);
+        rows = rows.concat(extra);
+      }
     }
-  }
-  const theoreticalNeeded = plan.signalCount - rows.length;
-  if (theoreticalNeeded > 0) {
-    rows = rows.concat(await materializeTheoretical(env, sector, theoreticalNeeded, gradeBias, testWorld));
+    // 은하수 유명 천체(항성·성운·성단·궁수자리 A*)를 이론 신호 자리에 섞는다.
+    // 섹터 1~3에서만: 먼 섹터(4+)는 기존대로 이론 천체만 나온다.
+    const knownNeeded = sector <= 3 ? plan.signalCount - rows.length : 0;
+    if (knownNeeded > 0) {
+      rows = rows.concat(await materializeKnown(
+        env, 'milkyway', knownNeeded, gradeBias, testWorld));
+    }
+    const theoreticalNeeded = plan.signalCount - rows.length;
+    if (theoreticalNeeded > 0) {
+      rows = rows.concat(await materializeTheoretical(
+        env, sector, theoreticalNeeded, gradeBias, testWorld));
+    }
   }
   // 실측/이론이 섞여 보이도록 셔플 (신호 단계에서는 출처를 숨긴다)
   for (let i = rows.length - 1; i > 0; i--) {
@@ -3490,7 +3907,7 @@ async function handleScan(request, env) {
   const session = await sql(env,
     `INSERT INTO scan_sessions (user_id, sector_id, signal_body_ids)
      VALUES ($1,$2,$3::uuid[]) RETURNING id, expires_at`,
-    [user.id, sector, `{${rows.map(r => r.id).join(',')}}`]);
+    [user.id, sessionSector, `{${rows.map(r => r.id).join(',')}}`]);
 
   // 차트 배치는 실제 하늘 위치(RA/DEC)를 따른다. 이름은 숨기되 좌표는
   // 관측 단서로 공개한다. 이론 천체는 생성된 ra/dec를 그대로 쓴다.
@@ -3498,24 +3915,14 @@ async function handleScan(request, env) {
   return json({
     scan_id: session[0].id,
     sector_id: sector,
+    region: regionId,
+    counts: countsOut(rows),
     expires_at: session[0].expires_at,
     chart_range_deg: CHART_RANGE_DEG,
     chart_min_sep_deg: CHART_MIN_SEP_DEG,
     telescope,
     energy: await currentEnergy(env, user.id),
-    signals: rows.map((r, i) => ({
-      index: i,
-      chart_x: coords[i].chart_x,
-      chart_y: coords[i].chart_y,
-      ra: num(r.ra),
-      dec: num(r.dec),
-      distance_band: distanceBand(num(r.distance_ly), telescope.clue_level),
-      temp_band: tempBand(num(r.eq_temp_k), telescope.clue_level),
-      discovery_method: r.discovery_method,
-      signal_grade: signalGrade(r.rarity_score),
-      success_rate: captureSuccessRate(signalGrade(r.rarity_score), telescope.tier, 0, equip.success_bonus,
-        weeklyEvent().id === 'capture_boost' ? 0.05 : 0),
-    })),
+    signals: signalOut(rows, coords),
   }, 201);
 }
 
