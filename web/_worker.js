@@ -2621,7 +2621,7 @@ async function handleEventDraw(request, env) {
         if (variant) {
           const granted = await sql(env,
             `WITH lock AS (
-               SELECT pg_advisory_xact_lock(hashtext('event-rocket:' || $4::text)) AS v
+               SELECT pg_advisory_xact_lock(hashtext('event-rocket:' || $4::uuid::text)) AS v
              ), rocket AS (
                INSERT INTO user_rockets (user_id, tier, variant_id)
                SELECT $1, $2, $3
@@ -3999,7 +3999,7 @@ async function handleMarketCreate(request, env) {
   try {
     rows = await sql(env,
       `WITH lock AS (
-         SELECT pg_advisory_xact_lock(hashtext('rocket:' || $1::text)) AS v
+         SELECT pg_advisory_xact_lock(hashtext('rocket:' || $1::uuid::text)) AS v
        )
        INSERT INTO rocket_listings (user_rocket_id, seller_id, price_credits)
        SELECT ur.id, $2, $3 FROM user_rockets ur, lock
@@ -4190,7 +4190,7 @@ async function handleItemMarketCreate(request, env) {
   // 등록할 수 없다(장착 해제 후 등록하거나 여분만 등록).
   const rows = await sql(env,
     `WITH lock AS (
-       SELECT pg_advisory_xact_lock(hashtext('item-own:' || $1::text || ':' || $2::text)) AS v
+       SELECT pg_advisory_xact_lock(hashtext('item-own:' || $1::uuid::text || ':' || $2::text)) AS v
      ), ded AS (
        UPDATE inventory SET quantity = quantity - $3::int
        WHERE EXISTS (SELECT 1 FROM lock)
@@ -4510,8 +4510,8 @@ async function handleLaunch(request, env) {
   try {
     const inserted = await sql(env,
       `WITH locks AS (
-         SELECT pg_advisory_xact_lock(hashtext('launch-user:' || $1::text)) AS a,
-                pg_advisory_xact_lock(hashtext('body:' || $2::text)) AS b
+         SELECT pg_advisory_xact_lock(hashtext('launch-user:' || $1::uuid::text)) AS a,
+                pg_advisory_xact_lock(hashtext('body:' || $2::uuid::text)) AS b
        ), locked AS (
          UPDATE user_rockets SET status = 'enroute'
          WHERE EXISTS (SELECT 1 FROM locks)
@@ -6099,9 +6099,9 @@ async function handleOutpostUpgrade(request, env, bodyId) {
          RETURNING body_id, outpost_level, outpost_theme, outpost_collected_at
        ), led AS (
          INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
-         SELECT $2, 'credits', -($3::bigint), 'outpost_upgrade', $1::text FROM upd
+         SELECT $2, 'credits', -($3::bigint), 'outpost_upgrade', $1::uuid::text FROM upd
          UNION ALL
-         SELECT $2, 'data_shards', -($4::bigint), 'outpost_upgrade', $1::text FROM upd
+         SELECT $2, 'data_shards', -($4::bigint), 'outpost_upgrade', $1::uuid::text FROM upd
          UNION ALL
          SELECT $2, 'credits', $7, 'outpost_collect', $10 FROM collect_pay WHERE $7 > 0
          UNION ALL
@@ -6573,7 +6573,7 @@ async function handleItemBuy(request, env, itemId) {
   try {
     out = await sql(env,
       `WITH lock AS (
-         SELECT pg_advisory_xact_lock(hashtext('item-buy:' || $1::text || ':' || $6::text)) AS v
+         SELECT pg_advisory_xact_lock(hashtext('item-buy:' || $1::uuid::text || ':' || $6::text)) AS v
        ), g AS (
          INSERT INTO reward_grants (user_id, source, payload, idempotency_key)
          SELECT $1,'item_buy',$2::jsonb,$3 FROM lock
@@ -6653,7 +6653,7 @@ async function handleItemEquip(request, env, itemId) {
   }
   const equipped = await sql(env,
     `WITH lock AS (
-       SELECT pg_advisory_xact_lock(hashtext('item-own:' || $1::text || ':' || $3::text)) AS v
+       SELECT pg_advisory_xact_lock(hashtext('item-own:' || $1::uuid::text || ':' || $3::text)) AS v
      )
      INSERT INTO user_equipment (user_id, slot, item_id)
      SELECT $1,$2,$3 FROM lock
@@ -7205,7 +7205,7 @@ async function handlePlanetMarketCreate(request, env) {
   try {
     rows = await sql(env,
       `WITH lock AS (
-         SELECT pg_advisory_xact_lock(hashtext('body:' || $1::text)) AS v
+         SELECT pg_advisory_xact_lock(hashtext('body:' || $1::uuid::text)) AS v
        )
        INSERT INTO planet_listings (body_id, seller_id, price_credits)
        SELECT body_id, $2, $3 FROM claims, lock
@@ -7384,7 +7384,7 @@ async function handlePlanetOfferCreate(request, env) {
     // 제안하는 사이 소유자가 바뀌지 않았는지까지 한 문장으로 확인한다
     rows = await sql(env,
       `WITH lock AS (
-         SELECT pg_advisory_xact_lock(hashtext('body:' || $1::text)) AS v
+         SELECT pg_advisory_xact_lock(hashtext('body:' || $1::uuid::text)) AS v
        )
        INSERT INTO planet_offers (body_id, buyer_id, seller_id, price_credits)
        SELECT $1,$2,$3,$4 FROM lock
@@ -8906,7 +8906,7 @@ async function handleStationBuild(request, env) {
   try {
     rows = await sql(env,
       `WITH lock AS (
-         SELECT pg_advisory_xact_lock(hashtext('station-build:' || $1::text)) AS v
+         SELECT pg_advisory_xact_lock(hashtext('station-build:' || $1::uuid::text)) AS v
        ), paid AS (
          UPDATE wallets SET credits = credits - $4, data_shards = data_shards - $5,
            propellant = propellant - $6, updated_at = now()
@@ -9055,7 +9055,7 @@ async function handleStationSupply(request, env) {
      ), led AS (
        INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
        SELECT $1, c.currency, c.delta, 'station_supply', $6
-       FROM (VALUES ('credits', $2), ('data_shards', $3), ('propellant', $4))
+       FROM (VALUES ('credits', $2::bigint), ('data_shards', $3::bigint), ('propellant', $4::bigint))
             AS c(currency, delta)
        WHERE EXISTS (SELECT 1 FROM upd)
        RETURNING id
@@ -9101,7 +9101,7 @@ async function handleStationRepair(request, env) {
          RETURNING durability
        ), led AS (
          INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
-         SELECT $1, 'credits', -($3::bigint), 'station_repair', $2::text FROM rep
+         SELECT $1, 'credits', -($3::bigint), 'station_repair', $2::uuid::text FROM rep
          RETURNING id
        )
        SELECT (SELECT durability FROM rep) AS durability,

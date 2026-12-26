@@ -2017,6 +2017,13 @@ check('출시 점검: 거래·항행·계정·멱등성 회귀 방지', () => {
   assert.ok(privacy.includes('테스트 계정은 로그아웃 시 즉시'));
   assert.ok(!/-\$\d/.test(worker));
   assert.ok(index.includes('.scope-full .scope-wrap{width:100vw;height:100dvh;max-height:none'));
+  // 잠금 hashtext의 $n::text는 파라미터를 text로 고정해 uuid 비교가 42883으로 죽는다.
+  // uuid 파라미터는 반드시 $n::uuid::text로 캐스트한다 (라이브 EXPLAIN으로 확인).
+  assert.ok(!/hashtext\('(?:station-build|item-buy|item-own|launch-user|body|rocket|event-rocket):' \|\| \$\d+::text/.test(worker));
+  assert.ok(worker.includes("hashtext('station-build:' || $1::uuid::text)"));
+  assert.ok(worker.includes("hashtext('item-buy:' || $1::uuid::text"));
+  assert.ok(!worker.includes("'outpost_upgrade', $1::text"));
+  assert.ok(!worker.includes("'station_repair', $2::text"));
 });
 
 console.log(`${passed} checks passed`);
