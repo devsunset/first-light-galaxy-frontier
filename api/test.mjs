@@ -2596,9 +2596,10 @@ check('탐사 목록·영역 기본값: 첫 화면 토글 노출, 기본 태양�
   assert.ok((html.match(/saveExplorePref\(\);/g) || []).length >= 3);
   // 잠긴 영역 복원 시 태양계 폴백
   assert.ok(html.includes("e.code==='region_locked'||e.code==='sector_locked'"));
-  // 모바일 상단 압축: 통계 한 줄, 토글이 첫 화면 안
+  // 모바일 첫 화면: 조준경(크게)→망원경→영역 버튼까지, 섹터부터 스크롤
   assert.ok(html.includes('#view-hunt .sector-stats{grid-template-columns:repeat(4,minmax(0,1fr))'));
-  assert.ok(html.includes('#view-hunt .scope-side .scope-wrap{width:min(88vw,35dvh)'));
+  assert.ok(html.includes('height:calc(100dvh - 334px)'));
+  assert.ok(html.includes('height:calc(100dvh - 394px)'));
   // 비교 카드가 토글·목록을 밀지 않는다
   assert.ok(html.includes('#view-hunt .obs-compare{order:10}'));
   const shell = html.slice(html.indexOf('function huntShell'));
@@ -2607,10 +2608,19 @@ check('탐사 목록·영역 기본값: 첫 화면 토글 노출, 기본 태양�
 
 check('조준경 크기·정거장 고정 좌표: 팝인 없이 흘러 들어온다', () => {
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
-  // 조준경 확대 + 항행 칩/짧은 화면에서도 토글 유지
-  assert.ok(html.includes('width:min(88vw,35dvh)'));
-  assert.ok(html.includes('width:min(76vw,29dvh)'));
+  // 조준경 확대: 첫 화면은 영역 버튼까지, 섹터·통계·토글·목록은 스크롤 아래
+  assert.ok(html.includes('width:min(calc(100vw - 28px),430px)'));
+  assert.ok(html.includes('height:calc(100dvh - 334px)'));
+  assert.ok(html.includes('height:calc(100dvh - 394px)'));
   assert.ok(html.includes('@media(max-width:760px) and (max-height:780px)'));
+  // 판독값(왼쪽 위)과 크게 보기·줌(오른쪽 스택) 분리, 망원경 이름 잘림 방지
+  assert.ok(html.includes('#view-hunt .scope-wrap:not(.in-full) .readout{'));
+  assert.ok(html.includes('top:66px;right:10px;bottom:auto!important'));
+  assert.ok(html.includes('grid-template-columns:72px minmax(0,1fr) auto'));
+  assert.ok(html.includes('#view-hunt .scope-tele-art{width:72px;height:70px;min-height:0}'));
+  // 모바일 세로 패널은 사각 시야로 클립하되 섹터 라벨은 유지
+  assert.ok(html.includes('rect:!!scope.full||(innerWidth<=760&&h>w*1.05)'));
+  assert.ok(html.includes('const lite=scopeMobileFull();'));
   // 정거장 이름표는 마커 아래 고정 오프셋, 화면 clamp/뒤집기 없음
   assert.ok(html.includes('const lx=mx-labelW/2;'));
   assert.ok(html.includes('const ly=my+38;'));
