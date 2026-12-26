@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import {
   durationHours, softCapHours, windowHours, propellantCost, routeFactor,
   voyageBaseSec, voyageDurationSec, rollVoyageEvent, VOYAGE_MIN_SEC, VOYAGE_MAX_SEC,
-  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL, stationListQuery, stationSupply, stationRepair, STATION_MAX_COUNT, stationBuildCost, pickActiveStation, stationSelectQueries, angularSeparationDeg, stationProximityFactor, stationProximityCutPct, isTestAccountEmail, testNameSuffix, sameWorldSql, isTestEmailSql, testAccountCleanupQueries, TEST_ACCOUNT_INACTIVE_HOURS, leaderboardScopeSql, testSessionMarketScope,
+  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL, stationListQuery, stationSupply, stationRepair, STATION_MAX_COUNT, stationBuildCost, pickActiveStation, stationSelectQueries, angularSeparationDeg, stationProximityFactor, stationProximityCutPct, isTestAccountEmail, testNameSuffix, sameWorldSql, isTestEmailSql, testAccountCleanupQueries, cleanupStaleTestAccounts, shouldRunTestCleanup, TEST_ACCOUNT_INACTIVE_MINUTES, TEST_ACCOUNT_ACTIVITY_TOUCH_MINUTES, TEST_ACCOUNT_CLEANUP_MAX_BATCHES, leaderboardScopeSql, testSessionMarketScope,
   validateNoteInput, NOTE_MAX_LENGTH, NOTE_DAILY_SEND, NOTE_DAILY_RECEIVE,
   divisionForScore, guildGoalState, collectionSetState, setBonusForEquipped, voyageRiskLabel, streakMilestone,
   decideArrivals, rewardFor, hashPassword, verifyPassword, signJwt, verifyJwt,
@@ -40,6 +40,7 @@ import {
   telescopeTierUnlocked, ITEM_RARITY_UNLOCK, itemUnlockDiscoveries, itemBuyPrice, rareTicketCost,
   itemMarketOnly, validateItemListing,
 } from './worker.js';
+import workerDefault from './worker.js';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
@@ -1519,12 +1520,20 @@ check('world separation sql matches exact test suffix per viewer', () => {
 check('stale test cleanup targets only inactive test accounts and all related data', () => {
   const qs = testAccountCleanupQueries();
   const all = qs.map(q => q.query).join('\n');
-  assert.equal(TEST_ACCOUNT_INACTIVE_HOURS, 24);
-  assert.deepEqual(qs[1].params, [null, 24, 100]);
+  assert.equal(TEST_ACCOUNT_INACTIVE_MINUTES, 60);
+  assert.equal(TEST_ACCOUNT_ACTIVITY_TOUCH_MINUTES, 5);
+  assert.equal(TEST_ACCOUNT_CLEANUP_MAX_BATCHES, 20);
+  assert.deepEqual(qs[1].params, [null, 60, 100]);
+  assert.ok(qs[1].query.includes("interval '1 minute'"));
+  assert.ok(!qs[1].query.includes("interval '1 hour'"));
   assert.ok(all.includes("right(lower(p.email), 25) = '@test.first-light.invalid'"));
   assert.ok(all.includes('COALESCE(p.last_active_at, p.last_login_at, p.created_at)'));
   assert.ok(all.includes('FOR UPDATE SKIP LOCKED'));
-  assert.ok(all.includes('NOT EXISTS (SELECT 1 FROM discoveries'));
+  assert.ok(all.includes('NOT EXISTS ('));
+  assert.ok(all.includes('db.world_is_test = true'));
+  assert.ok(all.includes('DELETE FROM discoveries d'));
+  assert.ok(all.includes('winning_mission_id'));
+  assert.ok(all.includes("b.created_at < now() - ($1::int * interval '1 minute')"));
   for (const table of ['guilds','guild_posts','guild_members','claims','invite_rewards',
     'feedback_reports','space_notes','guestbook_entries','follows','planet_trades',
     'planet_offers','planet_listings','rocket_transfers','rocket_listings','missions',
@@ -1870,7 +1879,7 @@ check('최종 검증: 테스트 세션 격리·태블릿 계정명·EN 라벨·a
   assert.deepEqual(st.params, [null, null, tid]);
   assert.ok(!stationListQuery('', 'recent', '', false, tid).text.includes('st.owner_id = $3'));
   assert.ok(worker.includes('vm.guild_id = g.id AND vm.user_id = $2'));
-  assert.ok(worker.includes('Date.now() - lastTestCleanupAt > 60_000'));
+  assert.ok(worker.includes('shouldRunTestCleanup(Date.now(), lastTestCleanupAt)'));
   // CSS 최종 보정 블록이 뒤쪽 규칙보다 뒤에 있다
   const finalCss = index.indexOf('최종 검증 보정 (2026-12-26)');
   assert.ok(finalCss > index.lastIndexOf('header .captain{display:none!important}'));
@@ -1884,5 +1893,94 @@ check('최종 검증: 테스트 세션 격리·태블릿 계정명·EN 라벨·a
   assert.ok(index.includes('station-dot-name'));
   assert.ok(index.includes('테스트 세션 전용 순위입니다'));
 });
+
+check('테스트 계정 TTL: 전 API 기회 정리·외부 스케줄러·안내 문구', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  const index = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  const schema = readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8');
+  const workflow = readFileSync(
+    new URL('../.github/workflows/test-account-cleanup.yml', import.meta.url), 'utf8');
+  assert.equal(shouldRunTestCleanup(60_000, 0), true);
+  assert.equal(shouldRunTestCleanup(59_999, 0), false);
+  assert.ok(worker.includes("path !== '/api/internal/cleanup-test-accounts'"));
+  assert.ok(worker.includes("method === 'POST' && path === '/api/internal/cleanup-test-accounts'"));
+  assert.ok(!worker.includes("path === '/api/stations' || path === '/api/guilds'"));
+  assert.ok(worker.includes('TEST_ACCOUNT_INACTIVE_MINUTES * 60_000'));
+  assert.ok(worker.includes('TEST_ACCOUNT_ACTIVITY_TOUCH_MINUTES * 60_000'));
+  assert.ok(workflow.includes('cron: "*/15 * * * *"'));
+  assert.ok(workflow.includes('/api/internal/cleanup-test-accounts'));
+  assert.ok(schema.includes('profiles_test_cleanup_idx'));
+  assert.ok(schema.includes("b.world_is_test = true"));
+  assert.ok(index.includes('1시간 동안 활동이 없으면 데이터가 모두 삭제'));
+  assert.ok(index.includes('1 hour of inactivity deletes and resets all test data'));
+});
+
+// 정리 엔드포인트·기회 트리거 실측: Neon HTTP만 목으로 대체한다.
+{
+  const originalFetch = globalThis.fetch;
+  let cleanupCalls = 0;
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    cleanupCalls++;
+    const deleted = cleanupCalls === 1 ? 2 : 1;
+    return new Response(JSON.stringify({
+      results: body.queries.map((_, i) => ({
+        rows: i === body.queries.length - 1
+          ? Array.from({ length: deleted }, (_, n) => ({ id: String(n) }))
+          : [],
+      })),
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  try {
+    const env = { DATABASE_URL: 'postgres://user:pass@example.invalid/db' };
+    let waited = null;
+    const configRes = await workerDefault.fetch(
+      new Request('https://example.invalid/api/config'), env,
+      { waitUntil: p => { waited = p; } });
+    assert.equal(configRes.status, 200);
+    await waited;
+    assert.equal(cleanupCalls, 1);
+    const cleanupRes = await workerDefault.fetch(
+      new Request('https://example.invalid/api/internal/cleanup-test-accounts',
+        { method: 'POST', headers: { 'CF-Connecting-IP': '203.0.113.10' } }),
+      env, { waitUntil: () => {} });
+    assert.equal(cleanupRes.status, 200);
+    assert.deepEqual(await cleanupRes.json(),
+      { ok: true, deleted: 1, inactive_minutes: 60 });
+    assert.equal(cleanupCalls, 2);
+    passed++;
+    console.log('ok - 테스트 계정 TTL 정리 엔드포인트·기회 트리거');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
+// 배치 드레인 실측: 첫 배치 100개가 가득 차면 다음 배치까지 실행한다.
+{
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async (_url, init) => {
+    calls++;
+    const body = JSON.parse(init.body);
+    const deleted = calls === 1 ? 100 : 3;
+    return new Response(JSON.stringify({
+      results: body.queries.map((_, i) => ({
+        rows: i === body.queries.length - 1
+          ? Array.from({ length: deleted }, (_, n) => ({ id: String(n) }))
+          : [],
+      })),
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  try {
+    const deleted = await cleanupStaleTestAccounts(
+      { DATABASE_URL: 'postgres://user:pass@example.invalid/db' });
+    assert.equal(deleted, 103);
+    assert.equal(calls, 2);
+    passed++;
+    console.log('ok - 테스트 계정 TTL 배치 드레인');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
 
 console.log(`${passed} checks passed`);

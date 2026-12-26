@@ -59,6 +59,8 @@ CREATE INDEX IF NOT EXISTS celestial_bodies_sector_idx
   ON celestial_bodies (sector_id, status);
 CREATE INDEX IF NOT EXISTS celestial_bodies_rarity_idx
   ON celestial_bodies (rarity_tier);
+-- 아래 발견 기록 트리거가 참조하므로 세계 분리 컬럼을 먼저 보장한다.
+ALTER TABLE celestial_bodies ADD COLUMN IF NOT EXISTS world_is_test boolean NOT NULL DEFAULT false;
 
 -- ───────────────────────── 발견 기록 (append-only) ─────────────────────────
 CREATE TABLE IF NOT EXISTS discoveries (
@@ -74,9 +76,21 @@ DROP INDEX IF EXISTS discoveries_discoverer_idx;
 CREATE INDEX IF NOT EXISTS discoveries_discoverer_cursor_idx
   ON discoveries (discoverer_id, discovered_at DESC, body_id DESC);
 
--- append-only 강제: UPDATE/DELETE 차단
+-- append-only 강제: UPDATE/DELETE 차단.
+-- 단, 실계정 개입이 없는 테스트 세계 발견은 테스트 계정 TTL 삭제 때만
+-- 지울 수 있다. 실세계 발견 기록은 여전히 수정·삭제할 수 없다.
 CREATE OR REPLACE FUNCTION forbid_discovery_mutation() RETURNS trigger AS $$
 BEGIN
+  IF TG_OP = 'DELETE' AND EXISTS (
+    SELECT 1
+    FROM profiles p
+    JOIN celestial_bodies b ON b.id = OLD.body_id
+    WHERE p.id = OLD.discoverer_id
+      AND right(lower(p.email), 25) = '@test.first-light.invalid'
+      AND b.world_is_test = true
+  ) THEN
+    RETURN OLD;
+  END IF;
   RAISE EXCEPTION 'discoveries is append-only';
 END;
 $$ LANGUAGE plpgsql;
@@ -1793,3 +1807,8 @@ DROP INDEX IF EXISTS space_stations_name_lower_key;
 DROP INDEX IF EXISTS space_stations_world_name_lower_key;
 CREATE UNIQUE INDEX IF NOT EXISTS space_stations_real_name_lower_key
   ON space_stations (lower(name)) WHERE NOT world_is_test;
+
+-- 테스트 계정 60분 비활성 TTL 정리 대상 조회용 부분 인덱스
+CREATE INDEX IF NOT EXISTS profiles_test_cleanup_idx
+  ON profiles ((COALESCE(last_active_at, last_login_at, created_at)))
+  WHERE right(lower(email), 25) = '@test.first-light.invalid';

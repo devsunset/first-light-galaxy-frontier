@@ -1,0 +1,26 @@
+name: Clean up expired test accounts
+
+on:
+  schedule:
+    # Pages에는 크론이 없다. 무트래픽 구간에도 60분 비활성 테스트 계정이
+    # 쌓이지 않도록 15분마다 전용 정리 엔드포인트를 호출한다.
+    - cron: "*/15 * * * *"
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  group: test-account-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Delete test accounts inactive for 60 minutes
+        run: |
+          curl --fail --silent --show-error \
+            --retry 3 --retry-delay 5 --max-time 60 \
+            --request POST \
+            https://first-light-galaxy-frontier.pages.dev/api/internal/cleanup-test-accounts

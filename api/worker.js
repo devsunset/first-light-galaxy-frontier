@@ -1344,22 +1344,36 @@ async function currentUser(request, env) {
   // 선택 인증 경로에서도 식별하지 않는다. 이메일/이름은 DB 현재값을 쓴다.
   try {
     const rows = await sql(env,
-      `SELECT id, email, name, session_version, last_active_at FROM profiles WHERE id = $1`,
+      `SELECT id, email, name, session_version,
+              COALESCE(last_active_at, last_login_at, created_at) AS last_active_at
+       FROM profiles WHERE id = $1`,
       [payload.sub]);
     if (!rows.length || (int(rows[0].session_version) ?? 0) !== sv) return null;
-    // 테스트 계정 활동 시각: 비활성 자동 삭제 판정 기준. 1시간에 한 번만 갱신하고,
-    // 정리 작업과 경합해 계정이 먼저 삭제됐으면 세션을 무효로 본다.
+    // 테스트 계정 활동 시각: 60분 비활성 자동 삭제 판정 기준이다.
+    // 활동 중에는 5분 간격으로 갱신해 활성 세션이 지워지지 않게 하고,
+    // 이미 만료된 세션은 되살리지 않는다(정리 작업이 계정을 삭제한다).
     if (isTestAccountEmail(rows[0].email)) {
       const lastMs = rows[0].last_active_at ? new Date(rows[0].last_active_at).getTime() : 0;
-      if (!Number.isFinite(lastMs) || Date.now() - lastMs >= 3600_000) {
+      if (!Number.isFinite(lastMs) || lastMs <= 0
+          || Date.now() - lastMs >= TEST_ACCOUNT_INACTIVE_MINUTES * 60_000) return null;
+      if (Date.now() - lastMs >= TEST_ACCOUNT_ACTIVITY_TOUCH_MINUTES * 60_000) {
         const touched = await sql(env,
           `UPDATE profiles SET last_active_at = now()
            WHERE id = $1
-             AND (last_active_at IS NULL OR last_active_at < now() - interval '1 hour')
-           RETURNING id`, [rows[0].id]);
+             AND COALESCE(last_active_at, last_login_at, created_at)
+                 >= now() - ($2::int * interval '1 minute')
+             AND COALESCE(last_active_at, last_login_at, created_at)
+                 < now() - ($3::int * interval '1 minute')
+           RETURNING id`,
+          [rows[0].id, TEST_ACCOUNT_INACTIVE_MINUTES,
+           TEST_ACCOUNT_ACTIVITY_TOUCH_MINUTES]);
         if (!touched.length) {
           const again = await sql(env,
-            `SELECT id FROM profiles WHERE id = $1`, [rows[0].id]);
+            `SELECT id FROM profiles
+             WHERE id = $1
+               AND COALESCE(last_active_at, last_login_at, created_at)
+                   >= now() - ($2::int * interval '1 minute')`,
+            [rows[0].id, TEST_ACCOUNT_INACTIVE_MINUTES]);
           if (!again.length) return null;
         }
       }
@@ -1392,7 +1406,7 @@ export function sameWorldSql(emailExpr, viewerIsTest) {
 }
 /** 테스트 세션 격리: 다른 체험자의 정거장·탐사단·매물·순위가 쌓여
  *  새 세션에 보이지 않게, 공유 목록은 내 세션 것만 보여준다.
- *  (24시간 비활성 정리 정책은 그대로 유지한다.) */
+ *  (60분 비활성 자동 삭제 정책과 함께 쓴다.) */
 export function leaderboardScopeSql(user) {
   if (isTestUser(user) && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(user.id || ''))) {
     return `${sameWorldSql('p.email', true)} AND p.id = '${user.id}'`;
@@ -1403,22 +1417,26 @@ export function leaderboardScopeSql(user) {
 export function testSessionMarketScope(isTest, mineOnly) {
   return isTest && !mineOnly ? 'AND false /* test session isolation */' : '';
 }
-export const TEST_ACCOUNT_INACTIVE_HOURS = 24;
+export const TEST_ACCOUNT_INACTIVE_MINUTES = 60;
+export const TEST_ACCOUNT_ACTIVITY_TOUCH_MINUTES = 5;
 export const TEST_ACCOUNT_CLEANUP_BATCH = 100;
+export const TEST_ACCOUNT_CLEANUP_MAX_BATCHES = 20;
+export const TEST_ACCOUNT_CLEANUP_INTERVAL_MS = 60_000;
 
 /**
  * 비활성 테스트 계정 정리 쿼리 (단일 트랜잭션 배치로 실행).
  * - 대상: @test.first-light.invalid 이면서 마지막 활동이 기준 시간을 넘긴 계정만.
  *   최근 활동한(활성 세션) 계정은 제외한다. onlyUserId를 주면 그 계정만
  *   (로그아웃 즉시 삭제용, 비활성 조건 없이) 대상으로 한다.
- * - 발견 기록은 append-only라 지울 수 없어, 발견 기록이 있는 계정은 제외한다
- *   (테스트 계정은 발견이 차단돼 있어 정상 경로에서는 생기지 않는다).
+ * - 실세계 발견 기록은 append-only라 보존한다. 실계정 개입이 없는
+ *   테스트 세계 발견 기록만 함께 지워 계정이 영구 잔존하지 않게 한다.
  * - 관련 데이터는 전부 지우되, 실계정 상대의 자산·기록은 보존한다:
  *   탐사단장 승계, 탐사권 해제, 신고·편지의 상대 기록 유지 등.
  */
-export function testAccountCleanupQueries({ inactiveHours = TEST_ACCOUNT_INACTIVE_HOURS,
+export function testAccountCleanupQueries({ inactiveMinutes = TEST_ACCOUNT_INACTIVE_MINUTES,
   limit = TEST_ACCOUNT_CLEANUP_BATCH, onlyUserId = null } = {}) {
-  const hours = Math.min(24 * 365, Math.max(1, Math.trunc(Number(inactiveHours)) || TEST_ACCOUNT_INACTIVE_HOURS));
+  const minutes = Math.min(24 * 60 * 365,
+    Math.max(1, Math.trunc(Number(inactiveMinutes)) || TEST_ACCOUNT_INACTIVE_MINUTES));
   const batch = Math.min(500, Math.max(1, Math.trunc(Number(limit)) || TEST_ACCOUNT_CLEANUP_BATCH));
   const stale = `(SELECT id FROM stale_test_accounts)`;
   const q = (query, params = []) => ({ query, params });
@@ -1430,11 +1448,51 @@ export function testAccountCleanupQueries({ inactiveHours = TEST_ACCOUNT_INACTIV
          AND ($1::uuid IS NOT NULL AND p.id = $1
               OR $1::uuid IS NULL
                  AND COALESCE(p.last_active_at, p.last_login_at, p.created_at)
-                     < now() - ($2::int * interval '1 hour'))
-         AND NOT EXISTS (SELECT 1 FROM discoveries d WHERE d.discoverer_id = p.id)
+                     < now() - ($2::int * interval '1 minute'))
+         AND NOT EXISTS (
+           SELECT 1 FROM discoveries d
+           JOIN celestial_bodies db ON db.id = d.body_id
+           WHERE d.discoverer_id = p.id
+             AND NOT (
+               db.world_is_test = true
+               AND NOT EXISTS (
+                 SELECT 1 FROM claims dc WHERE dc.body_id = d.body_id
+                   AND ((dc.owner_id IS NOT NULL
+                         AND dc.owner_id NOT IN (SELECT id FROM profiles dp
+                           WHERE dp.id = p.id OR ${isTestEmailSql('dp.email')}))
+                        OR (dc.first_arrival_id IS NOT NULL
+                            AND dc.first_arrival_id NOT IN (SELECT id FROM profiles dp
+                              WHERE dp.id = p.id OR ${isTestEmailSql('dp.email')}))))
+               AND NOT EXISTS (
+                 SELECT 1 FROM missions dm
+                 JOIN profiles dp ON dp.id = dm.user_id
+                 WHERE dm.body_id = d.body_id
+                   AND NOT ${isTestEmailSql('dp.email')})
+               AND NOT EXISTS (
+                 SELECT 1 FROM planet_listings dl
+                 JOIN profiles dp ON dp.id = dl.seller_id
+                 WHERE dl.body_id = d.body_id
+                   AND NOT ${isTestEmailSql('dp.email')})
+               AND NOT EXISTS (
+                 SELECT 1 FROM planet_offers dof
+                 WHERE dof.body_id = d.body_id
+                   AND (dof.buyer_id NOT IN (SELECT id FROM profiles dp
+                          WHERE ${isTestEmailSql('dp.email')})
+                        OR dof.seller_id NOT IN (SELECT id FROM profiles dp
+                          WHERE ${isTestEmailSql('dp.email')})))
+               AND NOT EXISTS (
+                 SELECT 1 FROM planet_trades dt
+                 WHERE dt.body_id = d.body_id
+                   AND (dt.seller_id NOT IN (SELECT id FROM profiles dp
+                          WHERE ${isTestEmailSql('dp.email')})
+                        OR dt.buyer_id NOT IN (SELECT id FROM profiles dp
+                          WHERE ${isTestEmailSql('dp.email')})
+                        OR (dt.discoverer_id IS NOT NULL
+                            AND dt.discoverer_id NOT IN (SELECT id FROM profiles dp
+                              WHERE ${isTestEmailSql('dp.email')}))))))
        ORDER BY COALESCE(p.last_active_at, p.last_login_at, p.created_at) ASC
        LIMIT $3
-       FOR UPDATE SKIP LOCKED`, [onlyUserId, hours, batch]),
+       FOR UPDATE SKIP LOCKED`, [onlyUserId, minutes, batch]),
     // 탐사단: 남은 단원에게 단장 승계 (세계도 승계자 기준으로 맞춤)
     q(`UPDATE guilds g
        SET leader_id = succ.user_id, world_is_test = succ.is_test
@@ -1454,6 +1512,29 @@ export function testAccountCleanupQueries({ inactiveHours = TEST_ACCOUNT_INACTIV
     q(`DELETE FROM guilds WHERE leader_id IN ${stale}`),
     q(`DELETE FROM guild_posts WHERE author_id IN ${stale}`),
     q(`DELETE FROM guild_members WHERE user_id IN ${stale}`),
+    // 실계정 개입이 없는 테스트 세계 발견은 계정과 함께 제거한다.
+    // (스키마 트리거도 이 경우에만 discoveries 삭제를 허용한다.)
+    q(`DELETE FROM mission_events me
+       USING discoveries d, celestial_bodies b
+       WHERE me.body_id = d.body_id AND b.id = d.body_id
+         AND d.discoverer_id IN ${stale} AND b.world_is_test = true
+         AND (me.user_id IS NULL OR me.user_id IN ${stale}
+              OR me.user_id IN (SELECT id FROM profiles
+                                WHERE ${isTestEmailSql('email')}))`),
+    q(`DELETE FROM claims c
+       USING discoveries d, celestial_bodies b
+       WHERE c.body_id = d.body_id AND b.id = d.body_id
+         AND d.discoverer_id IN ${stale} AND b.world_is_test = true
+         AND (c.owner_id IS NULL OR c.owner_id IN ${stale}
+              OR c.owner_id IN (SELECT id FROM profiles
+                                WHERE ${isTestEmailSql('email')}))
+         AND (c.first_arrival_id IS NULL OR c.first_arrival_id IN ${stale}
+              OR c.first_arrival_id IN (SELECT id FROM profiles
+                                        WHERE ${isTestEmailSql('email')}))`),
+    q(`DELETE FROM discoveries d
+       USING celestial_bodies b
+       WHERE b.id = d.body_id AND d.discoverer_id IN ${stale}
+         AND b.world_is_test = true`),
     // 탐사권: 소유 해제, 최초 도착자 표기만 제거
     q(`UPDATE claims SET
          owner_id = CASE WHEN owner_id IN ${stale} THEN NULL ELSE owner_id END,
@@ -1463,8 +1544,13 @@ export function testAccountCleanupQueries({ inactiveHours = TEST_ACCOUNT_INACTIV
          nickname = CASE WHEN owner_id IN ${stale} THEN NULL ELSE nickname END,
          outpost_level = CASE WHEN owner_id IN ${stale} THEN 0 ELSE outpost_level END,
          maintenance_due_at = CASE WHEN owner_id IN ${stale} THEN NULL ELSE maintenance_due_at END,
+         winning_mission_id = CASE
+           WHEN owner_id IN ${stale} OR first_arrival_id IN ${stale}
+             OR winning_mission_id IN (SELECT id FROM missions WHERE user_id IN ${stale})
+           THEN NULL ELSE winning_mission_id END,
          updated_at = now()
-       WHERE owner_id IN ${stale} OR first_arrival_id IN ${stale}`),
+       WHERE owner_id IN ${stale} OR first_arrival_id IN ${stale}
+          OR winning_mission_id IN (SELECT id FROM missions WHERE user_id IN ${stale})`),
     q(`UPDATE profiles SET invited_by = NULL WHERE invited_by IN ${stale}`),
     q(`DELETE FROM invite_rewards WHERE invitee_id IN ${stale} OR inviter_id IN ${stale}`),
     q(`DELETE FROM feedback_reports WHERE user_id IN ${stale}`),
@@ -1534,24 +1620,37 @@ export function testAccountCleanupQueries({ inactiveHours = TEST_ACCOUNT_INACTIV
     q(`DELETE FROM season_rewards WHERE user_id IN ${stale}`),
     q(`DELETE FROM user_cosmetics WHERE user_id IN ${stale}`),
     q(`DELETE FROM space_stations WHERE owner_id IN ${stale}`),
-    // 테스트 세계 이론 천체 중 오래되고 아무 기록도 없는 것 정리
+    // 테스트 세계 이론 천체 중 TTL이 지나고 아무 기록도 없는 것 정리
     q(`DELETE FROM celestial_bodies b
        WHERE b.world_is_test = true
-         AND b.created_at < now() - interval '24 hours'
+         AND b.created_at < now() - ($1::int * interval '1 minute')
          AND NOT EXISTS (SELECT 1 FROM discoveries d WHERE d.body_id = b.id)
          AND NOT EXISTS (SELECT 1 FROM claims c WHERE c.body_id = b.id)
          AND NOT EXISTS (SELECT 1 FROM missions m WHERE m.body_id = b.id)
          AND NOT EXISTS (SELECT 1 FROM scan_sessions ss
                          WHERE ss.expires_at > now()
-                           AND b.id = ANY(ss.signal_body_ids))`),
+                           AND b.id = ANY(ss.signal_body_ids))`, [minutes]),
     q(`DELETE FROM profiles WHERE id IN ${stale} RETURNING id`),
   ];
 }
 
-/** 오래된 테스트 계정 자동 정리. 삭제한 계정 수를 반환한다. */
+/** 오래된 테스트 계정 자동 정리. 삭제한 계정 수를 반환한다.
+ *  한 번의 트리거에서 배치를 반복해 밀린 계정까지 비운다. */
 export async function cleanupStaleTestAccounts(env, opts = {}) {
-  const results = await sqlBatch(env, testAccountCleanupQueries(opts));
-  return results[results.length - 1]?.length ?? 0;
+  const batch = Math.min(500,
+    Math.max(1, Math.trunc(Number(opts.limit)) || TEST_ACCOUNT_CLEANUP_BATCH));
+  const maxBatches = opts.onlyUserId ? 1 : Math.min(100,
+    Math.max(1, Math.trunc(Number(opts.maxBatches))
+      || TEST_ACCOUNT_CLEANUP_MAX_BATCHES));
+  let deleted = 0;
+  for (let i = 0; i < maxBatches; i++) {
+    const results = await sqlBatch(env,
+      testAccountCleanupQueries({ ...opts, limit: batch }));
+    const n = results[results.length - 1]?.length ?? 0;
+    deleted += n;
+    if (n < batch) break;
+  }
+  return deleted;
 }
 
 async function requireUser(request, env) {
@@ -9311,19 +9410,31 @@ async function handleCollectionSetClaim(request, env) {
 // ───────────────────────── 라우터 ─────────────────────────
 
 let lastTestCleanupAt = 0;
+export function shouldRunTestCleanup(nowMs, lastMs) {
+  return nowMs - lastMs >= TEST_ACCOUNT_CLEANUP_INTERVAL_MS;
+}
 async function handleApi(request, env, url, ctx) {
   const path = url.pathname.replace(/\/+$/, '') || '/';
   const method = request.method;
-  /* Pages 배포에는 크론이 없어, 목록 조회 때 1분에 한 번 비활성
-     테스트 계정(24시간) 정리를 백그라운드로 돌린다. */
-  if (method === 'GET' && (path === '/api/stations' || path === '/api/guilds'
-      || path.startsWith('/api/market/') || path === '/api/leaderboard'
-      || path === '/api/notes' || path === '/api/auth/me')
-      && Date.now() - lastTestCleanupAt > 60_000) {
+  /* Pages에는 크론이 없어 모든 API 요청을 기회 정리 트리거로 쓴다.
+     무트래픽 구간은 GitHub Actions 스케줄러가 아래 전용 엔드포인트를
+     15분마다 호출한다. 전용 엔드포인트 자체는 중복 실행하지 않는다. */
+  if (path !== '/api/internal/cleanup-test-accounts'
+      && shouldRunTestCleanup(Date.now(), lastTestCleanupAt)) {
     lastTestCleanupAt = Date.now();
     const cleanup = cleanupStaleTestAccounts(env)
       .catch(e => console.error('test account cleanup failed', e.message));
     if (ctx?.waitUntil) ctx.waitUntil(cleanup);
+  }
+  if (method === 'POST' && path === '/api/internal/cleanup-test-accounts') {
+    // 만료된 테스트 계정만 지우는 멱등 유지보수 작업이다. 외부 스케줄러가
+    // 완료 여부를 확인할 수 있게 백그라운드가 아닌 응답 전에 실행한다.
+    rateLimit('test-cleanup:' + (request.headers.get('CF-Connecting-IP') || 'local'),
+      12, 3600_000);
+    lastTestCleanupAt = Date.now();
+    const deleted = await cleanupStaleTestAccounts(env);
+    return json({ ok: true, deleted,
+      inactive_minutes: TEST_ACCOUNT_INACTIVE_MINUTES });
   }
   const planetMatch = path.match(/^\/api\/planets\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
 
