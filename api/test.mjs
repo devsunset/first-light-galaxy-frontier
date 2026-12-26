@@ -1458,14 +1458,15 @@ check('multiple stations: build cost rises per station and caps at max count', (
 });
 check('station select deactivates before activating (one-active unique index)', () => {
   const qs = stationSelectQueries('user-1', 'station-2');
-  assert.equal(qs.length, 2);
+  assert.equal(qs.length, 3);
   // 먼저 기존 활성을 끄고(대상 소유 확인 포함), 그다음 대상만 켠다.
-  assert.match(qs[0].query, /SET is_active = false/);
-  assert.match(qs[0].query, /id <> \$2 AND is_active/);
-  assert.match(qs[0].query, /EXISTS \(SELECT 1 FROM space_stations/);
-  assert.match(qs[1].query, /SET is_active = true/);
-  assert.match(qs[1].query, /id = \$2/);
-  assert.deepEqual(qs.map(q => q.params), [['user-1', 'station-2'], ['user-1', 'station-2']]);
+  assert.match(qs[0].query, /pg_advisory_xact_lock/);
+  assert.match(qs[1].query, /SET is_active = false/);
+  assert.match(qs[1].query, /id <> \$2 AND is_active/);
+  assert.match(qs[1].query, /EXISTS \(SELECT 1 FROM space_stations/);
+  assert.match(qs[2].query, /SET is_active = true/);
+  assert.match(qs[2].query, /id = \$2/);
+  assert.deepEqual(qs.map(q => q.params), [['station-select:user-1'], ['user-1', 'station-2'], ['user-1', 'station-2']]);
   // 한 문장에서 뒤집는 옛 방식은 유일 인덱스에 걸리므로 금지한다.
   for (const q of qs) assert.doesNotMatch(q.query, /is_active = \(id =/);
 });
@@ -1665,11 +1666,11 @@ check('재검토: 신호 14개까지 포착 가능 + 거래소 total 필터 반�
   assert.ok(q.countQuery.includes('b.origin'));
   assert.equal(q.countParams.length, 3);
 });
-check('재검토: 전초기지 자동 수령은 업그레이드 성공 뒤 지급', () => {
+check('재검토: 전초기지 자동 수령·업그레이드는 한 트랜잭션', () => {
   const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
   const seg = worker.slice(worker.indexOf('async function handleOutpostUpgrade'),
     worker.indexOf('async function handleOutpostCollect'));
-  assert.ok(seg.indexOf("fl_fail('upgrade_failed')") < seg.indexOf('await applyGrant'));
+  assert.ok(seg.includes('collect_pay AS')); assert.ok(seg.includes("fl_fail('upgrade_failed')")); assert.ok(!seg.includes('await applyGrant'));
 });
 check('재검토: 시즌 정산 전 도착 정산 + 편지 신고 당사자 제한', () => {
   const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
@@ -1728,6 +1729,9 @@ check('장터 루틴: 서버·스키마·화면 연결', () => {
   assert.ok(index.includes("marketHTML(true,'sell')"));
   assert.ok(index.includes("planetMarketHTML(true,'sell')"));
   assert.ok(!index.includes('직접 구매도 가능'));
+  // 아이템 등록 CTE 괄호 오류(실기기 500) 회귀 방지 + 파라미터 타입 명시
+  assert.ok(!worker.includes('RETURNING quantity\n     )\n     ), ins AS'));
+  assert.ok(worker.includes('SELECT $2::text, $1::uuid, $3::int, $4::bigint'));
 });
 console.log('market routine checks passed');
 
@@ -1793,7 +1797,7 @@ console.log('prelaunch QA checks passed');
 // 수정 후 재검증 QA (2026-12-25): NOTES-01·EN-02/03·배너·폼·게스트 정거장·자동 연출 강등
 check('재검증 QA: 유리병 건지기 원자 UPDATE·빈 풀 코드', () => {
   const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
-  assert.ok(worker.includes('WITH claimed AS ('));
+  assert.ok(worker.includes('claimed AS ('));
   assert.ok(worker.includes("code: 'note_pool_empty'"));
   assert.ok(worker.includes("code: 'note_daily_limit'"));
 });
@@ -1982,5 +1986,35 @@ check('테스트 계정 TTL: 전 API 기회 정리·외부 스케줄러·안내 
     globalThis.fetch = originalFetch;
   }
 }
+
+check('출시 점검: 거래·항행·계정·멱등성 회귀 방지', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  const index = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  const schema = readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8');
+  const terms = readFileSync(new URL('../web/terms.html', import.meta.url), 'utf8');
+  const privacy = readFileSync(new URL('../web/privacy.html', import.meta.url), 'utf8');
+  assert.ok(!worker.includes('RETURNING quantity\n)\n), ins AS'));
+  assert.ok(worker.includes("pg_advisory_xact_lock(hashtext('item-own:'"));
+  assert.ok(worker.includes("already_owned_unique: [409"));
+  assert.ok(schema.includes("RAISE EXCEPTION 'already_owned_unique'"));
+  assert.ok(worker.includes("right(lower(p.email), 28)"));
+  assert.ok(worker.includes("path === '/api/auth/delete-account'"));
+  assert.ok(index.includes("id=\"deleteAccountBtn\""));
+  assert.ok(index.includes("textInputDialog"));
+  assert.ok(index.includes("renderBanner._expiryRefreshAt"));
+  assert.ok(index.includes("pollMissionsInFlight"));
+  assert.ok(index.includes("huntLoadToken"));
+  assert.ok(index.includes("S.planetReq"));
+  assert.ok(index.includes("fl-rank:${S.user?.id||'guest'}"));
+  assert.ok(index.includes("nextOffset"));
+  assert.ok(index.includes("launchPropellantCost()"));
+  assert.ok(index.includes("rocketEnhanceSpeedFactor"));
+  assert.ok(index.includes("pendingKey(scope)"));
+  assert.ok(index.includes("idempotency_key:pendingKey(buildScope)"));
+  assert.ok(index.includes("e.code!=='idempotency_key_reused'"));
+  assert.ok(!terms.includes('다른 가입 방식'));
+  assert.ok(!privacy.includes('이메일 가입을 이용하는 경우'));
+  assert.ok(privacy.includes('테스트 계정은 로그아웃 시 즉시'));
+});
 
 console.log(`${passed} checks passed`);

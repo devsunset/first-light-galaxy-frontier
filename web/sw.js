@@ -4,7 +4,7 @@
    - 정적 자산(assets/icons/data/폰트): 캐시 우선 + 백그라운드 갱신(stale-while-revalidate)
    - /api/* : 캐시하지 않음 (게임 상태는 항상 서버 기준)
    배포 시 VERSION을 올리면 옛 캐시가 정리된다. */
-const VERSION = 'fl-v25';
+const VERSION = 'fl-v26';
 const SHELL = [
   '/',
   '/index.html',

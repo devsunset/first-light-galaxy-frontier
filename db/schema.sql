@@ -399,12 +399,21 @@ DECLARE
   v_fee     bigint;
   v_buyer_credits bigint;
   v_item_name text;
+  v_category text;
 BEGIN
   SELECT * INTO v_listing FROM item_listings WHERE id = p_listing_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'listing_not_found' USING ERRCODE = 'P0001'; END IF;
   IF v_listing.status <> 'active' THEN RAISE EXCEPTION 'listing_not_active' USING ERRCODE = 'P0001'; END IF;
   IF v_listing.seller_id = p_buyer_id THEN RAISE EXCEPTION 'own_listing' USING ERRCODE = 'P0001'; END IF;
 
+  PERFORM pg_advisory_xact_lock(
+    hashtext('item-buy:' || p_buyer_id::text || ':' || v_listing.item_id));
+  SELECT category INTO v_category FROM item_defs WHERE id = v_listing.item_id;
+  IF v_category IN ('blueprint','collectible') AND EXISTS (
+       SELECT 1 FROM inventory
+       WHERE user_id = p_buyer_id AND item_id = v_listing.item_id AND quantity > 0) THEN
+    RAISE EXCEPTION 'already_owned_unique' USING ERRCODE = 'P0001';
+  END IF;
   PERFORM 1 FROM wallets WHERE user_id IN (p_buyer_id, v_listing.seller_id)
     ORDER BY user_id FOR UPDATE;
   SELECT credits INTO v_buyer_credits FROM wallets WHERE user_id = p_buyer_id;
@@ -1537,6 +1546,13 @@ CREATE TABLE IF NOT EXISTS season_rewards (
 );
 CREATE INDEX IF NOT EXISTS season_rewards_week_idx
   ON season_rewards (week_start, place);
+DO $$
+BEGIN
+  CREATE UNIQUE INDEX IF NOT EXISTS season_rewards_week_place_key
+    ON season_rewards (week_start, place);
+EXCEPTION WHEN unique_violation THEN
+  RAISE NOTICE 'season_rewards duplicate places exist; unique index skipped';
+END $$;
 -- 정산 완료 표시: 보상 대상이 없는 주도 한 번만 계산한다
 CREATE TABLE IF NOT EXISTS season_settlements (
   week_start  timestamptz PRIMARY KEY,

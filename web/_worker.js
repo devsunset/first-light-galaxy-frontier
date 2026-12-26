@@ -1356,7 +1356,8 @@ async function currentUser(request, env) {
       const lastMs = rows[0].last_active_at ? new Date(rows[0].last_active_at).getTime() : 0;
       if (!Number.isFinite(lastMs) || lastMs <= 0
           || Date.now() - lastMs >= TEST_ACCOUNT_INACTIVE_MINUTES * 60_000) return null;
-      if (Date.now() - lastMs >= TEST_ACCOUNT_ACTIVITY_TOUCH_MINUTES * 60_000) {
+      if (request.headers.get('X-FL-Poll') !== '1'
+          && Date.now() - lastMs >= TEST_ACCOUNT_ACTIVITY_TOUCH_MINUTES * 60_000) {
         const touched = await sql(env,
           `UPDATE profiles SET last_active_at = now()
            WHERE id = $1
@@ -1379,8 +1380,11 @@ async function currentUser(request, env) {
       }
     }
     return { id: rows[0].id, email: rows[0].email, name: rows[0].name, sv };
-  } catch {
-    return null;
+  } catch (e) {
+    // DB 일시 장애를 로그아웃(401)으로 둔갑시키지 않는다. 유효한 세션을
+    // 지우면 사용자가 멀쩡한 계정에서 쫓겨난 것처럼 보인다.
+    throw new HttpError(503, 'db_unavailable',
+      '서버 연결이 일시적으로 불안정합니다. 잠시 후 다시 시도해 주세요.');
   }
 }
 
@@ -1411,7 +1415,8 @@ export function leaderboardScopeSql(user) {
   if (isTestUser(user) && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(user.id || ''))) {
     return `${sameWorldSql('p.email', true)} AND p.id = '${user.id}'`;
   }
-  return sameWorldSql('p.email', isTestUser(user));
+  return `${sameWorldSql('p.email', isTestUser(user))}
+    AND right(lower(p.email), 28) <> '@deleted.first-light.invalid'`;
 }
 /** 장터 공유 목록 격리 조건. 내 매물(mine=1)은 그대로 본다. */
 export function testSessionMarketScope(isTest, mineOnly) {
@@ -1457,39 +1462,25 @@ export function testAccountCleanupQueries({ inactiveMinutes = TEST_ACCOUNT_INACT
                db.world_is_test = true
                AND NOT EXISTS (
                  SELECT 1 FROM claims dc WHERE dc.body_id = d.body_id
-                   AND ((dc.owner_id IS NOT NULL
-                         AND dc.owner_id NOT IN (SELECT id FROM profiles dp
-                           WHERE dp.id = p.id OR ${isTestEmailSql('dp.email')}))
+                   AND ((dc.owner_id IS NOT NULL AND dc.owner_id <> p.id)
                         OR (dc.first_arrival_id IS NOT NULL
-                            AND dc.first_arrival_id NOT IN (SELECT id FROM profiles dp
-                              WHERE dp.id = p.id OR ${isTestEmailSql('dp.email')}))))
+                            AND dc.first_arrival_id <> p.id)))
                AND NOT EXISTS (
                  SELECT 1 FROM missions dm
-                 JOIN profiles dp ON dp.id = dm.user_id
-                 WHERE dm.body_id = d.body_id
-                   AND NOT ${isTestEmailSql('dp.email')})
+                 WHERE dm.body_id = d.body_id AND dm.user_id <> p.id)
                AND NOT EXISTS (
                  SELECT 1 FROM planet_listings dl
-                 JOIN profiles dp ON dp.id = dl.seller_id
-                 WHERE dl.body_id = d.body_id
-                   AND NOT ${isTestEmailSql('dp.email')})
+                 WHERE dl.body_id = d.body_id AND dl.seller_id <> p.id)
                AND NOT EXISTS (
                  SELECT 1 FROM planet_offers dof
                  WHERE dof.body_id = d.body_id
-                   AND (dof.buyer_id NOT IN (SELECT id FROM profiles dp
-                          WHERE ${isTestEmailSql('dp.email')})
-                        OR dof.seller_id NOT IN (SELECT id FROM profiles dp
-                          WHERE ${isTestEmailSql('dp.email')})))
+                   AND (dof.buyer_id <> p.id OR dof.seller_id <> p.id))
                AND NOT EXISTS (
                  SELECT 1 FROM planet_trades dt
                  WHERE dt.body_id = d.body_id
-                   AND (dt.seller_id NOT IN (SELECT id FROM profiles dp
-                          WHERE ${isTestEmailSql('dp.email')})
-                        OR dt.buyer_id NOT IN (SELECT id FROM profiles dp
-                          WHERE ${isTestEmailSql('dp.email')})
+                   AND (dt.seller_id <> p.id OR dt.buyer_id <> p.id
                         OR (dt.discoverer_id IS NOT NULL
-                            AND dt.discoverer_id NOT IN (SELECT id FROM profiles dp
-                              WHERE ${isTestEmailSql('dp.email')}))))))
+                            AND dt.discoverer_id <> p.id))))
        ORDER BY COALESCE(p.last_active_at, p.last_login_at, p.created_at) ASC
        LIMIT $3
        FOR UPDATE SKIP LOCKED`, [onlyUserId, minutes, batch]),
@@ -1891,9 +1882,17 @@ async function handleSignup(request, env) {
    프론트가 받은 ID 토큰을 서버에서 검증한다: iss/aud/exp + Google JWKS RS256 서명.
    GOOGLE_CLIENT_ID 환경변수 필요. 미설정 시 503으로 정직하게 응답한다. */
 let googleJwksCache = { keys: null, at: 0 };
-async function fetchGoogleJwks() {
-  if (googleJwksCache.keys && Date.now() - googleJwksCache.at < 3600_000) return googleJwksCache.keys;
-  const res = await fetch('https://www.googleapis.com/oauth2/v3/certs');
+export function googleTokenKid(token) {
+  try {
+    const head = String(token || '').split('.')[0];
+    if (!head) return null;
+    return JSON.parse(new TextDecoder().decode(fromB64url(head)))?.kid || null;
+  } catch { return null; }
+}
+async function fetchGoogleJwks(force = false) {
+  if (!force && googleJwksCache.keys && Date.now() - googleJwksCache.at < 3600_000) return googleJwksCache.keys;
+  const res = await fetch('https://www.googleapis.com/oauth2/v3/certs',
+    { signal: AbortSignal.timeout(5000) });
   if (!res.ok) throw new Error(`Google JWKS HTTP ${res.status}`);
   const data = await res.json();
   googleJwksCache = { keys: data.keys || [], at: Date.now() };
@@ -1927,7 +1926,12 @@ async function handleGoogleAuth(request, env) {
     throw new HttpError(503, 'google_not_configured', 'Google 로그인이 아직 설정되지 않았습니다.');
   }
   const body = await readJson(request);
-  const payload = await verifyGoogleIdToken(body.credential, env.GOOGLE_CLIENT_ID, await fetchGoogleJwks());
+  let jwks = await fetchGoogleJwks();
+  const kid = googleTokenKid(body.credential);
+  // Google 서명 키 교체 직후에는 캐시에 없는 kid가 온다. 한 번 강제
+  // 재조회하지 않으면 최대 1시간 동안 정상 로그인이 막힌다.
+  if (kid && !jwks.some(k => k.kid === kid)) jwks = await fetchGoogleJwks(true);
+  const payload = await verifyGoogleIdToken(body.credential, env.GOOGLE_CLIENT_ID, jwks);
   if (!payload) throw new HttpError(401, 'bad_google_token', 'Google 인증에 실패했습니다. 다시 시도해 주세요.');
   const email = String(payload.email).trim().toLowerCase();
   const sub = String(payload.sub);
@@ -2198,13 +2202,139 @@ async function handleChangePassword(request, env) {
     { 'Set-Cookie': cookie });
 }
 
-async function handleMe(request, env) {
+export function accountDeletionQueries(userId, passwordHash) {
+  const q = (query, params = [userId]) => ({ query, params });
+  return [
+    q(`SELECT pg_advisory_xact_lock(hashtext('account-delete:' || $1::text))`),
+    // 탐사단 승계/해체
+    q(`UPDATE guilds g SET leader_id = succ.user_id, world_is_test = succ.is_test
+       FROM (SELECT DISTINCT ON (gm.guild_id) gm.guild_id, gm.user_id,
+                    ${isTestEmailSql('p.email')} AS is_test
+             FROM guild_members gm JOIN profiles p ON p.id = gm.user_id
+             WHERE gm.user_id <> $1
+             ORDER BY gm.guild_id, gm.joined_at ASC) succ
+       WHERE g.id = succ.guild_id AND g.leader_id = $1`),
+    q(`UPDATE guild_members gm SET role = 'leader'
+       FROM guilds g WHERE g.id = gm.guild_id AND gm.user_id = g.leader_id
+         AND g.leader_id <> $1`),
+    q(`DELETE FROM guilds WHERE leader_id = $1`),
+    q(`DELETE FROM guild_posts WHERE author_id = $1`),
+    q(`DELETE FROM guild_members WHERE user_id = $1`),
+    // 탐사권 소유 해제. 발견 연대기는 익명화된 프로필로만 남는다.
+    q(`UPDATE claims SET owner_id = NULL, status = 'discovered_unclaimed',
+         claimed_at = NULL, nickname = NULL, outpost_level = 0,
+         outpost_collected_at = NULL, maintenance_due_at = NULL,
+         winning_mission_id = NULL, updated_at = now()
+       WHERE owner_id = $1`),
+    q(`UPDATE profiles SET invited_by = NULL WHERE invited_by = $1`),
+    q(`DELETE FROM invite_rewards WHERE invitee_id = $1 OR inviter_id = $1`),
+    q(`DELETE FROM feedback_reports WHERE user_id = $1`),
+    q(`DELETE FROM space_note_reports
+       WHERE reporter_id = $1
+          OR note_id IN (SELECT id FROM space_notes WHERE author_id = $1)`),
+    q(`DELETE FROM space_note_blocks WHERE blocker_id = $1 OR blocked_id = $1`),
+    q(`UPDATE space_notes SET parent_id = NULL
+       WHERE parent_id IN (SELECT id FROM space_notes WHERE author_id = $1)`),
+    q(`UPDATE space_notes SET recipient_id = NULL, status = 'floating',
+         delivered_at = NULL, read_at = NULL
+       WHERE recipient_id = $1 AND author_id <> $1
+         AND status IN ('delivered','read')`),
+    q(`DELETE FROM space_notes WHERE author_id = $1`),
+    q(`DELETE FROM guestbook_entries WHERE profile_id = $1 OR author_id = $1`),
+    q(`DELETE FROM follows WHERE follower_id = $1 OR followee_id = $1`),
+    q(`DELETE FROM planet_trades WHERE seller_id = $1 OR buyer_id = $1`),
+    q(`UPDATE planet_trades SET discoverer_id = NULL WHERE discoverer_id = $1`),
+    q(`DELETE FROM planet_offers WHERE buyer_id = $1 OR seller_id = $1`),
+    q(`DELETE FROM planet_listings WHERE seller_id = $1`),
+    q(`UPDATE planet_listings SET buyer_id = NULL WHERE buyer_id = $1`),
+    q(`DELETE FROM rocket_transfers WHERE from_user_id = $1 OR to_user_id = $1`),
+    q(`DELETE FROM rocket_listings
+       WHERE seller_id = $1
+          OR user_rocket_id IN (SELECT id FROM user_rockets WHERE user_id = $1)`),
+    q(`UPDATE rocket_listings SET buyer_id = NULL WHERE buyer_id = $1`),
+    q(`DELETE FROM item_listings WHERE seller_id = $1`),
+    q(`UPDATE item_listings SET buyer_id = NULL WHERE buyer_id = $1`),
+    q(`DELETE FROM arrival_attempts
+       WHERE mission_id IN (SELECT id FROM missions WHERE user_id = $1)`),
+    q(`DELETE FROM mission_events
+       WHERE mission_id IN (SELECT id FROM missions WHERE user_id = $1)`),
+    q(`DELETE FROM mission_events WHERE user_id = $1`),
+    q(`DELETE FROM missions WHERE user_id = $1`),
+    q(`DELETE FROM rocket_enhance_attempts
+       WHERE user_id = $1
+          OR user_rocket_id IN (SELECT id FROM user_rockets WHERE user_id = $1)`),
+    q(`DELETE FROM rocket_crafts
+       WHERE user_id = $1
+          OR user_rocket_id IN (SELECT id FROM user_rockets WHERE user_id = $1)`),
+    q(`DELETE FROM event_rocket_grants
+       WHERE user_id = $1
+          OR user_rocket_id IN (SELECT id FROM user_rockets WHERE user_id = $1)`),
+    q(`UPDATE user_rockets SET crafted_by = NULL
+       WHERE crafted_by = $1 AND user_id <> $1`),
+    q(`DELETE FROM user_rockets WHERE user_id = $1`),
+    q(`DELETE FROM scan_sessions WHERE user_id = $1`),
+    q(`DELETE FROM capture_attempts WHERE user_id = $1`),
+    q(`DELETE FROM event_draws WHERE user_id = $1`),
+    q(`DELETE FROM event_ticket_grants WHERE user_id = $1`),
+    q(`DELETE FROM event_state WHERE user_id = $1`),
+    q(`DELETE FROM reward_grants WHERE user_id = $1`),
+    q(`DELETE FROM attendance WHERE user_id = $1`),
+    q(`DELETE FROM inventory WHERE user_id = $1`),
+    q(`DELETE FROM ledger WHERE user_id = $1`),
+    q(`DELETE FROM wallets WHERE user_id = $1`),
+    q(`DELETE FROM user_telescopes WHERE user_id = $1`),
+    q(`DELETE FROM user_energy WHERE user_id = $1`),
+    q(`DELETE FROM user_achievements WHERE user_id = $1`),
+    q(`DELETE FROM user_equipment WHERE user_id = $1`),
+    q(`DELETE FROM user_blueprints WHERE user_id = $1`),
+    q(`DELETE FROM notifications WHERE user_id = $1`),
+    q(`DELETE FROM season_rewards WHERE user_id = $1`),
+    q(`DELETE FROM user_cosmetics WHERE user_id = $1`),
+    q(`DELETE FROM space_stations WHERE owner_id = $1`),
+    { query: `UPDATE profiles SET
+         email = 'deleted+' || id::text || '@deleted.first-light.invalid',
+         name = '삭제된 탐사대장', password_hash = $2, google_sub = NULL,
+         title_id = NULL, settings = '{}'::jsonb,
+         cosmetics_equipped = '{}'::jsonb, invite_code = NULL, invited_by = NULL,
+         must_change_password = false, session_version = session_version + 1,
+         last_login_at = NULL, last_active_at = NULL
+       WHERE id = $1 RETURNING id`,
+      params: [userId, passwordHash] },
+  ];
+}
+async function handleDeleteAccount(request, env) {
+  const user = await requireUser(request, env);
+  rateLimit('delete-account:' + user.id, 5, 3600_000);
+  const body = await readJson(request);
+  if (body.confirm !== 'DELETE') {
+    throw new HttpError(400, 'confirm_required', '계정 삭제 확인이 필요합니다.');
+  }
+  if (isTestUser(user)) {
+    await cleanupStaleTestAccounts(env, { onlyUserId: user.id, limit: 1 });
+  } else {
+    const passwordHash = await hashPassword(
+      generateTempPassword() + generateTempPassword(), pbkdf2Iterations(env));
+    await sqlBatch(env, accountDeletionQueries(user.id, passwordHash));
+  }
+  return json({ ok: true, deleted: true }, 200, {
+    'Set-Cookie': `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
+  });
+}
+
+async function handleMe(request, env, ctx = null) {
   const user = await requireUser(request, env);
   // 기존 사용자에게 새 초기 지급 차액을 1회 보전 (지갑 조회 전에 반영)
   await ensureStarterTopup(env, user.id).catch(e =>
     console.error('starter topup failed', e.message));
   // 지난 주 시즌 보상 lazy 정산: 지갑 조회 전에 돌려 보상이 바로 보이게 한다
-  const seasonPaid = isTestUser(user) ? null : await settlePreviousSeason(env);
+  // 시즌 정산은 부팅을 붙잡지 않게 백그라운드로 돌린다. 보상 자체는
+  // 멱등키라 다음 조회/알림에서 안전하게 반영된다.
+  let seasonPaid = null;
+  if (!isTestUser(user)) {
+    const settle = settlePreviousSeason(env)
+      .catch(e => console.error('season settlement failed', e.message));
+    if (ctx?.waitUntil) ctx.waitUntil(settle); else seasonPaid = await settle;
+  }
   const [profiles, wallets, eventStates] = await sqlBatch(env, [
     { query: `SELECT id, email, name, created_at, must_change_password, title_id, invite_code, cosmetics_equipped FROM profiles WHERE id = $1`, params: [user.id] },
     { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`, params: [user.id] },
@@ -2490,10 +2620,13 @@ async function handleEventDraw(request, env) {
         const variant = pickEventVariant(pool, `event-rocket:${r.draw_id}`);
         if (variant) {
           const granted = await sql(env,
-            `WITH rocket AS (
+            `WITH lock AS (
+               SELECT pg_advisory_xact_lock(hashtext('event-rocket:' || $4::text)) AS v
+             ), rocket AS (
                INSERT INTO user_rockets (user_id, tier, variant_id)
                SELECT $1, $2, $3
-               WHERE NOT EXISTS (SELECT 1 FROM event_rocket_grants WHERE draw_id = $4)
+               WHERE EXISTS (SELECT 1 FROM lock)
+                 AND NOT EXISTS (SELECT 1 FROM event_rocket_grants WHERE draw_id = $4)
                RETURNING id
              ), grant_row AS (
                INSERT INTO event_rocket_grants (draw_id, user_id, user_rocket_id, variant_id)
@@ -2649,6 +2782,19 @@ async function settleBody(env, bodyId) {
     }).catch(() => {});
   }
 
+  // 도착 전이는 끝났는데 로켓 복구만 끊긴 기존 행 복구. 로켓이 enroute로
+  // 영구히 갇히면 그 로켓은 다시는 발사할 수 없다.
+  await sql(env,
+    `UPDATE user_rockets ur SET status = 'ready',
+            cooldown_until = m.eta_at + (COALESCE(
+              (SELECT cooldown_hours FROM rocket_variants WHERE id = ur.variant_id), 1)
+              || ' hours')::interval,
+            durability = GREATEST(0, ur.durability - COALESCE(
+              (SELECT durability_wear FROM rocket_variants WHERE id = ur.variant_id), 5))
+     FROM missions m
+     WHERE m.body_id = $1 AND m.status IN ('arrived_won','arrived_lost')
+       AND ur.id = m.user_rocket_id AND ur.status = 'enroute'`, [bodyId]).catch(() => {});
+
   for (let round = 0; round < 50; round++) {
     const due = await sql(env,
       `SELECT m.*, b.rarity_tier, b.name AS planet_name, d.discoverer_id, c.owner_id, c.nickname, c.winning_mission_id
@@ -2713,13 +2859,14 @@ async function settleBody(env, bodyId) {
         key: `event-ticket:arrival:${m.id}`,
       });
 
-      const transitioned = await sql(env,
-        `UPDATE missions SET status = $2, arrived_at = eta_at
-         WHERE id = $1 AND status = 'enroute' RETURNING id`,
-        [m.id, won ? 'arrived_won' : 'arrived_lost']);
-      if (!transitioned.length) continue; // 이미 처리됨
-
-      await sqlBatch(env, [
+      // 미션 전이와 로켓 복구를 한 트랜잭션으로 묶는다. 후반 실패 시
+      // 전이까지 롤백되어 재시도할 수 있고, 로켓만 enroute로 남지 않는다.
+      let transitioned;
+      try {
+        const batch = await sqlBatch(env, [
+        { query: `UPDATE missions SET status = $2, arrived_at = eta_at
+                  WHERE id = $1 AND status = 'enroute' RETURNING id`,
+          params: [m.id, won ? 'arrived_won' : 'arrived_lost'] },
         { query: `UPDATE arrival_attempts SET result = $2 WHERE mission_id = $1`,
           params: [m.id, won ? 'won' : 'lost'] },
         { query: `UPDATE user_rockets SET status = 'ready',
@@ -2734,7 +2881,14 @@ async function settleBody(env, bodyId) {
                   VALUES ($1,$2,$3,$4,$5::jsonb)`,
           params: [m.id, bodyId, m.user_id, won ? 'arrived_won' : 'arrived_lost',
                    JSON.stringify({ rank: step.rank, photo_finish: step.photoFinish })] },
-      ]);
+        ]);
+        transitioned = batch[0];
+      } catch (e) {
+        await sql(env, `DELETE FROM arrival_attempts WHERE mission_id = $1`, [m.id])
+          .catch(() => {});
+        throw e;
+      }
+      if (!transitioned.length) continue; // 이미 처리됨
 
       // 도착 알림 (승리/패배). dedupe키로 정산 재실행에도 한 번만 쌓인다.
       const displayName = planetDisplayName(m.planet_name, m.nickname);
@@ -2775,7 +2929,10 @@ async function settleAll(env, limit = 100) {
   const bodies = await sql(env,
     `SELECT DISTINCT body_id FROM missions
      WHERE status = 'enroute' AND eta_at <= now() LIMIT $1`, [limit]);
-  for (const b of bodies) await settleBody(env, b.body_id);
+  for (const b of bodies) {
+    await settleBody(env, b.body_id)
+      .catch(e => console.error('settle body failed', b.body_id, e.message));
+  }
   await reconcileGrants(env);
   await settlePreviousSeason(env).catch(e => console.error('season settlement failed', e.message));
   return bodies.length;
@@ -3021,7 +3178,9 @@ async function handleScan(request, env) {
   const required = sectorUnlockRequirement(sector);
   if (required > 0) {
     const dc = await sql(env,
-      `SELECT count(*)::int AS n FROM discoveries WHERE discoverer_id = $1`, [user.id]);
+      `SELECT (SELECT count(*)::int FROM discoveries WHERE discoverer_id = $1)
+            + (SELECT count(DISTINCT ref_id)::int FROM ledger
+               WHERE user_id = $1 AND reason = 'test_discover') AS n`, [user.id]);
     if ((dc[0]?.n ?? 0) < required) {
       throw new HttpError(403, 'sector_locked',
         `섹터 ${sector}는 누적 발견 ${required}회부터 해금됩니다. (현재 ${dc[0]?.n ?? 0}회)`);
@@ -3051,7 +3210,7 @@ async function handleScan(request, env) {
   // 명시적 재스캔(body.rescan=true)만 새 신호를 뽑는다.
   if (!body.rescan) {
     const prev = await sql(env,
-      `SELECT id, signal_body_ids, expires_at FROM scan_sessions
+      `SELECT id, signal_body_ids, expires_at, fail_counts FROM scan_sessions
        WHERE user_id = $1 AND sector_id = $2 AND expires_at > now()
          AND consumed_at IS NULL
        ORDER BY created_at DESC LIMIT 1`, [user.id, sector]);
@@ -3063,6 +3222,7 @@ async function handleScan(request, env) {
       const byId = new Map(bodies.map(b => [b.id, b]));
       const rows = ids.map(id => byId.get(id)).filter(Boolean);
       if (rows.length) {
+        const failCounts = parseJsonObject(prev[0].fail_counts);
         const coords = skyChartCoords(rows, prev[0].id);
         return json({
           scan_id: prev[0].id, sector_id: sector, expires_at: prev[0].expires_at,
@@ -3076,7 +3236,8 @@ async function handleScan(request, env) {
             temp_band: tempBand(num(r.eq_temp_k), telescope.clue_level),
             discovery_method: r.discovery_method,
             signal_grade: signalGrade(r.rarity_score),
-            success_rate: captureSuccessRate(signalGrade(r.rarity_score), telescope.tier, 0, equip.success_bonus,
+            success_rate: captureSuccessRate(signalGrade(r.rarity_score), telescope.tier,
+              int(failCounts[String(i)]) || 0, equip.success_bonus,
               weeklyEvent().id === 'capture_boost' ? 0.05 : 0),
           })),
         });
@@ -3359,6 +3520,7 @@ async function handleDiscover(request, env) {
     weeklyEvent().id === 'capture_boost' ? 0.05 : 0);
   if (prevAttempt.length && !prevAttempt[0].success) {
     return json({ success: false, duplicate: true, success_rate: num(prevAttempt[0].rate),
+      next_success_rate: rate,
       signal_grade: grade, energy: await currentEnergy(env, user.id),
       message: '신호 분석에 실패했습니다. 신호가 약해졌지만, 분석이 쌓여 다음 시도 성공률이 오릅니다.' });
   }
@@ -3450,7 +3612,9 @@ async function handleDiscover(request, env) {
        일일 과제 진행도만 ledger 마커로 센다(발견 기록 아님). */
     await sql(env,
       `INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
-       VALUES ($1, 'credits', 0, 'test_discover', $2)`,
+       SELECT $1, 'credits', 0, 'test_discover', $2
+       WHERE NOT EXISTS (SELECT 1 FROM ledger
+                         WHERE user_id = $1 AND reason = 'test_discover' AND ref_id = $2)`,
       [user.id, bodyId]).catch(() => {});
     const detail = await planetDetail(env, bodyId, user.id, isTestUser(user));
     return json({ ...detail, success: true, success_rate: rate, signal_grade: grade,
@@ -3495,13 +3659,20 @@ async function handleDiscover(request, env) {
               WHERE id = $1`, params: [scanId] },
   ]);
   let ticketsGranted = 0;
-  if (!isDiscoverer && !planet.existing_discoverer && !isTestUser(user)) {
+  if (!isDiscoverer && !isTestUser(user)) {
     const refund = rareTicketCost(grade, 'discover');
     if (refund > 0) {
-      await grantEventTickets(env, {
-        userId: user.id, amount: refund, source: 'discover_refund',
-        key: `event-ticket:discover-refund:${attemptKey}`,
-      }).catch(() => {});
+      // 실제로 티켓을 낸 시도만 환불한다. 원장 기록이 근거라, 환불이
+      // 실패해도 같은 시도 재시도에서 멱등키로 다시 지급할 수 있다.
+      const charged = await sql(env,
+        `SELECT 1 FROM ledger WHERE user_id = $1 AND reason = 'rare_discover'
+           AND ref_id = $2 LIMIT 1`, [user.id, attemptKey]);
+      if (charged.length) {
+        await grantEventTickets(env, {
+          userId: user.id, amount: refund, source: 'discover_refund',
+          key: `event-ticket:discover-refund:${attemptKey}`,
+        });
+      }
     }
   }
   if (isDiscoverer) {
@@ -3827,10 +3998,15 @@ async function handleMarketCreate(request, env) {
   let rows;
   try {
     rows = await sql(env,
-      `INSERT INTO rocket_listings (user_rocket_id, seller_id, price_credits)
-       SELECT ur.id, $2, $3 FROM user_rockets ur
+      `WITH lock AS (
+         SELECT pg_advisory_xact_lock(hashtext('rocket:' || $1::text)) AS v
+       )
+       INSERT INTO rocket_listings (user_rocket_id, seller_id, price_credits)
+       SELECT ur.id, $2, $3 FROM user_rockets ur, lock
        WHERE ur.id = $1 AND ur.user_id = $2 AND ur.status = 'ready'
          AND (ur.cooldown_until IS NULL OR ur.cooldown_until <= now())
+         AND NOT EXISTS (SELECT 1 FROM missions m
+                         WHERE m.user_rocket_id = ur.id AND m.status = 'enroute')
        RETURNING id, price_credits, created_at`,
       [rocketId, user.id, price]);
   } catch (e) {
@@ -3862,6 +4038,7 @@ const BUY_ERRORS = {
   rocket_not_owned_by_seller: [409, '판매자가 더 이상 이 로켓을 보유하지 않습니다.'],
   rocket_unavailable: [409, '로켓이 항행 중이거나 쿨다운 중입니다.'],
   insufficient_credits: [402, '크레딧이 부족합니다.'],
+  already_owned_unique: [409, '이미 보유한 설계도·수집품이라 중복 구매할 수 없습니다.'],
 };
 
 async function handleMarketBuy(request, env, listingId) {
@@ -4012,17 +4189,20 @@ async function handleItemMarketCreate(request, env) {
   // 원자적 에스크로: 보유 수량에서 떼어 등록한다. 장착 중인 마지막 1개는
   // 등록할 수 없다(장착 해제 후 등록하거나 여분만 등록).
   const rows = await sql(env,
-    `WITH ded AS (
-       UPDATE inventory SET quantity = quantity - $3
-       WHERE user_id = $1 AND item_id = $2 AND quantity >= $3
-         AND (quantity - $3 >= 1 OR NOT EXISTS (
+    `WITH lock AS (
+       SELECT pg_advisory_xact_lock(hashtext('item-own:' || $1::text || ':' || $2::text)) AS v
+     ), ded AS (
+       UPDATE inventory SET quantity = quantity - $3::int
+       WHERE EXISTS (SELECT 1 FROM lock)
+         AND user_id = $1::uuid AND item_id = $2::text AND quantity >= $3::int
+         AND (quantity - $3::int >= 1 OR NOT EXISTS (
            SELECT 1 FROM user_equipment ue
-           WHERE ue.user_id = $1 AND ue.item_id = $2))
+           WHERE ue.user_id = $1::uuid AND ue.item_id = $2::text))
        RETURNING quantity
-     )
      ), ins AS (
        INSERT INTO item_listings (item_id, seller_id, quantity, price_credits)
-       SELECT $2, $1, $3, $4 WHERE EXISTS (SELECT 1 FROM ded)
+       SELECT $2::text, $1::uuid, $3::int, $4::bigint
+       WHERE EXISTS (SELECT 1 FROM ded)
        RETURNING id, item_id, quantity, price_credits, created_at
      )
      SELECT ins.id, ins.item_id, ins.quantity, ins.price_credits, ins.created_at,
@@ -4033,10 +4213,10 @@ async function handleItemMarketCreate(request, env) {
     const mine = await sql(env,
       `SELECT COALESCE(i.quantity, 0) AS quantity,
               EXISTS (SELECT 1 FROM user_equipment ue
-                      WHERE ue.user_id = $2 AND ue.item_id = $1) AS equipped
+                      WHERE ue.user_id = $2::uuid AND ue.item_id = $1::text) AS equipped
        FROM item_defs d
-       LEFT JOIN inventory i ON i.item_id = d.id AND i.user_id = $2
-       WHERE d.id = $1`, [v.itemId, user.id]);
+       LEFT JOIN inventory i ON i.item_id = d.id AND i.user_id = $2::uuid
+       WHERE d.id = $1::text`, [v.itemId, user.id]);
     if (!mine.length) throw new HttpError(404, 'item_not_found', '아이템을 찾을 수 없습니다.');
     if (mine[0].equipped && int(mine[0].quantity) - v.quantity < 1) {
       throw new HttpError(409, 'equipped_item',
@@ -4061,6 +4241,7 @@ const ITEM_BUY_ERRORS = {
   listing_not_active: [409, '이미 판매됐거나 취소된 등록입니다.'],
   own_listing: [409, '자기 매물은 구매할 수 없습니다.'],
   insufficient_credits: [402, '크레딧이 부족합니다.'],
+  already_owned_unique: [409, '이미 보유한 설계도·수집품이라 중복 구매할 수 없습니다.'],
 };
 
 /** POST /api/market/items/:id/buy — 다른 사람 매물 구매 */
@@ -4155,7 +4336,7 @@ async function handleLaunch(request, env) {
       throw new HttpError(409, 'idempotency_key_reused',
         '이미 다른 발사에 사용된 idempotency_key입니다.');
     }
-    await settleBody(env, existing[0].body_id);
+    await settleBody(env, existing[0].body_id).catch(() => {});
     const fresh = await sql(env,
       `SELECT m.*, b.name AS body_name FROM missions m
        JOIN celestial_bodies b ON b.id = m.body_id WHERE m.id = $1`, [existing[0].id]);
@@ -4169,7 +4350,7 @@ async function handleLaunch(request, env) {
     });
   }
 
-  if (!isTestUser(user)) await settleBody(env, bodyId);
+  if (!isTestUser(user)) await settleBody(env, bodyId).catch(() => {});
 
   const rows = await sql(env,
     `SELECT b.id, b.name, b.distance_ly, b.rarity_tier, b.rarity_score, b.ra, b.dec, b.world_is_test,
@@ -4271,16 +4452,26 @@ async function handleLaunch(request, env) {
     }
     /* 체험 전용 발사: 추진제·티켓은 소모하되(다음 요청에서 기본값으로
        재충전) 실제 미션·소유 기록은 만들지 않는다. */
-    const paid = await sql(env,
-      `UPDATE wallets SET propellant = propellant - $2, updated_at = now()
-       WHERE user_id = $1 AND propellant >= $2 RETURNING propellant`,
-      [user.id, cost]);
-    if (!paid.length) throw new HttpError(402, 'insufficient_propellant', `추진제가 부족합니다. 필요: ${cost}`);
-    if (ticketCost > 0) {
-      await sql(env,
-        `UPDATE event_state SET tickets = GREATEST(0, tickets - $2), updated_at = now()
-         WHERE user_id = $1`, [user.id, ticketCost]).catch(() => {});
+    let paid;
+    try {
+      paid = await sql(env,
+        `WITH paid AS (
+           UPDATE wallets SET propellant = propellant - $2, updated_at = now()
+           WHERE user_id = $1 AND propellant >= $2 RETURNING propellant
+         ), ticket AS (
+           UPDATE event_state SET tickets = tickets - $3, updated_at = now()
+           WHERE user_id = $1 AND tickets >= $3 AND EXISTS (SELECT 1 FROM paid)
+           RETURNING tickets
+         )
+         SELECT (SELECT propellant FROM paid) AS propellant,
+                CASE WHEN (SELECT tickets FROM ticket) IS NULL
+                     THEN fl_fail('test_launch_failed') ELSE 1 END AS ok`,
+        [user.id, cost, ticketCost]);
+    } catch (e) {
+      if (e.pgCode !== '22P02') throw e;
+      paid = [];
     }
+    if (!paid.length) throw new HttpError(402, 'insufficient_propellant', `추진제 또는 탐사 티켓이 부족합니다. 추진제 필요: ${cost}`);
     if (station) {
       await sql(env, `UPDATE space_stations SET launches = launches + 1, updated_at = now()
                       WHERE id = $1`, [station.id]).catch(() => {});
@@ -4318,9 +4509,13 @@ async function handleLaunch(request, env) {
   let mission;
   try {
     const inserted = await sql(env,
-      `WITH locked AS (
+      `WITH locks AS (
+         SELECT pg_advisory_xact_lock(hashtext('launch-user:' || $1::text)) AS a,
+                pg_advisory_xact_lock(hashtext('body:' || $2::text)) AS b
+       ), locked AS (
          UPDATE user_rockets SET status = 'enroute'
-         WHERE id = $3 AND user_id = $1 AND status = 'ready' AND durability > 0
+         WHERE EXISTS (SELECT 1 FROM locks)
+           AND id = $3 AND user_id = $1 AND status = 'ready' AND durability > 0
            AND (cooldown_until IS NULL OR cooldown_until <= now())
            AND NOT EXISTS (SELECT 1 FROM rocket_listings
                            WHERE user_rocket_id = $3 AND status = 'active')
@@ -4333,6 +4528,8 @@ async function handleLaunch(request, env) {
            AND EXISTS (SELECT 1 FROM discoveries
                        WHERE body_id = $2
                          AND (window_ends_at <= now() OR discoverer_id = $1))
+           AND (NOT $15::boolean OR NOT EXISTS (
+                  SELECT 1 FROM missions WHERE user_id = $1))
          RETURNING id
        ), paid AS (
          UPDATE wallets SET propellant = propellant - $9, updated_at = now()
@@ -4346,7 +4543,9 @@ async function handleLaunch(request, env) {
          INSERT INTO missions (user_id, body_id, user_rocket_id, route, launched_at, eta_at,
                  distance_ly_snapshot, speed_factor_snapshot, route_factor,
                  propellant_cost, duration_seconds, formula_version, idempotency_key)
-         SELECT $1, $2, $3, $4, now(), $5, $6, $7, $8, $9, $10, $11, $12 FROM ticket
+         SELECT $1, $2, $3, $4, now(),
+                now() + ($10::double precision * interval '1 second'),
+                $6, $7, $8, $9, $10, $11, $12 FROM ticket
          ON CONFLICT (user_id, idempotency_key) DO NOTHING
          RETURNING *
        ), claim_up AS (
@@ -4381,7 +4580,8 @@ async function handleLaunch(request, env) {
                         planet_grade: planetGrade,
                         station_id: station?.id || null,
                         station_separation_deg: stationSeparationDeg,
-                        station_proximity_factor: stationProximity }), ticketCost]);
+                        station_proximity_factor: stationProximity }), ticketCost,
+       trainingBoost]);
     mission = inserted[0];
   } catch (e) {
     if (e.pgCode !== '22P02' && e.pgCode !== '23505') throw e;
@@ -4466,7 +4666,7 @@ async function handleLaunch(request, env) {
     `SELECT count(*)::int AS n,
             count(*) FILTER (WHERE eta_at < $2::timestamptz)::int AS ahead
      FROM missions WHERE body_id = $1 AND status = 'enroute' AND id <> $3`,
-    [bodyId, eta, mission.id]);
+    [bodyId, mission.eta_at || eta, mission.id]).catch(() => [{ n: 0, ahead: 0 }]);
 
   return json({
     mission: { ...missionOut(mission), body_name: planet.name, training_boost: trainingBoost },
@@ -4505,7 +4705,11 @@ async function settleMyDueBodies(env, userId) {
     `SELECT DISTINCT body_id FROM missions
      WHERE status = 'enroute' AND eta_at <= now()
        AND body_id IN (SELECT body_id FROM missions WHERE user_id = $1)`, [userId]);
-  for (const b of dueBodies) await settleBody(env, b.body_id);
+  for (const b of dueBodies) {
+    // 조회 경로가 정산 장애로 500이 되지 않게 한다. 다음 조회에서 재시도된다.
+    await settleBody(env, b.body_id)
+      .catch(e => console.error('settle my body failed', b.body_id, e.message));
+  }
 }
 
 /** limit+1행을 받아 {page, next_cursor}로 자른다. idOf는 커서 id 추출 함수. */
@@ -4563,7 +4767,9 @@ export function collectionOut(rows) {
 export function mySummaryQueries(userId) {
   return [
     { query: `SELECT
-                (SELECT count(*)::int FROM discoveries WHERE discoverer_id = $1) AS discoveries_count,
+                ((SELECT count(*)::int FROM discoveries WHERE discoverer_id = $1)
+                 + (SELECT count(DISTINCT ref_id)::int FROM ledger
+                    WHERE user_id = $1 AND reason = 'test_discover')) AS discoveries_count,
                 (SELECT count(*)::int FROM claims WHERE owner_id = $1) AS claims_count,
                 (SELECT count(*)::int FROM missions WHERE user_id = $1) AS missions_count,
                 (SELECT count(*)::int FROM missions WHERE user_id = $1 AND status = 'enroute') AS enroute_count,
@@ -5085,19 +5291,53 @@ let seasonSettledCache = { weekStart: null, at: 0, info: null };
  */
 async function settleSeasonWeek(env, prev) {
   const done = await sql(env,
-    `SELECT paid_count FROM season_settlements WHERE week_start = $1`,
+    `SELECT paid_count, settled_at FROM season_settlements WHERE week_start = $1`,
     [prev.week_start]);
-  if (done.length) {
+  if (done.length && (int(done[0].paid_count) ?? 0) >= 0) {
     return { ...prev, paid_count: int(done[0].paid_count) ?? 0,
              newly_paid_count: 0, already_settled: true };
   }
+  if (done.length) {
+    const claimedAt = new Date(done[0].settled_at).getTime();
+    if (Number.isFinite(claimedAt) && Date.now() - claimedAt < 10 * 60_000) {
+      return { ...prev, paid_count: 0, newly_paid_count: 0,
+               already_settled: false, in_progress: true };
+    }
+    const reclaimed = await sql(env,
+      `UPDATE season_settlements SET settled_at = now()
+       WHERE week_start = $1 AND paid_count < 0
+         AND settled_at < now() - interval '10 minutes'
+       RETURNING week_start`, [prev.week_start]);
+    if (!reclaimed.length) {
+      return { ...prev, paid_count: 0, newly_paid_count: 0,
+               already_settled: false, in_progress: true };
+    }
+  } else {
+    const claimed = await sql(env,
+      `INSERT INTO season_settlements (week_start, season, paid_count)
+       VALUES ($1,$2,-1) ON CONFLICT (week_start) DO NOTHING
+       RETURNING week_start`, [prev.week_start, prev.season]);
+    if (!claimed.length) {
+      return { ...prev, paid_count: 0, newly_paid_count: 0,
+               already_settled: false, in_progress: true };
+    }
+  }
   // ETA가 해당 주에 속하는데 아직 정산 안 된 도착을 먼저 정산한다.
   // 안 그러면 늦게 정산된 승리가 시즌 순위에 영구히 빠진다.
-  const dueBodies = await sql(env,
-    `SELECT DISTINCT body_id FROM missions
-     WHERE status = 'enroute' AND eta_at >= $1 AND eta_at < $2 AND eta_at <= now()
-     LIMIT 100`, [prev.week_start, prev.week_ends_at]).catch(() => []);
-  for (const r of dueBodies) await settleBody(env, r.body_id).catch(() => {});
+  for (let batch = 0; batch < 50; batch++) {
+    const dueBodies = await sql(env,
+      `SELECT DISTINCT body_id FROM missions
+       WHERE status = 'enroute' AND eta_at >= $1 AND eta_at < $2 AND eta_at <= now()
+       LIMIT 100`, [prev.week_start, prev.week_ends_at]);
+    if (!dueBodies.length) break;
+    for (const r of dueBodies) await settleBody(env, r.body_id);
+    if (batch === 49) throw new Error('season_due_bodies_remaining');
+  }
+  const stillDue = await sql(env,
+    `SELECT count(*)::int AS n FROM missions
+     WHERE status = 'enroute' AND eta_at >= $1 AND eta_at < $2 AND eta_at <= now()`,
+    [prev.week_start, prev.week_ends_at]);
+  if ((stillDue[0]?.n ?? 0) > 0) throw new Error('season_due_bodies_remaining');
   const q = seasonRankingQuery(prev.week_start, prev.week_ends_at);
   const ranked = await sql(env, q.query, q.params);
   let newlyPaid = 0;
@@ -5146,7 +5386,9 @@ async function settleSeasonWeek(env, prev) {
   const paidCount = paidRows[0]?.n ?? ranked.length;
   await sql(env,
     `INSERT INTO season_settlements (week_start, season, paid_count)
-     VALUES ($1,$2,$3) ON CONFLICT (week_start) DO NOTHING`,
+     VALUES ($1,$2,$3)
+     ON CONFLICT (week_start) DO UPDATE
+       SET paid_count = EXCLUDED.paid_count, settled_at = now()`,
     [prev.week_start, prev.season, paidCount]);
   return { ...prev, paid_count: paidCount,
            newly_paid_count: newlyPaid, already_settled: false };
@@ -5159,10 +5401,11 @@ async function settlePreviousSeason(env, nowMs = Date.now()) {
     return seasonSettledCache.info;
   }
   try {
-    // 한 주 이상 아무도 조회하지 않아 정산이 밀렸어도 최근 4주까지 따라잡는다
+    // 오래 조회가 없어도 지난 시즌 보상이 사라지지 않게 1년치까지 따라잡는다.
+    // 이미 정산된 주는 season_settlements 조회 1회로 건너뛴다.
     let info = null;
     let newlyPaidTotal = 0;
-    for (let back = 4; back >= 1; back--) {
+    for (let back = 52; back >= 1; back--) {
       const week = previousSeasonInfo(nowMs - (back - 1) * 7 * 86400_000);
       const weekInfo = await settleSeasonWeek(env, week);
       newlyPaidTotal += weekInfo.newly_paid_count;
@@ -5466,9 +5709,13 @@ async function handleTeleportUse(request, env, missionId) {
   let rows;
   try {
     rows = await sql(env,
-    `WITH dec AS (
+    `WITH lock AS (
+       SELECT pg_advisory_xact_lock(hashtext('body:' ||
+         (SELECT body_id::text FROM missions WHERE id = $3))) AS v
+     ), dec AS (
        UPDATE inventory SET quantity = quantity - 1
-       WHERE user_id = $1 AND item_id = $2 AND quantity > 0
+       WHERE EXISTS (SELECT 1 FROM lock)
+         AND user_id = $1 AND item_id = $2 AND quantity > 0
          AND EXISTS (SELECT 1 FROM missions m
                      WHERE m.id = $3 AND m.user_id = $1 AND m.status = 'enroute'
                        AND m.eta_at > now()
@@ -5480,6 +5727,8 @@ async function handleTeleportUse(request, env, missionId) {
        UPDATE missions SET eta_at = now()
        WHERE id = $3 AND user_id = $1 AND status = 'enroute' AND eta_at > now()
          AND EXISTS (SELECT 1 FROM dec)
+         AND NOT EXISTS (SELECT 1 FROM claims c
+                         WHERE c.body_id = missions.body_id AND c.owner_id IS NOT NULL)
        RETURNING id, body_id, eta_at
      )
      SELECT (SELECT quantity FROM dec) AS remaining,
@@ -5649,10 +5898,15 @@ async function handleAchievementClaim(request, env) {
   const body = await readJson(request);
   const def = achievementDef(String(body.achievement_id || ''));
   if (!def) throw new HttpError(400, 'bad_achievement', '알 수 없는 업적입니다.');
-  const progress = await achievementProgress(env, user.id);
-  const state = achievementState(def, progress, []);
-  if (!state.completed)
-    throw new HttpError(409, 'not_completed', '아직 달성하지 못한 업적입니다.');
+  const already = await sql(env,
+    `SELECT 1 FROM user_achievements WHERE user_id = $1 AND achievement_id = $2`,
+    [user.id, def.id]);
+  if (!already.length) {
+    const progress = await achievementProgress(env, user.id);
+    const state = achievementState(def, progress, []);
+    if (!state.completed)
+      throw new HttpError(409, 'not_completed', '아직 달성하지 못한 업적입니다.');
+  }
   const inserted = await sql(env,
     `INSERT INTO user_achievements (user_id, achievement_id) VALUES ($1,$2)
      ON CONFLICT DO NOTHING RETURNING achievement_id`, [user.id, def.id]);
@@ -5827,6 +6081,16 @@ async function handleOutpostUpgrade(request, env, bodyId) {
            AND EXISTS (SELECT 1 FROM claims
                        WHERE body_id = $1 AND owner_id = $2 AND outpost_level = $6)
          RETURNING credits
+       ), grant_row AS (
+         INSERT INTO reward_grants (user_id, source, payload, idempotency_key, applied_at)
+         SELECT $2, 'outpost_collect', $9::jsonb, $10, now() FROM ded
+         WHERE $7 > 0 OR $8 > 0
+         ON CONFLICT (idempotency_key) DO NOTHING RETURNING id
+       ), collect_pay AS (
+         UPDATE wallets SET credits = credits + $7, data_shards = data_shards + $8,
+                            updated_at = now()
+         WHERE user_id = $2 AND EXISTS (SELECT 1 FROM grant_row)
+         RETURNING credits
        ), upd AS (
          UPDATE claims SET outpost_level = $5, outpost_collected_at = now(),
                            updated_at = now()
@@ -5838,6 +6102,10 @@ async function handleOutpostUpgrade(request, env, bodyId) {
          SELECT $2, 'credits', -$3, 'outpost_upgrade', $1::text FROM upd
          UNION ALL
          SELECT $2, 'data_shards', -$4, 'outpost_upgrade', $1::text FROM upd
+         UNION ALL
+         SELECT $2, 'credits', $7, 'outpost_collect', $10 FROM collect_pay WHERE $7 > 0
+         UNION ALL
+         SELECT $2, 'data_shards', $8, 'outpost_collect', $10 FROM collect_pay WHERE $8 > 0
          RETURNING id
        )
        SELECT u.*,
@@ -5845,7 +6113,11 @@ async function handleOutpostUpgrade(request, env, bodyId) {
                    THEN fl_fail('upgrade_failed') ELSE 1 END AS ok
        FROM (SELECT (SELECT body_id FROM upd) AS body_id) guard
        LEFT JOIN upd u ON u.body_id = guard.body_id`,
-      [bodyId, user.id, cost.credits, cost.data_shards, next.level, level]);
+      [bodyId, user.id, cost.credits, cost.data_shards, next.level, level,
+       autoCollected.credits || 0, autoCollected.data_shards || 0,
+       JSON.stringify({ credits: autoCollected.credits || 0,
+                        data_shards: autoCollected.data_shards || 0, items: {} }),
+       `outpost-collect:${user.id}:${bodyId}:${autoCollected._collectedAtMs || 0}`]);
   } catch (e) {
     if (e.pgCode !== '22P02') throw e;
     const nowRow = await sql(env,
@@ -5856,12 +6128,7 @@ async function handleOutpostUpgrade(request, env, bodyId) {
     }
     throw new HttpError(409, 'insufficient_funds', '업그레이드 비용이 부족합니다.');
   }
-  if (autoCollected.credits > 0 || autoCollected.data_shards > 0) {
-    await applyGrant(env, { userId: user.id, source: 'outpost_collect',
-      payload: { credits: autoCollected.credits,
-                 data_shards: autoCollected.data_shards, items: {} },
-      key: `outpost-collect:${user.id}:${bodyId}:${autoCollected._collectedAtMs}` });
-  }
+  // 자동 수령분은 업그레이드 CTE 안에서 같은 트랜잭션으로 지급됐다.
   delete autoCollected._collectedAtMs;
   await sql(env,
     `INSERT INTO mission_events (body_id, user_id, event_type, payload)
@@ -6084,6 +6351,8 @@ async function handleRefine(request, env) {
   rateLimit('refine:' + user.id, 30, 3600_000);
   const body = await readJson(request);
   const amount = Math.trunc(Number(body.amount));
+  const clientKey = validIdempotencyKey(body.idempotency_key)
+    ? body.idempotency_key : null;
   if (!Number.isInteger(amount) || amount < 50 || amount > REFINE_DAILY_CAP) {
     throw new HttpError(400, 'bad_amount', `정제량은 50 이상 ${REFINE_DAILY_CAP} 이하로 입력해 주세요.`);
   }
@@ -6102,7 +6371,24 @@ async function handleRefine(request, env) {
   // 동시 요청이 상한 검사를 함께 통과하거나, 기록 삽입 실패를 삼켜
   // 사용량이 누락된 채 상한을 넘길 수 있다. 같은 지갑 행 잠금이 동시
   // 정제를 직렬화하고, 뒤 요청은 앞 요청의 기록까지 반영해 재검사된다.
-  const grantKey = `refine:${user.id}:${today}:${crypto.randomUUID()}`;
+  const grantKey = clientKey
+    ? `refine:${user.id}:${today}:${clientKey}`
+    : `refine:${user.id}:${today}:${crypto.randomUUID()}`;
+  if (clientKey) {
+    const prev = await sql(env,
+      `SELECT payload FROM reward_grants WHERE idempotency_key = $1`, [grantKey]);
+    if (prev.length) {
+      const payload = parseJsonObject(prev[0].payload);
+      if (int(payload.propellant) !== amount) {
+        throw new HttpError(409, 'idempotency_key_reused',
+          '이미 다른 정제에 사용된 요청입니다. 다시 시도해 주세요.');
+      }
+      return json({ ok: true, duplicate: true, amount,
+        cost: int(payload.credits_cost) ?? amount * REFINE_RATE,
+        used_today: used, daily_cap: REFINE_DAILY_CAP,
+        wallet: await walletOut(env, user.id) });
+    }
+  }
   const rows = await sql(env,
     `WITH upd AS (
        UPDATE wallets SET credits = credits - $2, propellant = propellant + $3,
@@ -6196,6 +6482,7 @@ async function equippedParts(env, userId) {
   const rows = await sql(env,
     `SELECT e.slot, e.item_id, d.name_ko, d.name_en, d.tier AS rarity, d.effect_ko, d.effect_en
      FROM user_equipment e JOIN item_defs d ON d.id = e.item_id
+     JOIN inventory i ON i.user_id = e.user_id AND i.item_id = e.item_id AND i.quantity > 0
      WHERE e.user_id = $1`, [userId]).catch(() => []);
   return rows;
 }
@@ -6258,7 +6545,9 @@ async function handleItemBuy(request, env, itemId) {
             d.effect_ko, d.effect_en, d.obtain,
             COALESCE((SELECT i.quantity FROM inventory i
                       WHERE i.item_id = d.id AND i.user_id = $2), 0) AS quantity,
-            (SELECT count(*)::int FROM discoveries WHERE discoverer_id = $2) AS discoveries
+            ((SELECT count(*)::int FROM discoveries WHERE discoverer_id = $2)
+             + (SELECT count(DISTINCT ref_id)::int FROM ledger
+                WHERE user_id = $2 AND reason = 'test_discover')) AS discoveries
      FROM item_defs d WHERE d.id = $1`, [itemId, user.id]);
   if (!rows.length) throw new HttpError(404, 'item_not_found', '아이템을 찾을 수 없습니다.');
   const item = rows[0];
@@ -6283,9 +6572,14 @@ async function handleItemBuy(request, env, itemId) {
   let out;
   try {
     out = await sql(env,
-      `WITH g AS (
+      `WITH lock AS (
+         SELECT pg_advisory_xact_lock(hashtext('item-buy:' || $1::text || ':' || $6::text)) AS v
+       ), g AS (
          INSERT INTO reward_grants (user_id, source, payload, idempotency_key)
-         VALUES ($1,'item_buy',$2::jsonb,$3) ON CONFLICT (idempotency_key) DO NOTHING
+         SELECT $1,'item_buy',$2::jsonb,$3 FROM lock
+         WHERE NOT ($7::boolean AND EXISTS (
+           SELECT 1 FROM inventory WHERE user_id = $1 AND item_id = $6 AND quantity > 0))
+         ON CONFLICT (idempotency_key) DO NOTHING
          RETURNING id
        ), ded AS (
          UPDATE wallets SET credits = credits - $4, data_shards = data_shards - $5,
@@ -6310,7 +6604,8 @@ async function handleItemBuy(request, env, itemId) {
               CASE WHEN (SELECT quantity FROM ins) IS NULL
                    THEN fl_fail('buy_failed') ELSE 1 END AS ok`,
       [user.id, JSON.stringify({ item_id: itemId }), grantKey,
-       price.credits, price.data_shards, itemId]);
+       price.credits, price.data_shards, itemId,
+       ['blueprint', 'collectible'].includes(item.category)]);
   } catch (e) {
     if (e.pgCode !== '22P02') throw e;
     // 멱등 재시도: 이미 구매가 반영됐으면 중복 차감 없이 현재 상태 반환
@@ -6356,10 +6651,20 @@ async function handleItemEquip(request, env, itemId) {
   if (int(rows[0].quantity) < 1) {
     throw new HttpError(409, 'not_owned', '보유하지 않은 아이템입니다.');
   }
-  await sql(env,
-    `INSERT INTO user_equipment (user_id, slot, item_id) VALUES ($1,$2,$3)
-     ON CONFLICT (user_id, slot) DO UPDATE SET item_id = EXCLUDED.item_id, equipped_at = now()`,
+  const equipped = await sql(env,
+    `WITH lock AS (
+       SELECT pg_advisory_xact_lock(hashtext('item-own:' || $1::text || ':' || $3::text)) AS v
+     )
+     INSERT INTO user_equipment (user_id, slot, item_id)
+     SELECT $1,$2,$3 FROM lock
+     WHERE EXISTS (SELECT 1 FROM inventory
+                   WHERE user_id = $1 AND item_id = $3 AND quantity > 0)
+     ON CONFLICT (user_id, slot) DO UPDATE SET item_id = EXCLUDED.item_id, equipped_at = now()
+     RETURNING item_id`,
     [user.id, slot, itemId]);
+  if (!equipped.length) {
+    throw new HttpError(409, 'not_owned', '보유하지 않은 아이템입니다.');
+  }
   return json({ ok: true, slot, equipment: await equipmentState(env, user.id) });
 }
 async function handleItemUnequip(request, env) {
@@ -6428,7 +6733,9 @@ async function handleItemUse(request, env, itemId) {
     if (!pool.length) throw new HttpError(409, 'box_pool_empty', '상자에서 나올 부품이 없습니다.');
     boxPart = pool[0];
   }
-  // 멱등 기록을 먼저 선점해 동시 같은 키 요청이 아이템을 두 번 쓰지 못하게 한다
+  // 멱등 선점 후 차감·효과·완료 기록을 카테고리별 단일 SQL 문장으로 묶는다.
+  // 중간 장애가 나도 아이템만 사라지지 않고, 같은 키 재시도는 선점을
+  // 해제한 뒤 처음부터 안전하게 다시 실행된다.
   const claimed = await sql(env,
     `INSERT INTO reward_grants (user_id, source, payload, idempotency_key)
      VALUES ($1,'item_use',$2::jsonb,$3)
@@ -6437,7 +6744,11 @@ async function handleItemUse(request, env, itemId) {
                                items: {}, item_id: itemId, result: null }),
      grantKey]);
   if (!claimed.length) {
-    return json({ ok: true, duplicate: true, result: null,
+    const again = await sql(env,
+      `SELECT payload, applied_at FROM reward_grants WHERE idempotency_key = $1`,
+      [grantKey]).catch(() => []);
+    const payload = parseJsonObject(again[0]?.payload);
+    return json({ ok: true, duplicate: true, result: payload?.result || null,
       wallet: await walletOut(env, user.id),
       equipment: await equipmentState(env, user.id) });
   }
@@ -6445,100 +6756,178 @@ async function handleItemUse(request, env, itemId) {
     `DELETE FROM reward_grants WHERE idempotency_key = $1 AND applied_at IS NULL`,
     [grantKey]).catch(() => {});
 
-  // 원자 차감: 수량이 있을 때만 1 감소. 실패하면 효과도 적용하지 않는다.
-  const deducted = await sql(env,
-    `UPDATE inventory SET quantity = quantity - 1
-     WHERE user_id = $1 AND item_id = $2 AND quantity > 0 RETURNING quantity`,
-    [user.id, itemId]);
-  if (!deducted.length) {
-    await releaseClaim();
-    throw new HttpError(409, 'not_owned', '보유하지 않은 아이템입니다.');
-  }
-
   let result;
+  let remaining;
   try {
     if (item.category === 'consumable') {
       const fx = consumableEffect(item.effect_ko);
-      const cur = await currentEnergy(env, user.id);
-      const energyAfter = Math.min(ENERGY_MAX, cur.energy + fx.energy);
-      const damaged = await sql(env,
-        `SELECT id, durability FROM user_rockets
-         WHERE user_id = $1 AND durability < 100 ORDER BY durability ASC LIMIT 1`, [user.id]);
-      const repairedTo = damaged.length
-        ? Math.min(100, int(damaged[0].durability) + fx.repair) : null;
-      const queries = [
-        { query: `INSERT INTO wallets (user_id) VALUES ($1) ON CONFLICT DO NOTHING`,
-          params: [user.id] },
-        { query: `UPDATE wallets SET propellant = propellant + $2, updated_at = now()
-                  WHERE user_id = $1`, params: [user.id, fx.propellant] },
-        { query: `INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
-                  VALUES ($1,'propellant',$2,'item_use',$3)`,
-          params: [user.id, fx.propellant, itemId] },
-        { query: `UPDATE user_energy SET energy = $2, updated_at = now() WHERE user_id = $1`,
-          params: [user.id, energyAfter] },
-      ];
-      if (damaged.length) queries.push({
-        query: `UPDATE user_rockets SET durability = $2 WHERE id = $1`,
-        params: [damaged[0].id, repairedTo] });
-      await sqlBatch(env, queries);
+      await sql(env, `INSERT INTO user_energy (user_id) VALUES ($1)
+                      ON CONFLICT DO NOTHING`, [user.id]);
+      const rows2 = await sql(env,
+        `WITH ded AS (
+           UPDATE inventory SET quantity = quantity - 1
+           WHERE user_id = $1 AND item_id = $2 AND quantity > 0 RETURNING quantity
+         ), wal_ins AS (
+           INSERT INTO wallets (user_id) SELECT $1 FROM ded
+           ON CONFLICT DO NOTHING RETURNING user_id
+         ), wal AS (
+           UPDATE wallets SET propellant = propellant + $3, updated_at = now()
+           WHERE user_id = $1 AND EXISTS (SELECT 1 FROM ded) RETURNING user_id
+         ), led AS (
+           INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+           SELECT $1,'propellant',$3,'item_use',$2 FROM wal RETURNING id
+         ), energy_base AS (
+           SELECT LEAST(${ENERGY_MAX}, energy + GREATEST(0,
+                    FLOOR(EXTRACT(EPOCH FROM (now() - updated_at)) / 1800)::int)) AS base,
+                  GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (now() - updated_at)) / 1800)::int) AS regen_steps
+           FROM user_energy WHERE user_id = $1
+         ), energy_upd AS (
+           UPDATE user_energy SET
+             energy = LEAST(${ENERGY_MAX}, (SELECT base FROM energy_base) + $4),
+             updated_at = CASE
+               WHEN LEAST(${ENERGY_MAX}, (SELECT base FROM energy_base) + $4) >= ${ENERGY_MAX}
+                 THEN now()
+               ELSE updated_at + ((SELECT regen_steps FROM energy_base) * interval '30 minutes')
+               END
+           WHERE user_id = $1 AND EXISTS (SELECT 1 FROM ded)
+           RETURNING energy
+         ), target AS (
+           SELECT id FROM user_rockets
+           WHERE user_id = $1 AND durability < 100
+           ORDER BY durability ASC, created_at ASC LIMIT 1
+         ), repair AS (
+           UPDATE user_rockets
+           SET durability = LEAST(100, durability + $5)
+           WHERE id = (SELECT id FROM target) AND EXISTS (SELECT 1 FROM ded)
+           RETURNING id, durability
+         ), grant_upd AS (
+           UPDATE reward_grants
+           SET payload = payload || jsonb_build_object('result', jsonb_build_object(
+                 'kind','consumable','propellant',$3,
+                 'energy',(SELECT energy FROM energy_upd),
+                 'energy_gained',(SELECT energy FROM energy_upd) - (SELECT base FROM energy_base),
+                 'repaired_rocket_id',(SELECT id::text FROM repair),
+                 'durability_after',(SELECT durability FROM repair))),
+               applied_at = now()
+           WHERE idempotency_key = $6 AND EXISTS (SELECT 1 FROM ded)
+           RETURNING id
+         )
+         SELECT (SELECT quantity FROM ded) AS remaining,
+                (SELECT base FROM energy_base) AS energy_before,
+                (SELECT energy FROM energy_upd) AS energy_after,
+                (SELECT id FROM repair) AS repaired_rocket_id,
+                (SELECT durability FROM repair) AS durability_after,
+                CASE WHEN (SELECT quantity FROM ded) IS NULL
+                     THEN fl_fail('item_use_failed') ELSE 1 END AS ok`,
+        [user.id, itemId, fx.propellant, fx.energy, fx.repair, grantKey]);
+      remaining = int(rows2[0].remaining);
       result = { kind: 'consumable', propellant: fx.propellant,
-        energy: energyAfter, energy_gained: energyAfter - cur.energy,
-        repaired_rocket_id: damaged[0]?.id || null, durability_after: repairedTo };
+        energy: int(rows2[0].energy_after),
+        energy_gained: int(rows2[0].energy_after) - int(rows2[0].energy_before),
+        repaired_rocket_id: rows2[0].repaired_rocket_id || null,
+        durability_after: rows2[0].durability_after == null
+          ? null : int(rows2[0].durability_after) };
     } else if (item.category === 'box') {
       const part = boxPart;
-      await sql(env,
-        `INSERT INTO inventory (user_id, item_id, quantity) VALUES ($1,$2,1)
-         ON CONFLICT (user_id, item_id) DO UPDATE SET quantity = inventory.quantity + 1`,
-        [user.id, part.id]);
       result = { kind: 'box', item: { item_id: part.id, name_ko: part.name_ko,
         name_en: part.name_en, rarity: part.rarity, category: part.category,
         effect_ko: part.effect_ko, effect_en: part.effect_en } };
+      const rows2 = await sql(env,
+        `WITH ded AS (
+           UPDATE inventory SET quantity = quantity - 1
+           WHERE user_id = $1 AND item_id = $2 AND quantity > 0 RETURNING quantity
+         ), ins AS (
+           INSERT INTO inventory (user_id, item_id, quantity)
+           SELECT $1, $3, 1 FROM ded
+           ON CONFLICT (user_id, item_id)
+           DO UPDATE SET quantity = inventory.quantity + 1
+           RETURNING quantity
+         ), grant_upd AS (
+           UPDATE reward_grants
+           SET payload = payload || $5::jsonb, applied_at = now()
+           WHERE idempotency_key = $4 AND EXISTS (SELECT 1 FROM ins)
+           RETURNING id
+         )
+         SELECT (SELECT quantity FROM ded) AS remaining,
+                CASE WHEN (SELECT quantity FROM ded) IS NULL
+                     THEN fl_fail('item_use_failed') ELSE 1 END AS ok`,
+        [user.id, itemId, part.id, grantKey, JSON.stringify({ result })]);
+      remaining = int(rows2[0].remaining);
     } else if (item.category === 'blueprint') {
-      const ins = await sql(env,
-        `INSERT INTO user_blueprints (user_id, item_id) VALUES ($1,$2)
-         ON CONFLICT DO NOTHING RETURNING item_id`, [user.id, itemId]);
-      if (!ins.length) {
-        // 이미 해금한 설계도: 차감 환불 후 안내
-        await sql(env,
-          `UPDATE inventory SET quantity = quantity + 1 WHERE user_id = $1 AND item_id = $2`,
-          [user.id, itemId]);
-        throw new HttpError(409, 'blueprint_known', '이미 적용된 설계도입니다. 아이템은 소모되지 않았습니다.');
-      }
-      const discount = await craftDiscountFor(env, user.id);
-      result = { kind: 'blueprint', craft_discount_pct: Math.round(discount * 100) };
+      const countRows = await sql(env,
+        `SELECT count(*)::int AS n FROM user_blueprints WHERE user_id = $1`, [user.id]);
+      result = { kind: 'blueprint',
+        craft_discount_pct: Math.round(blueprintDiscount((int(countRows[0]?.n) ?? 0) + 1) * 100) };
+      const rows2 = await sql(env,
+        `WITH ded AS (
+           UPDATE inventory SET quantity = quantity - 1
+           WHERE user_id = $1 AND item_id = $2 AND quantity > 0
+             AND NOT EXISTS (SELECT 1 FROM user_blueprints
+                             WHERE user_id = $1 AND item_id = $2)
+           RETURNING quantity
+         ), ins AS (
+           INSERT INTO user_blueprints (user_id, item_id)
+           SELECT $1, $2 FROM ded
+           ON CONFLICT DO NOTHING RETURNING item_id
+         ), grant_upd AS (
+           UPDATE reward_grants
+           SET payload = payload || $4::jsonb, applied_at = now()
+           WHERE idempotency_key = $3 AND EXISTS (SELECT 1 FROM ins)
+           RETURNING id
+         )
+         SELECT (SELECT quantity FROM ded) AS remaining,
+                CASE WHEN (SELECT item_id FROM ins) IS NULL
+                     THEN fl_fail('item_use_failed') ELSE 1 END AS ok`,
+        [user.id, itemId, grantKey, JSON.stringify({ result })]);
+      remaining = int(rows2[0].remaining);
     } else if (item.category === 'material') {
       const shards = Math.max(1, parseEffectValue(item.effect_ko));
-      await sqlBatch(env, [
-        { query: `INSERT INTO wallets (user_id) VALUES ($1) ON CONFLICT DO NOTHING`,
-          params: [user.id] },
-        { query: `UPDATE wallets SET data_shards = data_shards + $2, updated_at = now()
-                  WHERE user_id = $1`, params: [user.id, shards] },
-        { query: `INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
-                  VALUES ($1,'data_shards',$2,'material_dismantle',$3)`,
-          params: [user.id, shards, itemId] },
-      ]);
       result = { kind: 'material', data_shards: shards };
+      const rows2 = await sql(env,
+        `WITH ded AS (
+           UPDATE inventory SET quantity = quantity - 1
+           WHERE user_id = $1 AND item_id = $2 AND quantity > 0 RETURNING quantity
+         ), wal_ins AS (
+           INSERT INTO wallets (user_id) SELECT $1 FROM ded
+           ON CONFLICT DO NOTHING RETURNING user_id
+         ), wal AS (
+           UPDATE wallets SET data_shards = data_shards + $3, updated_at = now()
+           WHERE user_id = $1 AND EXISTS (SELECT 1 FROM ded) RETURNING user_id
+         ), led AS (
+           INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+           SELECT $1,'data_shards',$3,'material_dismantle',$2 FROM wal RETURNING id
+         ), grant_upd AS (
+           UPDATE reward_grants
+           SET payload = payload || $5::jsonb, applied_at = now()
+           WHERE idempotency_key = $4 AND EXISTS (SELECT 1 FROM wal)
+           RETURNING id
+         )
+         SELECT (SELECT quantity FROM ded) AS remaining,
+                CASE WHEN (SELECT quantity FROM ded) IS NULL
+                     THEN fl_fail('item_use_failed') ELSE 1 END AS ok`,
+        [user.id, itemId, shards, grantKey, JSON.stringify({ result })]);
+      remaining = int(rows2[0].remaining);
     } else {
       throw new HttpError(400, 'not_usable', '사용할 수 없는 아이템입니다.');
     }
   } catch (e) {
-    // 효과 적용 실패/이미 아는 설계도: 차감 환불 + 멱등 선점 해제
-    // (설계도 경합 환불은 위에서 이미 했으므로 여기서 또 하지 않는다)
-    if (!(e instanceof HttpError && e.code === 'blueprint_known')) {
-      await sql(env,
-        `UPDATE inventory SET quantity = quantity + 1 WHERE user_id = $1 AND item_id = $2`,
-        [user.id, itemId]).catch(() => {});
-    }
     await releaseClaim();
+    if (e.pgCode === '22P02') {
+      if (item.category === 'blueprint') {
+        const known = await sql(env,
+          `SELECT 1 FROM user_blueprints WHERE user_id = $1 AND item_id = $2`,
+          [user.id, itemId]).catch(() => []);
+        if (known.length) {
+          throw new HttpError(409, 'blueprint_known',
+            '이미 적용된 설계도입니다. 아이템은 소모되지 않았습니다.');
+        }
+      }
+      throw new HttpError(409, 'not_owned', '보유하지 않은 아이템입니다.');
+    }
     throw e;
   }
-  await sql(env,
-    `UPDATE reward_grants
-     SET payload = payload || $2::jsonb, applied_at = now()
-     WHERE idempotency_key = $1`,
-    [grantKey, JSON.stringify({ result })]).catch(() => {});
-  return json({ ok: true, result, remaining: int(deducted[0].quantity),
-    wallet: user ? await walletOut(env, user.id) : null,
+  return json({ ok: true, result, remaining,
+    wallet: await walletOut(env, user.id),
     energy: await currentEnergy(env, user.id),
     equipment: await equipmentState(env, user.id) });
 }
@@ -6815,8 +7204,11 @@ async function handlePlanetMarketCreate(request, env) {
   let rows;
   try {
     rows = await sql(env,
-      `INSERT INTO planet_listings (body_id, seller_id, price_credits)
-       SELECT body_id, $2, $3 FROM claims
+      `WITH lock AS (
+         SELECT pg_advisory_xact_lock(hashtext('body:' || $1::text)) AS v
+       )
+       INSERT INTO planet_listings (body_id, seller_id, price_credits)
+       SELECT body_id, $2, $3 FROM claims, lock
        WHERE body_id = $1 AND owner_id = $2
        RETURNING id`,
       [bodyId, user.id, price]);
@@ -6978,12 +7370,24 @@ async function handlePlanetOfferCreate(request, env) {
   if (planet.owner_id === user.id) {
     throw new HttpError(409, 'own_planet', '보유하신 행성에는 매수 제안을 하실 수 없습니다.');
   }
+  await sql(env,
+    `UPDATE planet_offers SET status = 'expired', resolved_at = now()
+     WHERE status = 'pending' AND created_at < now() - interval '7 days'
+       AND (buyer_id = $1 OR seller_id = $1)`, [user.id]).catch(() => {});
+  const wallet = await walletOut(env, user.id).catch(() => null);
+  if (wallet && wallet.credits < price) {
+    throw new HttpError(402, 'insufficient_credits',
+      `제안 가격보다 크레딧이 부족합니다. 보유 ${wallet.credits.toLocaleString()} · 제안 ${price.toLocaleString()}`);
+  }
   let rows;
   try {
     // 제안하는 사이 소유자가 바뀌지 않았는지까지 한 문장으로 확인한다
     rows = await sql(env,
-      `INSERT INTO planet_offers (body_id, buyer_id, seller_id, price_credits)
-       SELECT $1,$2,$3,$4
+      `WITH lock AS (
+         SELECT pg_advisory_xact_lock(hashtext('body:' || $1::text)) AS v
+       )
+       INSERT INTO planet_offers (body_id, buyer_id, seller_id, price_credits)
+       SELECT $1,$2,$3,$4 FROM lock
        WHERE EXISTS (SELECT 1 FROM claims WHERE body_id = $1 AND owner_id = $3)
        RETURNING id`,
       [bodyId, user.id, planet.owner_id, price]);
@@ -7014,6 +7418,10 @@ async function handlePlanetOfferCreate(request, env) {
 /** GET /api/market/planets/offers — 받은 제안 / 보낸 제안 */
 async function handlePlanetOffersList(request, env, url) {
   const user = await requireUser(request, env);
+  await sql(env,
+    `UPDATE planet_offers SET status = 'expired', resolved_at = now()
+     WHERE status = 'pending' AND created_at < now() - interval '7 days'
+       AND (buyer_id = $1 OR seller_id = $1)`, [user.id]).catch(() => {});
   const { limit, offset } = url
     ? parseLimitOffset(url.searchParams, { defaultLimit: 50, maxLimit: 100 })
     : { limit: 50, offset: 0 };
@@ -8262,8 +8670,8 @@ async function handleRocketEnhance(request, env, rocketId) {
   const prev = await sql(env,
     `SELECT * FROM rocket_enhance_attempts WHERE idempotency_key = $1`, [key]);
   if (prev.length) {
-    if (prev[0].user_id !== user.id) {
-      throw new HttpError(409, 'key_conflict', '이미 사용된 요청 키입니다.');
+    if (prev[0].user_id !== user.id || prev[0].user_rocket_id !== rocketId) {
+      throw new HttpError(409, 'idempotency_key_reused', '이미 다른 강화에 사용된 요청입니다.');
     }
     const r = prev[0];
     return json({ ok: true, success: !!r.success, from_level: int(r.from_level),
@@ -8451,6 +8859,10 @@ function validStationId(raw) {
 }
 /** 내 정거장 한 곳: station_id가 있으면 그곳, 없으면 선택(활성)·최고 단계 순 */
 async function myStationRow(env, userId, stationIdRaw) {
+  if (stationIdRaw != null && String(stationIdRaw).trim() !== ''
+      && !validStationId(stationIdRaw)) {
+    throw new HttpError(400, 'bad_station', '정거장 식별자가 올바르지 않습니다.');
+  }
   const rows = await sql(env,
     `SELECT id, name, level, is_active FROM space_stations
      WHERE owner_id = $1 AND ($2::uuid IS NULL OR id = $2)
@@ -8466,6 +8878,19 @@ async function handleStationBuild(request, env) {
   const body = await readJson(request);
   const v = validateStationInput(body);
   if (!v.ok) throw new HttpError(400, 'bad_station', v.error);
+  const buildKey = validIdempotencyKey(body.idempotency_key)
+    ? `station-build:${user.id}:${body.idempotency_key}` : null;
+  if (buildKey) {
+    const prev = await sql(env,
+      `SELECT payload FROM reward_grants WHERE idempotency_key = $1`, [buildKey]);
+    if (prev.length) {
+      const payload = parseJsonObject(prev[0].payload);
+      if (payload.station_id) {
+        return json({ ok: true, duplicate: true, station_id: payload.station_id,
+          name: payload.name || v.name, level: 1 });
+      }
+    }
+  }
   const cnt = await sql(env,
     `SELECT count(*)::int AS n FROM space_stations WHERE owner_id = $1`, [user.id]);
   const existing = int(cnt[0]?.n) ?? 0;
@@ -8480,11 +8905,16 @@ async function handleStationBuild(request, env) {
   for (let attempt = 0; attempt < 2 && !rows; attempt++) {
   try {
     rows = await sql(env,
-      `WITH paid AS (
+      `WITH lock AS (
+         SELECT pg_advisory_xact_lock(hashtext('station-build:' || $1::text)) AS v
+       ), paid AS (
          UPDATE wallets SET credits = credits - $4, data_shards = data_shards - $5,
            propellant = propellant - $6, updated_at = now()
-         WHERE user_id = $1 AND credits >= $4 AND data_shards >= $5 AND propellant >= $6
+         WHERE EXISTS (SELECT 1 FROM lock)
+           AND user_id = $1 AND credits >= $4 AND data_shards >= $5 AND propellant >= $6
            AND (SELECT count(*) FROM space_stations WHERE owner_id = $1) = $9
+           AND ($11::text IS NULL OR NOT EXISTS (
+             SELECT 1 FROM reward_grants WHERE idempotency_key = $11))
          RETURNING user_id
        ), st AS (
          INSERT INTO space_stations (owner_id, name, motto, level, orbit_ra, orbit_dec, is_active, world_is_test)
@@ -8497,12 +8927,19 @@ async function handleStationBuild(request, env) {
               AS c(currency, delta)
          WHERE EXISTS (SELECT 1 FROM st)
          RETURNING id
+       ), grant_row AS (
+         INSERT INTO reward_grants (user_id, source, payload, idempotency_key, applied_at)
+         SELECT $1, 'station_build',
+                jsonb_build_object('station_id',(SELECT id::text FROM st),'name',$2),
+                $11, now()
+         FROM st WHERE $11::text IS NOT NULL
+         ON CONFLICT (idempotency_key) DO NOTHING RETURNING id
        )
        SELECT (SELECT id FROM st) AS id,
               CASE WHEN (SELECT id FROM st) IS NULL
                    THEN fl_fail('station_build_failed') ELSE 1 END AS ok`,
       [user.id, stationName, v.motto, cost.credits, cost.data_shards, cost.propellant, ra, dec,
-       existing, isTestUser(user)]);
+       existing, isTestUser(user), buildKey]);
   } catch (e) {
     if (e.pgCode === '23505' && isTestUser(user) && attempt === 0) {
       stationName = testNameSuffix(v.name, 20);
@@ -8599,6 +9036,8 @@ async function handleStationSupply(request, env) {
   const body = await readJson(request).catch(() => ({}));
   const cur = await myStationRow(env, user.id, body.station_id);
   if (!cur) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
+  await sql(env, `INSERT INTO wallets (user_id) VALUES ($1)
+                  ON CONFLICT (user_id) DO NOTHING`, [user.id]);
   const supply = stationSupply(cur.level);
   const today = new Date().toISOString().slice(0, 10);
   const key = `station_supply:${cur.id}:${today}`;
@@ -8646,26 +9085,36 @@ async function handleStationRepair(request, env) {
   if (!damaged.length) {
     throw new HttpError(409, 'no_damage', '정비할 로켓이 없습니다. 모든 로켓 내구도가 가득합니다.');
   }
-  const rows = await sql(env,
-    `WITH paid AS (
-       UPDATE wallets SET credits = credits - $3, updated_at = now()
-       WHERE user_id = $1 AND credits >= $3
-         AND EXISTS (SELECT 1 FROM user_rockets
-                     WHERE id = $2 AND user_id = $1 AND durability < 100)
-       RETURNING credits, data_shards, propellant
-     ), rep AS (
-       UPDATE user_rockets SET durability = LEAST(100, durability + $4)
-       WHERE id = $2 AND user_id = $1 AND durability < 100
-         AND EXISTS (SELECT 1 FROM paid)
-       RETURNING durability
-     ), led AS (
-       INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
-       SELECT $1, 'credits', -$3, 'station_repair', $2::text FROM rep
-       RETURNING id
-     )
-     SELECT (SELECT durability FROM rep) AS durability,
-            credits, data_shards, propellant FROM paid`,
-    [user.id, damaged[0].id, repair.credits, repair.amount]);
+  let rows;
+  try {
+    rows = await sql(env,
+      `WITH paid AS (
+         UPDATE wallets SET credits = credits - $3, updated_at = now()
+         WHERE user_id = $1 AND credits >= $3
+           AND EXISTS (SELECT 1 FROM user_rockets
+                       WHERE id = $2 AND user_id = $1 AND durability < 100)
+         RETURNING credits, data_shards, propellant
+       ), rep AS (
+         UPDATE user_rockets SET durability = LEAST(100, durability + $4)
+         WHERE id = $2 AND user_id = $1 AND durability < 100
+           AND EXISTS (SELECT 1 FROM paid)
+         RETURNING durability
+       ), led AS (
+         INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
+         SELECT $1, 'credits', -$3, 'station_repair', $2::text FROM rep
+         RETURNING id
+       )
+       SELECT (SELECT durability FROM rep) AS durability,
+              credits, data_shards, propellant,
+              CASE WHEN (SELECT durability FROM rep) IS NULL
+                   THEN fl_fail('repair_failed') ELSE 1 END AS ok
+       FROM paid`,
+      [user.id, damaged[0].id, repair.credits, repair.amount]);
+  } catch (e) {
+    if (e.pgCode !== '22P02') throw e;
+    throw new HttpError(409, 'repair_failed',
+      `도킹 정비에는 크레딧 ${repair.credits}가 필요하거나, 이미 정비가 끝난 로켓입니다.`);
+  }
   if (!rows.length || rows[0].durability == null) {
     throw new HttpError(409, 'insufficient_credits',
       `도킹 정비에는 크레딧 ${repair.credits}가 필요합니다.`);
@@ -8682,6 +9131,8 @@ async function handleStationRepair(request, env) {
  *  2곳이 되어 space_stations_one_active_key 유일 인덱스에 걸려 500이 난다. */
 export function stationSelectQueries(userId, stationId) {
   return [
+    { query: `SELECT pg_advisory_xact_lock(hashtext($1::text))`,
+      params: ['station-select:' + userId] },
     { query: `UPDATE space_stations SET is_active = false, updated_at = now()
               WHERE owner_id = $1 AND id <> $2 AND is_active
                 AND EXISTS (SELECT 1 FROM space_stations
@@ -8701,7 +9152,8 @@ async function handleStationSelect(request, env) {
   const body = await readJson(request).catch(() => ({}));
   const stationId = validStationId(body.station_id);
   if (!stationId) throw new HttpError(400, 'bad_station', '정거장을 선택해 주세요.');
-  const [, rows] = await sqlBatch(env, stationSelectQueries(user.id, stationId));
+  const batch = await sqlBatch(env, stationSelectQueries(user.id, stationId));
+  const rows = batch[batch.length - 1];
   if (!rows.length) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
   const level = int(rows[0].level) || 1;
   return json({ ok: true, station_id: rows[0].id, name: rows[0].name, level,
@@ -8892,19 +9344,33 @@ async function handleGuildLeave(request, env) {
     `SELECT guild_id, role FROM guild_members WHERE user_id = $1`, [user.id]);
   if (!mem.length) throw new HttpError(409, 'not_in_guild', '소속된 탐사단이 없습니다.');
   const gid = mem[0].guild_id;
-  await sql(env, `DELETE FROM guild_members WHERE user_id = $1`, [user.id]);
-  const rest = await sql(env,
-    `SELECT gm.user_id, p.email FROM guild_members gm
-     JOIN profiles p ON p.id = gm.user_id
-     WHERE gm.guild_id = $1
-     ORDER BY (${isTestEmailSql('p.email')} = $2) DESC, gm.joined_at ASC LIMIT 1`,
-    [gid, isTestUser(user)]);
+  const wasLeader = mem[0].role === 'leader';
+  const results = await sqlBatch(env, [
+    { query: `SELECT pg_advisory_xact_lock(hashtext($1::text))`,
+      params: ['guild:' + gid] },
+    { query: `DELETE FROM guild_members WHERE user_id = $1 AND guild_id = $2
+              RETURNING guild_id`, params: [user.id, gid] },
+    { query: `SELECT gm.user_id, p.email FROM guild_members gm
+              JOIN profiles p ON p.id = gm.user_id
+              WHERE gm.guild_id = $1
+              ORDER BY (${isTestEmailSql('p.email')} = $2) DESC, gm.joined_at ASC
+              LIMIT 1`, params: [gid, isTestUser(user)] },
+  ]);
+  if (!results[1].length) {
+    throw new HttpError(409, 'not_in_guild', '소속된 탐사단이 없습니다.');
+  }
+  const rest = results[2];
   if (!rest.length) {
-    await sql(env, `DELETE FROM guilds WHERE id = $1`, [gid]);
+    await sql(env, `DELETE FROM guilds WHERE id = $1
+                    AND NOT EXISTS (SELECT 1 FROM guild_members WHERE guild_id = $1)`, [gid]);
     return json({ ok: true, disbanded: true });
   }
-  if (mem[0].role === 'leader') {
+  if (wasLeader) {
     await sqlBatch(env, [
+      { query: `SELECT pg_advisory_xact_lock(hashtext($1::text))`,
+        params: ['guild:' + gid] },
+      { query: `UPDATE guild_members SET role = 'member'
+                WHERE guild_id = $1 AND user_id <> $2`, params: [gid, rest[0].user_id] },
       { query: `UPDATE guild_members SET role = 'leader' WHERE user_id = $1`,
         params: [rest[0].user_id] },
       { query: `UPDATE guilds SET leader_id = $2, world_is_test = $3 WHERE id = $1`,
@@ -9068,17 +9534,21 @@ async function handleNotePull(request, env) {
   try {
     for (let attempt = 0; attempt < 3 && !rows.length; attempt++) {
       rows = await sql(env,
-        `WITH claimed AS (
+        `WITH lock AS (
+           SELECT pg_advisory_xact_lock(hashtext($3::text)) AS v
+         ), claimed AS (
            UPDATE space_notes n
            SET recipient_id = $1::uuid, status = 'delivered', delivered_at = now()
-           WHERE n.status = 'floating'
+           WHERE EXISTS (SELECT 1 FROM lock)
+             AND n.status = 'floating'
              AND n.id = (
                SELECT n2.id FROM space_notes n2
                JOIN profiles ap ON ap.id = n2.author_id
                WHERE n2.status = 'floating' AND n2.author_id <> $1::uuid
                  AND ${sameWorldSql('ap.email', testWorld)}
                  AND NOT EXISTS (SELECT 1 FROM space_note_blocks b
-                                 WHERE b.blocker_id = $1::uuid AND b.blocked_id = n2.author_id)
+                                 WHERE (b.blocker_id = $1::uuid AND b.blocked_id = n2.author_id)
+                                    OR (b.blocker_id = n2.author_id AND b.blocked_id = $1::uuid))
                  AND (SELECT count(*) FROM space_notes
                       WHERE recipient_id = $1::uuid
                         AND delivered_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') < $2::int
@@ -9087,7 +9557,7 @@ async function handleNotePull(request, env) {
          )
          SELECT c.*, p.name AS author_name FROM claimed c
          JOIN profiles p ON p.id = c.author_id`,
-        [user.id, NOTE_DAILY_RECEIVE]);
+        [user.id, NOTE_DAILY_RECEIVE, 'note-pull:' + user.id]);
       if (rows.length) break;
       /* 빈 결과: 한도/빈 풀이면 종료, 경합 패배(풀에 아직 있음)면 재시도 */
       const probe = await sql(env,
@@ -9100,7 +9570,8 @@ async function handleNotePull(request, env) {
                    WHERE n2.status = 'floating' AND n2.author_id <> $1::uuid
                      AND ${sameWorldSql('ap.email', testWorld)}
                      AND NOT EXISTS (SELECT 1 FROM space_note_blocks b
-                                     WHERE b.blocker_id = $1::uuid AND b.blocked_id = n2.author_id)) AS pool`,
+                                     WHERE (b.blocker_id = $1::uuid AND b.blocked_id = n2.author_id)
+                                        OR (b.blocker_id = n2.author_id AND b.blocked_id = $1::uuid))) AS pool`,
         [user.id]);
       const received = int(probe[0]?.received) ?? 0;
       if (received >= NOTE_DAILY_RECEIVE) {
@@ -9138,6 +9609,10 @@ async function handleNoteReply(request, env, noteId) {
        FROM space_notes orig JOIN profiles ap ON ap.id = orig.author_id, lock
        WHERE orig.id = $3::uuid AND orig.recipient_id = $1::uuid
          AND orig.author_id <> $1::uuid
+         AND orig.status IN ('delivered','read')
+         AND NOT EXISTS (SELECT 1 FROM space_note_blocks b
+                         WHERE (b.blocker_id = $1::uuid AND b.blocked_id = orig.author_id)
+                            OR (b.blocker_id = orig.author_id AND b.blocked_id = $1::uuid))
          AND ${sameWorldSql('ap.email', isTestUser(user))}
          AND (SELECT count(*) FROM space_notes
               WHERE author_id = $1::uuid
@@ -9318,7 +9793,7 @@ async function handleGuildGoal(request, env) {
     `SELECT idempotency_key FROM reward_grants
      WHERE user_id = $1 AND source = 'guild_goal'
        AND idempotency_key LIKE $2`,
-    [user.id, `guild-goal:${mem[0].guild_id}:%:${user.id}`]).catch(() => []);
+    [user.id, `guild-goal:%:${user.id}`]).catch(() => []);
   const claimedTiers = new Set(claimed.map(r =>
     int(String(r.idempotency_key).split(':').slice(-2)[0])));
   const ws = await sql(env,
@@ -9357,9 +9832,16 @@ async function handleGuildGoalClaim(request, env) {
     throw new HttpError(409, 'goal_not_done',
       `공동 목표 ${tier}단계가 아직 완료되지 않았습니다. 발견 ${state?.discoveries_now ?? 0}/${goal.discoveries} · 도착 ${state?.arrivals_now ?? 0}/${goal.arrivals}`);
   }
-  const key = `guild-goal:${mem[0].guild_id}:${rows[0].ws}:${tier}:${user.id}`;
+  const key = `guild-goal:${rows[0].ws}:${tier}:${user.id}`;
   const before = await sql(env,
-    `SELECT id FROM reward_grants WHERE idempotency_key = $1`, [key]);
+    `SELECT id FROM reward_grants
+     WHERE user_id = $1 AND source = 'guild_goal'
+       AND (idempotency_key = $2
+            OR idempotency_key LIKE $3)`,
+    [user.id, key, `guild-goal:%:${rows[0].ws}:${tier}:${user.id}`]);
+  if (before.length) {
+    return json({ ok: true, tier, reward: goal.reward, already_claimed: true });
+  }
   await applyGrant(env, { userId: user.id, source: 'guild_goal',
     payload: { ...goal.reward, items: {} }, key });
   return json({ ok: true, tier, reward: goal.reward, already_claimed: before.length > 0 });
@@ -9463,7 +9945,8 @@ async function handleApi(request, env, url, ctx) {
       'Set-Cookie': `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
     });
   }
-  if (method === 'GET' && path === '/api/auth/me') return handleMe(request, env);
+  if (method === 'GET' && path === '/api/auth/me') return handleMe(request, env, ctx);
+  if (method === 'POST' && path === '/api/auth/delete-account') return handleDeleteAccount(request, env);
   if (method === 'POST' && path === '/api/auth/forgot-password') return json({ error: 'google_only', message: '이메일 로그인은 종료되었습니다. Google 계정으로 로그인해 주세요.' }, 410);
   if (method === 'POST' && path === '/api/auth/change-password') return json({ error: 'google_only', message: '이메일 로그인은 종료되었습니다. Google 계정으로 로그인해 주세요.' }, 410);
   if (method === 'GET' && path === '/api/shop') return handleShop(request, env);
