@@ -2010,7 +2010,7 @@ check('출시 점검: 거래·항행·계정·멱등성 회귀 방지', () => {
   assert.ok(index.includes("pollMissionsInFlight"));
   assert.ok(index.includes("huntLoadToken"));
   assert.ok(index.includes("S.planetReq"));
-  assert.ok(index.includes("fl-rank:${S.user?.id||'guest'}"));
+  assert.ok(!index.includes('fl-rank:'));
   assert.ok(index.includes("nextOffset"));
   assert.ok(index.includes("launchPropellantCost()"));
   assert.ok(index.includes("rocketEnhanceSpeedFactor"));
@@ -2361,6 +2361,23 @@ check('자원 값 캐시 없음: DB 최신 지갑을 탐사 장비 진입마다 
   // 탐사 장비 진입·화면 복귀 시 요약(지갑) 재조회 + 자원 바 재렌더
   assert.ok(html.includes("refreshSummary().then(()=>{if(S.route==='catalog')renderCatalog()})"));
   assert.ok(html.includes("renderBanner();if(S.route==='catalog')renderCatalog()"));
+});
+
+check('신규 실계정이 순위에 바로 보임: 옛 순위 캐시·남은 검색어 제거', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 서버 순위는 실계정 전체를 포함한다 (kangson1234567890@gmail.com도 예외 아님).
+  const scope = leaderboardScopeSql({ id: 'viewer', email: 'devsunset@gmail.com' });
+  assert.ok(scope.includes("right(lower(p.email), 25) = '@test.first-light.invalid') = false"));
+  assert.ok(!scope.includes('kangson'));
+  // 앱 재실행 시 최대 24시간 된 localStorage 순위 목록을 먼저 보여주면
+  // 그 사이 가입한 계정이 순위에 없는 것처럼 보인다 (2026-12-26 신고).
+  assert.ok(!html.includes('function readRankCache'));
+  assert.ok(!html.includes('function writeRankCache'));
+  assert.ok(!html.includes('fl-rank:'));
+  // 순위 메뉴 진입 시 이전 검색어로 목록이 걸러진 채 남지 않는다.
+  assert.ok(html.includes("if(h==='ranking'){S.rankQ='';enterRanking();return}"));
+  // 진입할 때마다 서버 최신 순위를 다시 읽는다.
+  assert.ok(html.includes("const d=await api('/api/leaderboard?limit='+RANK_PAGE_SIZE"));
 });
 
 console.log(`${passed} checks passed`);

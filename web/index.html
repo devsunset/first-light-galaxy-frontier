@@ -17473,19 +17473,9 @@ function rankListHTML(list){
 
 /* 랭킹은 100건씩 출력하고 더보기로 다음 100건을 이어 붙인다 */
 const RANK_PAGE_SIZE=100;
-/* 랭킹 캐시: 재방문 시 이전 목록을 즉시 보여주고 뒤에서 새로고침한다 */
-function rankCacheKey(period,sort){return `fl-rank:${S.user?.id||'guest'}:${S.user?.is_test?'test':'real'}:${period}:${sort}`}
-function readRankCache(period,sort){
- try{
-  const d=JSON.parse(localStorage.getItem(rankCacheKey(period,sort))||'null');
-  if(!d||!Array.isArray(d.rows)||Date.now()-(d.at||0)>86400000)return null;
-  return d;
- }catch{return null}
-}
-function writeRankCache(period,sort,rk){
- try{localStorage.setItem(rankCacheKey(period,sort),JSON.stringify(
-  {at:Date.now(),rows:rk.rows.slice(0,RANK_PAGE_SIZE),total:rk.total,hasMore:rk.hasMore}))}catch{}
-}
+/* 순위는 localStorage에 캐시하지 않는다. 신규 가입자가 생긴 뒤 앱을 다시 열면
+   최대 24시간 된 옛 목록이 먼저 보여 새 계정이 순위에 없는 것처럼 보였다
+   (2026-12-26 신고). 같은 세션의 이전 목록만 로딩 중 유지한다. */
 function rankControlsHTML(){
  const rq=(S.rankQ||'').trim();
  return`<div class="rank-tabs" role="tablist">
@@ -17529,12 +17519,8 @@ async function enterRanking(){
  showView('ranking');
  if(!S.user){$('view-ranking').innerHTML=`<div class="list-page fade">${menuHeadHTML(t().nav.ranking)}${loginGateHTML(t().nav.ranking)}</div>`;bindLoginGate($('view-ranking'));return}
  const period=S.rankPeriod,sort=S.rankSort||'score',req=(S.rankReq=(S.rankReq||0)+1);
- /* 이전 목록(또는 캐시)이 있으면 지우지 않고 그대로 둔 채 새로고침한다 */
- if(!S.rank){
-  const cached=readRankCache(period,sort);
-  if(cached)S.rank={rows:cached.rows,total:cached.total??null,hasMore:!!cached.hasMore,nextOffset:cached.nextOffset??cached.rows?.length??0,
-   me:null,busy:false,season:null,seasonRewards:[],prevSeason:null,period,sort,loading:true};
- }
+ /* 같은 세션에서 본 이전 목록만 로딩 중 유지하고, 진입할 때마다 서버 최신
+    순위를 다시 읽는다. 앱 재실행 뒤 옛 캐시 목록은 보여주지 않는다. */
  if(S.rank){S.rank.loading=true;S.rank.error=null;renderRanking()}
  else renderRankingSkeleton();
  try{
@@ -17543,7 +17529,6 @@ async function enterRanking(){
   S.rank={rows:d.leaderboard||d.items||[],total:d.total??null,
    hasMore:!!d.has_more,nextOffset:(d.leaderboard||d.items||[]).length,me:d.me||null,busy:false,loading:false,error:null,period,sort,season:d.season||null,
    seasonRewards:d.season_rewards||[],prevSeason:d.previous_season||d.last_season||d.season_rewards_paid||d.season_payout||null};
-  writeRankCache(period,sort,S.rank);
   renderRanking();
  }catch(e){
   if(req!==S.rankReq)return;
@@ -19335,7 +19320,7 @@ function routeFromHash(){
   enterMarket();return;
  }
  if(h==='event'){enterEvent();return}
- if(h==='ranking'){enterRanking();return}
+ if(h==='ranking'){S.rankQ='';enterRanking();return}
  if(h==='catalog'){enterCatalog();return}
  if(h==='board'){enterBoard();return}
  if(h==='shop'){enterShop();return}
