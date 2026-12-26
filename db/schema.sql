@@ -394,6 +394,7 @@ CREATE OR REPLACE FUNCTION buy_item_listing(p_listing_id uuid, p_buyer_id uuid)
 RETURNS TABLE (item_id text, seller_id uuid, quantity integer,
                price_credits bigint, fee_credits bigint)
 LANGUAGE plpgsql AS $$
+#variable_conflict use_column
 DECLARE
   v_listing item_listings%ROWTYPE;
   v_fee     bigint;
@@ -410,8 +411,8 @@ BEGIN
     hashtext('item-buy:' || p_buyer_id::text || ':' || v_listing.item_id));
   SELECT category INTO v_category FROM item_defs WHERE id = v_listing.item_id;
   IF v_category IN ('blueprint','collectible') AND EXISTS (
-       SELECT 1 FROM inventory
-       WHERE user_id = p_buyer_id AND item_id = v_listing.item_id AND quantity > 0) THEN
+       SELECT 1 FROM inventory i
+       WHERE i.user_id = p_buyer_id AND i.item_id = v_listing.item_id AND i.quantity > 0) THEN
     RAISE EXCEPTION 'already_owned_unique' USING ERRCODE = 'P0001';
   END IF;
   PERFORM 1 FROM wallets WHERE user_id IN (p_buyer_id, v_listing.seller_id)

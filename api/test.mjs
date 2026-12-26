@@ -2026,4 +2026,28 @@ check('출시 점검: 거래·항행·계정·멱등성 회귀 방지', () => {
   assert.ok(!worker.includes("'station_repair', $2::text"));
 });
 
+check('전 기능 라이브 테스트 결함 회귀 방지', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  const schema = readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8');
+  // buy_item_listing OUT 파라미터(item_id 등)와 컬럼명 충돌 42702 방지
+  assert.ok(schema.includes('#variable_conflict use_column'));
+  assert.ok(schema.includes('WHERE i.user_id = p_buyer_id AND i.item_id = v_listing.item_id'));
+  // 테스트 발사 멱등성: reward_grants 유니크 키 + 재전송 시 deduplicated
+  assert.ok(worker.includes('test-launch:${user.id}:${idempotencyKey}'));
+  assert.ok(worker.includes('replayTestLaunch'));
+  assert.ok(worker.includes("source = 'test_launch'"));
+  // 테스트 카운터 일관성 (summary/도감/업적/패스/발견 목록)
+  assert.ok(worker.includes("reason = 'test_launch')) AS missions_count"));
+  assert.ok(worker.includes("l.reason = 'test_discover'"));
+  assert.ok(worker.includes('test_mode: true,\n      })),\n      next_cursor: null'));
+  // 강화 비UUID 400, 설정 병합, 편지 읽음 404, 방명록 GET
+  assert.ok(worker.includes('rockets\\/([^/]+)\\/enhance'));
+  assert.ok(worker.includes('...sanitizeSettings(parseJsonObject(existingRows[0]?.settings))'));
+  assert.ok(worker.includes("'note_not_found'"));
+  assert.ok(worker.includes("method === 'GET' && userGuestbookMatch"));
+  // 세션 격리 직접 ID 우회 차단
+  assert.ok(worker.includes('seller[0].seller_id !== user.id'));
+  assert.ok(worker.includes('rows0[0].seller_id !== user.id'));
+});
+
 console.log(`${passed} checks passed`);
