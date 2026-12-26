@@ -2758,4 +2758,29 @@ check('로켓 고유 이미지: 발사 선택·비행·경쟁 로켓이 변형 �
   assert.ok(worker.includes('ur.variant_id AS rocket_variant_id'));
 });
 
+
+check('천체 종류별 아트: 성운은 구체가 아니고 모든 화면이 같은 렌더러', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  // 종류 판정: 성운·은하·성단·항성·블랙홀·혜성·거대구조·탐사선 구분
+  assert.ok(html.includes('function bodyArtKind(p)'));
+  for (const kind of ['nebula','galaxy','cluster','star','blackhole','comet',
+                      'asteroid','cosmic','quasar','probe','gas','ice','rock'])
+    assert.ok(html.includes(`'${kind}'`), kind);
+  // 종류별 페인터 존재
+  for (const fn of ['paintNebula','paintGalaxy','paintCluster','paintCosmic',
+                    'paintBlackhole','paintComet','paintAsteroid','paintProbe','paintSphere'])
+    assert.ok(html.includes(`function ${fn}(`), fn);
+  // 발견·상세·보관함 썸네일·비행·공유 카드가 모두 drawBodyArt 경유
+  assert.ok(html.includes('function drawBodyArt(x,p,cx,cy,R)'));
+  assert.ok((html.match(/drawBodyArt\(x,/g) || []).length >= 4);
+  assert.ok(html.includes('drawBodyArt(x,S.current,980,265,175)'));
+  // 파스텔 공유 카드 구체는 제거됐다
+  assert.ok(!html.includes('hsl(${hue} 70% 82%)'));
+  // 비행 화면이 종류를 알 수 있게 미션 응답에 type 필드 포함
+  assert.ok(worker.includes('type_ko: raw.type_ko || null'));
+  assert.ok(worker.includes('type_ko: graw.type_ko || null'));
+  assert.ok(html.includes('type_ko:flightMission.type_ko'));
+});
+
 console.log(`${passed} checks passed`);

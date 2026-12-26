@@ -5881,6 +5881,7 @@ async function handleMyDiscoveries(request, env, url) {
     const byBody = new Map();
     for (const g of launches) {
       const pl = parseJsonObject(g.payload);
+      const graw = parseJsonObject(g.raw_json);
       if (pl.body_id && !byBody.has(pl.body_id)) byBody.set(pl.body_id, pl);
     }
     const serverTime = new Date().toISOString();
@@ -6025,7 +6026,8 @@ async function handleMyClaims(request, env, url) {
 export function myMissionsQuery(userId, { statuses = null, cursor = null, limit = 21 } = {}) {
   return {
     query: `SELECT m.*, b.name AS body_name, b.host_name, b.ra, b.dec,
-              b.visual_seed, b.rarity_tier, b.origin,
+              b.visual_seed, b.rarity_tier, b.origin, b.raw_json,
+              b.radius_earth, b.eq_temp_k,
               ${CURSOR_TS('m.launched_at')} AS _cursor_ts,
               ur.tier AS rocket_tier, ur.variant_id AS rocket_variant_id,
               COALESCE(rv.name_ko, rd.name_ko) AS rocket_name_ko,
@@ -6057,10 +6059,14 @@ export function myMissionsQuery(userId, { statuses = null, cursor = null, limit 
 }
 
 function missionItemOut(r, userId) {
+  const raw = parseJsonObject(r.raw_json);
   return {
     ...missionOut(r),
     host_name: r.host_name, ra: num(r.ra), dec: num(r.dec),
     visual_seed: int(r.visual_seed), rarity_tier: r.rarity_tier,
+    name_ko: raw.name_ko || null, type_ko: raw.type_ko || null,
+    type_en: raw.type_en || null, region: raw.region || null,
+    radius_earth: num(r.radius_earth), eq_temp_k: num(r.eq_temp_k),
     origin: r.origin || 'observed', is_theoretical: r.origin === 'theoretical',
     rocket_tier: int(r.rocket_tier), rocket_variant_id: r.rocket_variant_id ?? null,
     rocket_name_ko: r.rocket_name_ko, rocket_name_en: r.rocket_name_en,
@@ -6095,7 +6101,8 @@ async function handleMissions(request, env, url, { paginated = false } = {}) {
        요약 enroute_count·항행 배너와 보관함 칩이 같은 근거를 보게 한다. */
     const grants = await sql(env,
       `SELECT g.payload, b.name AS body_name, b.host_name, b.ra, b.dec,
-              b.visual_seed, b.rarity_tier, b.origin, b.distance_ly,
+              b.visual_seed, b.rarity_tier, b.origin, b.distance_ly, b.raw_json,
+              b.radius_earth, b.eq_temp_k,
               ng.payload->>'nickname' AS test_nickname
        FROM reward_grants g
        LEFT JOIN celestial_bodies b ON b.id::text = g.payload->>'body_id'
@@ -6116,6 +6123,9 @@ async function handleMissions(request, env, url, { paginated = false } = {}) {
         id: pl.mission_id, body_id: pl.body_id, body_name: g.body_name || null,
         host_name: g.host_name || null, ra: num(g.ra), dec: num(g.dec),
         visual_seed: int(g.visual_seed), rarity_tier: g.rarity_tier || null,
+        name_ko: graw.name_ko || null, type_ko: graw.type_ko || null,
+        type_en: graw.type_en || null, region: graw.region || null,
+        radius_earth: num(g.radius_earth), eq_temp_k: num(g.eq_temp_k),
         origin: g.origin || 'observed', is_theoretical: g.origin === 'theoretical',
         user_rocket_id: pl.rocket_id || null,
         rocket_tier: pl.rocket_tier ?? null,

@@ -9646,7 +9646,7 @@ function makeTexture(p,W=1024,H=512){
  const vr=rng((p.visual_seed??12345)*2654435761>>>0);
  const hueShift=earth?0:(vr()-.5)*70;
  const seaLevel=earth?.55:.46+vr()*.14;
- const cloudAmt=earth?225:120+vr()*130;
+ const cloudAmt=earth?170:70+vr()*90;
  const bandFreq=30+vr()*34;
  const iceScale=gas?0:.4+vr()*1.1;
  const hueRot=(col,deg)=>{
@@ -9658,45 +9658,66 @@ function makeTexture(p,W=1024,H=512){
   return m.map(row=>clamp(row[0]*col[0]+row[1]*col[1]+row[2]*col[2],0,255));
  };
  const PALETTES={
-  earth:[[[8,38,88],[16,82,132],[48,106,70],[154,136,92]]],
-  gas:[[[196,164,120],[222,196,152],[168,132,96],[236,218,182]],
-       [[150,170,205],[190,205,230],[120,140,185],[225,235,250]],
-       [[205,150,110],[232,185,140],[175,110,80],[245,220,190]],
-       [[140,190,175],[185,225,205],[105,155,145],[230,248,238]],
-       [[185,155,205],[215,195,235],[150,120,185],[242,232,252]]],
-  ice:[[[20,44,74],[34,72,104],[110,132,146],[220,232,238]],
-       [[30,60,90],[70,120,150],[150,190,205],[240,250,252]],
-       [[40,50,80],[90,110,150],[170,180,210],[235,240,250]]],
-  hot:[[[66,32,22],[114,54,32],[164,92,52],[226,176,126]],
-       [[50,26,30],[105,45,40],[170,85,60],[235,180,140]],
-       [[70,45,20],[130,85,35],[190,135,70],[245,210,160]]],
-  rock:[[[16,44,80],[24,70,100],[88,98,62],[146,134,92]],
-        [[22,58,66],[36,96,104],[96,120,84],[170,158,110]],
-        [[30,40,78],[52,72,120],[110,104,86],[185,170,130]],
-        [[14,52,52],[28,92,88],[80,128,96],[160,180,120]],
-        [[38,44,66],[66,84,110],[128,112,88],[198,182,142]]]};
+  earth:[[[4,26,64],[8,62,112],[24,96,58],[128,104,58]]],
+  gas:[[[122,72,34],[196,132,72],[84,44,24],[214,164,104]],
+       [[34,64,122],[86,132,196],[18,36,84],[168,198,236]],
+       [[128,52,30],[204,108,58],[78,28,20],[222,164,104]],
+       [[16,96,88],[52,164,146],[8,54,58],[146,220,194]],
+       [[74,44,128],[132,88,196],[40,22,84],[188,160,232]]],
+  ice:[[[6,28,58],[14,72,110],[62,140,176],[196,238,250]],
+       [[8,44,84],[22,104,148],[96,188,220],[232,252,255]],
+       [[16,30,72],[44,78,142],[112,156,214],[224,240,255]]],
+  hot:[[[28,12,10],[74,28,16],[148,58,24],[255,150,62]],
+       [[22,10,14],[84,26,22],[168,64,32],[255,176,84]],
+       [[34,20,8],[104,54,18],[190,104,36],[255,204,110]]],
+  rock:[[[4,30,66],[8,72,104],[20,82,46],[126,100,52]],
+        [[6,52,58],[12,104,102],[30,108,58],[158,128,66]],
+        [[10,26,70],[28,62,128],[58,88,58],[172,142,84]],
+        [[4,44,48],[10,104,92],[24,116,76],[142,158,78]],
+        [[16,30,58],[36,72,110],[80,86,54],[182,154,96]]]};
  const palSet=earth?PALETTES.earth:gas?PALETTES.gas:temp<230?PALETTES.ice:temp>600?PALETTES.hot:PALETTES.rock;
  const pal=palSet[Math.floor(vr()*palSet.length)].map(c=>hueRot(c,hueShift));
  const lerp=(a,b,k)=>a+(b-a)*k;
+ const vrStorm=vr(),vrStorm2=vr();
  const img=x.createImageData(W,H);
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
   const u=i/W,v=j/H;let n=fbm(u,v);
-  n=clamp(.5+Math.tanh((n-seaLevel)*4.2)*.52,0,1);
-  if(gas)n=.5+.5*Math.sin(v*bandFreq+n*7);
+  const detail=fbm((u*2+.13)%1,v);
+  n=clamp(.5+Math.tanh((n-seaLevel)*5.4)*.54,0,1);
+  if(gas){
+   const warp=fbm((u+.29)%1,Math.min(.999,v*2.2))-.5;
+   n=.5+.5*Math.sin(v*bandFreq+warp*15+(detail-.5)*7+Math.sin(u*12.56)*.5);
+   n=clamp(.5+(n-.5)*1.02+(detail-.5)*.34,0,1);
+  }else n=clamp(n+(detail-.5)*.13,0,1);
   const pos=clamp(n*3,0,2.999),idx=Math.floor(pos),fr=pos-idx;
   let col=[0,1,2].map(k=>lerp(pal[idx][k],pal[idx+1][k],fr));
-  if(!gas){
-   const e=fbm((u+1.5/W)%1,v),shade=clamp((n-e)*900,-26,30);
+  if(gas){
+   /* 거대 폭풍: 시드 위치의 타원 소용돌이 */
+   const su=.22+vrStorm*.56,sv=.34+vrStorm2*.32;
+   const du=Math.min(Math.abs(u-su),1-Math.abs(u-su))/.11,dv=(v-sv)/.055;
+   const storm=Math.exp(-(du*du+dv*dv));
+   col=[col[0]+storm*120,col[1]+storm*28,col[2]-storm*30];
+  }else{
+   const e=fbm((u+1.5/W)%1,v),shade=clamp((n-e)*1200,-40,34);
    col=col.map(cc=>cc+shade);
-   if(n<.5&&n>.44)col=[col[0]*.7+18,col[1]*.8+34,col[2]*.85+40];
+   if(n<.52&&n>.45)col=[col[0]*.55+10,col[1]*.75+36,col[2]*.8+44]; /* 해안선 */
+   if(temp<230){ /* 얼음 균열: 능선 노이즈가 밝은 청록 선으로 갈라진다 */
+    const crack=Math.pow(1-Math.abs(detail*2-1),14);
+    col=[col[0]+crack*90,col[1]+crack*150,col[2]+crack*160];
+   }
+   if(temp>600){ /* 용암 균열 */
+    const lava=Math.pow(1-Math.abs(detail*2-1),10);
+    col=[col[0]+lava*190,col[1]+lava*70,col[2]+lava*8];
+   }
   }
   const cn=fbm((u+.37)%1,Math.min(.999,v*1.15));
-  const cloud=Math.pow(Math.max(0,cn-(earth?.54:.58))/(earth?.46:.42),1.6)*cloudAmt;
+  const streak=fbm((u*2+.61)%1,Math.min(.999,v*5));
+  const cloud=Math.pow(Math.max(0,cn*.72+streak*.28-(earth?.54:.60))/(earth?.46:.40),1.7)*cloudAmt*(gas?.35:1);
   const pole=Math.min(v,1-v),iceEdge=.075+fbm((u+.71)%1,v)*.05;
-  const ice=Math.max(0,(iceEdge-pole)/iceEdge)*95*iceScale;
+  const ice=Math.max(0,(iceEdge-pole)/iceEdge)*120*iceScale;
   const k=(j*W+i)*4;
-  img.data[k]=Math.min(255,col[0]+cloud+ice);img.data[k+1]=Math.min(255,col[1]+cloud+ice);
-  img.data[k+2]=Math.min(255,col[2]+cloud+ice);img.data[k+3]=255;
+  img.data[k]=clamp(col[0]+cloud+ice,0,255);img.data[k+1]=clamp(col[1]+cloud+ice,0,255);
+  img.data[k+2]=clamp(col[2]+cloud+ice,0,255);img.data[k+3]=255;
  }
  x.putImageData(img,0,0);return c;
 }
@@ -9735,38 +9756,489 @@ function cachedTexture(planet){
 }
 function getEarthTexture(){if(!earthTexture)earthTexture=cachedTexture({visual_seed:20261223,eq_temp_k:288,radius_earth:1,earth:true});return earthTexture}
 function drawPlanet(){
- const c=$('planet'),x=c.getContext('2d'),Sz=c.width,cx=Sz/2,cy=Sz/2,R=Sz*.47;
- x.clearRect(0,0,Sz,Sz);if(!texture)return;
- const ring=planetRingSeed(S.current);
- drawPlanetRing(x,cx,cy,R,ring,false);
- x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();
- const off=(rot%1)*R*2;
- for(const dx of[-R*2,0,R*2])x.drawImage(texture,cx-R-off+dx,cy-R,R*2,R*2);
- const g=x.createRadialGradient(cx-R*.45,cy-R*.4,R*.2,cx,cy,R*1.25);
- g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.62,'rgba(0,0,0,.08)');
- g.addColorStop(.88,'rgba(0,0,0,.72)');g.addColorStop(1,'rgba(0,0,0,.94)');
- x.fillStyle=g;x.fillRect(cx-R,cy-R,R*2,R*2);x.restore();
- x.beginPath();x.arc(cx,cy,R,0,7);x.strokeStyle='rgba(185,225,250,.75)';x.lineWidth=2.5;
- x.shadowColor='rgba(140,205,245,.95)';x.shadowBlur=42;x.stroke();x.shadowBlur=0;
- drawPlanetRing(x,cx,cy,R,ring,true);
-}
-const thumbCache=new Map();
-function drawThumb(canvas,p){
- const key=p.visual_seed??p.name;
- if(!thumbCache.has(key))thumbCache.set(key,makeTexture(p,256,128));
- const tex=thumbCache.get(key),x=canvas.getContext('2d'),Sz=canvas.width,c=Sz/2,R=Sz*.42;
+ const c=$('planet'),x=c.getContext('2d'),Sz=c.width,cx=Sz/2,cy=Sz/2,R=Sz*.40;
  x.clearRect(0,0,Sz,Sz);
- const ring=planetRingSeed(p);
- drawPlanetRing(x,c,c,R,ring,false);
- x.save();x.beginPath();x.arc(c,c,R,0,7);x.clip();
- x.drawImage(tex,c-R,c-R,R*2,R*2);
- const g=x.createRadialGradient(c-R*.45,c-R*.4,R*.15,c,c,R*1.25);
- g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.7,'rgba(0,0,0,.25)');g.addColorStop(1,'rgba(0,0,0,.88)');
- x.fillStyle=g;x.fillRect(c-R,c-R,R*2,R*2);x.restore();
- x.beginPath();x.arc(c,c,R,0,7);x.strokeStyle='rgba(185,225,250,.55)';x.lineWidth=1.5;
- x.shadowColor='rgba(140,205,245,.8)';x.shadowBlur=12;x.stroke();x.shadowBlur=0;
- drawPlanetRing(x,c,c,R,ring,true);
+ const p=S.current||{visual_seed:20261223,eq_temp_k:288,radius_earth:1,earth:true};
+ const kind=bodyArtKind(p);
+ if(kind==='rock'||kind==='gas'||kind==='ice'){
+  /* 구형 천체는 텍스처가 흘러 자전한다 */
+  if(!texture)return;
+  const ring=planetRingSeed(p);
+  artGlow(x,cx,cy,R,kind==='ice'?196:205,92,58,.4);
+  drawPlanetRing(x,cx,cy,R,ring,false);
+  x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();
+  const off=(rot%1)*R*2;
+  for(const dx of[-R*2,0,R*2])x.drawImage(texture,cx-R-off+dx,cy-R,R*2,R*2);
+  const g=x.createRadialGradient(cx-R*.52,cy-R*.55,R*.08,cx,cy,R*1.3);
+  g.addColorStop(0,'rgba(255,255,255,.20)');g.addColorStop(.45,'rgba(0,0,0,.02)');
+  g.addColorStop(.8,'rgba(0,0,6,.55)');g.addColorStop(1,'rgba(0,0,8,.94)');
+  x.fillStyle=g;x.fillRect(cx-R,cy-R,R*2,R*2);x.restore();
+  const rim=x.createLinearGradient(cx-R,cy-R,cx+R,cy+R);
+  rim.addColorStop(0,'rgba(205,240,255,.95)');rim.addColorStop(.5,'rgba(140,205,245,.45)');
+  rim.addColorStop(1,'rgba(120,190,240,.06)');
+  x.beginPath();x.arc(cx,cy,R-1,0,7);x.strokeStyle=rim;x.lineWidth=2.5;
+  x.shadowColor='rgba(140,205,245,.95)';x.shadowBlur=36;x.stroke();x.shadowBlur=0;
+  drawPlanetRing(x,cx,cy,R,ring,true);
+ }else{
+  /* 비구형 천체는 종류별 아트를 천천히 숨쉬듯 보여준다 */
+  const breathe=1+Math.sin(rot*40)*.012;
+  x.save();x.translate(cx,cy);x.rotate(Math.sin(rot*22)*.02);x.scale(breathe,breathe);
+  x.translate(-cx,-cy);drawBodyArt(x,p,cx,cy,R);x.restore();
+ }
 }
+function drawThumb(canvas,p){
+ const x=canvas.getContext('2d'),Sz=canvas.width,c=Sz/2,R=Sz*.40;
+ x.clearRect(0,0,Sz,Sz);
+ drawBodyArt(x,p,c,c,R);
+}
+/* ═══ 천체 종류별 아트 ═══
+   성운을 행성 구체에 파스텔 얼룩으로 칠하던 방식을 버린다. 종류마다
+   형태가 다르다: 성운=빛나는 가스 구름, 은하=나선팔, 성단=별 무리,
+   항성=광선과 표면, 블랙홀=강착원반, 혜성=꼬리, 암석/가스/얼음 행성=
+   대비 강한 구체와 대기 글로우. 발견·상세·보관함·비행·공유 카드가
+   모두 drawBodyArt 하나를 쓴다. */
+function bodyArtKind(p){
+ if(!p)return'rock';
+ if(p.earth)return'rock';
+ const text=`${p.type_ko||''} ${p.type_en||''} ${p.name||''} ${p.name_ko||''}`;
+ if(/은하단|초은하단|은하군|필라멘트|공동|우주배경|지평선|퀘이사군|인력체|거대 장벽|아크|빅 링|cluster of galaxies|supercluster|filament|void|microwave|horizon|quasar group|attractor|great wall|giant arc|big ring/i.test(text))return'cosmic';
+ if(/퀘이사|quasar|전파은하|radio galaxy|활동은하|active galaxy/i.test(text))return'quasar';
+ if(/은하|galaxy/i.test(text))return'galaxy';
+ if(/성운|초신성 잔해|nebula|supernova remnant/i.test(text))return'nebula';
+ if(/성단|cluster/i.test(text))return'cluster';
+ if(/블랙홀|black hole/i.test(text))return'blackhole';
+ if(/혜성|comet/i.test(text))return'comet';
+ if(/탐사선|space probe|voyager/i.test(text))return'probe';
+ if(/소행성|카이퍼|성간 천체|asteroid|kuiper|interstellar object|arrokoth|oumuamua/i.test(text))return'asteroid';
+ if(/항성|적색왜성|거성|초거성|쌍성|극대거성|star|dwarf|giant|supergiant|binary/i.test(text)
+   &&!/왜행성|dwarf planet/i.test(text))return'star';
+ const radius=p.radius_earth??1,temp=p.eq_temp_k??280;
+ if(radius>3.5)return'gas';
+ if(temp<205||/유로파|엔셀라두스|트리톤|명왕성|에리스|하우메아|마케마케|세드나|카론|europa|enceladus|triton|pluto|eris|haumea|makemake|sedna|charon/i.test(text))return'ice';
+ return'rock';
+}
+const BODY_HUES={nebula:[[186,158],[262,318],[16,196],[330,190],[142,210]],
+ galaxy:[[36,212],[28,196],[42,224],[24,188]],
+ cluster:[[44,210],[36,200]],cosmic:[[212,272],[196,286],[228,258]],
+ quasar:[[212,36],[262,44]],star:[[36,16],[210,190],[44,24],[8,350]],
+ blackhole:[[32,14]],comet:[[196,36]],asteroid:[[32,24]],probe:[[40,210]],
+ gas:[[32,18],[212,196],[16,36],[168,142],[268,238]],
+ ice:[[204,188],[196,176],[222,200]],rock:[[204,96],[188,84],[222,44],[172,110],[210,36]]};
+function bodyPalette(p,kind){
+ const r=rng(((p.visual_seed??12345)*2654435761)>>>0);
+ if(kind==='star'){ /* 표면 온도로 색이 정해진다: 청색→백색→황색→적색 */
+  const t=p.eq_temp_k??(/적색|red/i.test(`${p.type_ko||''} ${p.type_en||''}`)?3400:5778);
+  const hues=t>9000?[212,196]:t>7000?[44,212]:t>5200?[42,28]:t>4000?[30,14]:[10,350];
+  return{h1:hues[0],h2:hues[1],r};
+ }
+ const set=BODY_HUES[kind]||BODY_HUES.rock;
+ const hues=set[Math.floor(r()*set.length)];
+ return{h1:hues[0]+(r()-.5)*24,h2:hues[1]+(r()-.5)*24,r};
+}
+const hsla=(h,s,l,a=1)=>`hsla(${((h%360)+360)%360},${s}%,${l}%,${a})`;
+function artGlow(x,cx,cy,R,h,s=90,l=58,a=.5){
+ const g=x.createRadialGradient(cx,cy,R*.1,cx,cy,R*1.24);
+ g.addColorStop(0,hsla(h,s,l,a));g.addColorStop(.55,hsla(h,s,l,a*.32));
+ g.addColorStop(1,hsla(h,s,l,0));
+ x.fillStyle=g;x.beginPath();x.arc(cx,cy,R*1.24,0,7);x.fill();
+}
+function artSparkle(x,px,py,size,hue,a){
+ x.save();x.globalCompositeOperation='lighter';
+ const g=x.createRadialGradient(px,py,0,px,py,size*3.2);
+ g.addColorStop(0,`rgba(255,252,240,${a})`);g.addColorStop(.3,hsla(hue,90,72,a*.55));
+ g.addColorStop(1,hsla(hue,90,60,0));
+ x.fillStyle=g;x.beginPath();x.arc(px,py,size*3.2,0,7);x.fill();
+ x.strokeStyle=`rgba(255,252,244,${a*.85})`;x.lineWidth=Math.max(1,size*.32);
+ x.beginPath();x.moveTo(px-size*3,py);x.lineTo(px+size*3,py);
+ x.moveTo(px,py-size*3);x.lineTo(px,py+size*3);x.stroke();x.restore();
+}
+function paintNebula(x,c,R,pal,r){
+ const rot=(r()-.5)*1.1;x.save();x.translate(c,c);x.rotate(rot);
+ artGlow(x,0,0,R,pal.h1,88,42,.30);
+ x.globalCompositeOperation='lighter';
+ /* 두 로브가 맞닿은 가스 구름: 구체 윤곽 없이 겹겹이 번진다 */
+ const lobes=110;
+ for(let i=0;i<lobes;i++){
+  const side=i%2?1:-1,t=Math.pow(r(),.65);
+  const px=side*t*R*.78+(r()-.5)*R*.34;
+  const py=(r()+r()-1)*R*(.52-t*.16);
+  const br=R*(.12+r()*.26)*(1-t*.3);
+  const hue=i%3?pal.h1:pal.h2;
+  const g=x.createRadialGradient(px,py,0,px,py,br);
+  g.addColorStop(0,hsla(hue,92,54,.20));
+  g.addColorStop(.55,hsla(hue,88,38,.11));
+  g.addColorStop(1,hsla(hue,85,34,0));
+  x.fillStyle=g;x.beginPath();
+  x.ellipse(px,py,br*1.25,br*.82,(r()-.5)*1.2,0,7);x.fill();
+ }
+ /* 밝은 이온화 가장자리와 필라멘트 결 */
+ for(let i=0;i<18;i++){
+  const side=i%2?1:-1,t=r();
+  const px=side*(.18+t*.72)*R,py=(r()+r()-1)*R*.5;
+  x.strokeStyle=hsla(i%4?pal.h2:pal.h1,95,70,.08+r()*.14);
+  x.lineWidth=R*(.004+r()*.008);x.lineCap='round';
+  x.beginPath();x.moveTo(px,py);
+  x.quadraticCurveTo(px+side*R*.16,py+(r()-.5)*R*.22,
+   px+side*R*(.24+r()*.2),py+(r()-.5)*R*.3);x.stroke();
+ }
+ x.globalCompositeOperation='source-over';
+ /* 어두운 먼지 띠가 구름을 갈라 입체감을 만든다 */
+ for(let i=0;i<16;i++){
+  const px=(r()-.5)*R*1.3,py=(r()+r()-1)*R*.46,br=R*(.1+r()*.24);
+  const g=x.createRadialGradient(px,py,0,px,py,br);
+  g.addColorStop(0,'rgba(2,4,10,.42)');g.addColorStop(1,'rgba(2,4,10,0)');
+  x.fillStyle=g;x.beginPath();x.ellipse(px,py,br*1.5,br*.55,(r()-.5)*.8,0,7);x.fill();
+ }
+ /* 중심별 */
+ artSparkle(x,0,0,R*.03,pal.h2,.9);
+ for(let i=0;i<42;i++){
+  const px=(r()-.5)*R*2.1,py=(r()+r()-1)*R*.95;
+  x.fillStyle=`rgba(255,250,238,${.35+r()*.6})`;
+  x.beginPath();x.arc(px,py,R*(.004+r()*.008),0,7);x.fill();
+ }
+ x.restore();
+}
+function paintGalaxy(x,c,R,pal,r,quasar=false){
+ const tilt=.42+r()*.22,rot=(r()-.5)*.9;
+ x.save();x.translate(c,c);x.rotate(rot);
+ artGlow(x,0,0,R,pal.h2,80,52,.34);
+ x.scale(1,tilt);
+ x.globalCompositeOperation='lighter';
+ const halo=x.createRadialGradient(0,0,0,0,0,R*1.12);
+ halo.addColorStop(0,hsla(pal.h1,85,72,.5));
+ halo.addColorStop(.4,hsla(pal.h2,75,50,.20));
+ halo.addColorStop(1,hsla(pal.h2,75,44,0));
+ x.fillStyle=halo;x.beginPath();x.arc(0,0,R*1.12,0,7);x.fill();
+ const arms=2+(r()<.3?1:0);
+ /* 나선팔 글로우: 팔을 따라 굵고 옅은 빛이 먼저 깔린다 */
+ for(let arm=0;arm<arms;arm++){
+  x.beginPath();
+  for(let s=0;s<=40;s++){const t=s/40;
+   const a=arm/arms*Math.PI*2+t*4.6,rr=R*(.07+t*1.02);
+   const px=Math.cos(a)*rr,py=Math.sin(a)*rr;
+   s?x.lineTo(px,py):x.moveTo(px,py);}
+  x.strokeStyle=hsla(pal.h2,88,62,.36);x.lineWidth=R*.27;
+  x.lineCap='round';x.stroke();
+  x.strokeStyle=hsla(pal.h1,88,68,.26);x.lineWidth=R*.15;x.stroke();
+ }
+ /* 나선팔: 별점 수백 개가 팔을 따라 감긴다 */
+ const points=1400;
+ for(let i=0;i<points;i++){
+  const arm=i%arms,t=Math.pow(r(),.72);
+  const a=arm/arms*Math.PI*2+t*4.6+(r()+r()-1)*(.5-t*.24);
+  const rr=R*(.07+t*1.02)*(1+(r()+r()-1)*.14);
+  const px=Math.cos(a)*rr,py=Math.sin(a)*rr;
+  const warm=r()<.42;
+  x.fillStyle=warm?hsla(pal.h1,88,62+r()*20,(1-t*.55)*.55)
+                   :hsla(pal.h2,90,64+r()*18,(1-t*.5)*.5);
+  x.beginPath();x.arc(px,py,R*(.009+r()*.022)*(1.15-t*.5),0,7);x.fill();
+ }
+ /* 먼지 띠: 팔 안쪽 어두운 결 */
+ x.globalCompositeOperation='source-over';
+ for(let i=0;i<180;i++){
+  const arm=i%arms,t=Math.pow(r(),.8);
+  const a=arm/arms*Math.PI*2+t*4.6-.22;
+  const rr=R*(.16+t*.9);
+  x.fillStyle=`rgba(4,6,14,${.16*(1-t)})`;
+  x.beginPath();x.arc(Math.cos(a)*rr,Math.sin(a)*rr,R*(.012+r()*.02),0,7);x.fill();
+ }
+ x.globalCompositeOperation='lighter';
+ const core=x.createRadialGradient(0,0,0,0,0,R*.34);
+ core.addColorStop(0,'rgba(255,252,238,.98)');
+ core.addColorStop(.35,hsla(pal.h1,92,72,.85));
+ core.addColorStop(1,hsla(pal.h1,90,58,0));
+ x.fillStyle=core;x.beginPath();x.arc(0,0,R*.34,0,7);x.fill();
+ x.restore();
+ if(quasar){ /* 제트 */
+  x.save();x.translate(c,c);x.rotate(rot+Math.PI/2);
+  x.globalCompositeOperation='lighter';
+  for(const side of[-1,1]){
+   const g=x.createLinearGradient(0,0,side*R*1.18,0);
+   g.addColorStop(0,hsla(pal.h2,96,78,.75));g.addColorStop(1,hsla(pal.h2,96,64,0));
+   x.strokeStyle=g;x.lineCap='round';
+   x.lineWidth=R*.07;x.beginPath();x.moveTo(0,0);x.lineTo(side*R*1.18,0);x.stroke();
+   x.lineWidth=R*.016;x.strokeStyle=hsla(pal.h2,98,88,.9);
+   x.beginPath();x.moveTo(0,0);x.lineTo(side*R*1.22,0);x.stroke();
+  }
+  x.restore();artSparkle(x,c,c,R*.06,pal.h2,1);
+ }
+}
+function paintCluster(x,c,R,pal,r){
+ x.save();x.translate(c,c);
+ artGlow(x,0,0,R,pal.h1,82,58,.36);
+ x.globalCompositeOperation='lighter';
+ const core=x.createRadialGradient(0,0,0,0,0,R*.8);
+ core.addColorStop(0,hsla(pal.h1,85,74,.42));core.addColorStop(1,hsla(pal.h1,85,60,0));
+ x.fillStyle=core;x.beginPath();x.arc(0,0,R*.8,0,7);x.fill();
+ for(let i=0;i<520;i++){
+  const a=r()*Math.PI*2,rr=R*Math.pow(r(),1.7)*1.02;
+  const px=Math.cos(a)*rr,py=Math.sin(a)*rr*.94;
+  const bright=r();
+  x.fillStyle=bright>.82?'rgba(255,252,240,.95)'
+   :hsla(bright>.5?pal.h1:pal.h2,88,68+bright*20,.35+bright*.6);
+  x.beginPath();x.arc(px,py,R*(.005+bright*bright*.02),0,7);x.fill();
+ }
+ x.restore();
+ for(let i=0;i<7;i++){
+  const a=r()*Math.PI*2,rr=R*r()*.62;
+  artSparkle(x,c+Math.cos(a)*rr,c+Math.sin(a)*rr*.94,R*(.02+r()*.022),pal.h1,.9);
+ }
+}
+function paintCosmic(x,c,R,pal,r,p){
+ const text=`${p.type_ko||''} ${p.type_en||''}`;
+ x.save();x.translate(c,c);
+ artGlow(x,0,0,R,pal.h1,84,48,.34);
+ const nodes=Array.from({length:26},()=>{
+  const a=r()*Math.PI*2,rr=R*(.18+Math.pow(r(),.7)*.86);
+  return{x:Math.cos(a)*rr,y:Math.sin(a)*rr*.86,s:.5+r()};});
+ x.globalCompositeOperation='lighter';
+ /* 필라멘트 그물 */
+ for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
+  const d=Math.hypot(nodes[i].x-nodes[j].x,nodes[i].y-nodes[j].y);
+  if(d>R*.52)continue;
+  x.strokeStyle=hsla(pal.h2,90,68,.34*(1-d/(R*.52)));
+  x.lineWidth=R*.012;x.beginPath();
+  x.moveTo(nodes[i].x,nodes[i].y);x.lineTo(nodes[j].x,nodes[j].y);x.stroke();
+ }
+ const isVoid=/공동|void/i.test(text);
+ for(const n of nodes){
+  if(isVoid&&Math.hypot(n.x,n.y)<R*.52)continue; /* 공동은 가운데가 비어 있다 */
+  const g=x.createRadialGradient(n.x,n.y,0,n.x,n.y,R*.09*n.s);
+  g.addColorStop(0,'rgba(255,248,228,.9)');
+  g.addColorStop(.4,hsla(pal.h1,88,66,.5));
+  g.addColorStop(1,hsla(pal.h1,88,54,0));
+  x.fillStyle=g;x.beginPath();x.arc(n.x,n.y,R*.09*n.s,0,7);x.fill();
+  x.fillStyle='rgba(255,252,242,.95)';
+  x.beginPath();x.arc(n.x,n.y,R*.014*n.s,0,7);x.fill();
+ }
+ for(let i=0;i<260;i++){ /* 은하 점들 */
+  const a=r()*Math.PI*2,rr=R*Math.pow(r(),.6)*1.04;
+  if(isVoid&&rr<R*.5)continue;
+  x.fillStyle=hsla(r()<.5?pal.h1:pal.h2,90,72,.25+r()*.6);
+  x.beginPath();x.arc(Math.cos(a)*rr,Math.sin(a)*rr*.86,R*(.004+r()*.009),0,7);x.fill();
+ }
+ x.restore();
+}
+function paintSphere(x,c,R,p,kind,pal,r,tex){
+ const atmo=kind==='star'?pal.h1:kind==='ice'?196:kind==='gas'?pal.h2:205;
+ artGlow(x,c,c,R,atmo,92,kind==='star'?56:58,kind==='star'?.62:.4);
+ const ring=planetRingSeed(p);
+ if(kind==='gas'||kind==='rock')drawPlanetRing(x,c,c,R,ring,false);
+ x.save();x.beginPath();x.arc(c,c,R,0,7);x.clip();
+ if(tex)x.drawImage(tex,c-R,c-R,R*2,R*2);
+ else{const g=x.createRadialGradient(c-R*.4,c-R*.42,R*.1,c,c,R*1.2);
+  g.addColorStop(0,hsla(pal.h1,92,kind==='star'?60:68));
+  g.addColorStop(.55,hsla(pal.h1,88,kind==='star'?46:42));
+  g.addColorStop(1,hsla(pal.h2,86,kind==='star'?26:18));x.fillStyle=g;x.fillRect(c-R,c-R,R*2,R*2);}
+ /* 강한 명암: 빛 받는 쪽 하이라이트, 반대쪽 깊은 밤 */
+ const light=x.createRadialGradient(c-R*.52,c-R*.55,R*.05,c-R*.1,c-R*.1,R*1.55);
+  light.addColorStop(0,'rgba(255,255,255,.20)');light.addColorStop(.42,'rgba(255,255,255,0)');
+ light.addColorStop(.78,'rgba(0,0,6,.42)');light.addColorStop(1,'rgba(0,0,8,.92)');
+ x.fillStyle=light;x.fillRect(c-R,c-R,R*2,R*2);
+ if(kind==='star'){ /* 표면 입자와 홍염 */
+  x.globalCompositeOperation='lighter';
+  for(let i=0;i<760;i++){
+   const a=r()*Math.PI*2,rr=R*Math.sqrt(r())*.96;
+   x.fillStyle=hsla(r()<.6?pal.h1:pal.h2,96,58+r()*30,.08+r()*.20);
+   x.beginPath();x.arc(c+Math.cos(a)*rr,c+Math.sin(a)*rr,R*(.006+r()*.024),0,7);x.fill();
+  }
+  x.globalCompositeOperation='source-over';
+ }
+ x.restore();
+ /* 대기 림: 빛 쪽이 밝고 밤 쪽으로 사라진다 */
+ const rim=x.createLinearGradient(c-R,c-R,c+R,c+R);
+ rim.addColorStop(0,hsla(atmo,96,84,.95));rim.addColorStop(.5,hsla(atmo,94,66,.45));
+ rim.addColorStop(1,hsla(atmo,90,54,.06));
+ x.beginPath();x.arc(c,c,R-1,0,7);x.strokeStyle=rim;
+ x.lineWidth=Math.max(1.5,R*.022);
+ x.shadowColor=hsla(atmo,95,66,.9);x.shadowBlur=R*.22;x.stroke();x.shadowBlur=0;
+ if(kind==='gas'||kind==='rock')drawPlanetRing(x,c,c,R,ring,true);
+ if(kind==='star'){ /* 코로나 광선 */
+  x.save();x.translate(c,c);x.globalCompositeOperation='lighter';
+  for(let i=0;i<28;i++){
+   const a=i/28*Math.PI*2+r()*.14,len=R*(1.18+r()*.62);
+   const g=x.createLinearGradient(Math.cos(a)*R*.9,Math.sin(a)*R*.9,
+    Math.cos(a)*len,Math.sin(a)*len);
+   g.addColorStop(0,hsla(pal.h1,96,74,.5));g.addColorStop(1,hsla(pal.h1,96,62,0));
+   x.strokeStyle=g;x.lineWidth=R*(.012+r()*.03);x.lineCap='round';
+   x.beginPath();x.moveTo(Math.cos(a)*R*.92,Math.sin(a)*R*.92);
+   x.lineTo(Math.cos(a)*len,Math.sin(a)*len);x.stroke();
+  }
+  x.restore();
+ }
+}
+function paintBlackhole(x,c,R,pal,r){
+ x.save();x.translate(c,c);x.rotate(-.28);
+ artGlow(x,0,0,R,pal.h1,92,52,.5);
+ x.globalCompositeOperation='lighter';
+ /* 강착원반: 뒤쪽 반원 */
+ for(let i=0;i<3;i++){
+  x.beginPath();x.ellipse(0,0,R*(1.18-i*.16),R*(.34-i*.045),0,Math.PI,Math.PI*2);
+  x.strokeStyle=hsla(pal.h1-i*6,96,64-i*8,.5);x.lineWidth=R*(.13-i*.03);x.stroke();
+ }
+ /* 중력 렌즈로 위아래 휘어 보이는 원반 빛 */
+ x.beginPath();x.ellipse(0,-R*.1,R*.72,R*.78,0,Math.PI*1.08,Math.PI*1.92);
+ x.strokeStyle=hsla(pal.h1,97,76,.4);x.lineWidth=R*.04;x.stroke();
+ x.beginPath();x.ellipse(0,R*.1,R*.72,R*.78,0,Math.PI*.08,Math.PI*.92);
+ x.strokeStyle=hsla(pal.h1,97,70,.3);x.stroke();
+ /* 사건 지평선 */
+ x.globalCompositeOperation='source-over';
+ x.fillStyle='#000';x.beginPath();x.arc(0,0,R*.52,0,7);x.fill();
+ x.globalCompositeOperation='lighter';
+ x.beginPath();x.arc(0,0,R*.545,0,7);
+ x.strokeStyle=hsla(pal.h1,98,84,.95);x.lineWidth=R*.035;
+ x.shadowColor=hsla(pal.h1,97,66,.95);x.shadowBlur=R*.3;x.stroke();x.shadowBlur=0;
+ /* 앞쪽 원반: 왼쪽이 도플러로 밝다 */
+ for(let i=0;i<3;i++){
+  const g=x.createLinearGradient(-R*1.2,0,R*1.2,0);
+  g.addColorStop(0,'rgba(255,252,240,.95)');
+  g.addColorStop(.45,hsla(pal.h1,97,70,.85));
+  g.addColorStop(1,hsla(pal.h2,92,42,.55));
+  x.beginPath();x.ellipse(0,0,R*(1.18-i*.16),R*(.34-i*.045),0,0,Math.PI);
+  x.strokeStyle=g;x.lineWidth=R*(.13-i*.03);x.stroke();
+ }
+ for(let i=0;i<70;i++){ /* 원반 입자 */
+  const a=r()*Math.PI*2,rr=R*(.62+r()*.62);
+  x.fillStyle=hsla(pal.h1,96,72,.3+r()*.6);
+  x.beginPath();x.arc(Math.cos(a)*rr,Math.sin(a)*rr*.29,R*(.006+r()*.014),0,7);x.fill();
+ }
+ x.restore();
+}
+function paintComet(x,c,R,pal,r){
+ x.save();x.translate(c,c);x.rotate(-.5);
+ x.globalCompositeOperation='lighter';
+ /* 이온 꼬리(곧은 청색)와 먼지 꼬리(휘어진 황색) */
+ for(let i=0;i<90;i++){
+  const t=Math.pow(r(),1.4),px=-t*R*1.5,py=(r()+r()-1)*R*.16*(.3+t);
+  x.fillStyle=hsla(pal.h1,94,72,(1-t)*.75);
+  x.beginPath();x.arc(px,py,R*(.016+r()*.05)*(0.5+t),0,7);x.fill();
+ }
+ for(let i=0;i<90;i++){
+  const t=Math.pow(r(),1.3),px=-t*R*1.25,py=t*t*R*.42+(r()+r()-1)*R*.13;
+  x.fillStyle=hsla(pal.h2,92,68,(1-t)*.65);
+  x.beginPath();x.arc(px,py,R*(.018+r()*.055)*(0.5+t),0,7);x.fill();
+ }
+ artGlow(x,R*.42,0,R*.62,pal.h1,92,64,.55);
+ x.globalCompositeOperation='source-over';
+ /* 핵: 울퉁불퉁한 암석 */
+ const nx=R*.42,nr=R*.40;
+ x.beginPath();
+ for(let i=0;i<=14;i++){
+  const a=i/14*Math.PI*2,rr=nr*(.78+r()*.34);
+  const px=nx+Math.cos(a)*rr,py=Math.sin(a)*rr*.86;
+  i?x.lineTo(px,py):x.moveTo(px,py);
+ }
+ x.closePath();
+ const g=x.createRadialGradient(nx-nr*.5,-nr*.5,nr*.1,nx,0,nr*1.5);
+ g.addColorStop(0,'#d8c4a4');g.addColorStop(.55,'#7d6a54');g.addColorStop(1,'#241a12');
+ x.fillStyle='#8a7a68';x.fill();
+ x.save();x.clip();x.fillStyle=g;x.fillRect(nx-nr*1.4,-nr*1.4,nr*2.8,nr*2.8);
+ for(let i=0;i<12;i++){
+  const px=nx+(r()-.5)*nr*1.3,py=(r()-.5)*nr*1.1,cr=nr*(.1+r()*.2);
+  x.fillStyle='rgba(20,14,10,.5)';x.beginPath();x.arc(px,py,cr,0,7);x.fill();
+  x.strokeStyle='rgba(255,240,214,.5)';x.lineWidth=1.5;
+  x.beginPath();x.arc(px,py,cr,Math.PI*.9,Math.PI*1.7);x.stroke();
+ }
+ x.restore();
+ x.restore();
+}
+function paintAsteroid(x,c,R,pal,r){
+ x.save();x.translate(c,c);x.rotate((r()-.5)*.8);
+ artGlow(x,0,0,R,pal.h1,70,50,.22);
+ const pts=[];
+ for(let i=0;i<18;i++){
+  const a=i/18*Math.PI*2,rr=R*(.62+r()*.3);
+  pts.push([Math.cos(a)*rr,Math.sin(a)*rr*.82]);
+ }
+ x.beginPath();pts.forEach(([px,py],i)=>i?x.lineTo(px,py):x.moveTo(px,py));
+ x.closePath();
+ const g=x.createRadialGradient(-R*.45,-R*.5,R*.1,0,0,R*1.35);
+ g.addColorStop(0,hsla(pal.h1,40,52));g.addColorStop(.5,hsla(pal.h1,36,30));
+ g.addColorStop(1,hsla(pal.h2,38,10));
+ x.fillStyle=g;x.fill();
+ x.save();x.clip();
+ for(let i=0;i<26;i++){ /* 크레이터 */
+  const px=(r()-.5)*R*1.35,py=(r()-.5)*R*1.1,cr=R*(.05+r()*.15);
+  x.fillStyle='rgba(8,6,4,.38)';x.beginPath();x.arc(px,py,cr,0,7);x.fill();
+  x.strokeStyle='rgba(255,238,210,.55)';x.lineWidth=Math.max(1,R*.012);
+  x.beginPath();x.arc(px,py,cr,Math.PI*.85,Math.PI*1.75);x.stroke();
+ }
+ const shade=x.createLinearGradient(-R,-R,R,R);
+ shade.addColorStop(0,'rgba(255,255,255,.16)');shade.addColorStop(.55,'rgba(0,0,0,0)');
+ shade.addColorStop(1,'rgba(0,0,0,.78)');
+ x.fillStyle=shade;x.fillRect(-R,-R,R*2,R*2);
+ x.restore();
+ x.strokeStyle=hsla(pal.h1,60,78,.5);x.lineWidth=Math.max(1,R*.014);x.stroke();
+ x.restore();
+}
+function paintProbe(x,c,R,pal,r){
+ x.save();x.translate(c,c);x.rotate(-.32);
+ artGlow(x,0,0,R,pal.h2,88,58,.3);
+ /* 긴 붐과 RTG */
+ x.strokeStyle='rgba(210,220,235,.9)';x.lineWidth=R*.035;x.lineCap='round';
+ x.beginPath();x.moveTo(0,0);x.lineTo(-R*.95,R*.55);x.stroke();
+ x.save();x.translate(-R*1.02,R*.6);x.rotate(.55);
+ x.fillStyle='#3a4356';x.fillRect(-R*.1,-R*.3,R*.2,R*.6);
+ x.fillStyle=hsla(pal.h1,90,62,.9);
+ for(let i=0;i<5;i++)x.fillRect(-R*.1,-R*.28+i*R*.12,R*.2,R*.045);
+ x.restore();
+ /* 본체: 금박 */
+ const g=x.createLinearGradient(-R*.4,-R*.4,R*.4,R*.4);
+ g.addColorStop(0,'#ffe9a8');g.addColorStop(.5,'#c98f2e');g.addColorStop(1,'#6e4a12');
+ x.fillStyle=g;x.beginPath();
+ x.moveTo(-R*.34,-R*.3);x.lineTo(R*.3,-R*.38);x.lineTo(R*.42,R*.24);
+ x.lineTo(-R*.22,R*.4);x.closePath();x.fill();
+ x.strokeStyle='rgba(255,244,200,.8)';x.lineWidth=R*.02;x.stroke();
+ /* 접시 안테나 */
+ x.save();x.translate(R*.34,-R*.44);x.rotate(.5);
+ const dish=x.createRadialGradient(0,0,0,0,0,R*.52);
+ dish.addColorStop(0,'#ffffff');dish.addColorStop(.7,'#b9c8dc');dish.addColorStop(1,'#5c6c84');
+ x.fillStyle=dish;x.beginPath();x.ellipse(0,0,R*.52,R*.2,0,0,7);x.fill();
+ x.strokeStyle='rgba(240,248,255,.95)';x.lineWidth=R*.025;x.stroke();
+ x.strokeStyle='rgba(230,240,252,.9)';x.lineWidth=R*.02;
+ x.beginPath();x.moveTo(0,0);x.lineTo(R*.3,-R*.34);x.stroke();
+ x.fillStyle='#fff';x.beginPath();x.arc(R*.3,-R*.34,R*.045,0,7);x.fill();
+ x.restore();
+ artSparkle(x,R*.72,-R*.86,R*.035,pal.h2,.9);
+ x.restore();
+}
+const bodyArtCache=new Map();
+function bodyArtCanvas(p,size){
+ const kind=bodyArtKind(p);
+ const bucket=size>340?640:size>170?384:224;
+ const key=[p.visual_seed??p.name,kind,bucket,p.eq_temp_k,p.radius_earth].join('|');
+ if(bodyArtCache.has(key)){const v=bodyArtCache.get(key);
+  bodyArtCache.delete(key);bodyArtCache.set(key,v);return v}
+ const cv=document.createElement('canvas');cv.width=bucket;cv.height=bucket;
+ /* 비구형 천체는 가로로 퍼지므로 캔버스를 더 꽉 채운다 */
+ const rFrac={nebula:.47,galaxy:.45,cluster:.44,cosmic:.45,comet:.44,
+  quasar:.44,blackhole:.42}[kind]??.40;
+ const x=cv.getContext('2d'),c=bucket/2,R=bucket*rFrac;
+ cv._half=.5/rFrac;
+ const pal=bodyPalette(p,kind),r=pal.r;
+ if(kind==='nebula')paintNebula(x,c,R,pal,r);
+ else if(kind==='galaxy')paintGalaxy(x,c,R,pal,r);
+ else if(kind==='quasar')paintGalaxy(x,c,R,pal,r,true);
+ else if(kind==='cluster')paintCluster(x,c,R,pal,r);
+ else if(kind==='cosmic')paintCosmic(x,c,R,pal,r,p);
+ else if(kind==='blackhole')paintBlackhole(x,c,R,pal,r);
+ else if(kind==='comet')paintComet(x,c,R,pal,r);
+ else if(kind==='asteroid')paintAsteroid(x,c,R,pal,r);
+ else if(kind==='probe')paintProbe(x,c,R,pal,r);
+ else paintSphere(x,c,R,p,kind,pal,r,kind==='star'?null:makeTexture(p,512,256));
+ bodyArtCache.set(key,cv);
+ while(bodyArtCache.size>18)bodyArtCache.delete(bodyArtCache.keys().next().value);
+ return cv;
+}
+/* 모든 천체 이미지의 단일 진입점. R은 기준 반지름(글로우 포함해
+   글로우가 번지므로 캔버스 여백을 둘 것). */
+function drawBodyArt(x,p,cx,cy,R){
+ if(!p)return;
+ const art=bodyArtCanvas(p,R*2);
+ const half=R*(art._half||1.25);
+ x.drawImage(art,cx-half,cy-half,half*2,half*2);
+}
+
 /* ── 별하늘 ── */
 let mouseX=.5,mouseY=.5,parX=0,parY=0;
 addEventListener('pointermove',e=>{mouseX=e.clientX/innerWidth;mouseY=e.clientY/innerHeight});
@@ -11491,18 +11963,9 @@ function openDiscoveredPlanet(planet,detail,grade,reward,codeName){
  showDiscoveryReveal(planet,detail,grade,reward,codeName);
 }
 function drawRevealPlanet(canvas,p){
- const x=canvas.getContext('2d'),Sz=canvas.width,c=Sz/2,R=Sz*.42;
- const tex=cachedTexture(p);x.clearRect(0,0,Sz,Sz);
- const ring=planetRingSeed(p);drawPlanetRing(x,c,c,R,ring,false);
- x.save();x.beginPath();x.arc(c,c,R,0,7);x.clip();
- x.drawImage(tex,c-R,c-R,R*2,R*2);
- const g=x.createRadialGradient(c-R*.45,c-R*.4,R*.15,c,c,R*1.25);
- g.addColorStop(0,'rgba(255,255,255,.14)');g.addColorStop(.55,'rgba(0,0,0,.05)');
- g.addColorStop(.85,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,.9)');
- x.fillStyle=g;x.fillRect(c-R,c-R,R*2,R*2);x.restore();
- x.beginPath();x.arc(c,c,R,0,7);x.strokeStyle='rgba(185,225,250,.8)';x.lineWidth=3;
- x.shadowColor='rgba(140,205,245,.95)';x.shadowBlur=36;x.stroke();x.shadowBlur=0;
- drawPlanetRing(x,c,c,R,ring,true);
+ const x=canvas.getContext('2d'),Sz=canvas.width,c=Sz/2,R=Sz*.40;
+ x.clearRect(0,0,Sz,Sz);
+ drawBodyArt(x,p,c,c,R);
 }
 function showDiscoveryReveal(planet,detail,grade,reward,codeName){
  if(!planet){return}
@@ -11525,7 +11988,9 @@ function showDiscoveryReveal(planet,detail,grade,reward,codeName){
    <button type="button" class="dr-planet-btn" id="drPlanet"
     aria-label="${esc(planet.name||'')} ${ko?'행성 상세 보기':'view planet details'}">
     <canvas width="640" height="640" aria-hidden="true"></canvas></button></div>
-  <div class="dr-imagined">${ko?'데이터 기반 상상도 · 대륙·구름·고리는 추정입니다':'Data-based artist impression · continents, clouds and rings are estimated'}</div>
+  <div class="dr-imagined">${['rock','gas','ice'].includes(bodyArtKind(planet))
+   ?(ko?'데이터 기반 상상도 · 대륙·구름·고리는 추정입니다':'Data-based artist impression · continents, clouds and rings are estimated')
+   :(ko?'데이터 기반 상상도 · 실제 관측 형태를 바탕으로 그렸습니다':'Data-based artist impression · drawn from its observed form')}</div>
   <div class="dr-hint">${ko?'행성을 누르면 상세 화면으로 이동합니다':'Tap the planet to open its details'}</div>
   <div class="dr-name">${esc(bodyDisplayName(planet))}</div>
   <div class="dr-meta${codeName?' has-code':''}">
@@ -14522,25 +14987,14 @@ function flightAngle(k,w,h){
 function flightPlanet(){
  if(flightMission?.body_id&&S.current?.id===flightMission.body_id)return S.current;
  if(flightMission?.body_id)return{id:flightMission.body_id,name:flightMission.body_name,
+  name_ko:flightMission.name_ko,type_ko:flightMission.type_ko,type_en:flightMission.type_en,
+  region:flightMission.region,radius_earth:flightMission.radius_earth,eq_temp_k:flightMission.eq_temp_k,
   visual_seed:flightMission.visual_seed,rarity_tier:flightMission.rarity_tier,origin:flightMission.origin};
  return S.current;
 }
 function drawFlightPlanet(x,cx,cy,R){
  const p=flightPlanet();if(!p)return;
- const tex=cachedTexture(p),ring=planetRingSeed(p);
- const glow=x.createRadialGradient(cx,cy,R*.2,cx,cy,R*1.75);
- glow.addColorStop(0,'rgba(150,220,250,.34)');glow.addColorStop(1,'rgba(150,220,250,0)');
- x.fillStyle=glow;x.beginPath();x.arc(cx,cy,R*1.75,0,7);x.fill();
- drawPlanetRing(x,cx,cy,R,ring,false);
- x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();
- x.drawImage(tex,cx-R,cy-R,R*2,R*2);
- const shade=x.createRadialGradient(cx-R*.45,cy-R*.42,R*.12,cx,cy,R*1.28);
- shade.addColorStop(0,'rgba(0,0,0,0)');shade.addColorStop(.68,'rgba(0,0,0,.12)');
- shade.addColorStop(1,'rgba(0,0,0,.9)');x.fillStyle=shade;
- x.fillRect(cx-R,cy-R,R*2,R*2);x.restore();
- x.beginPath();x.arc(cx,cy,R,0,7);x.strokeStyle='rgba(190,230,252,.82)';
- x.lineWidth=2;x.shadowColor='rgba(140,205,245,.9)';x.shadowBlur=28;x.stroke();x.shadowBlur=0;
- drawPlanetRing(x,cx,cy,R,ring,true);
+ drawBodyArt(x,p,cx,cy,R);
 }
 function updateFlightScreen(now=nowMs()){
  const screen=$('flightScreen');
@@ -15092,14 +15546,8 @@ function downloadShareCard(){
   x.fillStyle=`rgba(255,255,255,${.25+rnd()*.75})`;
   x.beginPath();x.arc(rnd()*1200,rnd()*630,rnd()*1.8+.4,0,7);x.fill();
  }
- /* 행성 */
- const hue=Math.floor(rnd()*360);
- const pg=x.createRadialGradient(930,215,30,980,265,190);
- pg.addColorStop(0,`hsl(${hue} 70% 82%)`);pg.addColorStop(.55,`hsl(${hue} 55% 48%)`);
- pg.addColorStop(1,`hsl(${hue} 60% 16%)`);
- x.fillStyle=pg;x.beginPath();x.arc(980,265,175,0,7);x.fill();
- x.strokeStyle='rgba(232,201,122,.75)';x.lineWidth=3;
- x.beginPath();x.ellipse(980,265,245,62,-.32,0,7);x.stroke();
+ /* 천체: 종류별 아트 그대로 */
+ if(S.current)drawBodyArt(x,S.current,980,265,175);
  x.fillStyle='#e8c97a';x.font=canvasFont(700,27);
  x.fillText(lines[0],70,105);
  x.fillStyle='#ffffff';x.font=canvasFont(800,64);
