@@ -2475,7 +2475,7 @@ check('영역 거리 단서·항행: AU/Mly/Gly 단위와 먼 우주 항행 연�
 check('탐사 영역 UI: 균등 버튼·영역 전환·신호 종류 표시', () => {
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
   const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
-  assert.ok(html.includes("region:'milkyway'"));
+  assert.ok(html.includes("region:'solar'")); // 기본 영역은 태양계
   assert.ok(html.includes('grid-template-columns:repeat(4,minmax(0,1fr))'));
   assert.ok(html.includes("data-region=\"${r.id}\""));
   assert.ok(html.includes('region:S.region'));
@@ -2580,6 +2580,29 @@ check('토스트·과제 진행도: 거대 타원 방지와 한 줄 표시', () 
   assert.ok(html.includes('dailyProgress:(p,t)=>`${p}/${t}`'));
   assert.ok(!html.includes('dailyProgress:(p,t)=>`${p} / ${t}`'));
   assert.ok(html.includes('.daily-progress{font-family:var(--mono);font-weight:800;color:var(--cyan);white-space:nowrap;flex:none}'));
+});
+
+check('탐사 목록·영역 기본값: 첫 화면 토글 노출, 기본 태양계, 마지막 선택 복원', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 저장된 선택이 없으면 태양계가 기본값 (은하수 강제 디폴트 없음)
+  assert.ok(html.includes("sector:1,region:'solar',regionSectors:"));
+  assert.ok(!html.includes("region:'milkyway',regionSectors:"));
+  assert.ok(html.includes('EXPLORE_REGIONS[0]'));
+  // 계정별 마지막 영역·섹터 저장/복원
+  assert.ok(html.includes("return 'fl-explore:'+(S.user?.id||'device')"));
+  assert.ok(html.includes('function saveExplorePref()'));
+  assert.ok(html.includes('function restoreExplorePref()'));
+  assert.ok(html.includes('restoreExplorePref();'));
+  assert.ok((html.match(/saveExplorePref\(\);/g) || []).length >= 3);
+  // 잠긴 영역 복원 시 태양계 폴백
+  assert.ok(html.includes("e.code==='region_locked'||e.code==='sector_locked'"));
+  // 모바일 상단 압축: 통계 한 줄, 토글이 첫 화면 안
+  assert.ok(html.includes('#view-hunt .sector-stats{grid-template-columns:repeat(4,minmax(0,1fr))'));
+  assert.ok(html.includes('#view-hunt .scope-side .scope-wrap{width:min(76vw,32dvh)'));
+  // 비교 카드가 토글·목록을 밀지 않는다
+  assert.ok(html.includes('#view-hunt .obs-compare{order:10}'));
+  const shell = html.slice(html.indexOf('function huntShell'));
+  assert.ok(shell.indexOf('${modeToggleHTML()}') < shell.indexOf('${obsCompareHTML()}'));
 });
 
 console.log(`${passed} checks passed`);
