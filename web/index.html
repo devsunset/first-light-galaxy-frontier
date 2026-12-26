@@ -8331,6 +8331,32 @@ button:disabled{cursor:not-allowed}
 }
 .scope-wrap .readout>span{white-space:nowrap}
 .sector-badge{letter-spacing:.08em}
+/* 탐사 장비 보유 자원: 목록을 스크롤해도 구매 판단 자원이 항상 보이게
+   제목 아래에 붙는(sticky) 4열 균등 자원 바. 헤더 지갑은 모바일에서
+   숨겨지므로 이 바가 탐사 장비 화면의 자원 표시를 맡는다. */
+.catalog-wallet{position:sticky;top:8px;z-index:7;display:grid;
+ grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0;padding:8px;
+ border:1px solid rgba(220,189,133,.42);border-radius:16px;
+ background:linear-gradient(180deg,rgba(38,52,74,.97),rgba(7,11,18,.97));
+ box-shadow:0 12px 28px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14)}
+.catalog-wallet .cur{width:100%;min-width:0;min-height:44px;box-sizing:border-box;
+ justify-content:center;gap:7px;padding:7px 8px;border-radius:12px;font-size:14px}
+.catalog-wallet .cur svg{width:16px;height:16px}
+.catalog-wallet .cur label{display:inline;font-family:var(--sans);font-size:11px;
+ letter-spacing:0;white-space:nowrap;color:var(--muted)}
+.catalog-wallet .cur b{white-space:nowrap;font-size:15px}
+@media(max-width:760px){
+ .catalog-wallet{gap:4px;padding:4px;border-radius:14px}
+ .catalog-wallet .cur{display:grid;grid-template-columns:minmax(0,1fr);
+  align-content:center;justify-items:center;row-gap:1px;
+  min-height:52px;padding:5px 1px;font-size:13px}
+ /* 좁은 폭에서는 아이콘을 빼고 라벨이 전체 폭을 써야
+    EN PROPELLANT(360px)가 잘리지 않는다 */
+ .catalog-wallet .cur svg{display:none}
+ .catalog-wallet .cur label{justify-self:center;font-size:11px;line-height:1.15;
+  letter-spacing:-.07em;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+ .catalog-wallet .cur b{grid-column:1/-1;font-size:15px;line-height:1.15}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -9099,6 +9125,21 @@ function bottleEmblem(){
 }
 function curChip(kind,label,value,hot=false){
  return `<span class="cur${hot?' hot':''}" title="${esc(label)}" aria-label="${esc(label)} ${esc(String(value))}">${curIcon(kind)}<label>${esc(label)}</label><b>${value}</b></span>`;
+}
+/* 탐사 장비(로켓·망원경·아이템·코스메틱 상점) 보유 자원 바.
+   얼마까지 살 수 있는지 판단할 크레딧·조각·추진제·티켓을 한 줄로 보여준다.
+   override는 상점 응답처럼 최신 크레딧·조각만 따로 받은 경우에 쓴다. */
+function catalogWalletHTML(override=null){
+ if(!S.user)return'';
+ const w={...(S.wallet||{}),...(override||{})};
+ const tickets=S.eventState?.tickets??S.summary?.event_tickets??w.event_tickets??0;
+ const label=S.lang==='ko'?'내 보유 자원':'My resources';
+ return `<div class="currency-bar catalog-wallet" role="group" aria-label="${esc(label)}">
+  ${curChip('credits',t().curCredits,fmtNum(w.credits??0))}
+  ${curChip('data_shards',t().curShards,fmtNum(w.data_shards??0))}
+  ${curChip('propellant',t().curPropellant,fmtNum(w.propellant??0))}
+  ${curChip('event_ticket',t().curTickets,fmtNum(tickets))}
+ </div>`;
 }
 function statBar(label,valueText,pct,cls=''){
  return `<div class="stat"><div class="stat-head"><span>${esc(label)}</span><b>${valueText}</b></div>
@@ -17203,6 +17244,7 @@ function renderCatalog(){
    <button data-cat-tab="items" aria-selected="${c.tab==='items'}">${esc(catT().items)}</button>
    <button data-cat-shop="1" aria-selected="false">${esc(commT().shop)}</button>
   </div>
+  ${catalogWalletHTML()}
   ${appliedNowHTML()}
   <div class="filter-bar${S.filterOpen.catalog?' open':''}" role="search">
    <div class="filter-row">
@@ -20012,11 +20054,8 @@ function renderShop(){
    <button data-shop-cat="items" aria-selected="false">${esc(catT().items)}</button>
    <button aria-selected="true">${esc(c.shop)}</button>
   </div>
+  ${catalogWalletHTML(wallet)}
   <div class="shop-hero">
-   <div class="shop-wallet">
-    ${wallet?`<span class="today-chip gold">${curIcon('credits')} ${fmtNum(wallet.credits)} ${esc(c.credits)}</span>
-    <span class="today-chip">${curIcon('data_shards')} ${fmtNum(wallet.data_shards)} ${esc(t().evShards)}</span>`:''}
-   </div>
    ${equippedSummary}
    ${S.cosPreview?(()=>{const pv=shop.cosmetics.find(x=>x.id===S.cosPreview.id);
      return pv?`<div class="fx-compare" style="text-align:center"><b>${esc(S.lang==='ko'?'미리보기 중':'Previewing')} · ${esc(S.lang==='ko'?pv.name_ko:pv.name_en)}</b><br>${cosVisual(pv.kind,pv.id)}</div>`:''})():''}

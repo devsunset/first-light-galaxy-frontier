@@ -2329,4 +2329,21 @@ check('발사 버튼 → 발사 확정 버튼까지 스크롤', () => {
   assert.ok(html.includes('S._confirmScrollAt=Date.now()'));
 });
 
+check('탐사 장비 보유 자원 바 (크레딧·조각·추진제·티켓)', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 헤더 지갑은 모바일에서 숨겨져 탐사 장비에서 보유 자원을 볼 수 없었다
+  // (2026-12-26 신고: "얼마나 살지 알지"). 네 탭 모두 자원 바를 보여준다.
+  assert.ok(html.includes('function catalogWalletHTML(override=null)'));
+  for (const kind of ['credits', 'data_shards', 'propellant', 'event_ticket'])
+    assert.ok(html.includes(`curChip('${kind}'`), kind);
+  // 로켓·망원경·아이템 탭(renderCatalog)과 코스메틱 상점(renderShop) 양쪽
+  assert.ok(html.includes('${catalogWalletHTML()}\n  ${appliedNowHTML()}'));
+  assert.ok(html.includes('${catalogWalletHTML(wallet)}'));
+  // 게스트에게는 가짜 0 자원을 보여주지 않는다
+  assert.ok(html.includes("if(!S.user)return'';"));
+  // 목록 스크롤 중에도 보이게 sticky + 4열 균등
+  assert.ok(html.includes('.catalog-wallet{position:sticky;top:8px;z-index:7;display:grid;'));
+  assert.ok(html.includes('grid-template-columns:repeat(4,minmax(0,1fr))'));
+});
+
 console.log(`${passed} checks passed`);
