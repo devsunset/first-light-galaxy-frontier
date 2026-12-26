@@ -2673,4 +2673,37 @@ check('스캔 429 방지: 캐시·최신 큐·목록 유지·자동 재시도', 
   assert.ok(worker.includes('if (arr.length >= limit)'));
 });
 
+check('발견 시도 분석 시퀀스: 파형·스펙트럼·링 수렴·성공/실패 연출', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 클릭 즉시 스피너가 아니라 분석 시퀀스가 시작되고 서버 요청과 병렬로 돈다
+  assert.ok(html.includes('startDiscoveryFx(index);'));
+  assert.ok(!html.includes("?'발견 시도 중…'"));
+  // 단계 표시 4종
+  for (const s of ['신호 분석', '스펙트럼 대조', '좌표 고정', '발견 판정'])
+    assert.ok(html.includes(s), s);
+  // 캔버스 요소: 스펙트럼 막대, 파형, 링 수렴, 입자, 실루엣 선명화
+  assert.ok(html.includes('dfx-stage'));
+  assert.ok(html.includes('const bars=44'));
+  assert.ok(html.includes('신호 파형'));
+  assert.ok(html.includes('조준 링 수렴'));
+  assert.ok(html.includes('particleCount=reduced?0:Math.round(70+grade*13)'));
+  assert.ok(html.includes('노이즈: 분석이 진행될수록 걷힌다'));
+  // 천체 종류별 실루엣 (은하 나선·성운·성단·항성·행성)
+  assert.ok(html.includes("kind==='galaxy'"));
+  assert.ok(html.includes("kind==='nebula'||kind==='cluster'"));
+  // 성공은 빛 폭발 뒤 발견 연출로, 실패는 흩어짐 뒤 확인 창으로
+  assert.ok(html.includes("await finishDiscoveryFx('success')"));
+  assert.ok(html.includes("await finishDiscoveryFx('fail')"));
+  assert.ok(html.includes("await finishDiscoveryFx('error')"));
+  assert.ok(html.includes("fx.outcome==='success'"));
+  assert.ok(html.includes("fx.outcome==='fail'"));
+  // 등급이 높을수록 최소 재생 시간이 길어지고, 연출 줄이기에서는 정지 화면
+  assert.ok(html.includes('1080+grade*38'));
+  assert.ok(html.includes('const reduced=fxReduced()'));
+  assert.ok(html.includes('@media(prefers-reduced-motion:reduce)'));
+  // 모달을 닫거나 다시 그리면 애니메이션 루프가 남지 않는다
+  assert.ok(html.includes('function stopDiscoveryFx()'));
+  assert.ok(html.includes('cancelAnimationFrame(discoveryFx.raf)'));
+});
+
 console.log(`${passed} checks passed`);
