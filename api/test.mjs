@@ -2598,8 +2598,8 @@ check('탐사 목록·영역 기본값: 첫 화면 토글 노출, 기본 태양�
   assert.ok(html.includes("e.code==='region_locked'||e.code==='sector_locked'"));
   // 모바일 첫 화면: 조준경(크게)→망원경→영역 버튼까지, 섹터부터 스크롤
   assert.ok(html.includes('#view-hunt .sector-stats{grid-template-columns:repeat(4,minmax(0,1fr))'));
-  assert.ok(html.includes('height:calc(100dvh - 334px)'));
-  assert.ok(html.includes('height:calc(100dvh - 394px)'));
+  assert.ok(html.includes('calc(100dvh - 334px)'));
+  assert.ok(html.includes('calc(100dvh - 394px)'));
   // 비교 카드가 토글·목록을 밀지 않는다
   assert.ok(html.includes('#view-hunt .obs-compare{order:10}'));
   const shell = html.slice(html.indexOf('function huntShell'));
@@ -2609,17 +2609,19 @@ check('탐사 목록·영역 기본값: 첫 화면 토글 노출, 기본 태양�
 check('조준경 크기·정거장 고정 좌표: 팝인 없이 흘러 들어온다', () => {
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
   // 조준경 확대: 첫 화면은 영역 버튼까지, 섹터·통계·토글·목록은 스크롤 아래
-  assert.ok(html.includes('width:min(calc(100vw - 28px),430px)'));
-  assert.ok(html.includes('height:calc(100dvh - 334px)'));
-  assert.ok(html.includes('height:calc(100dvh - 394px)'));
+  assert.ok(html.includes('width:min(calc(100vw - 28px),430px,calc(100dvh - 334px))'));
+  assert.ok(html.includes('width:min(calc(100vw - 28px),430px,calc(100dvh - 394px))'));
   assert.ok(html.includes('@media(max-width:760px) and (max-height:780px)'));
   // 판독값(왼쪽 위)과 크게 보기·줌(오른쪽 스택) 분리, 망원경 이름 잘림 방지
   assert.ok(html.includes('#view-hunt .scope-wrap:not(.in-full) .readout{'));
-  assert.ok(html.includes('top:66px;right:10px;bottom:auto!important'));
+  assert.ok(html.includes('top:58px;right:2px;bottom:auto!important'));
   assert.ok(html.includes('grid-template-columns:72px minmax(0,1fr) auto'));
   assert.ok(html.includes('#view-hunt .scope-tele-art{width:72px;height:70px;min-height:0}'));
-  // 모바일 세로 패널은 사각 시야로 클립하되 섹터 라벨은 유지
-  assert.ok(html.includes('rect:!!scope.full||(innerWidth<=760&&h>w*1.05)'));
+  // 조준경은 사각 패널이 아니라 원형이다 (전체화면만 사각 시야)
+  assert.ok(html.includes('aspect-ratio:1/1;margin-block:0;border-radius:50%;overflow:visible'));
+  assert.ok(html.includes('#view-hunt .scope-wrap:not(.in-full) #scope{border-radius:50%}'));
+  assert.ok(!html.includes('#view-hunt .scope-wrap:not(.in-full) #scope{border-radius:26px}'));
+  assert.ok(html.includes('rect:!!scope.full};'));
   assert.ok(html.includes('const lite=scopeMobileFull();'));
   // 정거장 이름표는 마커 아래 고정 오프셋, 화면 clamp/뒤집기 없음
   assert.ok(html.includes('const lx=mx-labelW/2;'));
@@ -2633,6 +2635,20 @@ check('조준경 크기·정거장 고정 좌표: 팝인 없이 흘러 들어온
   assert.ok(!html.includes('const ringLabelY=clamp('));
   // 데이터 늦은 도착 시 첫 등장 페이드인
   assert.ok(html.includes('scope._stationSeen'));
+});
+
+check('조준 전체화면 뒤로가기: 메뉴가 바뀌지 않고 전체화면만 닫힌다', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 진입 시 같은 해시로 히스토리를 쌓아 뒤로가기가 이전 메뉴로 넘어가지 않는다
+  assert.ok(html.includes("history.pushState({flScopeFull:true},'',location.href)"));
+  assert.ok(html.includes("addEventListener('popstate'"));
+  assert.ok(html.includes("_scopeClose?.('history')"));
+  // X·Esc로 닫으면 쌓아 둔 히스토리를 되돌리고, 메뉴 이동 시에는 이동 해시가 위에 쌓인다
+  assert.ok(html.includes('scopeFullHistorySuppress=true;history.back();'));
+  assert.ok(html.includes("_scopeClose?.('navigate')"));
+  assert.ok(html.includes("_scopeClose('navigate')"));
+  // 전체화면 중 메뉴 스와이프는 발동하지 않는다
+  assert.ok((html.match(/scope\.full\|\|scope\.capturing/g) || []).length >= 2);
 });
 
 console.log(`${passed} checks passed`);

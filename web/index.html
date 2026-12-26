@@ -8462,47 +8462,42 @@ body.scope-full-open #notice{
  body.scope-full-open #notice{bottom:calc(118px + env(safe-area-inset-bottom))!important}
 }
 .ach-progress span{white-space:nowrap}
-/* 모바일 탐사 첫 화면 (2026-12-26): 조준경(크게) → 에너지 →
-   망원경 카드 → 영역 버튼(태양계/은하수/외부 은하/거대구조)까지만
+/* 모바일 탐사 첫 화면 (2026-12-26): 원형 조준경(크게) → 에너지 →
+   망원경 카드 → 영역 버튼(태양계/은하수/외부 은하/거대구조)까지
    첫 화면에 보이고, 섹터 배지·통계·조준/목록/다시 스캔·신호 목록은
-   그 아래 스크롤이다. 조준경 높이는 항행 칩 유무와 무관하게 영역
-   버튼 하단이 탭바 상단에 닿도록 화면 높이에서 역산한다
-   (390×844: 칩 없음 510px, 칩 있음 450px / 360×740 칩 있음 346px). */
+   그 아래 스크롤이다. 조준경은 사각 패널이 아니라 정원(正圓)이며,
+   지름은 화면 폭과 첫 화면 높이 예산 중 작은 쪽으로 정한다
+   (390×844: 지름 362px). 림 밖은 배경과 자연스럽게 이어진다. */
 @media(max-width:760px){
  #view-hunt{--hunt-gap:6px}
  #view-hunt .hunt-panel>.loop-hud{order:8}
  #view-hunt .scope-side .scope-wrap:not(.in-full){
-  width:min(calc(100vw - 28px),430px);
-  height:calc(100dvh - 334px);min-height:300px;max-height:560px;
-  aspect-ratio:auto;margin-block:0;border-radius:26px;overflow:hidden;
-  border:1px solid rgba(200,216,238,.34);background:#020306;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 24px 60px rgba(0,0,0,.62)}
+  width:min(calc(100vw - 28px),430px,calc(100dvh - 334px));
+  height:auto;min-height:0;max-height:none;
+  aspect-ratio:1/1;margin-block:0;border-radius:50%;overflow:visible;
+  border:none;background:transparent;box-shadow:none}
  body[data-view="hunt"]:has(#banner:not(:empty)) #view-hunt .scope-side .scope-wrap:not(.in-full){
-  height:calc(100dvh - 394px)}
- #view-hunt .scope-wrap:not(.in-full)::after{display:none}
- #view-hunt .scope-wrap:not(.in-full)::before{border-radius:26px;
-  box-shadow:inset 0 0 0 1px rgba(200,216,238,.20),inset 0 0 70px rgba(0,0,0,.62)}
- #view-hunt .scope-wrap:not(.in-full) #scope{border-radius:26px}
- /* 금속 림·각인 링은 패널 폭과 같은 정원으로 가운데에 둔다.
-    패널이 세로로 길어져도 타원이 되지 않는다. */
- #view-hunt .scope-wrap:not(.in-full) .scope-hardware{
-  inset:auto;left:50%;top:50%;width:100%;aspect-ratio:1/1;
-  transform:translate(-50%,-50%)}
- /* 판독값은 왼쪽 위, 크게 보기·줌은 오른쪽 세로 스택으로 분리해
-    서로 겹치지 않는다. */
+  width:min(calc(100vw - 28px),430px,calc(100dvh - 394px))}
+ /* 금속 림·각인 링은 원형 조준경 둘레를 그대로 감싼다 */
+ #view-hunt .scope-wrap:not(.in-full)::after{inset:-14px}
+ #view-hunt .scope-wrap:not(.in-full)::before{border-radius:50%}
+ #view-hunt .scope-wrap:not(.in-full) #scope{border-radius:50%}
+ #view-hunt .scope-wrap:not(.in-full) .scope-hardware{inset:-14px}
+ /* 판독값은 원 위쪽 가운데, 크게 보기·줌은 오른쪽 세로 스택으로
+    분리해 서로 겹치지 않는다. */
  #view-hunt .scope-wrap:not(.in-full) .readout{
-  top:10px;left:10px;right:auto;transform:none;margin-left:0;
+  top:24px;left:50%;right:auto;transform:translateX(-50%);margin-left:0;
   grid-template-columns:auto auto!important;gap:2px 10px!important;
-  width:max-content;max-width:calc(100% - 84px)!important;
+  width:max-content;max-width:calc(100% - 120px)!important;
   font-size:9.5px;padding:7px 10px;border-radius:14px;background:rgba(3,6,11,.88)}
  #view-hunt .readout span{gap:3px}
  #view-hunt .scope-wrap:not(.in-full) .scope-expand{
-  top:10px;right:10px;width:48px!important;height:48px!important;padding:0;font-size:17px}
+  top:2px;right:2px;width:48px!important;height:48px!important;padding:0;font-size:17px}
  #view-hunt .scope-expand-label{display:none}
  #view-hunt .scope-wrap:not(.in-full) .scope-zoom{
-  top:66px;right:10px;bottom:auto!important;gap:8px}
+  top:58px;right:2px;bottom:auto!important;gap:8px}
  #view-hunt .scope-wrap:not(.in-full) .scope-zoom button{width:48px;height:48px}
- #view-hunt .scope-wrap:not(.in-full) .capture-row{bottom:16px}
+ #view-hunt .scope-wrap:not(.in-full) .capture-row{bottom:30px}
  body .scope-wrap.in-full .readout{top:calc(74px + env(safe-area-inset-top))}
  #view-hunt .hunt-energy-slot{min-height:0}
  #view-hunt .hunt-energy-slot .b5-energy{padding:4px 10px;min-height:30px;height:30px}
@@ -9814,7 +9809,7 @@ function scopeMetrics(){
  const w=Math.max(200,rect.width),h=Math.max(200,rect.height);
  const R=Math.min(w,h)/2;
  return{c,w,h,cx:w/2,cy:h/2,size:Math.max(w,h),R,ppd:R/34*scope.zoom,
-  rect:!!scope.full||(innerWidth<=760&&h>w*1.05)}; /* px per degree */
+  rect:!!scope.full}; /* px per degree */
 }
 /* 망원경은 360° 회전한다: 신호는 전 하늘(적경 0~360°)에 흩어져 있고
    패닝은 끝없이 순환한다. chart_x(±30 압축 좌표)를 실제 각도로 펼친다. */
@@ -12447,13 +12442,25 @@ function renderHunt(){
  updateClueBox(true);updateReadout();updateCaptureBtn();
 }
 
+/* 전체화면 조준경 뒤로가기: 진입할 때 같은 해시로 히스토리를 한 칸
+   쌓아 둔다. 그러면 뒤로가기(버튼·제스처)가 이전 메뉴 해시로
+   넘어가지 않고 popstate로 전체화면만 닫혀 탐사 화면에 그대로 남는다.
+   X·Esc로 닫을 때는 쌓아 둔 칸을 되돌려 죽은 뒤로가기가 남지 않게 하고,
+   다른 메뉴로 이동하며 닫을 때는 이동 해시가 그 칸 위에 쌓이게 둔다. */
+let scopeFullHistoryPushed=false,scopeFullHistorySuppress=false,scopeFullPushPending=false;
 function bindScopeExpand(){
  const wrap=document.querySelector('.scope-wrap'),btn=$('scopeExpand');
  if(!wrap||!btn)return;
  const side=wrap.parentElement;
  let home=null;
- const close=()=>{
+ const close=mode=>{
   if(!wrap.classList.contains('in-full'))return;
+  if(scopeFullHistoryPushed){
+   scopeFullHistoryPushed=false;
+   if(mode!=='history'&&mode!=='navigate'){
+    scopeFullHistorySuppress=true;history.back();
+   }
+  }
   wrap.classList.remove('in-full');scope.full=false;_scopeRectAt=0;
   document.body.classList.remove('scope-full-open');
   const full=document.querySelector('.scope-full');
@@ -12480,6 +12487,11 @@ function bindScopeExpand(){
   document.body.appendChild(full);full.appendChild(wrap);
   wrap.classList.add('in-full');scope.full=true;_scopeRectAt=0;
   document.body.classList.add('scope-full-open');
+  if(!scopeFullHistoryPushed){
+   /* X로 닫은 직후 되돌아오는 popstate가 아직이면, 그 뒤에 쌓는다 */
+   if(scopeFullHistorySuppress)scopeFullPushPending=true;
+   else{history.pushState({flScopeFull:true},'',location.href);scopeFullHistoryPushed=true}
+  }
   btn.innerHTML=`<span aria-hidden="true">✕</span><span class="scope-expand-label">${S.lang==='ko'?'닫기':'Close'}</span>`;
   btn.setAttribute('aria-label',S.lang==='ko'?'조준경 닫기':'Close scope');
   btn.title=S.lang==='ko'?'닫기':'Close';
@@ -12489,7 +12501,21 @@ function bindScopeExpand(){
  wrap._scopeClose=close;wrap._scopeOpen=open;
  if(!document._scopeEscBound){document._scopeEscBound=true;
   document.addEventListener('keydown',e=>{
-   if(e.key==='Escape')document.querySelector('.scope-wrap.in-full')?._scopeClose?.()})}
+   if(e.key==='Escape')document.querySelector('.scope-wrap.in-full')?._scopeClose?.()});
+  addEventListener('popstate',()=>{
+   if(scopeFullHistorySuppress){
+    scopeFullHistorySuppress=false;
+    if(scopeFullPushPending){
+     scopeFullPushPending=false;
+     if(document.querySelector('.scope-wrap.in-full')&&!scopeFullHistoryPushed){
+      history.pushState({flScopeFull:true},'',location.href);scopeFullHistoryPushed=true;
+     }
+    }
+    return;
+   }
+   /* 전체화면에서 뒤로가기: 메뉴를 바꾸지 않고 전체화면만 닫는다 */
+   document.querySelector('.scope-wrap.in-full')?._scopeClose?.('history');
+  });}
  /* 조준경을 짧게 탭하면 전체화면 (드래그 패닝과 구분) */
  const c=$('scope');let tapStart=null;
  c?.addEventListener('pointerdown',e=>{tapStart={x:e.clientX,y:e.clientY,at:performance.now()}});
@@ -12614,7 +12640,7 @@ function bindScopeStation(){
   if(e.target.closest('[data-scope-station-close]')){closeScopeStationPanel();return}
   if(e.target.closest('[data-scope-station-build]')){
    closeScopeStationPanel();
-   document.querySelector('.scope-wrap.in-full')?._scopeClose?.();
+   document.querySelector('.scope-wrap.in-full')?._scopeClose?.('navigate');
    location.hash='#/station';
    return;
   }
@@ -17200,7 +17226,7 @@ document.addEventListener('touchstart',e=>{
  const t=e.touches[0];if(!t||e.touches.length>1){swipeStart=null;return}
  /* 포착 후 팬(조준경 전체·오버레이·행성 화면)은 화면 전환이 아니다.
     행성 화면을 탐사 탭으로 간주해 스와이프 이동시키던 것도 제거한다. */
- if(S.route==='planet'||scope.capturing||document.querySelector('#attemptBox.on')){swipeStart=null;return}
+ if(S.route==='planet'||scope.full||scope.capturing||document.querySelector('#attemptBox.on')){swipeStart=null;return}
  if(swipeExcluded(e.target)){swipeStart=null;return}
  swipeStart={x:t.clientX,y:t.clientY,at:Date.now(),horizontal:false};
 },{passive:true});
@@ -17219,7 +17245,7 @@ document.addEventListener('touchend',e=>{
  if(!t||Date.now()-start.at>4000)return;
  const dx=t.clientX-start.x,dy=t.clientY-start.y;
  if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.5)return;
- if(S.route==='planet'||scope.capturing||document.querySelector('#attemptBox.on'))return;
+ if(S.route==='planet'||scope.full||scope.capturing||document.querySelector('#attemptBox.on'))return;
  const idx=SWIPE_TABS.indexOf(S.route);if(idx<0)return;
  const next=SWIPE_TABS[idx+(dx<0?1:-1)];if(!next)return;
  swipeSuppressClickUntil=Date.now()+450;
@@ -19907,7 +19933,7 @@ function showView(route){
   /* 전체화면 조준경 캔버스가 다른 메뉴 위에 남지 않게 닫는다 */
   if(route!=='hunt'){
    const wrap=document.querySelector('.scope-wrap.in-full');
-   if(wrap?._scopeClose)wrap._scopeClose();
+   if(wrap?._scopeClose)wrap._scopeClose('navigate');
    else{document.body.classList.remove('scope-full-open');
     document.querySelector('.scope-full')?.remove();scope.full=false}
   }
