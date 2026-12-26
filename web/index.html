@@ -8603,6 +8603,139 @@ body.scope-full-open #notice{
 @media(prefers-reduced-motion:reduce){
  .dfx-steps li,.dfx-bar i{transition:none}
 }
+
+/* ══ 보관함 도감 메달리온 리뉴얼 (2026-12-27) ══
+   큰 직사각 카드 대신 게임 로고 같은 금속 메달리온으로 바꾼다.
+   모바일 4열×3행이라 12등급이 한눈에 들어오고, 메달리온 둘레의
+   진행 링과 아래 수치 플라크로 발견/보유/진행도가 그대로 읽힌다. */
+.collection-panel .collection-bar{height:7px;margin-bottom:10px}
+.collection-grades{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;max-width:820px;margin-inline:auto}
+button.collection-grade{gap:4px;min-height:0;padding:8px 6px 7px;border-radius:16px;
+ border:1px solid color-mix(in srgb,var(--gc) 52%,rgba(255,240,205,.38));
+ background:
+  radial-gradient(120% 72% at 50% -8%,color-mix(in srgb,var(--gc) 34%,transparent),transparent 58%),
+  linear-gradient(168deg,rgba(255,255,255,.15),rgba(255,255,255,.025) 36%,rgba(0,0,0,.55) 100%),
+  linear-gradient(180deg,#1a2537,#060a12);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -10px 18px rgba(0,0,0,.55),
+  inset 1px 0 0 rgba(255,255,255,.08),inset -1px 0 0 rgba(0,0,0,.45),
+  0 9px 18px rgba(0,0,0,.44),0 0 16px color-mix(in srgb,var(--gc) 22%,transparent)}
+button.collection-grade::before{inset:0;height:auto;opacity:.9;
+ background:
+  radial-gradient(circle at 20% 18%,rgba(255,255,255,.85) 0 1px,transparent 1.7px),
+  radial-gradient(circle at 82% 14%,rgba(255,255,255,.65) 0 1px,transparent 1.7px),
+  radial-gradient(circle at 72% 62%,rgba(255,255,255,.4) 0 1px,transparent 1.7px),
+  linear-gradient(112deg,transparent 32%,rgba(255,255,255,.13) 47%,transparent 61%)}
+button.collection-grade::after{bottom:4px;height:8px}
+button.collection-grade:hover,button.collection-grade:focus-visible{transform:translateY(-2px)}
+button.collection-grade.active{outline:2px solid #ffe9b0;outline-offset:1px;
+ border-color:#ffe9b0;
+ background:radial-gradient(120% 78% at 50% -8%,color-mix(in srgb,var(--gc) 52%,transparent),transparent 60%),
+  linear-gradient(168deg,rgba(255,240,205,.22),rgba(120,82,24,.30) 58%,rgba(0,0,0,.52)),
+  linear-gradient(180deg,#24304a,#070b13);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -10px 18px rgba(0,0,0,.5),
+  0 12px 24px rgba(0,0,0,.5),0 0 26px color-mix(in srgb,var(--gc) 55%,transparent)}
+.cg-medallion{position:relative;margin-top:0;display:grid;place-items:center;
+ width:60px;height:60px;flex:none;border-radius:50%;
+ background:
+  conic-gradient(from -90deg,#fff3cf 0,color-mix(in srgb,var(--gc) 88%,#fff) calc(var(--pct,0)*1%),
+   rgba(255,255,255,.13) calc(var(--pct,0)*1%) 100%),
+  linear-gradient(180deg,#f4d98c,#8a6420);
+ box-shadow:
+  inset 0 2px 3px rgba(255,255,255,.75),inset 0 -4px 7px rgba(0,0,0,.55),
+  0 7px 14px rgba(0,0,0,.55),0 0 20px color-mix(in srgb,var(--gc) 48%,transparent)}
+.cg-medallion::before{content:"";position:absolute;inset:3px;border-radius:50%;
+ border:1px solid rgba(255,243,207,.55);
+ box-shadow:inset 0 1px 2px rgba(255,255,255,.6),inset 0 -3px 6px rgba(0,0,0,.5);
+ pointer-events:none;z-index:2}
+.cg-medallion::after{content:"";position:absolute;left:13%;top:7%;width:42%;height:24%;
+ border-radius:50%;transform:rotate(-24deg);pointer-events:none;z-index:3;
+ background:radial-gradient(ellipse,rgba(255,255,255,.75),transparent 70%)}
+button.collection-grade .collection-grade-icon{position:relative;width:51px;height:51px;margin:0;
+ border:1px solid color-mix(in srgb,var(--gc) 68%,#fff3cf);
+ background:
+  radial-gradient(circle at 32% 22%,rgba(255,255,255,.95),rgba(255,255,255,.26) 25%,transparent 44%),
+  radial-gradient(circle at 50% 54%,color-mix(in srgb,var(--gc) 74%,#fff) 0%,var(--gc) 47%,rgba(0,0,0,.76) 100%);
+ box-shadow:inset 0 3px 7px rgba(255,255,255,.5),inset 0 -9px 15px rgba(0,0,0,.64),
+  0 5px 10px rgba(0,0,0,.5),0 0 18px color-mix(in srgb,var(--gc) 52%,transparent)}
+button.collection-grade .collection-grade-icon::before{inset:-6px;
+ border-color:color-mix(in srgb,var(--gc) 62%,rgba(255,243,207,.6))}
+button.collection-grade .collection-grade-icon svg{width:35px;height:35px;
+ filter:drop-shadow(0 2px 3px rgba(0,0,0,.7)) drop-shadow(0 0 5px color-mix(in srgb,var(--gc) 55%,transparent))}
+button.collection-grade.none .cg-medallion{filter:saturate(.42);opacity:.78}
+button.collection-grade.none .collection-grade-icon{filter:grayscale(.45);opacity:.82}
+.collection-grade .cg-name{position:absolute;left:50%;bottom:-7px;z-index:4;
+ transform:translateX(-50%);min-height:19px;padding:1px 9px;
+ font-size:11px;font-weight:900;letter-spacing:.03em;line-height:1.45;color:#2a1c05;
+ background:linear-gradient(180deg,#fff3cf,#e8c97a 46%,#a97e2f);
+ border:1px solid rgba(255,248,220,.9);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 4px rgba(90,58,8,.45),
+  0 4px 9px rgba(0,0,0,.55);white-space:nowrap}
+button.collection-grade.active .cg-name{background:linear-gradient(180deg,#fffbe9,#ffe9b0 46%,#c99b3f)}
+.collection-grade .cg-stats{display:grid;grid-template-columns:1fr 1fr;gap:1px 4px;
+ width:100%;margin-top:8px;padding:3px 5px 2px;border-radius:10px;
+ border:1px solid rgba(255,255,255,.13);
+ background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(0,0,0,.52));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -6px 10px rgba(0,0,0,.42)}
+.collection-grade .cg-stat{display:flex;flex-direction:column;align-items:center;
+ justify-content:flex-start;gap:0;min-width:0;padding:0;margin-top:0;
+ background:none;border:0;box-shadow:none}
+.collection-grade .cg-total{grid-column:1/-1;margin-top:1px;padding-top:1px;
+ border-top:1px solid rgba(255,255,255,.10);text-align:center;
+ font-size:9.5px;font-weight:700;line-height:1.2;color:#93a7c2;
+ font-variant-numeric:tabular-nums;white-space:nowrap}
+.collection-grade .cg-stat+.cg-stat{border-left:0}
+.collection-grade .cg-stat small{font-size:9.5px;font-weight:800;letter-spacing:.02em;
+ line-height:1.15;color:#aebdd2;white-space:nowrap}
+.collection-grade .cg-stat b{font-size:14px;font-weight:850;line-height:1.15;color:#fff;
+ font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 2px 6px rgba(0,0,0,.72)}
+.collection-grade .cg-stat b i{font-size:9.5px;font-weight:650;color:#93a7c2}
+.collection-grade .cg-found.none b{color:#7e90ab}
+.collection-grade .cg-held b{color:#7e90ab}
+.collection-grade .cg-held.has{background:none}
+.collection-grade .cg-held.has small{color:var(--gold)}
+.collection-grade .cg-held.has b{color:var(--gold);text-shadow:0 0 10px rgba(232,201,122,.55)}
+.collection-grade .cg-bar{height:4px;margin-top:1px}
+html[lang="en"] .collection-grade .cg-stat small{font-size:8px;letter-spacing:0}
+html[lang="en"] .collection-grade .cg-stat b{font-size:14px}
+html[lang="en"] .collection-grade .cg-stat b i{font-size:9px}
+.collection-grade-busy{position:absolute;top:6px;right:7px;z-index:5;margin:0;
+ padding:2px 7px;border-radius:999px;font-size:10px;line-height:1.4;
+ background:rgba(3,6,11,.86);border:1px solid rgba(232,201,122,.6)}
+@media(max-width:760px){
+ .collection-grades{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+ button.collection-grade{padding:7px 5px 6px;border-radius:15px}
+ .cg-medallion{width:55px;height:55px}
+ button.collection-grade .collection-grade-icon{width:46px;height:46px}
+ button.collection-grade .collection-grade-icon svg{width:32px;height:32px}
+ .collection-grade .cg-stats{padding:3px 4px 2px}
+}
+@media(max-width:380px){
+ .collection-grades{gap:6px}
+ button.collection-grade{min-height:0;padding:7px 3px 6px;border-radius:14px}
+ .cg-medallion{width:54px;height:54px}
+ button.collection-grade .collection-grade-icon{width:46px;height:46px}
+ button.collection-grade .collection-grade-icon svg{width:32px;height:32px}
+ .collection-grade .cg-name{font-size:10.5px;padding-inline:7px}
+ .collection-grade .cg-stats{padding:3px 2px 2px;gap:1px 2px}
+ .collection-grade .cg-stat{padding:0}
+ .collection-grade .cg-stat small{font-size:9.5px;letter-spacing:.03em}
+ .collection-grade .cg-stat b{font-size:12px}
+ .collection-grade .cg-stat b i{font-size:9.5px}
+}
+@media(prefers-reduced-motion:reduce){
+ button.collection-grade{transition:none}
+ button.collection-grade:hover{transform:none}
+}
+
+/* 모바일 신호 카드: 목록 모드에서도 조준 모드와 같은 2열 카드 유지.
+   목록 전용 1열 규칙(body[data-hunt-mode=list])이 명시도가 높아
+   모바일 2열 규칙을 이기고 있어 여기서 같은 명시도로 되돌린다. */
+@media(max-width:760px){
+ body[data-hunt-mode="aim"] .signals,
+ body[data-hunt-mode="list"] .signals{
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ body[data-hunt-mode] .signals>*:last-child:nth-child(odd){grid-column:auto}
+}
 </style>
 </head>
 <body data-view="hunt">
@@ -14982,9 +15115,9 @@ function collectionSectionHTML(){
   const pctText=(pct>0&&pct<0.1?'<0.1':pct.toFixed(pct<1?2:1))+'%';
   const label=ko?`등급 ${g.grade} 발견 ${fmtNum(g.discovered)} / 전체 ${fmtNum(g.catalog)} (${pctText}) · 보유 ${fmtNum(g.held)} ${active?'필터 해제':'보기'}`
    :`${active?'Clear':'Show'} grade ${g.grade}: found ${fmtNum(g.discovered)} of ${fmtNum(g.catalog)} (${pctText}), held ${fmtNum(g.held)}`;
-  return`<button type="button" class="collection-grade${active?' active':''}${g.discovered?'':' none'}" style="--gc:${gradeColor(g.grade)}" data-collection-grade="${g.grade}" aria-pressed="${active}" aria-label="${esc(label)}" title="${esc(label)}"${S.collectionGradeBusy?' disabled':''}>
-  ${collectionGradeIcon(g.grade)}<span class="cg-name">${esc(t().collectionGrade(g.grade))}</span>
-  <span class="cg-stats"><span class="cg-stat cg-found${g.discovered?'':' none'}"><small>${esc(t().rankFound)}</small><b>${fmtNum(g.discovered)}<i> / ${fmtNum(g.catalog)}</i></b></span><span class="cg-stat cg-held${g.held?' has':''}"><small>${esc(t().rankHeld)}</small><b>${fmtNum(g.held)}</b></span></span>
+  return`<button type="button" class="collection-grade${active?' active':''}${g.discovered?'':' none'}" style="--gc:${gradeColor(g.grade)};--pct:${g.discovered?Math.max(2.5,Math.min(100,pct)):0}" data-collection-grade="${g.grade}" aria-pressed="${active}" aria-label="${esc(label)}" title="${esc(label)}"${S.collectionGradeBusy?' disabled':''}>
+  <span class="cg-medallion">${collectionGradeIcon(g.grade)}<span class="cg-name">${esc(t().collectionGrade(g.grade))}</span></span>
+  <span class="cg-stats"><span class="cg-stat cg-found${g.discovered?'':' none'}"><small>${esc(t().rankFound)}</small><b>${fmtNum(g.discovered)}</b></span><span class="cg-stat cg-held${g.held?' has':''}"><small>${esc(t().rankHeld)}</small><b>${fmtNum(g.held)}</b></span><span class="cg-total">${ko?'전체':'of'} ${fmtNum(g.catalog)}</span></span>
   <span class="cg-bar" aria-hidden="true"><i style="width:${g.discovered?Math.max(6,Math.min(100,pct)):0}%"></i></span>${busy?`<span class="collection-grade-busy">${esc(t().loading)}</span>`:''}</button>`}).join('');
  return mineAccordion('collection',S.lang==='ko'?'도감 · 수집률':'Dex · Collection',
   `${fmtNum(c.discovered)} / ${fmtNum(c.catalog_total)} (${c.discovered_pct}%)`,

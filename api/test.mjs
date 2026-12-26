@@ -2144,6 +2144,14 @@ check('전수 재검토: 클라이언트 계약 (제목/섹터/줌/등급카드/
   assert.ok(index.includes('loginGateHTML'));
   assert.ok(index.includes('collection-grade-icon'));
   assert.ok(index.includes('보관함 등급 카드 입체 전면 개선'));
+  // 도감 메달리온 리뉴얼: 모바일 4열×3행으로 12등급 한눈에, 진행 링·리본 유지
+  assert.ok(index.includes('보관함 도감 메달리온 리뉴얼'));
+  assert.ok(index.includes('class="cg-medallion"'));
+  assert.ok(index.includes('--pct:'));
+  assert.ok(index.includes('.collection-grades{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}'));
+  assert.ok(index.includes('conic-gradient(from -90deg'));
+  // 모바일 목록 모드도 조준 모드와 같은 2열 카드 (1열 리스트 금지)
+  assert.ok(index.includes('body[data-hunt-mode="list"] .signals{\n  grid-template-columns:repeat(2,minmax(0,1fr))'));
   assert.ok(index.includes('histCounts'));
   assert.ok(index.includes('validPriceInput'));
   assert.ok(!index.includes('inputmode="decimal" min="10" step="10" inputmode='));
