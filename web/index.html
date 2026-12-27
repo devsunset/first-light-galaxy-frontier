@@ -8995,6 +8995,78 @@ body:not([data-view="hunt"]) #app>#banner{display:none!important}
 .b5-set-card{display:flex;flex-direction:column;height:100%;gap:6px;padding:14px}
 .b5-set-card .b5-bar{margin:6px 0 12px}
 .b5-set-card .btn{width:100%;margin-top:auto}
+/* 토글 스위치 통일 (설정 접근성·손맛 / 보유만 필터 / 가속 토글, 모바일·데스크톱 공통).
+   예전에는 44px 최소 크기 규칙이 트랙 높이를 44px로 눌러 크고 어색한 타원이 됐고
+   노브가 위쪽에 붙었다. 트랙 52×30, 노브 22px가 상하좌우 3px 여백으로 정확히
+   들어가며, 행 전체가 클릭 영역이라 터치 타깃은 행 높이(52px)가 보장한다. */
+.b5-settings .b5-pref-row input[type="checkbox"],
+#view-catalog .filter-toggle input[type="checkbox"],
+.filter-toggle input[type="checkbox"],
+.toggle input[type="checkbox"],
+.cat-owned input[type="checkbox"]{
+ appearance:none;-webkit-appearance:none;box-sizing:border-box;
+ width:52px;height:30px;min-width:52px;min-height:30px;flex:none;margin:0;
+ position:relative;cursor:pointer;border-radius:999px;
+ border:1px solid rgba(200,216,238,.42);
+ background:linear-gradient(180deg,rgba(16,23,36,.96),rgba(5,8,13,.98));
+ box-shadow:inset 0 2px 7px rgba(0,0,0,.78),inset 0 -1px 0 rgba(255,255,255,.09),
+  0 3px 9px rgba(0,0,0,.42);
+ transition:background .2s ease,border-color .2s ease,box-shadow .2s ease}
+.b5-settings .b5-pref-row input[type="checkbox"]::before,
+#view-catalog .filter-toggle input[type="checkbox"]::before,
+.filter-toggle input[type="checkbox"]::before,
+.toggle input[type="checkbox"]::before,
+.cat-owned input[type="checkbox"]::before{
+ content:"";position:absolute;left:37px;top:50%;width:5px;height:5px;border-radius:50%;
+ transform:translateY(-50%);background:rgba(200,216,238,.4);
+ box-shadow:inset 0 1px 2px rgba(0,0,0,.7);transition:all .2s ease}
+.b5-settings .b5-pref-row input[type="checkbox"]::after,
+#view-catalog .filter-toggle input[type="checkbox"]::after,
+.filter-toggle input[type="checkbox"]::after,
+.toggle input[type="checkbox"]::after,
+.cat-owned input[type="checkbox"]::after{
+ content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;
+ background:radial-gradient(circle at 34% 28%,#ffffff,#c3d2e4 42%,#7d8ea3 74%,#4c5b70);
+ border:1px solid rgba(255,255,255,.5);
+ box-shadow:0 3px 7px rgba(0,0,0,.62),inset 0 1px 1px rgba(255,255,255,.9),
+  inset 0 -3px 5px rgba(20,30,46,.45);
+ transition:transform .2s cubic-bezier(.3,.9,.3,1.15),background .2s ease}
+.b5-settings .b5-pref-row input[type="checkbox"]:checked,
+#view-catalog .filter-toggle input[type="checkbox"]:checked,
+.filter-toggle input[type="checkbox"]:checked,
+.toggle input[type="checkbox"]:checked,
+.cat-owned input[type="checkbox"]:checked{
+ border-color:rgba(255,240,205,.9);
+ background:linear-gradient(180deg,var(--accent-hi,#ffe9bb),var(--accent,#dcbd85) 58%,#b98f45);
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.75),inset 0 -2px 5px rgba(105,72,14,.5),
+  0 4px 14px rgba(var(--accent-rgb,220,189,133),.42)}
+.b5-settings .b5-pref-row input[type="checkbox"]:checked::before,
+#view-catalog .filter-toggle input[type="checkbox"]:checked::before,
+.filter-toggle input[type="checkbox"]:checked::before,
+.toggle input[type="checkbox"]:checked::before,
+.cat-owned input[type="checkbox"]:checked::before{
+ left:9px;background:rgba(74,50,8,.55);box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+.b5-settings .b5-pref-row input[type="checkbox"]:checked::after,
+#view-catalog .filter-toggle input[type="checkbox"]:checked::after,
+.filter-toggle input[type="checkbox"]:checked::after,
+.toggle input[type="checkbox"]:checked::after,
+.cat-owned input[type="checkbox"]:checked::after{
+ transform:translateX(22px);
+ background:radial-gradient(circle at 34% 28%,#fffdf4,#ffeec2 45%,#dcb96f 78%,#9a742f);
+ border-color:rgba(255,248,225,.95)}
+.b5-settings .b5-pref-row input[type="checkbox"]:focus-visible,
+#view-catalog .filter-toggle input[type="checkbox"]:focus-visible,
+.filter-toggle input[type="checkbox"]:focus-visible,
+.toggle input[type="checkbox"]:focus-visible,
+.cat-owned input[type="checkbox"]:focus-visible{
+ outline:2px solid var(--accent,#dcbd85);outline-offset:3px}
+.b5-settings .b5-pref-row input[type="checkbox"]:active::after,
+.filter-toggle input[type="checkbox"]:active::after,
+.toggle input[type="checkbox"]:active::after{filter:brightness(1.12)}
+@media(prefers-reduced-motion:reduce){
+ .b5-settings .b5-pref-row input[type="checkbox"]::after,
+ .filter-toggle input[type="checkbox"]::after,
+ .toggle input[type="checkbox"]::after{transition:none}}
 </style>
 
 </head>

@@ -3141,4 +3141,20 @@ check('최종 베타 QA: 서버 결함 수정 위치·순서', () => {
   console.log('ok - 수집 세트 보상 버튼 간격·하단 정렬');
 }
 
+// 토글 스위치 통일 (fl-v72, 모바일·데스크톱 공통)
+{
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 44px 최소 크기 규칙에 눌려 타원이 되지 않게 트랙 크기를 명시한다
+  assert.ok(html.includes('.b5-settings .b5-pref-row input[type="checkbox"],'));
+  assert.ok(html.includes('width:52px;height:30px;min-width:52px;min-height:30px;flex:none;margin:0;'));
+  // 노브 22px, 상하좌우 3px 여백, 켜짐 시 22px 이동해 반대쪽에 정확히 들어간다
+  assert.ok(html.includes('content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;'));
+  assert.ok(html.includes('transform:translateX(22px);'));
+  // 다른 토글 사용처(보유만 필터·가속 토글)도 같은 디자인
+  assert.ok(html.includes('#view-catalog .filter-toggle input[type="checkbox"],'));
+  assert.ok(html.includes('.toggle input[type="checkbox"],'));
+  passed++;
+  console.log('ok - 토글 스위치 통일 디자인');
+}
+
 console.log(`${passed} checks passed`);
