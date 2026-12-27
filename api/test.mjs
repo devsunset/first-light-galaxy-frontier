@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import {
   durationHours, softCapHours, windowHours, propellantCost, routeFactor,
   voyageBaseSec, voyageDurationSec, rollVoyageEvent, VOYAGE_MIN_SEC, VOYAGE_MAX_SEC,
-  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL, stationListQuery, stationSupply, stationRepair, STATION_MAX_COUNT, stationBuildCost, pickActiveStation, stationSelectQueries, angularSeparationDeg, stationProximityFactor, stationProximityCutPct, isTestAccountEmail, testNameSuffix, sameWorldSql, isTestEmailSql, testAccountCleanupQueries, cleanupStaleTestAccounts, shouldRunTestCleanup, TEST_ACCOUNT_INACTIVE_MINUTES, TEST_ACCOUNT_ACTIVITY_TOUCH_MINUTES, TEST_ACCOUNT_CLEANUP_MAX_BATCHES, leaderboardScopeSql, testSessionMarketScope,
+  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL, stationListQuery, stationSupply, stationRepair, STATION_MAX_COUNT, stationBuildCost, pickActiveStation, stationSelectQueries, stationRegionArg, stationRegionOf, bodyRegionOf, angularSeparationDeg, stationProximityFactor, stationProximityCutPct, isTestAccountEmail, testNameSuffix, sameWorldSql, isTestEmailSql, testAccountCleanupQueries, cleanupStaleTestAccounts, shouldRunTestCleanup, TEST_ACCOUNT_INACTIVE_MINUTES, TEST_ACCOUNT_ACTIVITY_TOUCH_MINUTES, TEST_ACCOUNT_CLEANUP_MAX_BATCHES, leaderboardScopeSql, testSessionMarketScope,
   validateNoteInput, NOTE_MAX_LENGTH, NOTE_DAILY_SEND, NOTE_DAILY_RECEIVE,
   divisionForScore, guildGoalState, collectionSetState, setBonusForEquipped, voyageRiskLabel, streakMilestone,
   decideArrivals, rewardFor, hashPassword, verifyPassword, signJwt, verifyJwt,
@@ -1473,12 +1473,42 @@ check('station select deactivates before activating (one-active unique index)', 
   assert.match(qs[0].query, /pg_advisory_xact_lock/);
   assert.match(qs[1].query, /SET is_active = false/);
   assert.match(qs[1].query, /id <> \$2 AND is_active/);
-  assert.match(qs[1].query, /EXISTS \(SELECT 1 FROM space_stations/);
+  // 같은 영역 활성만 끈다: 다른 영역 선택이 서로를 끄지 않는다
+  assert.match(qs[1].query, /region = \(SELECT region FROM space_stations/);
   assert.match(qs[2].query, /SET is_active = true/);
   assert.match(qs[2].query, /id = \$2/);
   assert.deepEqual(qs.map(q => q.params), [['station-select:user-1'], ['user-1', 'station-2'], ['user-1', 'station-2']]);
   // 한 문장에서 뒤집는 옛 방식은 유일 인덱스에 걸리므로 금지한다.
   for (const q of qs) assert.doesNotMatch(q.query, /is_active = \(id =/);
+});
+check('stations are per-region: region arg, legacy default, body region', () => {
+  assert.equal(stationRegionArg(undefined), null);
+  assert.equal(stationRegionArg('solar'), 'solar');
+  assert.equal(stationRegionArg('cosmic'), 'cosmic');
+  assert.throws(() => stationRegionArg('mars'), e => e.status === 400 && e.code === 'bad_region');
+  assert.throws(() => stationRegionArg(3), e => e.status === 400);
+  // 영역 도입 전 정거장은 은하수로 이전된 것으로 본다
+  assert.equal(stationRegionOf(undefined), 'milkyway');
+  assert.equal(stationRegionOf('bogus'), 'milkyway');
+  assert.equal(stationRegionOf('galaxies'), 'galaxies');
+  // 천체 영역: raw.region 우선, 없으면 섹터 센티넬, 섹터 1~99는 은하수
+  assert.equal(bodyRegionOf(100, null), 'solar');
+  assert.equal(bodyRegionOf(101, null), 'galaxies');
+  assert.equal(bodyRegionOf(102, null), 'cosmic');
+  assert.equal(bodyRegionOf(103, null), 'milkyway');
+  assert.equal(bodyRegionOf(7, null), 'milkyway');
+  assert.equal(bodyRegionOf(7, { region: 'solar' }), 'solar');
+  assert.equal(bodyRegionOf(null, '{"region":"cosmic"}'), 'cosmic');
+  // 목록 쿼리 영역 필터: 파라미터 순서가 스코프와 겹치지 않는다
+  const q = stationListQuery('', 'level', '', false, null, 'solar');
+  assert.match(q.text, /st\.region = \$3/);
+  assert.deepEqual(q.params, [null, null, 'solar']);
+  const qt = stationListQuery('', 'level', '', true, 'user-1', 'cosmic');
+  assert.match(qt.text, /st\.owner_id = \$3/);
+  assert.match(qt.text, /st\.region = \$4/);
+  assert.deepEqual(qt.params, [null, null, 'user-1', 'cosmic']);
+  assert.throws(() => stationListQuery('', 'level', '', false, null, 'mars'),
+    e => e.status === 400);
 });
 check('multiple stations: active station is picked, else highest level', () => {
   const list = [{ id: 'a', level: 5, is_active: false }, { id: 'b', level: 1, is_active: true }];
@@ -2626,7 +2656,8 @@ check('조준경 크기·정거장 고정 좌표: 팝인 없이 흘러 들어온
   assert.ok(html.includes('grid-template-columns:72px minmax(0,1fr) auto'));
   assert.ok(html.includes('#view-hunt .scope-tele-art{width:72px;height:70px;min-height:0}'));
   // 조준경은 사각 패널이 아니라 원형이다 (전체화면만 사각 시야)
-  assert.ok(html.includes('aspect-ratio:1/1;margin-block:0;border-radius:50%;overflow:visible'));
+  assert.ok(html.includes('aspect-ratio:1/1;margin-block:-6px 20px;border-radius:50%;overflow:visible'));
+  // 림(-14px)이 에너지 바와 겹치지 않고 상·하 시각 간격이 같다 (390 실측 12px/12px)
   assert.ok(html.includes('#view-hunt .scope-wrap:not(.in-full) #scope{border-radius:50%}'));
   assert.ok(!html.includes('#view-hunt .scope-wrap:not(.in-full) #scope{border-radius:26px}'));
   assert.ok(html.includes('rect:!!scope.full};'));

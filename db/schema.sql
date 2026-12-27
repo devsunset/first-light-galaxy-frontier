@@ -1746,13 +1746,18 @@ UPDATE rocket_variants SET race_speed_factor = 1.418, nominal_factor = 1.418 WHE
 -- 망원경 유일 지배 해소: 같은 가격 2등급에 전 수치 열세였던 1등급 가격 인하
 UPDATE telescope_defs SET craft_credits = 480, craft_shards = 48 WHERE id = 'scope_eye_ultra';
 
--- 우주정거장: 유저당 최대 5개, 단계 1~5, 공개 목록, 선택한 정거장에서 발사 시 항행 단축
+-- 우주정거장: 유저당 최대 6곳, 단계 1~5, 공개 목록, 선택한 정거장에서 발사 시 항행 단축.
+-- 정거장은 탐사 영역(태양계·은하수·외부 은하·거대구조)별로 건설·표시되며,
+-- 같은 영역 정거장에서만 그 영역 천체를 발사할 수 있다. 영역 도입 전
+-- 정거장은 천구 좌표(RA/DEC) 기준이던 은하수 영역으로 이전한다.
 CREATE TABLE IF NOT EXISTS space_stations (
   id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   owner_id    uuid NOT NULL REFERENCES profiles(id),
   name        text NOT NULL,
   motto       text NOT NULL DEFAULT '',
   level       int NOT NULL DEFAULT 1 CHECK (level BETWEEN 1 AND 5),
+  region      text NOT NULL DEFAULT 'milkyway'
+              CHECK (region IN ('solar','milkyway','galaxies','cosmic')),
   orbit_ra    numeric NOT NULL DEFAULT 0,
   orbit_dec   numeric NOT NULL DEFAULT 0,
   launches    int NOT NULL DEFAULT 0,
@@ -1763,9 +1768,22 @@ CREATE TABLE IF NOT EXISTS space_stations (
 -- 기존 라이브 DB 마이그레이션: 유저당 1개 제한 해제 + 선택(활성) 정거장 컬럼
 ALTER TABLE space_stations DROP CONSTRAINT IF EXISTS space_stations_owner_id_key;
 ALTER TABLE space_stations ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT false;
+ALTER TABLE space_stations ADD COLUMN IF NOT EXISTS region text NOT NULL DEFAULT 'milkyway';
+UPDATE space_stations SET region = 'milkyway'
+  WHERE region NOT IN ('solar','milkyway','galaxies','cosmic');
+DO $$ BEGIN
+  ALTER TABLE space_stations ADD CONSTRAINT space_stations_region_check
+    CHECK (region IN ('solar','milkyway','galaxies','cosmic'));
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 CREATE INDEX IF NOT EXISTS space_stations_owner_idx ON space_stations (owner_id, created_at ASC);
-CREATE UNIQUE INDEX IF NOT EXISTS space_stations_one_active_key
-  ON space_stations (owner_id) WHERE is_active;
+CREATE INDEX IF NOT EXISTS space_stations_owner_region_idx
+  ON space_stations (owner_id, region, created_at ASC);
+CREATE INDEX IF NOT EXISTS space_stations_region_level_idx
+  ON space_stations (region, level DESC, created_at ASC);
+-- 활성(선택) 정거장은 영역마다 한 곳씩: 다른 영역 선택이 서로를 끄지 않는다
+DROP INDEX IF EXISTS space_stations_one_active_key;
+CREATE UNIQUE INDEX IF NOT EXISTS space_stations_one_active_region_key
+  ON space_stations (owner_id, region) WHERE is_active;
 -- 이름 유일성은 아래 세계 분리 섹션에서 실월드만 적용한다 (테스트 동명 허용)
 CREATE INDEX IF NOT EXISTS space_stations_level_idx ON space_stations (level DESC, created_at ASC);
 

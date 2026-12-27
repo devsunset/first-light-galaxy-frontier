@@ -726,6 +726,33 @@ export const EXPLORE_REGIONS = {
 export function exploreRegion(regionId) {
   return EXPLORE_REGIONS[regionId] || null;
 }
+/** 정거장 영역 인자: 생략하면 null(전체/기본), 잘못된 값은 400으로 거부한다. */
+export function stationRegionArg(raw) {
+  if (raw === undefined || raw === null || raw === '') return null;
+  if (typeof raw !== 'string' || !EXPLORE_REGIONS[raw]) {
+    throw new HttpError(400, 'bad_region',
+      'region은 solar·milkyway·galaxies·cosmic 중 하나여야 합니다.');
+  }
+  return raw;
+}
+/** 저장된 정거장 영역 정규화: 영역 도입 전 행·알 수 없는 값은 은하수로 본다. */
+export function stationRegionOf(raw) {
+  return EXPLORE_REGIONS[raw] ? raw : 'milkyway';
+}
+/**
+ * 천체가 속한 탐사 영역. raw_json.region이 우선이고, 없으면 섹터 센티넬
+ * (100 태양계·101 외부 은하·102 거대구조)로, 그 외(섹터 1~99·103)는
+ * 은하수로 판정한다. 정거장 발사는 같은 영역끼리만 허용한다.
+ */
+export function bodyRegionOf(sectorId, rawJson) {
+  const raw = parseJsonObject(rawJson);
+  if (EXPLORE_REGIONS[raw.region]) return raw.region;
+  const sec = int(sectorId);
+  if (sec === EXPLORE_REGIONS.solar.sector) return 'solar';
+  if (sec === EXPLORE_REGIONS.galaxies.sector) return 'galaxies';
+  if (sec === EXPLORE_REGIONS.cosmic.sector) return 'cosmic';
+  return 'milkyway';
+}
 /** 영역 해금 판정: 누적 발견 + 장착 망원경 등급을 모두 만족해야 한다. */
 export function regionUnlocked(regionId, discoveries, telescopeTier) {
   const r = exploreRegion(regionId);
@@ -5192,6 +5219,7 @@ async function handleLaunch(request, env) {
 
   const rows = await sql(env,
     `SELECT b.id, b.name, b.distance_ly, b.rarity_tier, b.rarity_score, b.ra, b.dec, b.world_is_test,
+            b.sector_id, b.raw_json,
             d.discoverer_id, d.window_ends_at,
             c.owner_id, c.status AS claim_status, c.nickname
      FROM celestial_bodies b
@@ -5263,13 +5291,20 @@ async function handleLaunch(request, env) {
   let station = null;
   if (launchSite === 'station') {
     const st = await sql(env,
-      `SELECT id, name, level, orbit_ra, orbit_dec FROM space_stations
+      `SELECT id, name, level, region, orbit_ra, orbit_dec FROM space_stations
        WHERE owner_id = $1 AND id = $2`,
       [user.id, launchStationId]);
     if (!st.length) {
       throw new HttpError(404, 'station_not_found', '정거장을 찾을 수 없습니다.');
     }
     station = st[0];
+    // 정거장은 건설한 영역 안에서만 발사 거점이 된다. 다른 영역 정거장의
+    // 단축·근접 보너스가 섞이지 않게 서버에서 막는다.
+    const planetRegion = bodyRegionOf(planet.sector_id, planet.raw_json);
+    if (stationRegionOf(station.region) !== planetRegion) {
+      throw new HttpError(409, 'station_region_mismatch',
+        `${EXPLORE_REGIONS[planetRegion].name_ko} 천체는 ${EXPLORE_REGIONS[planetRegion].name_ko}에 건설한 정거장에서만 발사할 수 있습니다. 선택한 정거장은 ${EXPLORE_REGIONS[stationRegionOf(station.region)].name_ko} 영역입니다.`);
+    }
   }
   const stationSeparationDeg = station
     ? angularSeparationDeg(station.orbit_ra, station.orbit_dec, planet.ra, planet.dec)
@@ -5467,6 +5502,7 @@ async function handleLaunch(request, env) {
       rank: null, rivals_enroute: 0, discoverer_bonus: discovererBonus > 1,
       voyage_event: voyage.event, launch_site: launchSite,
       station: station ? { id: station.id, name: station.name, level: station.level,
+        region: stationRegionOf(station.region),
         speed_factor: stationFactor,
         base_speed_factor: stationSpeedFactor(station.level),
         time_cut_pct: Math.round((1 - 1 / stationFactor) * 100),
@@ -5656,6 +5692,7 @@ async function handleLaunch(request, env) {
     voyage_event: voyage.event,
     launch_site: launchSite,
     station: station ? { id: station.id, name: station.name, level: station.level,
+        region: stationRegionOf(station.region),
       speed_factor: stationFactor,
       base_speed_factor: stationSpeedFactor(station.level),
       time_cut_pct: Math.round((1 - 1 / stationFactor) * 100),
@@ -10473,7 +10510,7 @@ const GUILD_WEEKLY_SCORE_SQL = `
 function stationOut(r, myId) {
   const level = int(r.level) || 1;
   return {
-    id: r.id, name: r.name, motto: r.motto, level,
+    id: r.id, name: r.name, motto: r.motto, level, region: stationRegionOf(r.region),
     owner_id: r.owner_id, owner_name: r.owner_name ?? null,
     orbit_ra: num(r.orbit_ra), orbit_dec: num(r.orbit_dec),
     launches: int(r.launches) ?? 0,
@@ -10489,7 +10526,7 @@ const STATION_SELECT = `SELECT st.*, p.name AS owner_name
   FROM space_stations st JOIN profiles p ON p.id = st.owner_id`;
 
 /** 정거장 공개 목록 조회 조건: 이름·소개 검색, 단계 필터, 단계/최신/발사순 정렬 */
-export function stationListQuery(qRaw, sortRaw, levelRaw, isTest = false, viewerId = null) {
+export function stationListQuery(qRaw, sortRaw, levelRaw, isTest = false, viewerId = null, regionRaw = null) {
   const q = graphemeSlice(String(qRaw || '').trim(), 40);
   const like = q ? `%${q.replace(/[%_\\]/g, '\\$&')}%` : null;
   if (sortRaw !== null && sortRaw !== undefined && sortRaw !== ''
@@ -10509,24 +10546,33 @@ export function stationListQuery(qRaw, sortRaw, levelRaw, isTest = false, viewer
     : 'st.level DESC, st.launches DESC, st.created_at ASC';
   // 테스트 세션 격리: 공개 목록에도 내 정거장만 보여 다른 체험자
   // 정거장이 쌓여 보이지 않게 한다. 실월드·게스트는 공개 목록 그대로.
+  const region = stationRegionArg(regionRaw);
   const scoped = isTest && !!viewerId;
+  const params = [like, level];
+  let scopeSql = '';
+  if (scoped) { params.push(viewerId); scopeSql = `AND st.owner_id = $${params.length}`; }
+  let regionSql = '';
+  if (region) { params.push(region); regionSql = `AND st.region = $${params.length}`; }
   return {
     text: `${STATION_SELECT}
        WHERE ($1::text IS NULL OR st.name ILIKE $1 OR st.motto ILIKE $1)
          AND ($2::int IS NULL OR st.level = $2)
          AND st.world_is_test = ${isTest ? 'true' : 'false'}
-         ${scoped ? 'AND st.owner_id = $3' : ''}
+         ${scopeSql}
+         ${regionSql}
        ORDER BY ${sort} LIMIT 100`,
-    params: scoped ? [like, level, viewerId] : [like, level],
+    params,
   };
 }
 
 /** GET /api/stations?q=&sort=level|recent|launches&level=1..5 — 공개 목록 + 내 정거장 */
 async function handleStations(request, env, url) {
   const user = await optionalUser(request, env);
+  const region = stationRegionArg(url.searchParams.get('region'));
   const query = stationListQuery(url.searchParams.get('q'),
-    url.searchParams.get('sort'), url.searchParams.get('level'), isTestUser(user), user?.id ?? null);
-  let list = [], mine = null, mineStations = [], wallet = null;
+    url.searchParams.get('sort'), url.searchParams.get('level'), isTestUser(user), user?.id ?? null, region);
+  let list = [], mine = null, mineStations = [], wallet = null, mineTotal = 0;
+  const mineRegionCounts = { solar: 0, milkyway: 0, galaxies: 0, cosmic: 0 };
   try {
     list = await sql(env, query.text, query.params);
     if (user) {
@@ -10545,7 +10591,12 @@ async function handleStations(request, env, url) {
           params: [user.id] },
       ]);
       const claimedKeys = new Set(sup.map(r => r.idempotency_key));
-      mineStations = m.map(r => stationOut(r, user.id));
+      const allMine = m.map(r => stationOut(r, user.id));
+      mineTotal = allMine.length;
+      for (const st of allMine) mineRegionCounts[st.region] += 1;
+      // 영역을 지정하면 내 정거장도 그 영역만 돌려준다 (조준·목록·발사 선택 공통).
+      // 전체 보유 수·건설 비용은 영역과 무관하게 최대 6곳 기준으로 계산한다.
+      mineStations = region ? allMine.filter(st => st.region === region) : allMine;
       for (const st of mineStations) st.services = {
         supply: { ...stationSupply(st.level),
           claimed_today: claimedKeys.has(`station_supply:${st.id}:${today}`) },
@@ -10562,6 +10613,7 @@ async function handleStations(request, env, url) {
     if (!/space_stations/.test(String(e.message || ''))) throw e;
     // 스키마 적용 전: 빈 목록으로 정직하게 응답
     return json({ stations: [], mine: null, mine_stations: [], wallet: null,
+      region, mine_count: 0, mine_total_count: 0, mine_region_counts: mineRegionCounts,
       build_cost: stationBuildCost(0), max_level: STATION_MAX_LEVEL,
       max_stations: STATION_MAX_COUNT, schema_pending: true });
   }
@@ -10569,10 +10621,13 @@ async function handleStations(request, env, url) {
     stations: list.map(r => stationOut(r, user?.id)),
     mine, mine_stations: mineStations,
     active_station_id: mine?.id ?? null,
+    region,
     mine_count: mineStations.length,
-    can_build: !!user && mineStations.length < STATION_MAX_COUNT,
+    mine_total_count: mineTotal,
+    mine_region_counts: mineRegionCounts,
+    can_build: !!user && mineTotal < STATION_MAX_COUNT,
     wallet,
-    build_cost: stationBuildCost(mineStations.length),
+    build_cost: stationBuildCost(mineTotal),
     max_level: STATION_MAX_LEVEL, max_stations: STATION_MAX_COUNT,
     levels: [1, 2, 3, 4, 5].map(lv => ({ level: lv,
       speed_factor: stationSpeedFactor(lv), time_cut_pct: stationTimeCutPct(lv),
@@ -10602,12 +10657,24 @@ export function stationIdArg(body) {
 /** 내 정거장 한 곳: station_id가 있으면 그곳, 없으면 선택(활성)·최고 단계 순 */
 async function myStationRow(env, userId, body) {
   const stationId = stationIdArg(body && typeof body === 'object' ? body : {});
+  const region = stationRegionArg(body && typeof body === 'object' ? body.region : undefined);
   const rows = await sql(env,
-    `SELECT id, name, level, is_active FROM space_stations
+    `SELECT id, name, level, region, is_active FROM space_stations
      WHERE owner_id = $1 AND ($2::uuid IS NULL OR id = $2)
+       AND ($3::text IS NULL OR region = $3)
      ORDER BY is_active DESC, level DESC, created_at ASC LIMIT 1`,
-    [userId, stationId]);
+    [userId, stationId, region]);
   if (stationId && !rows.length) {
+    // 다른 영역 정거장을 지정한 경우와 없는 경우를 구분해 알린다
+    if (region) {
+      const any = await sql(env,
+        `SELECT region FROM space_stations WHERE owner_id = $1 AND id = $2`,
+        [userId, stationId]);
+      if (any.length) {
+        throw new HttpError(409, 'station_region_mismatch',
+          `선택한 정거장은 ${EXPLORE_REGIONS[stationRegionOf(any[0].region)].name_ko} 영역입니다. ${EXPLORE_REGIONS[region].name_ko} 영역 정거장을 선택해 주세요.`);
+      }
+    }
     throw new HttpError(404, 'station_not_found', '정거장을 찾을 수 없습니다.');
   }
   return rows[0] || null;
@@ -10620,6 +10687,22 @@ async function handleStationBuild(request, env) {
   const body = await readJson(request);
   const v = validateStationInput(body);
   if (!v.ok) throw new HttpError(400, 'bad_station', v.error);
+  // 건설 영역: 생략하면 은하수(기존 클라이언트 하위호환), 잘못된 값은 거부.
+  // 아직 해금되지 않은 영역에는 건설할 수 없다 (탐사 영역 해금과 같은 기준).
+  const region = stationRegionArg(body.region) || 'milkyway';
+  {
+    const telescope = await equippedTelescope(env, user.id);
+    const dc = await sql(env,
+      `SELECT (SELECT count(*)::int FROM discoveries WHERE discoverer_id = $1)
+            + (SELECT count(DISTINCT ref_id)::int FROM ledger
+               WHERE user_id = $1 AND reason = 'test_discover') AS n`, [user.id]);
+    const discoveries = dc[0]?.n ?? 0;
+    if (!regionUnlocked(region, discoveries, telescope.tier)) {
+      const r = EXPLORE_REGIONS[region];
+      throw new HttpError(403, 'region_locked',
+        `${r.name_ko} 영역은 누적 발견 ${r.unlockDiscoveries}회와 T${r.unlockTier} 이상 망원경이 필요합니다. (현재 발견 ${discoveries}회 · T${telescope.tier})`);
+    }
+  }
   const clientBuildKey = optionalIdempotencyKey(body);
   const buildKey = clientBuildKey
     ? `station-build:${user.id}:${clientBuildKey}` : null;
@@ -10629,12 +10712,13 @@ async function handleStationBuild(request, env) {
     if (prev.length) {
       const payload = parseJsonObject(prev[0].payload);
       if (payload.station_id) {
-        if (payload.name && payload.name !== v.name) {
+        if ((payload.name && payload.name !== v.name)
+            || (payload.region && payload.region !== region)) {
           throw new HttpError(409, 'idempotency_key_reused',
             '이미 다른 건설에 사용된 요청입니다. 다시 시도해 주세요.');
         }
         return json({ ok: true, duplicate: true, station_id: payload.station_id,
-          name: payload.name || v.name, level: 1 });
+          name: payload.name || v.name, level: 1, region: payload.region || region });
       }
     }
   }
@@ -10664,8 +10748,10 @@ async function handleStationBuild(request, env) {
              SELECT 1 FROM reward_grants WHERE idempotency_key = $11))
          RETURNING user_id
        ), st AS (
-         INSERT INTO space_stations (owner_id, name, motto, level, orbit_ra, orbit_dec, is_active, world_is_test)
-         SELECT $1, $2, $3, 1, $7, $8, ($9 = 0), $10 FROM paid
+         INSERT INTO space_stations (owner_id, name, motto, level, region, orbit_ra, orbit_dec, is_active, world_is_test)
+         SELECT $1, $2, $3, 1, $12, $7, $8,
+                NOT EXISTS (SELECT 1 FROM space_stations
+                            WHERE owner_id = $1 AND region = $12), $10 FROM paid
          RETURNING id
        ), led AS (
          INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
@@ -10677,7 +10763,7 @@ async function handleStationBuild(request, env) {
        ), grant_row AS (
          INSERT INTO reward_grants (user_id, source, payload, idempotency_key, applied_at)
          SELECT $1, 'station_build',
-                jsonb_build_object('station_id',(SELECT id::text FROM st),'name',$2),
+                jsonb_build_object('station_id',(SELECT id::text FROM st),'name',$2,'region',$12),
                 $11, now()
          FROM st WHERE $11::text IS NOT NULL
          ON CONFLICT (idempotency_key) DO NOTHING RETURNING id
@@ -10686,7 +10772,7 @@ async function handleStationBuild(request, env) {
               CASE WHEN (SELECT id FROM st) IS NULL
                    THEN fl_fail('station_build_failed') ELSE 1 END AS ok`,
       [user.id, stationName, v.motto, cost.credits, cost.data_shards, cost.propellant, ra, dec,
-       existing, isTestUser(user), buildKey]);
+       existing, isTestUser(user), buildKey, region]);
   } catch (e) {
     // 병렬 같은 키: 먼저 끝난 건설 결과를 중복 응답으로 돌려준다
     if (buildKey && (e.pgCode === '23505' || e.pgCode === '22P02')) {
@@ -10695,7 +10781,7 @@ async function handleStationBuild(request, env) {
       const payload = prev.length ? parseJsonObject(prev[0].payload) : null;
       if (payload?.station_id) {
         return json({ ok: true, duplicate: true, station_id: payload.station_id,
-          name: payload.name || v.name, level: 1 });
+          name: payload.name || v.name, level: 1, region: payload.region || region });
       }
     }
     if (e.pgCode === '23505' && isTestUser(user) && attempt === 0) {
@@ -10718,7 +10804,7 @@ async function handleStationBuild(request, env) {
       `정거장 건설에는 크레딧 ${cost.credits.toLocaleString()}, 데이터 조각 ${cost.data_shards}, 추진제 ${cost.propellant}가 필요합니다.`);
   }
   }
-  return json({ ok: true, station_id: rows[0].id, name: stationName, level: 1,
+  return json({ ok: true, station_id: rows[0].id, name: stationName, level: 1, region,
     station_count: existing + 1, max_stations: STATION_MAX_COUNT,
     next_build_cost: existing + 1 < STATION_MAX_COUNT
       ? stationBuildCost(existing + 1) : null }, 201);
@@ -10893,7 +10979,8 @@ async function handleStationRepair(request, env) {
               propellant: int(rows[0].propellant) } });
 }
 
-/** 정거장 선택 쿼리: 기존 활성을 먼저 끄고 대상을 켠다 (한 트랜잭션, 순서 보장).
+/** 정거장 선택 쿼리: 같은 영역의 기존 활성을 먼저 끄고 대상을 켠다 (한 트랜잭션, 순서 보장).
+ *  다른 영역 활성 정거장은 건드리지 않는다 (영역마다 선택이 따로 유지된다).
  *  한 UPDATE로 is_active를 뒤집으면 행 처리 순서에 따라 활성 정거장이 순간
  *  2곳이 되어 space_stations_one_active_key 유일 인덱스에 걸려 500이 난다. */
 export function stationSelectQueries(userId, stationId) {
@@ -10902,12 +10989,12 @@ export function stationSelectQueries(userId, stationId) {
       params: ['station-select:' + userId] },
     { query: `UPDATE space_stations SET is_active = false, updated_at = now()
               WHERE owner_id = $1 AND id <> $2 AND is_active
-                AND EXISTS (SELECT 1 FROM space_stations
-                            WHERE id = $2 AND owner_id = $1)`,
+                AND region = (SELECT region FROM space_stations
+                              WHERE id = $2 AND owner_id = $1)`,
       params: [userId, stationId] },
     { query: `UPDATE space_stations SET is_active = true, updated_at = now()
               WHERE owner_id = $1 AND id = $2
-              RETURNING id, name, level`,
+              RETURNING id, name, level, region`,
       params: [userId, stationId] },
   ];
 }
@@ -10921,11 +11008,22 @@ async function handleStationSelect(request, env) {
   if (!stationId) {
     throw new HttpError(400, 'bad_station_id', '정거장을 선택해 주세요.');
   }
+  const region = stationRegionArg(body.region);
+  if (region) {
+    const cur = await sql(env,
+      `SELECT region FROM space_stations WHERE owner_id = $1 AND id = $2`,
+      [user.id, stationId]);
+    if (cur.length && stationRegionOf(cur[0].region) !== region) {
+      throw new HttpError(409, 'station_region_mismatch',
+        `선택한 정거장은 ${EXPLORE_REGIONS[stationRegionOf(cur[0].region)].name_ko} 영역입니다. ${EXPLORE_REGIONS[region].name_ko} 영역 정거장을 선택해 주세요.`);
+    }
+  }
   const batch = await sqlBatch(env, stationSelectQueries(user.id, stationId));
   const rows = batch[batch.length - 1];
   if (!rows.length) throw new HttpError(404, 'no_station', '우주정거장이 없습니다.');
   const level = int(rows[0].level) || 1;
   return json({ ok: true, station_id: rows[0].id, name: rows[0].name, level,
+    region: stationRegionOf(rows[0].region),
     speed_factor: stationSpeedFactor(level),
     time_cut_pct: stationTimeCutPct(level) });
 }
