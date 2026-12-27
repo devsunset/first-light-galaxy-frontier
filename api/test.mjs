@@ -2783,4 +2783,17 @@ check('천체 종류별 아트: 성운은 구체가 아니고 모든 화면이 �
   assert.ok(html.includes('type_ko:flightMission.type_ko'));
 });
 
+check('탐사단 공동 목표: 단계별 행·버튼 한 줄·열 정렬', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 3열 카드 그리드 제거, 단계별 행 사용
+  assert.ok(!html.includes('.guild-goal .b5-grid'));
+  assert.ok(html.includes('class="gg-list"') && html.includes('class="gg-row'));
+  // 보상 칩 단위 줄바꿈 + 버튼 고정 폭 한 줄
+  assert.ok(html.includes('b5RewardChips') && html.includes('class="gg-chip"'));
+  assert.ok(html.includes('.gg-action .btn{width:118px;height:48px;min-height:48px;padding:0 6px;'));
+  assert.ok(html.includes('white-space:nowrap}'));
+  // 진행 중 단계도 같은 열에 상태 버튼 표시 (빈 공간 방지)
+  assert.ok(html.includes("b5t('진행 중','In progress')"));
+});
+
 console.log(`${passed} checks passed`);

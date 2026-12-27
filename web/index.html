@@ -6504,9 +6504,32 @@ button.collection-grade.active .cg-stats{border-color:rgba(232,201,122,.5)}
 #view-guild .b5-panel>h3{margin:0;padding:16px 14px;font-size:17px}
 #view-guild .guild-goal summary{list-style:none;cursor:pointer}
 #view-guild .guild-goal summary::-webkit-details-marker{display:none}
-#view-guild .guild-goal .b5-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 12px 11px}
-#view-guild .guild-goal .b5-stat{padding:10px;min-width:0;font-size:13px;line-height:1.5}
-#view-guild .guild-goal .b5-stat b{font-size:16px;margin-bottom:4px}
+#view-guild .guild-goal .gg-list{display:flex;flex-direction:column;gap:8px;padding:0 12px 12px}
+#view-guild .guild-goal .gg-row{display:grid;grid-template-columns:56px minmax(0,1fr) 118px;
+ grid-template-areas:"tier counts action" "reward reward reward" "bar bar bar";
+ column-gap:10px;row-gap:8px;align-items:center;padding:10px 12px;border-radius:14px;
+ border:1px solid rgba(255,255,255,.12);
+ background:linear-gradient(160deg,rgba(34,47,68,.42),rgba(7,11,18,.72))}
+#view-guild .guild-goal .gg-row.done{border-color:rgba(212,175,55,.45)}
+#view-guild .guild-goal .gg-tier{grid-area:tier;display:flex;flex-direction:column;align-items:center;gap:2px;
+ padding:7px 0;border-radius:12px;border:1px solid rgba(200,216,238,.2);
+ background:linear-gradient(160deg,rgba(200,216,238,.14),rgba(7,11,18,.65))}
+#view-guild .guild-goal .gg-row.done .gg-tier{border-color:rgba(212,175,55,.55);
+ background:linear-gradient(160deg,rgba(212,175,55,.26),rgba(7,11,18,.65))}
+#view-guild .guild-goal .gg-tier b{font-size:15px;line-height:1.2;white-space:nowrap}
+#view-guild .guild-goal .gg-tier span{font-size:11px;line-height:1.2;color:var(--gold);white-space:nowrap}
+#view-guild .guild-goal .gg-counts{grid-area:counts;display:flex;flex-direction:column;gap:3px;min-width:0;
+ font-size:13px;line-height:1.35;color:rgba(230,238,250,.78)}
+#view-guild .guild-goal .gg-counts span{white-space:nowrap}
+#view-guild .guild-goal .gg-counts b{color:#fff;font-variant-numeric:tabular-nums}
+#view-guild .guild-goal .gg-action{grid-area:action}
+#view-guild .guild-goal .gg-action .btn{width:118px;height:48px;min-height:48px;padding:0 6px;
+ font-size:13.5px;white-space:nowrap}
+#view-guild .guild-goal .gg-reward{grid-area:reward;display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+#view-guild .guild-goal .gg-reward-label{font-size:12px;font-weight:700;color:var(--gold);white-space:nowrap}
+#view-guild .guild-goal .gg-chip{padding:4px 8px;border-radius:999px;font-size:11.5px;line-height:1.35;white-space:nowrap;
+ border:1px solid rgba(200,216,238,.22);background:rgba(200,216,238,.09);font-variant-numeric:tabular-nums}
+#view-guild .guild-goal .gg-row .b5-bar{grid-area:bar;width:100%}
 #view-guild .guild-goal>p{margin:0;padding:0 12px 12px}
 #view-guild .guild-leave-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 
@@ -23418,19 +23441,27 @@ const b5RewardText=r=>{const ko=b5ko(),parts=[];
  if(r?.data_shards)parts.push(`${ko?'조각':'Shards'} ${fmtNum(r.data_shards)}`);
  if(r?.propellant)parts.push(`${ko?'추진제':'Propellant'} ${fmtNum(r.propellant)}`);
  return parts.join(' · ')};
+const b5RewardChips=r=>{const ko=b5ko(),parts=[];
+ if(r?.credits)parts.push(`${ko?'크레딧':'Credits'} ${fmtNum(r.credits)}`);
+ if(r?.data_shards)parts.push(`${ko?'조각':'Shards'} ${fmtNum(r.data_shards)}`);
+ if(r?.propellant)parts.push(`${ko?'추진제':'Propellant'} ${fmtNum(r.propellant)}`);
+ return parts.map(p=>`<span class="gg-chip">${p}</span>`).join('')};
 function b5GuildGoalHTML(d){
+ const row=(g,guest)=>`<div class="gg-row${g.done?' done':''}">
+  <div class="gg-tier"><b>${b5ko()?g.tier+'단계':'Tier '+g.tier}</b><span>${guest?b5t('목표','Goal'):g.done?'✓ '+b5t('달성','Done'):Math.max(0,Math.min(100,Math.round(Number(g.progress_pct)||0)))+'%'}</span></div>
+  <div class="gg-counts"><span>${b5t('발견','Found')} <b>${guest?g.discoveries:g.discoveries_now+'/'+g.discoveries}</b></span><span>${b5t('도착','Arrived')} <b>${guest?g.arrivals:g.arrivals_now+'/'+g.arrivals}</b></span></div>
+  <div class="gg-action">${guest?`<button type="button" class="btn" disabled>${b5t('가입 후 수령','Join to claim')}</button>`
+   :g.claimed?`<button type="button" class="btn" disabled>${b5t('보상 수령 완료','Reward claimed')}</button>`
+   :g.done?`<button type="button" class="btn gold" data-b5-claim="guild" data-tier="${g.tier}">${b5t('보상 받기','Claim reward')}</button>`
+   :`<button type="button" class="btn" disabled>${b5t('진행 중','In progress')}</button>`}</div>
+  <div class="gg-reward"><span class="gg-reward-label">${b5t('보상','Reward')}</span>${b5RewardChips(g.reward)}</div>
+  ${guest?'':b5Bar(g.progress_pct,`${b5t('탐사단 공동 목표','Guild weekly goal')} ${g.tier}${b5t('단계','')} ${b5t('진행률','progress')}`)}
+ </div>`;
  if(d.guest||!d.guild_id)return `<details class="guild-goal" open><summary class="mine-acc-head"><h2>${b5t('탐사단 공동 목표','Guild Weekly Goal')}</h2><span class="chev" aria-hidden="true"></span></summary>
  <p class="note">${b5t('탐사단에 가입하면 단원들과 함께 주간 공동 목표를 달성하고 단계별 보상을 받을 수 있습니다.','Join a guild to complete the weekly goal together and claim tier rewards.')}</p>
- <div class="b5-grid">${(d.tiers||[]).map(g=>`<div class="b5-stat"><b>${g.tier}${b5t('단계','')}</b>
- ${b5t('발견','Discoveries')} ${g.discoveries} · ${b5t('도착','Arrivals')} ${g.arrivals}<br>${b5t('보상','Reward')} ${b5RewardText(g.reward)}</div>`).join('')}</div></details>`;
+ <div class="gg-list">${(d.tiers||[]).map(g=>row(g,true)).join('')}</div></details>`;
  return `<details class="guild-goal" open><summary class="mine-acc-head"><h2>${b5t('탐사단 공동 목표','Guild Weekly Goal')}</h2><span class="chev" aria-hidden="true"></span></summary>
- <div class="b5-grid">${(d.tiers||[]).map(g=>`<div class="b5-stat"><b>${g.tier}${b5t('단계','')} ${g.done?'✓':''}</b>
- ${b5t('발견','Discoveries')} ${g.discoveries_now}/${g.discoveries} · ${b5t('도착','Arrivals')} ${g.arrivals_now}/${g.arrivals}<br>
- ${b5t('보상','Reward')} ${b5RewardText(g.reward)}
- ${b5Bar(g.progress_pct,`${b5t('탐사단 공동 목표','Guild weekly goal')} ${g.tier}${b5t('단계','')} ${b5t('진행률','progress')}`)}
- ${g.claimed?`<button type="button" class="btn" disabled>${b5t('보상 수령 완료','Reward claimed')}</button>`
-  :g.done?`<button type="button" class="btn gold" data-b5-claim="guild" data-tier="${g.tier}">${b5t('보상 받기','Claim reward')}</button>`:''}
- </div>`).join('')}</div>
+ <div class="gg-list">${(d.tiers||[]).map(g=>row(g,false)).join('')}</div>
 </details>`}
 function b5SetsHTML(d){return `<details class="b5-acc" open><summary class="mine-acc-head"><h2>${b5t('수집 세트','Collection Sets')}</h2><span class="chev"></span></summary>
  <div class="b5-grid">${(d.sets||[]).map(s=>`<div class="b5-stat"><b>${b5ko()?s.name_ko:s.name_en} ${s.done?'✓':''}</b>
