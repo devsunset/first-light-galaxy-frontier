@@ -3042,6 +3042,19 @@ check('최종 베타 QA: 서버 결함 수정 위치·순서', () => {
   console.log('ok - 데스크톱 조준 여백·행성 상세 균형·소행성 입체 아트');
 }
 
+// 일일 과제 카드 버튼 하단 정렬 (fl-v68)
+{
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 카드가 flex 열이어야 버튼 margin-top:auto가 하단에 붙는다 (보상 칩 줄바꿈으로 높이가 달라도 버튼 한 줄)
+  assert.ok(html.includes('.daily-card{display:flex;flex-direction:column;height:100%;'));
+  assert.ok(html.includes('.daily-card .btn{width:100%;margin-top:auto}'));
+  // 항행 중 바는 탐사 메뉴에서만 (다른 메뉴 숨김, 모바일·데스크톱 공통)
+  assert.ok(html.includes('body:not([data-view="hunt"]) #app>#banner{display:none!important}'));
+  assert.ok(html.includes("if(S.route!=='hunt'){S.bannerOpen=false;renderBanner._sig='';el.innerHTML='';return}"));
+  passed++;
+  console.log('ok - 일일 과제 카드 버튼 하단 정렬');
+}
+
 // 데스크톱 로딩: 모바일 이미지 구도 + 이미지 전체 크기 (fl-v67)
 {
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');

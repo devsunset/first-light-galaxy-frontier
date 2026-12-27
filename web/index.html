@@ -1982,14 +1982,14 @@ section.sec,.mine-section{margin-top:22px}
 /* 일일 관측 과제 · 수집률 · 공유 카드 · 훈련 부스트 */
 .training-boost-note{color:var(--gold);font-weight:700}
 .daily-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:10px 0 18px}
-.daily-card{border:1px solid rgba(159,227,242,.28);border-radius:16px;padding:16px;
+.daily-card{display:flex;flex-direction:column;height:100%;border:1px solid rgba(159,227,242,.28);border-radius:16px;padding:16px;
  background:linear-gradient(165deg,rgba(24,40,58,.85),rgba(8,12,20,.92))}
 .daily-card.done{border-color:rgba(var(--accent-rgb),.65)}
 .daily-card h3{margin:0 0 6px;font-size:16px}
 .daily-card p{margin:0 0 10px;color:var(--muted);font-size:13.5px;line-height:1.55}
 .daily-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
 .daily-progress{font-family:var(--mono);font-weight:800;color:var(--cyan);white-space:nowrap;flex:none}
-.daily-card .btn{width:100%}
+.daily-card .btn{width:100%;margin-top:auto}
 .collection-panel{border:1px solid rgba(159,227,242,.28);border-radius:16px;padding:16px;margin:10px 0 18px;
  background:linear-gradient(165deg,rgba(24,40,58,.85),rgba(8,12,20,.92))}
 .collection-head{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;margin-bottom:10px}
@@ -8978,6 +8978,8 @@ body[data-view="hunt"]:has(#offlineBanner.on) #notice{
   border:1px solid rgba(200,216,238,.45);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 20px rgba(0,0,0,.45)}
 }
+/* 항행 중 바는 탐사 메뉴에서만 (모바일·데스크톱 공통, 다른 메뉴에서는 숨김) */
+body:not([data-view="hunt"]) #app>#banner{display:none!important}
 </style>
 
 </head>
@@ -20949,6 +20951,8 @@ function restoreEnrouteCache(){
 }
 function renderBanner(){
  const el=$('banner');if(!el)return;
+ /* 항행 중 바는 탐사 메뉴에서만 보인다 (다른 메뉴에서는 비워 둔다) */
+ if(S.route!=='hunt'){S.bannerOpen=false;renderBanner._sig='';el.innerHTML='';return}
  /* ETA가 지난 항행은 배너에 남기지 않는다. 서버 정산은 폴링이 확정한다. */
  if(S.user&&S.enroute.some(m=>m.eta_at&&new Date(m.eta_at).getTime()<=nowMs())){
   const now=Date.now();
