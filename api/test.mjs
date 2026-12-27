@@ -3094,4 +3094,18 @@ check('최종 베타 QA: 서버 결함 수정 위치·순서', () => {
   console.log('ok - 보관함 아코디언 캐시·지연 렌더, 데스크톱 팝업 닫기 우측 상단');
 }
 
+// 데스크톱 하단 탭 바 숨김 + 헤더 반쯤 잘림 방지 (fl-v69)
+{
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 360 내비 규칙은 모바일 전용이어야 한다 (무조건 grid면 데스크톱 하단에 탭 바 노출)
+  assert.ok(html.includes('@media(max-width:760px){\n#tabbar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;'));
+  // 데스크톱에서는 탭 바 숨김 + 헤더·항행 바 flex 축소 금지
+  assert.ok(html.includes('@media(min-width:761px){\n #tabbar{display:none!important}\n #app>header,#app>#banner{flex:none}\n}'));
+  // 탐사 진입 스크롤이 문서 전체를 밀어 헤더를 잘리게 하면 안 된다
+  assert.ok(!html.includes("if(el&&innerWidth>760)el.scrollIntoView({behavior:'auto',block:'start'})"));
+  assert.ok(html.includes('if(window.scrollY)window.scrollTo(0,0);'));
+  passed++;
+  console.log('ok - 데스크톱 하단 탭 바 숨김, 헤더 잘림 방지');
+}
+
 console.log(`${passed} checks passed`);

@@ -8305,12 +8305,15 @@ header .bell-badge[hidden]{display:none!important}
 .btn{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 .badge,.tier-chip{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 input,select,textarea{box-sizing:border-box;max-width:100%}
-/* 360 내비 */
+/* 360 내비 (모바일 전용: 무조건 display:grid면 데스크톱에서도 하단 탭 바가
+   흐름에 끼어 문서가 넘치고, scrollIntoView가 헤더를 위로 밀어 반쯤 잘린다) */
+@media(max-width:760px){
 #tabbar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;
  padding-inline:4px;box-sizing:border-box}
 #tabbar button{min-width:0;min-height:52px;padding-inline:1px!important;
  white-space:normal;overflow:visible;text-overflow:clip;line-height:1.12;
  overflow-wrap:anywhere}
+}
 @media(max-width:380px){#tabbar button{font-size:11px!important;letter-spacing:-.04em}}
 /* 전체화면 라벨·줌·포착 */
 .scope-expand{width:auto!important;height:auto!important;min-width:44px;min-height:44px;
@@ -8980,6 +8983,12 @@ body[data-view="hunt"]:has(#offlineBanner.on) #notice{
 }
 /* 항행 중 바는 탐사 메뉴에서만 (모바일·데스크톱 공통, 다른 메뉴에서는 숨김) */
 body:not([data-view="hunt"]) #app>#banner{display:none!important}
+/* 데스크톱: 모바일 하단 탭 바 숨김, 헤더·항행 바는 flex에서 줄어들지 않게
+   고정해 상단 탑메뉴가 반쯤 잘리지 않게 한다 (모바일 탭 바는 그대로) */
+@media(min-width:761px){
+ #tabbar{display:none!important}
+ #app>header,#app>#banner{flex:none}
+}
 </style>
 
 </head>
@@ -13655,7 +13664,9 @@ function scrollHuntTo(el){
  requestAnimationFrame(()=>{
   const v=$('view-hunt');if(v)v.scrollTop=0;
   const p=document.querySelector('#view-hunt .hunt-panel');if(p)p.scrollTop=0;
-  if(el&&innerWidth>760)el.scrollIntoView({behavior:'auto',block:'start'});
+  /* 데스크톱에서 scrollIntoView는 문서 전체를 스크롤해 헤더를 위로
+     밀어 반쯤 잘리게 한다. 내부 스크롤만 맨 위로 올리고 문서는 고정. */
+  if(window.scrollY)window.scrollTo(0,0);
  });
 }
 /* 신호 목록 위치로 스크롤: 모바일은 view, 데스크톱은 패널이 스크롤러다. */
