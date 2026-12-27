@@ -7695,6 +7695,8 @@ header #authBtn[data-account-type="test"] .auth-state-badge.is-on{
  box-shadow:0 22px 54px rgba(0,0,0,.72),0 0 28px rgba(232,201,122,.18),
   inset 0 1px 0 rgba(255,255,255,.16)}
 .scope-station-panel[hidden]{display:none}
+/* 정거장 패널은 전체화면 전용이다. 작은 조준경에서는 절대 보이지 않는다 */
+.scope-wrap:not(.in-full) .scope-station-panel{display:none!important}
 .scope-station-head{display:flex;align-items:center;gap:10px;margin:0 2px 10px}
 .scope-station-head h2{flex:1;margin:0;font-size:17px;line-height:1.25;color:#fff3d6}
 .scope-station-head p{margin:2px 0 0;font-size:11.5px;line-height:1.45;color:#b9c7da}
@@ -13965,9 +13967,13 @@ function bindScopeExpand(){
  const wrap=document.querySelector('.scope-wrap'),btn=$('scopeExpand');
  if(!wrap||!btn)return;
  const side=wrap.parentElement;
- let home=null;
+ let home=null,savedScroll=null;
  const close=mode=>{
   if(!wrap.classList.contains('in-full'))return;
+  /* 전체화면에서 연 정거장 패널을 열린 채로 작은 조준경에 되돌리면
+     패널이 조준경 밖으로 넘쳐 화면이 옆으로 밀리고 왼쪽 패널이 잘린다.
+     전체화면을 닫을 때는 패널도 함께 닫는다. */
+  closeScopeStationPanel();
   if(scopeFullHistoryPushed){
    scopeFullHistoryPushed=false;
    if(mode!=='history'&&mode!=='navigate'){
@@ -13992,9 +13998,25 @@ function bindScopeExpand(){
   btn.innerHTML=`<span aria-hidden="true">⛶</span><span class="scope-expand-label">${S.lang==='ko'?'크게 보기':'Expand'}</span>`;
   btn.setAttribute('aria-label',S.lang==='ko'?'조준경 크게 보기':'Expand scope');
   btn.title=S.lang==='ko'?'크게 보기':'Expand';
+  /* 진입 전 스크롤 위치로 정확히 복귀한다. 포커스가 이동한 버튼을
+     따라가며 브라우저가 화면을 밀지 않게 preventScroll로 다시 잡는다. */
+  const restore=()=>{
+   if(savedScroll){
+    window.scrollTo(savedScroll.x,savedScroll.y);
+    const v=$('view-hunt');if(v){v.scrollTop=savedScroll.view;v.scrollLeft=0}
+    const p=document.querySelector('#view-hunt .hunt-panel');
+    if(p){p.scrollTop=savedScroll.panel;p.scrollLeft=0}
+   }
+   btn.focus({preventScroll:true});
+  };
+  restore();requestAnimationFrame(restore);
  };
  const open=()=>{
   if(wrap.classList.contains('in-full'))return close();
+  savedScroll={x:scrollX,y:scrollY,
+   view:$('view-hunt')?.scrollTop||0,
+   panel:document.querySelector('#view-hunt .hunt-panel')?.scrollTop||0};
+  try{history.scrollRestoration='manual'}catch(e){}
   home=document.createComment('scope-home');wrap.before(home);
   const full=document.createElement('div');full.className='scope-full';full.id='scopeFull';
   document.body.appendChild(full);full.appendChild(wrap);

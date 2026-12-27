@@ -2712,6 +2712,13 @@ check('조준 전체화면 뒤로가기: 메뉴가 바뀌지 않고 전체화면
   assert.ok(html.includes("_scopeClose('navigate')"));
   // 전체화면 중 메뉴 스와이프는 발동하지 않는다
   assert.ok((html.match(/scope\.full\|\|scope\.capturing/g) || []).length >= 2);
+  // 정거장 패널을 연 채 전체화면을 닫으면 패널도 함께 닫히고,
+  // 작은 조준경에서는 패널이 보이지 않으며, 진입 전 스크롤로 복귀한다
+  assert.ok(html.includes('closeScopeStationPanel();\n  if(scopeFullHistoryPushed)'));
+  assert.ok(html.includes('.scope-wrap:not(.in-full) .scope-station-panel{display:none!important}'));
+  assert.ok(html.includes('savedScroll={x:scrollX,y:scrollY,'));
+  assert.ok(html.includes("history.scrollRestoration='manual'"));
+  assert.ok(html.includes('btn.focus({preventScroll:true})'));
 });
 
 
