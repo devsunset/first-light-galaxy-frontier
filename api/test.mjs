@@ -3042,4 +3042,16 @@ check('최종 베타 QA: 서버 결함 수정 위치·순서', () => {
   console.log('ok - 데스크톱 조준 여백·행성 상세 균형·소행성 입체 아트');
 }
 
+// 데스크톱 로딩 화면 모바일 연출 회귀 방지 (fl-v65)
+{
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('#bootSkeleton .boot-logo{width:min(68vw,1020px);'));
+  assert.ok(html.includes('#bootSkeleton .boot-bar{width:min(560px,42vw);height:8px}'));
+  assert.ok(html.includes('url(/assets/boot-art.webp) center 42%/cover no-repeat #030408'));
+  // 모바일 로고 크기는 그대로 (사이드 이펙트 금지)
+  assert.ok(html.includes('#bootSkeleton .boot-logo{display:block;width:min(92vw,560px);'));
+  passed++;
+  console.log('ok - 데스크톱 로딩 큰 로고·넓은 바, 모바일 유지');
+}
+
 console.log(`${passed} checks passed`);

@@ -8944,6 +8944,18 @@ body[data-view="hunt"]:has(#offlineBanner.on) #notice{
  #view-planet .launch-picker .rocket-list{max-height:190px}
  #view-planet footer.data>div{padding:9px 14px}
 }
+/* 데스크톱 로딩: 모바일처럼 전면 아트 위에 큰 로고·넓은 로딩 바.
+   세로 아트(1152×2048)를 cover로 깔면 로켓·행성 구도가 가운데에 오게
+   배경 위치를 잡고, 로고 뒤에 은은한 금빛 글로우를 깐다. */
+@media(min-width:1025px){
+ #bootSkeleton{gap:36px;padding:48px;
+  background:radial-gradient(ellipse 62% 46% at 50% 46%,rgba(255,196,96,.14),transparent 68%),
+   linear-gradient(180deg,rgba(3,4,8,.22) 0%,rgba(3,4,8,.04) 32%,rgba(3,4,8,.42) 52%,rgba(3,4,8,.04) 72%,rgba(3,4,8,.38) 100%),
+   url(/assets/boot-art.webp) center 42%/cover no-repeat #030408}
+ #bootSkeleton .boot-logo{width:min(68vw,1020px);
+  filter:drop-shadow(0 10px 34px rgba(0,0,0,.78)) drop-shadow(0 0 44px rgba(255,196,96,.22))}
+ #bootSkeleton .boot-bar{width:min(560px,42vw);height:8px}
+}
 </style>
 
 </head>
