@@ -8949,17 +8949,16 @@ body[data-view="hunt"]:has(#offlineBanner.on) #notice{
  #view-planet .launch-picker .rocket-list{max-height:190px}
  #view-planet footer.data>div{padding:9px 14px}
 }
-/* 데스크톱 로딩: 모바일 로딩 이미지 구도 그대로, 이미지는 화면 전체 크기.
-   양옆 블러 패널 없이 배경 아트를 데스크톱 화면 전체에 cover로 가득
-   채우고(full-bleed), 행성·고리·로켓이 보이게 세로 위치를 잡는다.
-   로고·로딩 바는 그 위에 모바일과 같은 상대 배치(중앙)로 크게 놓는다.
-   모바일은 그대로 둔다. */
+/* 데스크톱 로딩: 모바일 로딩 이미지 그대로 전체 화면.
+   배경 아트(boot-art.webp)를 cover로 잘라내지 않고 가로·세로 100%로
+   화면 전체를 차지하게 한다. 로고·로딩 바는 그 위에 모바일과 같은
+   상대 배치(중앙)로 크게 놓는다. 모바일은 그대로 둔다. */
 .confirm-x{display:none}
 @media(min-width:1025px){
  #bootSkeleton{gap:36px;padding:24px;overflow:hidden;
   background:radial-gradient(ellipse 62% 46% at 50% 52%,rgba(232,201,138,.14),transparent 70%),
    linear-gradient(180deg,rgba(3,4,8,.22) 0%,rgba(3,4,8,.06) 30%,rgba(3,4,8,.5) 52%,rgba(3,4,8,.08) 72%,rgba(3,4,8,.42) 100%),
-   url(/assets/boot-art.webp) center 34%/cover no-repeat #030408}
+   url(/assets/boot-art.webp) center/100% 100% no-repeat #030408}
  #bootSkeleton .boot-logo{width:min(68vw,1020px);
   filter:drop-shadow(0 10px 34px rgba(0,0,0,.65))}
  #bootSkeleton .boot-bar{width:min(560px,42vw);height:8px}
@@ -18287,7 +18286,10 @@ const settingsT=()=>SETTINGS_T[S.lang]||SETTINGS_T.ko;
 function openSettings(keepPlace=false){
  const h=settingsT(),back=ensureHelpModal(),st=S.settings;
  helpReturnFocus=document.activeElement;
- S.settingsOpen=S.settingsOpen||{theme:true};
+ /* 설정을 새로 열면 아코디언을 모두 펼친다. 설정 변경으로 다시 그릴 때(keepPlace)만
+    사용자가 접어 둔 상태를 유지한다. */
+ const settingsAllOpen={theme:true,font:true,sound:true,haptics:true,effects:true,lang:true};
+ S.settingsOpen=keepPlace?{...settingsAllOpen,...S.settingsOpen}:settingsAllOpen;
  const group=(key,title,opts,render)=>`<details class="settings-group settings-acc" data-settings-acc="${key}" ${S.settingsOpen[key]?'open':''}>
   <summary><h3>${esc(title)}</h3><span class="chev" aria-hidden="true"></span></summary>
   <div class="settings-opts">${opts.map(o=>render(o)).join('')}</div></details>`;

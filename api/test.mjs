@@ -3055,11 +3055,12 @@ check('최종 베타 QA: 서버 결함 수정 위치·순서', () => {
   console.log('ok - 일일 과제 카드 버튼 하단 정렬');
 }
 
-// 데스크톱 로딩: 모바일 이미지 구도 + 이미지 전체 크기 (fl-v67)
+// 데스크톱 로딩: 모바일 이미지 그대로 전체 화면 (fl-v70)
 {
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
-  // 배경 아트 화면 전체 cover(full-bleed), 양옆 블러 패널 금지
-  assert.ok(html.includes('url(/assets/boot-art.webp) center 34%/cover no-repeat #030408'));
+  // 배경 아트는 cover로 잘라내지 않고 가로·세로 100%로 화면 전체를 차지한다
+  assert.ok(html.includes('url(/assets/boot-art.webp) center/100% 100% no-repeat #030408'));
+  assert.ok(!html.includes('center 34%/cover'));
   assert.ok(!html.includes('width:min(100vw,calc(100dvh*390/844))'));
   assert.ok(!html.includes('filter:blur(30px) brightness(.5) saturate(1.15)'));
   // 로고·바는 모바일 상대 배치(중앙)로 크게
@@ -3069,6 +3070,19 @@ check('최종 베타 QA: 서버 결함 수정 위치·순서', () => {
   assert.ok(html.includes('#bootSkeleton .boot-logo{display:block;width:min(92vw,560px);'));
   passed++;
   console.log('ok - 데스크톱 로딩 이미지 전체 크기, 모바일 유지');
+}
+
+// 설정 화면: 새로 열면 아코디언 모두 펼침, 접기/펼치기 유지 (fl-v70)
+{
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 테마·폰트·효과음·진동·연출·언어 전부 기본 펼침 (모바일·데스크톱 공통 코드 경로)
+  assert.ok(html.includes('const settingsAllOpen={theme:true,font:true,sound:true,haptics:true,effects:true,lang:true};'));
+  assert.ok(html.includes('S.settingsOpen=keepPlace?{...settingsAllOpen,...S.settingsOpen}:settingsAllOpen;'));
+  assert.ok(!html.includes('S.settingsOpen=S.settingsOpen||{theme:true};'));
+  // 접기/펼치기 토글 상태 기록은 그대로 유지
+  assert.ok(html.includes("S.settingsOpen[d.dataset.settingsAcc]=d.open"));
+  passed++;
+  console.log('ok - 설정 아코디언 모두 펼친 상태로 열림');
 }
 
 // 보관함 아코디언 반응 속도 + 데스크톱 팝업 닫기 우측 상단 (fl-v66)
