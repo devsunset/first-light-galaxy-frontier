@@ -2900,4 +2900,12 @@ check('정거장 위치 이동: 비용·쿨다운·영역 이동 검증', () => 
   assert.ok(html.includes('station_id:mine.id,region:target,orbit_ra:orbit.ra,orbit_dec:orbit.dec'));
 });
 
+check('정거장 카드 버튼 2×2 균등 배치 (서비스 3열 유지)', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('.station-hero .actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));'));
+  assert.ok(html.includes('#view-station .station-hero .station-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));'));
+  assert.ok(!html.includes('.station-hero .actions{display:grid!important;grid-template-columns:repeat(3'));
+  assert.ok(html.includes('#view-station .station-services{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));'));
+});
+
 console.log(`${passed} checks passed`);
