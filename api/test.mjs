@@ -3042,16 +3042,41 @@ check('최종 베타 QA: 서버 결함 수정 위치·순서', () => {
   console.log('ok - 데스크톱 조준 여백·행성 상세 균형·소행성 입체 아트');
 }
 
-// 데스크톱 로딩 화면 모바일 연출 회귀 방지 (fl-v65)
+// 데스크톱 로딩: 모바일 이미지 구도 재현 (fl-v66, fl-v65 큰 로고안 대체)
 {
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('#bootSkeleton .boot-logo{width:min(68vw,1020px);'));
-  assert.ok(html.includes('#bootSkeleton .boot-bar{width:min(560px,42vw);height:8px}'));
-  assert.ok(html.includes('url(/assets/boot-art.webp) center 42%/cover no-repeat #030408'));
+  // 가운데 모바일 비율 패널 + 양옆 같은 아트 블러
+  assert.ok(html.includes('width:min(100vw,calc(100dvh*390/844))'));
+  assert.ok(html.includes('filter:blur(30px) brightness(.5) saturate(1.15)'));
+  assert.ok(html.includes('#bootSkeleton .boot-logo{width:min(560px,calc(100dvh*390/844*.92))}'));
+  assert.ok(html.includes('#bootSkeleton .boot-bar{width:min(320px,calc(100dvh*390/844*.76));height:6px}'));
   // 모바일 로고 크기는 그대로 (사이드 이펙트 금지)
   assert.ok(html.includes('#bootSkeleton .boot-logo{display:block;width:min(92vw,560px);'));
   passed++;
-  console.log('ok - 데스크톱 로딩 큰 로고·넓은 바, 모바일 유지');
+  console.log('ok - 데스크톱 로딩 모바일 구도 재현, 모바일 유지');
+}
+
+// 보관함 아코디언 반응 속도 + 데스크톱 팝업 닫기 우측 상단 (fl-v66)
+{
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 썸네일 캐시 + 화면에 들어올 때만 그리기 (매 클릭 전체 재드로잉 금지)
+  assert.ok(html.includes('const THUMB_CACHE=new Map()'));
+  assert.ok(html.includes('function queueThumb(cv,p)'));
+  assert.ok(html.includes('new IntersectionObserver'));
+  assert.ok(!html.includes('width="296" height="296"'));
+  // 닫힌 아코디언 본문·다른 탭은 만들지 않는다
+  assert.ok(html.includes("typeof body==='function'?body():body"));
+  assert.ok(html.includes('const planetSections=()=>'));
+  assert.ok(html.includes('const tabBody={planets:planetSections,gear:gearSections,trade:tradeSections,growth:growthSections}[tab]();'));
+  // 아코디언 클릭마다 전체 페이드인 재생 금지
+  assert.ok(html.includes("const fadeCls=S.mineFaded?'':' fade'"));
+  // 데스크톱 팝업 닫기 버튼 카드 우측 상단 통일, 확인 팝업 X는 데스크톱만
+  assert.ok(html.includes('.detail-split .detail-art{flex:0 0 40%;height:auto;min-height:540px;margin:0;border-radius:0;position:static}'));
+  assert.ok(html.includes('.help-modal .help-close,.notif-panel [data-notif-close],.voyage-panel .voyage-close{'));
+  assert.ok(html.includes('.confirm-x{display:none}'));
+  assert.ok(html.includes('class="confirm-x" data-confirm-no'));
+  passed++;
+  console.log('ok - 보관함 아코디언 캐시·지연 렌더, 데스크톱 팝업 닫기 우측 상단');
 }
 
 console.log(`${passed} checks passed`);
