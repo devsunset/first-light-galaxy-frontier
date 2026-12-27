@@ -3023,4 +3023,23 @@ check('최종 베타 QA: 서버 결함 수정 위치·순서', () => {
   }
 }
 
+// 데스크톱 조준·행성 상세 균형 회귀 방지 (fl-v64)
+{
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 조준경은 오른쪽 열 가운데, 림 포함 상·하 여백 균등
+  assert.ok(html.includes('#view-hunt .scope-side{justify-content:center;padding-top:0}'));
+  assert.ok(html.includes('width:min(100cqw,880px,calc(100cqh - 52px));margin-block:0'));
+  // 행성 상세 천체는 88vmin 거대 캔버스가 아니라 오른쪽 영역 가운데 적정 크기
+  assert.ok(html.includes('width:min(62vmin,680px)!important;height:min(62vmin,680px)!important'));
+  assert.ok(html.includes('right:calc((52vw - min(62vmin,680px))/2)'));
+  // 소행성은 곡선 윤곽+면 음영 (평면 다각형 금지)
+  assert.ok(html.includes('quadraticCurveTo(px,py,mx,my)'));
+  assert.ok(html.includes('면(facet) 음영'));
+  // 헤더 메뉴 7개가 자원 칩에 잘리지 않게 메뉴 폭 우선 확보
+  assert.ok(html.includes('header{grid-template-columns:auto minmax(max-content,1fr) auto!important;column-gap:12px}'));
+  assert.ok(html.includes('header .main-nav{flex:none;min-width:max-content;overflow:visible;justify-self:center}'));
+  passed++;
+  console.log('ok - 데스크톱 조준 여백·행성 상세 균형·소행성 입체 아트');
+}
+
 console.log(`${passed} checks passed`);

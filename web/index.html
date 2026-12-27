@@ -8876,6 +8876,74 @@ body[data-view="hunt"]:has(#offlineBanner.on) #notice{
   text-overflow:clip;font-size:11px}
  #view-mine .mine-stat-chips .cur b{white-space:nowrap}
 }
+
+/* ══ 데스크톱 조준·행성 상세 균형 (2026-12-27) ══
+   조준경: 금속 림(-20px)까지 포함해 항행 바 아래·화면 아래 여백이
+   같아지게 오른쪽 열 가운데에 둔다. 이전에는 상단 정렬+마진 0이라
+   림이 항행 바 밑으로 파고들고 아래만 비었다.
+   행성 상세: 천체 캔버스(88vmin)가 헤더·통계 카드를 덮던 것을
+   오른쪽 영역 가운데의 적정 크기로 줄인다. */
+@media(min-width:1025px){
+ #view-hunt .hunt-grid{padding-block:12px}
+ #view-hunt .scope-side{justify-content:center;padding-top:0}
+ #view-hunt .scope-side .scope-wrap:not(.in-full){
+  width:min(100cqw,880px,calc(100cqh - 52px));margin-block:0}
+ body[data-view="planet"] #planetWrap{
+  width:min(62vmin,680px)!important;height:min(62vmin,680px)!important;
+  right:calc((52vw - min(62vmin,680px))/2)!important;
+  top:calc(50dvh + 20px)}
+ #view-planet .planet-scroll{padding-top:14px}
+ /* 헤더: 메뉴 7개가 자원 칩에 잘리지 않게 메뉴 폭을 먼저 확보한다 */
+ header{grid-template-columns:auto minmax(max-content,1fr) auto!important;column-gap:12px}
+ header .main-nav{flex:none;min-width:max-content;overflow:visible;justify-self:center}
+ header .main-nav button{padding-inline:clamp(8px,.75vw,14px)}
+ header .header-actions{justify-self:end;min-width:0}
+ header .wallet .cur{padding:4px 8px;gap:5px;font-size:12px}
+ header .brand-text{font-size:16px;letter-spacing:.08em}
+ /* 목록 메뉴에서는 배경 천체가 카드 사이로 비쳐 깨져 보이지 않게 숨긴다 */
+ body[data-view="mine"] #planetWrap,body[data-view="station"] #planetWrap,
+ body[data-view="catalog"] #planetWrap,body[data-view="market"] #planetWrap,
+ body[data-view="event"] #planetWrap,body[data-view="ranking"] #planetWrap,
+ body[data-view="board"] #planetWrap,body[data-view="guild"] #planetWrap,
+ body[data-view="notes"] #planetWrap,body[data-view="shop"] #planetWrap{
+  opacity:0!important;visibility:hidden}
+ /* 정거장 액션 2×2가 카드 전체 폭을 균등하게 채운다 */
+ #view-station .station-hero .station-actions{width:100%!important;max-width:none}
+ /* 보관함 행성 카드: 세로로 긴 카드 대신 가로형 compact 2열 */
+ #view-mine .card-grid:has(>.mine-planet-card){
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ #view-mine .mine-planet-card{display:grid;grid-template-columns:96px minmax(0,1fr);
+  column-gap:14px;row-gap:3px;align-items:center;padding:14px}
+ #view-mine .mine-planet-card>*{grid-column:1/-1;min-width:0}
+ #view-mine .mine-planet-card .gc-top{grid-column:1/-1;justify-content:flex-start;
+  gap:6px;flex-wrap:nowrap}
+ #view-mine .mine-planet-card .gc-top .badge:last-child{margin-left:auto}
+ #view-mine .mine-planet-card .gc-art{grid-column:1;grid-row:2/6;width:96px;
+  height:96px;margin:2px 0;aspect-ratio:auto}
+ #view-mine .mine-planet-card .gc-art canvas.thumb{width:88px;height:88px}
+ #view-mine .mine-planet-card .gc-name{grid-column:2;font-size:21px;
+  line-height:1.2;align-self:end}
+ #view-mine .mine-planet-card .gc-sub{grid-column:2;margin-top:0}
+ #view-mine .mine-planet-card .gc-role{grid-column:2;margin-top:0;align-self:start}
+ #view-mine .mine-planet-card .stat-grid{grid-column:1/-1;
+  grid-template-columns:repeat(3,minmax(0,1fr))}
+ #view-mine .mine-planet-card .outpost{grid-column:1/-1}
+ /* 순위 통계 띠 뒤로 히어로 이미지가 비쳐 깨져 보이지 않게 한다 */
+ #view-ranking .rank-hero>img{display:none}
+}
+@media(min-width:1025px) and (max-width:1750px){
+ /* 좁아지면 에너지·티켓 칩부터 접어 순위 메뉴를 지킨다 */
+ header .wallet .cur:nth-child(4),header .wallet .cur:nth-child(5){display:none}
+}
+@media(min-width:1025px) and (max-width:1600px){
+ header .brand-text{display:none}
+}
+@media(min-width:1025px) and (max-height:820px){
+ #view-planet .planet-stage{padding:14px 20px 12px}
+ #view-planet .planet-stage h1{font-size:clamp(32px,3.6vw,44px)}
+ #view-planet .launch-picker .rocket-list{max-height:190px}
+ #view-planet footer.data>div{padding:9px 14px}
+}
 </style>
 
 </head>
@@ -10285,31 +10353,59 @@ function paintComet(x,c,R,pal,r){
 }
 function paintAsteroid(x,c,R,pal,r){
  x.save();x.translate(c,c);x.rotate((r()-.5)*.8);
- artGlow(x,0,0,R,pal.h1,70,50,.22);
+ artGlow(x,0,0,R,pal.h1,46,42,.16);
+ /* 울퉁불퉁한 윤곽을 직선 다각형이 아닌 곡선으로 잇는다 */
  const pts=[];
- for(let i=0;i<18;i++){
-  const a=i/18*Math.PI*2,rr=R*(.62+r()*.3);
-  pts.push([Math.cos(a)*rr,Math.sin(a)*rr*.82]);
+ for(let i=0;i<22;i++){
+  const a=i/22*Math.PI*2,rr=R*(.66+r()*.26);
+  pts.push([Math.cos(a)*rr,Math.sin(a)*rr*.8]);
  }
- x.beginPath();pts.forEach(([px,py],i)=>i?x.lineTo(px,py):x.moveTo(px,py));
- x.closePath();
- const g=x.createRadialGradient(-R*.45,-R*.5,R*.1,0,0,R*1.35);
- g.addColorStop(0,hsla(pal.h1,40,52));g.addColorStop(.5,hsla(pal.h1,36,30));
- g.addColorStop(1,hsla(pal.h2,38,10));
+ const path=()=>{x.beginPath();
+  for(let i=0;i<pts.length;i++){
+   const [px,py]=pts[i],[nx,ny]=pts[(i+1)%pts.length];
+   const mx=(px+nx)/2,my=(py+ny)/2;
+   if(!i)x.moveTo(mx,my);else x.quadraticCurveTo(px,py,mx,my);
+  }
+  x.closePath();};
+ path();
+ /* 왼쪽 위 광원: 밝은 면에서 어두운 밤면으로 떨어지는 암석 질감 */
+ const g=x.createRadialGradient(-R*.5,-R*.55,R*.08,R*.15,R*.1,R*1.45);
+ g.addColorStop(0,hsla(pal.h1,20,47));g.addColorStop(.38,hsla(pal.h1,19,31));
+ g.addColorStop(.72,hsla(pal.h2,21,17));g.addColorStop(1,hsla(pal.h2,24,8));
  x.fillStyle=g;x.fill();
- x.save();x.clip();
- for(let i=0;i<26;i++){ /* 크레이터 */
-  const px=(r()-.5)*R*1.35,py=(r()-.5)*R*1.1,cr=R*(.05+r()*.15);
-  x.fillStyle='rgba(8,6,4,.38)';x.beginPath();x.arc(px,py,cr,0,7);x.fill();
-  x.strokeStyle='rgba(255,238,210,.55)';x.lineWidth=Math.max(1,R*.012);
-  x.beginPath();x.arc(px,py,cr,Math.PI*.85,Math.PI*1.75);x.stroke();
+ x.save();path();x.clip();
+ /* 면(facet) 음영: 중심에서 뻗는 조각마다 밝기가 달라 입체감이 산다 */
+ for(let i=0;i<pts.length;i++){
+  const [px,py]=pts[i],[nx,ny]=pts[(i+1)%pts.length];
+  const light=.5+(-px/R*.5-py/R*.6);
+  x.fillStyle=`rgba(${light>.55?'255,240,214':'4,3,2'},${Math.abs(light-.55)*.34})`;
+  x.beginPath();x.moveTo(0,0);x.lineTo(px,py);x.lineTo(nx,ny);x.closePath();x.fill();
  }
- const shade=x.createLinearGradient(-R,-R,R,R);
- shade.addColorStop(0,'rgba(255,255,255,.16)');shade.addColorStop(.55,'rgba(0,0,0,0)');
- shade.addColorStop(1,'rgba(0,0,0,.78)');
+ /* 표면 결: 작은 반점과 먼지 얼룩 */
+ for(let i=0;i<240;i++){
+  const px=(r()-.5)*R*1.7,py=(r()-.5)*R*1.35,br=R*(.008+r()*.03);
+  x.fillStyle=r()<.5?`rgba(255,242,220,${.03+r()*.07})`:`rgba(6,4,2,${.05+r()*.11})`;
+  x.beginPath();x.ellipse(px,py,br*1.6,br,r()*3,0,7);x.fill();
+ }
+ for(let i=0;i<14;i++){ /* 크레이터: 작게, 안쪽 그림자와 빛 받는 테두리 */
+  const px=(r()-.5)*R*1.25,py=(r()-.5)*R,cr=R*(.035+r()*.085);
+  const cg=x.createRadialGradient(px-cr*.3,py-cr*.3,cr*.1,px,py,cr);
+  cg.addColorStop(0,'rgba(10,7,4,.5)');cg.addColorStop(.75,'rgba(10,7,4,.34)');
+  cg.addColorStop(1,'rgba(10,7,4,0)');
+  x.fillStyle=cg;x.beginPath();x.arc(px,py,cr,0,7);x.fill();
+  x.strokeStyle='rgba(255,240,214,.5)';x.lineWidth=Math.max(1,R*.008);
+  x.beginPath();x.arc(px,py,cr*.92,Math.PI*.95,Math.PI*1.8);x.stroke();
+  x.strokeStyle='rgba(0,0,0,.4)';
+  x.beginPath();x.arc(px,py,cr*.92,Math.PI*-.05,Math.PI*.8);x.stroke();
+ }
+ /* 밤면으로 떨어지는 명암 */
+ const shade=x.createLinearGradient(-R,-R,R*.9,R*.9);
+ shade.addColorStop(0,'rgba(255,255,255,.14)');shade.addColorStop(.5,'rgba(0,0,0,0)');
+ shade.addColorStop(1,'rgba(0,0,0,.82)');
  x.fillStyle=shade;x.fillRect(-R,-R,R*2,R*2);
  x.restore();
- x.strokeStyle=hsla(pal.h1,60,78,.5);x.lineWidth=Math.max(1,R*.014);x.stroke();
+ /* 빛 받는 쪽 림 라이트 */
+ path();x.strokeStyle=hsla(pal.h1,52,80,.55);x.lineWidth=Math.max(1,R*.011);x.stroke();
  x.restore();
 }
 function paintProbe(x,c,R,pal,r){
