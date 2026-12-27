@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import {
   durationHours, softCapHours, windowHours, propellantCost, routeFactor,
   voyageBaseSec, voyageDurationSec, rollVoyageEvent, VOYAGE_MIN_SEC, VOYAGE_MAX_SEC,
-  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL, stationListQuery, stationSupply, stationRepair, STATION_MAX_COUNT, stationBuildCost, pickActiveStation, stationSelectQueries, stationRegionArg, stationRegionOf, bodyRegionOf, angularSeparationDeg, stationProximityFactor, stationProximityCutPct, isTestAccountEmail, testNameSuffix, sameWorldSql, isTestEmailSql, testAccountCleanupQueries, cleanupStaleTestAccounts, shouldRunTestCleanup, TEST_ACCOUNT_INACTIVE_MINUTES, TEST_ACCOUNT_ACTIVITY_TOUCH_MINUTES, TEST_ACCOUNT_CLEANUP_MAX_BATCHES, leaderboardScopeSql, testSessionMarketScope,
+  stationSpeedFactor, stationTimeCutPct, stationCost, validateStationInput, STATION_MAX_LEVEL, stationListQuery, stationSupply, stationRepair, STATION_MAX_COUNT, stationBuildCost, stationMoveCost, STATION_MOVE_COOLDOWN_HOURS, pickActiveStation, stationSelectQueries, stationRegionArg, stationRegionOf, stationOrbitArg, bodyRegionOf, angularSeparationDeg, stationProximityFactor, stationProximityCutPct, isTestAccountEmail, testNameSuffix, sameWorldSql, isTestEmailSql, testAccountCleanupQueries, cleanupStaleTestAccounts, shouldRunTestCleanup, TEST_ACCOUNT_INACTIVE_MINUTES, TEST_ACCOUNT_ACTIVITY_TOUCH_MINUTES, TEST_ACCOUNT_CLEANUP_MAX_BATCHES, leaderboardScopeSql, testSessionMarketScope,
   validateNoteInput, NOTE_MAX_LENGTH, NOTE_DAILY_SEND, NOTE_DAILY_RECEIVE,
   divisionForScore, guildGoalState, collectionSetState, setBonusForEquipped, voyageRiskLabel, streakMilestone,
   decideArrivals, rewardFor, hashPassword, verifyPassword, signJwt, verifyJwt,
@@ -2845,6 +2845,59 @@ check('정거장 선택: 한 줄 커스텀 선택형·펼침 목록·네이티�
   assert.ok(html.includes('S.stationBuildOpen=false;S.stationPickOpen=false'));
   // 추가 건설 버튼 유지
   assert.ok(html.includes('id="stationAddBuild"'));
+});
+
+check('정거장 건설 위치: 지도 선택·좌표 검증·생략 시 랜덤', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  // 서버 검증: 생략=null(랜덤), 범위 안=소수 1자리, 밖/한쪽만/문자열=400
+  assert.equal(stationOrbitArg({}), null);
+  assert.equal(stationOrbitArg(null), null);
+  assert.deepEqual(stationOrbitArg({ orbit_ra: 123.46, orbit_dec: -30.04 }),
+    { ra: 123.5, dec: -30 });
+  assert.deepEqual(stationOrbitArg({ orbit_ra: 360, orbit_dec: 60 }), { ra: 0, dec: 60 });
+  assert.throws(() => stationOrbitArg({ orbit_ra: 361, orbit_dec: 0 }),
+    e => e.status === 400 && e.code === 'bad_station_orbit');
+  assert.throws(() => stationOrbitArg({ orbit_ra: 10, orbit_dec: -61 }),
+    e => e.status === 400);
+  assert.throws(() => stationOrbitArg({ orbit_ra: 10 }), e => e.status === 400);
+  assert.throws(() => stationOrbitArg({ orbit_ra: '10', orbit_dec: 0 }),
+    e => e.status === 400);
+  assert.ok(worker.includes('const orbit = stationOrbitArg(body);'));
+  assert.ok(worker.includes('const ra = orbit ? orbit.ra :'));
+  // 클라이언트: 지도·마커·좌표·랜덤 버튼·기존 정거장 표시·요청에 좌표 포함
+  assert.ok(html.includes("orbitMapHTML('stationBuild'"));
+  assert.ok(html.includes('id="${prefix}Map"'));
+  assert.ok(html.includes('id="${prefix}Marker"'));
+  assert.ok(html.includes('id="${prefix}Coord"'));
+  assert.ok(html.includes('id="${prefix}Random"'));
+  assert.ok(html.includes('station-build-existing'));
+  assert.ok(html.includes('행성과 가까울수록 항행 속도 보너스'));
+  assert.ok(html.includes('orbit_ra:buildOrbitNow.ra,orbit_dec:buildOrbitNow.dec'));
+});
+
+check('정거장 위치 이동: 비용·쿨다운·영역 이동 검증', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  // 비용: 단계 비례, 영역 이동 2배, 쿨다운 24시간
+  assert.deepEqual(stationMoveCost(1, false),
+    { credits: 2000, data_shards: 200, propellant: 300 });
+  assert.deepEqual(stationMoveCost(3, true),
+    { credits: 6000, data_shards: 600, propellant: 1000 });
+  assert.equal(STATION_MOVE_COOLDOWN_HOURS, 24);
+  // 서버: 소유권·해금·쿨다운·원자 차감·활성 정거장 재배정
+  assert.ok(worker.includes("path === '/api/stations/move'"));
+  assert.ok(worker.includes('async function handleStationMove'));
+  assert.ok(worker.includes("source = 'station_move'"));
+  assert.ok(worker.includes('station_move_cooldown'));
+  assert.ok(worker.includes('regionUnlocked(toRegion, discoveries, telescope.tier)'));
+  assert.ok(worker.includes('WHERE id = $2 AND owner_id = $1 AND EXISTS (SELECT 1 FROM paid)'));
+  // 클라이언트: 이동 토글·영역 선택·지도·요청 좌표/영역
+  assert.ok(html.includes('id="stationMoveToggle"'));
+  assert.ok(html.includes('data-station-move-region'));
+  assert.ok(html.includes("orbitMapHTML('stationMove'"));
+  assert.ok(html.includes("api('/api/stations/move'"));
+  assert.ok(html.includes('station_id:mine.id,region:target,orbit_ra:orbit.ra,orbit_dec:orbit.dec'));
 });
 
 console.log(`${passed} checks passed`);

@@ -7260,6 +7260,61 @@ header #langBtn{--gem1:#5450a8;--gem2:#302b73;--gem3:#19163f;--glow-rgb:129,140,
  #view-station .station-map{height:168px;min-height:168px}
  .station-map-hint{font-size:11px}
 }
+/* 건설 위치 선택 지도: 눌러서 RA/DEC를 고른다. 기존 정거장은 점+이름,
+   선택 위치는 금색 조준 마커로 표시한다. */
+#view-station .station-build-map{position:relative;height:176px;min-height:176px;border-radius:20px;
+ overflow:hidden;cursor:crosshair;touch-action:manipulation;outline:none;
+ border:1px solid rgba(190,215,255,.22);
+ background:
+  radial-gradient(1px 1px at 12% 30%,#fff,transparent),
+  radial-gradient(1px 1px at 68% 18%,#cfe0f2,transparent),
+  radial-gradient(1.5px 1.5px at 84% 62%,#fff,transparent),
+  radial-gradient(1px 1px at 38% 78%,#cfe0f2,transparent),
+  radial-gradient(1px 1px at 52% 44%,#fff,transparent),
+  linear-gradient(rgba(190,205,228,.13) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(190,205,228,.13) 1px,transparent 1px),
+  linear-gradient(180deg,#0a1324,#04060c);
+ background-size:auto,auto,auto,auto,auto,100% 25%,12.5% 100%,auto}
+#view-station .station-build-map:focus-visible{border-color:rgba(255,226,168,.9);
+ box-shadow:0 0 0 3px rgba(232,201,122,.35)}
+#view-station .station-build-map::after{content:"";position:absolute;left:0;right:0;top:50%;
+ border-top:1px solid rgba(232,201,122,.34);pointer-events:none}
+#view-station .station-build-existing{position:absolute;z-index:2;transform:translate(-50%,-50%);
+ display:flex;align-items:center;gap:4px;pointer-events:none;max-width:34%}
+#view-station .station-build-existing i{flex:none;width:9px;height:9px;border-radius:50%;
+ background:#9fe3f2;border:1px solid rgba(255,255,255,.75);
+ box-shadow:0 0 0 3px rgba(159,227,242,.16),0 0 10px rgba(159,227,242,.55)}
+#view-station .station-build-existing.mine i{background:#ffd98a;
+ box-shadow:0 0 0 3px rgba(232,201,122,.18),0 0 10px rgba(232,201,122,.6)}
+#view-station .station-build-existing span{font-size:10px;font-weight:800;line-height:1.1;
+ color:rgba(220,235,250,.88);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ text-shadow:0 1px 4px #000}
+#view-station .station-build-marker{position:absolute;z-index:3;transform:translate(-50%,-50%);
+ width:44px;height:44px;pointer-events:none}
+#view-station .station-build-marker::before{content:"";position:absolute;inset:9px;border-radius:50%;
+ border:2px solid #ffd98a;box-shadow:0 0 0 4px rgba(232,201,122,.18),0 0 18px rgba(232,201,122,.55),
+ inset 0 0 10px rgba(232,201,122,.35)}
+#view-station .station-build-marker::after{content:"";position:absolute;left:50%;top:50%;
+ width:7px;height:7px;border-radius:50%;transform:translate(-50%,-50%);
+ background:#ffe9b0;box-shadow:0 0 10px rgba(255,217,138,.95)}
+#view-station .station-build-marker b{position:absolute;left:50%;top:-4px;transform:translate(-50%,-100%);
+ padding:2px 8px;border-radius:99px;white-space:nowrap;font-size:10.5px;font-weight:900;
+ color:#382607;background:linear-gradient(180deg,#ffe7ae,#d9a84e);box-shadow:0 3px 9px rgba(0,0,0,.4)}
+#view-station .station-build-marker.label-below b{top:auto;bottom:-4px;transform:translate(-50%,100%)}
+#view-station .station-build-coord-row{display:flex;align-items:center;gap:8px}
+#view-station .station-build-coord{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;
+ min-height:44px;padding:6px 10px;border-radius:14px;text-align:center;white-space:nowrap;
+ border:1px solid rgba(232,201,122,.42);background:rgba(8,16,32,.55);
+ font:800 13px var(--mono);color:#ffe9b0}
+#view-station .station-build-random{flex:none;width:auto!important;min-height:44px;padding:6px 14px;white-space:nowrap}
+#view-station .station-build-existing.flip{transform:translate(calc(-100% + 9px),-50%);flex-direction:row-reverse}
+#view-station .station-move-panel{margin-top:12px;padding:14px;border-radius:18px;text-align:left;
+ border:1px solid rgba(190,215,255,.22);background:rgba(8,16,32,.45)}
+#view-station .station-move-panel .region-row{margin:0 0 10px}
+#view-station .station-move-submit{width:100%;min-height:52px;margin-top:10px}
+@media(max-width:760px){
+ #view-station .station-build-map{height:168px;min-height:168px}
+}
 /* 이벤트 카드 등급 뱃지: 앞선 흐름 배치 규칙(.gc-art .gc-top{position:static})
    때문에 이미지 옆 좁은 칸으로 밀려 일반/희귀가 세로로 깨졌다.
    이벤트 아트에서는 이미지 위에 가로 한 줄로 얹는다. */
@@ -22443,7 +22498,7 @@ function bindEnhance(root){
 /* 탐사단 화면 */
 
 /* ════════════════ 우주정거장 ════════════════ */
-S.stationData=null;S.stationBusy=false;S.launchSite='ground';S.myStation=null;S.myStations=[];S.selectedStationId=null;S.stationBuildOpen=false;S.stationPickOpen=false;S.stationRegion=null;
+S.stationData=null;S.stationBusy=false;S.launchSite='ground';S.myStation=null;S.myStations=[];S.selectedStationId=null;S.stationBuildOpen=false;S.stationPickOpen=false;S.stationRegion=null;S.stationMoveOpen=false;S.stationMoveFor=null;S.stationMoveRegion=null;S.stationMoveOrbit=null;S.stationMoveStations=null;
 const stationT=()=>S.lang==='ko'?{
  title:'정거장',sub:'정거장은 영역별로 건설해 그 영역에서만 표시됩니다. 최대 6곳까지, 선택한 정거장에서 같은 영역 천체를 발사하면 항행 시간이 단계별로 단축됩니다.',
  mine:'내 정거장',list:'공개 정거장',map:'궤도 지도',build:'정거장 건설',upgrade:'업그레이드',
@@ -22776,6 +22831,64 @@ function renderStation(){
  const regionLocked=!regionAccess(S.stationRegion).unlocked;
  const w=d.wallet;
  const canAfford=cost=>w&&cost&&w.credits>=cost.credits&&w.data_shards>=cost.data_shards&&w.propellant>=cost.propellant;
+ const randomOrbit=()=>({ra:Math.round(Math.random()*3600)/10,
+  dec:Math.round((Math.random()*120-60)*10)/10});
+ if(!S.stationDraft)S.stationDraft={name:'',motto:'',orbit:randomOrbit()};
+ if(!S.stationDraft.orbit)S.stationDraft.orbit=randomOrbit();
+ const buildOrbit=S.stationDraft.orbit;
+ const orbitPos=(ra,dec)=>({x:clamp(ra,0,360)/360*100,
+  y:(60-clamp(dec,-60,60))/120*100});
+ const buildPos=orbitPos(buildOrbit.ra,buildOrbit.dec);
+ const buildCoordText=`RA ${buildOrbit.ra.toFixed(1)}° · DEC ${buildOrbit.dec>=0?'+':''}${buildOrbit.dec.toFixed(1)}°`;
+ const existingDots=(list,excludeId)=>(list||[]).filter(st=>st.id!==excludeId).map(st=>{
+  const p=orbitPos(((Number(st.orbit_ra)||0)%360+360)%360,
+   clamp(Number(st.orbit_dec)||0,-60,60));
+  return`<span class="station-build-existing${S.user&&st.is_mine&&st.owner_id===S.user.id?' mine':''}${p.x>78?' flip':''}"
+   style="left:${p.x}%;top:${p.y}%" title="${esc(st.name)} · RA ${esc(st.orbit_ra)}° · DEC ${esc(st.orbit_dec)}°"><i></i><span>${esc(st.name)}</span></span>`}).join('');
+ const buildExisting=existingDots(d.stations,null);
+ const orbitMapHTML=(prefix,orbit,existing,label)=>{
+  const p=orbitPos(orbit.ra,orbit.dec);
+  const coord=`RA ${orbit.ra.toFixed(1)}° · DEC ${orbit.dec>=0?'+':''}${orbit.dec.toFixed(1)}°`;
+  return`<div id="${prefix}Map" class="station-build-map" tabindex="0" role="slider"
+      aria-label="${S.lang==='ko'?'위치 선택 지도. 눌러서 위치를 고르거나 방향키로 움직이세요.':'Location map. Tap to choose, or use arrow keys.'}"
+      aria-valuetext="${esc(coord)}">
+      ${[0,90,180,270].map(ra=>`<span class="station-map-axis ra" style="left:${ra/360*100}%">${ra}°</span>`).join('')}
+      ${[60,0,-60].map(dec=>`<span class="station-map-axis dec" style="top:${(60-dec)/120*100}%${dec===60?';transform:translateY(3px)':dec===-60?';transform:translateY(calc(-100% - 3px))':''}">${dec>0?'+':''}${dec}°</span>`).join('')}
+      ${existing}
+      <span id="${prefix}Marker" class="station-build-marker${p.y<32?' label-below':''}"
+       style="left:${p.x}%;top:${p.y}%"><b>${esc(label)}</b></span>
+     </div>
+     <div class="station-build-coord-row">
+      <span id="${prefix}Coord" class="station-build-coord">${esc(coord)}</span>
+      <button type="button" class="btn station-build-random" id="${prefix}Random">${S.lang==='ko'?'랜덤 위치':'Random'}</button>
+     </div>`;
+ };
+ const bindOrbitMap=(prefix,getOrbit,setOrbit)=>{
+  const map=$(prefix+'Map');if(!map)return;
+  const apply=(ra,dec)=>{
+   ra=Math.round(clamp(ra,0,360)*10)/10%360;
+   dec=Math.round(clamp(dec,-60,60)*10)/10;
+   setOrbit({ra,dec});
+   const p=orbitPos(ra,dec),marker=$(prefix+'Marker'),coord=$(prefix+'Coord');
+   if(marker){marker.style.left=p.x+'%';marker.style.top=p.y+'%';
+    marker.classList.toggle('label-below',p.y<32)}
+   const text=`RA ${ra.toFixed(1)}° · DEC ${dec>=0?'+':''}${dec.toFixed(1)}°`;
+   if(coord)coord.textContent=text;
+   map.setAttribute('aria-valuetext',text);
+  };
+  map.onclick=e=>{const r=map.getBoundingClientRect();
+   apply((e.clientX-r.left-map.clientLeft)/map.clientWidth*360,
+    60-(e.clientY-r.top-map.clientTop)/map.clientHeight*120);sfx('tap');haptic(15)};
+  map.onkeydown=e=>{
+   const step=e.shiftKey?1:5,cur=getOrbit();
+   const move={ArrowLeft:[-step,0],ArrowRight:[step,0],
+    ArrowUp:[0,step],ArrowDown:[0,-step]}[e.key];
+   if(!move||!cur)return;e.preventDefault();
+   apply(cur.ra+move[0],cur.dec+move[1])};
+  const randomBtn=$(prefix+'Random');
+  if(randomBtn)randomBtn.onclick=()=>{const o=randomOrbit();
+   apply(o.ra,o.dec);sfx('tap');haptic(15)};
+ };
  const levels=(d.levels||[]).map(l=>`<span class="today-chip${mine&&mine.level===l.level?' gold':''}" title="${esc(c.level(l.level))} · ${esc(c.cut(l.time_cut_pct))}"><b>${esc(c.level(l.level))}</b><span>${S.lang==='ko'?'항행':'Voyage'} −${esc(l.time_cut_pct)}%</span></span>`).join('');
  const buildFormHTML=mineTotal>=maxStations
   ?`<p class="note" style="text-align:center;margin:14px 0 0">${esc(c.maxStations(maxStations))}</p>`
@@ -22783,6 +22896,12 @@ function renderStation(){
     <p class="detail-sub" style="margin:0">${S.lang==='ko'?`건설 영역: <b>${esc(regionName(S.stationRegion))}</b> · 이 영역에서만 표시되고, 이 영역 천체 발사에만 쓰입니다.`:`Build region: <b>${esc(regionName(S.stationRegion))}</b> · Shown only in this region and used only for launches here.`}</p>
     <input id="stationName" maxlength="80" data-grapheme-max="20" placeholder="${esc(c.name)}" value="${esc(S.stationDraft?.name||'')}">
     <input id="stationMotto" maxlength="320" data-grapheme-max="80" placeholder="${esc(c.motto)}" value="${esc(S.stationDraft?.motto||'')}">
+    <div style="display:grid;gap:8px">
+     <p class="detail-sub" style="margin:0">${S.lang==='ko'
+      ?'건설 위치 · 지도를 눌러 고르세요. 행성과 가까울수록 항행 속도 보너스가 커집니다.'
+      :'Build location · Tap the map to choose. The closer to a world, the bigger the voyage speed bonus.'}</p>
+     ${orbitMapHTML('stationBuild',buildOrbit,buildExisting,S.lang==='ko'?'건설 위치':'Build here')}
+    </div>
     <p class="form-error" id="stationNameError" role="alert" hidden></p>
     <button type="submit" class="btn gold" ${S.stationBusy||regionLocked||!canAfford(d.build_cost)?'disabled':''} title="${esc(S.stationBusy?(S.lang==='ko'?'처리 중입니다':'Working'):regionLocked?regionLockReason(S.stationRegion):!canAfford(d.build_cost)?(S.lang==='ko'?'건설 자원이 부족합니다':'Not enough resources to build'):'')}">${curIcon('station')} ${esc(S.lang==='ko'?`${regionName(S.stationRegion)}에 ${mineTotal?c.addBuild:c.build}`:`${mineTotal?c.addBuild:c.build} in ${regionName(S.stationRegion)}`)}</button>
     ${regionLocked?`<p class="hint" role="status">${esc(regionLockReason(S.stationRegion))}</p>`
@@ -22849,6 +22968,43 @@ function renderStation(){
      <span class="station-btn-main">${koS?'발사 준비':'Launch prep'}</span>
      <small class="station-svc-sub">${koS?`항행 −${mine.time_cut_pct}% 적용`:`Voyage −${mine.time_cut_pct}%`}</small></button>
    </div>`;
+  if(S.stationMoveFor!==mine.id){
+   S.stationMoveFor=mine.id;S.stationMoveOpen=false;
+   S.stationMoveRegion=stationRegion(mine);
+   S.stationMoveOrbit={ra:((Number(mine.orbit_ra)||0)%360+360)%360,
+    dec:clamp(Number(mine.orbit_dec)||0,-60,60)};
+   S.stationMoveStations=null;
+  }
+  const moveRegion=S.stationMoveRegion||stationRegion(mine);
+  const moveChanged=moveRegion!==stationRegion(mine);
+  const moveCost=moveChanged
+   ?(mine.move_cost_region||{credits:(1500+500*mine.level)*2,data_shards:(150+50*mine.level)*2,propellant:(200+100*mine.level)*2})
+   :(mine.move_cost||{credits:1500+500*mine.level,data_shards:150+50*mine.level,propellant:200+100*mine.level});
+  const moveExisting=existingDots(
+   moveRegion===S.stationRegion?(d.stations||[]):(S.stationMoveStations||[]),mine.id);
+  const moveRegionBtns=EXPLORE_REGIONS.map(r=>{
+   const access=regionAccess(r.id),current=moveRegion===r.id;
+   return`<button type="button" class="region-btn${current?' current':''}${access.unlocked?'':' locked'}"
+    data-station-move-region="${r.id}" aria-pressed="${current}" ${access.unlocked?'':'disabled'}
+    title="${esc(access.unlocked?regionName(r.id):regionLockReason(r.id))}">
+    <span class="region-btn-name">${access.unlocked?'':'🔒 '}${esc(regionName(r.id))}</span>
+    <span class="region-btn-scale">${esc(access.unlocked
+     ?(r.id===stationRegion(mine)?(koS?'현재 영역':'Current'):(koS?'이동':'Move here'))
+     :regionLockReason(r.id))}</span></button>`}).join('');
+  const movePanelHTML=S.stationMoveOpen?`<div class="station-move-panel">
+   <p class="detail-sub" style="margin:0 0 10px">${koS
+    ?'옮길 영역과 위치를 고르세요. 행성과 가까울수록 항행 속도 보너스가 커지고, 다른 영역으로 옮기면 그 영역에서만 보입니다. 이동 후 24시간 동안 다시 옮길 수 없습니다.'
+    :'Choose a region and location. Closer to a world means a bigger voyage bonus; moving to another region shows it only there. 24-hour cooldown after moving.'}</p>
+   <div class="region-row" role="group" aria-label="${koS?'이동할 영역':'Move to region'}">${moveRegionBtns}</div>
+   <div style="display:grid;gap:8px">
+    ${orbitMapHTML('stationMove',S.stationMoveOrbit,moveExisting,koS?'이동 위치':'Move here')}
+   </div>
+   <button type="button" class="btn gold station-move-submit" id="stationMoveSubmit"
+    ${S.stationBusy||!canAfford(moveCost)?'disabled':''}
+    title="${esc(canAfford(moveCost)?'':(koS?'이동 자원이 부족합니다':'Not enough resources to move'))}">
+    ${koS?`${regionName(moveRegion)}${koRoParticle(regionName(moveRegion))} 이동`:`Move to ${regionName(moveRegion)}`} · ${esc(stationCostText(moveCost))}</button>
+   ${canAfford(moveCost)?'':`<p class="hint" role="status">${koS?'이동 자원이 부족합니다. 비용과 보유량을 확인해 주세요.':'Not enough resources. Check the cost and your balance.'}</p>`}
+  </div>`:'';
   mineHTML=`<div class="station-hero"><div class="station-orbit" aria-hidden="true"></div>
    <div class="detail-kicker">${curIcon('station')} ${esc(regionName(stationRegion(mine)))} · ${esc(c.mine)} · ${esc(c.level(mine.level))} · ${esc(c.selected)}</div>
    <div class="detail-name">${esc(mine.name)}</div>
@@ -22863,7 +23019,9 @@ function renderStation(){
       <span class="station-btn-main">${esc(c.upgrade)}</span><small class="station-btn-sub">→ ${esc(c.level(mine.level+1))}</small></button>`
      :`<button type="button" class="btn" disabled>${esc(c.max)}</button>`}
     <button type="button" class="btn" id="stationRename">${esc(c.rename)}</button>
+    <button type="button" class="btn" id="stationMoveToggle" aria-expanded="${!!S.stationMoveOpen}">${koS?'위치 이동':'Relocate'}</button>
    </div>
+   ${movePanelHTML}
    ${mine.next_cost?`<div class="station-cost-row" aria-label="${esc(c.cost)}: ${esc(stationCostText(mine.next_cost))}">
     <span class="station-cost-label">${esc(c.cost)}</span>
     <span>${curIcon('credits')}${fmtNum(mine.next_cost.credits)}</span>
@@ -22963,7 +23121,10 @@ function renderStation(){
  }
  const form=$('stationBuildForm');
  if(form){
-  const saveDraft=()=>{S.stationDraft={name:$('stationName').value,motto:$('stationMotto').value}};
+  const saveDraft=()=>{S.stationDraft={name:$('stationName').value,motto:$('stationMotto').value,
+   orbit:S.stationDraft?.orbit||randomOrbit()}};
+  bindOrbitMap('stationBuild',()=>S.stationDraft?.orbit||buildOrbit,
+   o=>{saveDraft();S.stationDraft.orbit=o});
   form.querySelectorAll('input').forEach(i=>i.oninput=()=>{saveDraft();
    i.removeAttribute('aria-invalid');const se=$('stationNameError');if(se){se.hidden=true;se.textContent=''}});
   form.onsubmit=async e=>{e.preventDefault();
@@ -22976,12 +23137,17 @@ function renderStation(){
    const se=$('stationNameError');if(se){se.textContent=msg;se.hidden=false}
    notice(msg);return}
   S.stationDraft.name=stName;
-  const buildScope='station-build:'+S.stationRegion+':'+stName+':'+(S.stationDraft.motto||'');
-  if(!await confirmDialog(c.build,`${regionName(S.stationRegion)} · ${stName} · ${stationCostText(d.build_cost)}`,c.build))return;
+  const buildOrbitNow=S.stationDraft.orbit||randomOrbit();
+  S.stationDraft.orbit=buildOrbitNow;
+  const buildScope='station-build:'+S.stationRegion+':'+stName+':'+(S.stationDraft.motto||'')
+   +':'+buildOrbitNow.ra+','+buildOrbitNow.dec;
+  if(!await confirmDialog(c.build,`${regionName(S.stationRegion)} · ${stName} · RA ${buildOrbitNow.ra.toFixed(1)}° / DEC ${buildOrbitNow.dec>=0?'+':''}${buildOrbitNow.dec.toFixed(1)}° · ${stationCostText(d.build_cost)}`,c.build))return;
   S.stationBusy=true;renderStation();
   try{
    const built=await api('/api/stations',{method:'POST',body:JSON.stringify({
-    name:S.stationDraft.name,motto:S.stationDraft.motto,region:S.stationRegion,idempotency_key:pendingKey(buildScope)})});clearPendingKey(buildScope);
+    name:S.stationDraft.name,motto:S.stationDraft.motto,region:S.stationRegion,
+    orbit_ra:buildOrbitNow.ra,orbit_dec:buildOrbitNow.dec,
+    idempotency_key:pendingKey(buildScope)})});clearPendingKey(buildScope);
    S.stationDraft=null;S.stationBuildOpen=false;
    if(built.station_id)S.selectedStationId=built.station_id;
    sfx('reward');haptic([40,60,40,60,90]);notice(c.built,{replace:true});
@@ -23024,6 +23190,55 @@ function renderStation(){
    }catch(err){notice(err.message);submit.disabled=false}
   };
  };
+ const moveToggle=$('stationMoveToggle');
+ if(moveToggle)moveToggle.onclick=()=>{S.stationMoveOpen=!S.stationMoveOpen;sfx('tap');renderStation();
+  if(S.stationMoveOpen)$('stationMoveMap')?.scrollIntoView({block:'center'})};
+ if(S.stationMoveOpen&&mine){
+  bindOrbitMap('stationMove',()=>S.stationMoveOrbit,o=>{S.stationMoveOrbit=o});
+  el.querySelectorAll('[data-station-move-region]').forEach(b=>b.onclick=async()=>{
+   const id=b.dataset.stationMoveRegion;
+   if(id===S.stationMoveRegion||S.stationBusy)return;
+   S.stationMoveRegion=id;sfx('tap');
+   if(id!==S.stationRegion){
+    try{const dd=await api('/api/stations?region='+encodeURIComponent(id));
+     S.stationMoveStations=dd.stations||[]}catch(err){S.stationMoveStations=[];notice(err.message)}
+   }else S.stationMoveStations=null;
+   renderStation();
+  });
+  const moveSubmit=$('stationMoveSubmit');
+  if(moveSubmit)moveSubmit.onclick=async()=>{
+   if(S.stationBusy)return;
+   const target=S.stationMoveRegion||stationRegion(mine);
+   const orbit=S.stationMoveOrbit;
+   const changed=target!==stationRegion(mine);
+   const cost=changed
+    ?(mine.move_cost_region||{credits:(1500+500*mine.level)*2,data_shards:(150+50*mine.level)*2,propellant:(200+100*mine.level)*2})
+    :(mine.move_cost||{credits:1500+500*mine.level,data_shards:150+50*mine.level,propellant:200+100*mine.level});
+   if(!changed&&Number(mine.orbit_ra)===orbit.ra&&Number(mine.orbit_dec)===orbit.dec){
+    notice(S.lang==='ko'?'지금 위치와 같습니다. 다른 위치를 골라 주세요.'
+     :'That is the current location. Pick another spot.');return}
+   const scope='station-move:'+mine.id+':'+target+':'+orbit.ra+','+orbit.dec;
+   if(!await confirmDialog(S.lang==='ko'?'정거장 위치 이동':'Relocate station',
+    `${mine.name} · ${regionName(target)} · RA ${orbit.ra.toFixed(1)}° / DEC ${orbit.dec>=0?'+':''}${orbit.dec.toFixed(1)}° · ${stationCostText(cost)}`,
+    S.lang==='ko'?'이동하기':'Move'))return;
+   S.stationBusy=true;renderStation();
+   try{
+    await api('/api/stations/move',{method:'POST',body:JSON.stringify({
+     station_id:mine.id,region:target,orbit_ra:orbit.ra,orbit_dec:orbit.dec,
+     idempotency_key:pendingKey(scope)})});clearPendingKey(scope);
+    S.stationMoveOpen=false;S.stationMoveFor=null;S.selectedStationId=mine.id;
+    S.stationRegion=target;
+    sfx('reward');haptic([40,60,40]);
+    notice(S.lang==='ko'
+     ?`${mine.name} 정거장을 ${regionName(target)} RA ${orbit.ra.toFixed(1)}° / DEC ${orbit.dec>=0?'+':''}${orbit.dec.toFixed(1)}°로 옮겼습니다.`
+     :`${mine.name} moved to ${regionName(target)} RA ${orbit.ra.toFixed(1)}° / DEC ${orbit.dec>=0?'+':''}${orbit.dec.toFixed(1)}°.`,
+     {replace:true});
+    await loadStations(S.stationQ||'',S.stationSort||'level',S.stationLevel||'',target);
+    refreshSummary?.().catch(()=>{});
+   }catch(err){notice(err.message)}
+   S.stationBusy=false;renderStation();
+  };
+ }
  const reloadMine=async()=>{await loadStations(S.stationQ||'',S.stationSort||'level',S.stationLevel||'',S.stationRegion);
   refreshSummary?.().catch(()=>{})};
  const supBtn=$('stationSupply');
