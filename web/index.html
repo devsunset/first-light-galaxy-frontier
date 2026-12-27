@@ -8946,26 +8946,20 @@ body[data-view="hunt"]:has(#offlineBanner.on) #notice{
  #view-planet .launch-picker .rocket-list{max-height:190px}
  #view-planet footer.data>div{padding:9px 14px}
 }
-/* 데스크톱 로딩: 모바일 로딩 이미지 구도를 그대로 재현한다.
-   세로 아트를 가로 화면에 cover로 깔면 행성·로켓·천문대 구도가
-   잘려 나가므로, 가운데에 모바일 비율(390×844) 패널을 세워 그 안에
-   아트·로고·로딩 바를 모바일과 같은 상대 배치로 넣고, 양옆은 같은
-   아트를 블러로 깔아 자연스럽게 연결한다. 모바일은 그대로 둔다. */
+/* 데스크톱 로딩: 모바일 로딩 이미지 구도 그대로, 이미지는 화면 전체 크기.
+   양옆 블러 패널 없이 배경 아트를 데스크톱 화면 전체에 cover로 가득
+   채우고(full-bleed), 행성·고리·로켓이 보이게 세로 위치를 잡는다.
+   로고·로딩 바는 그 위에 모바일과 같은 상대 배치(중앙)로 크게 놓는다.
+   모바일은 그대로 둔다. */
 .confirm-x{display:none}
 @media(min-width:1025px){
- #bootSkeleton{gap:calc(2.1dvh);padding:24px;background:#030408;overflow:hidden}
- #bootSkeleton::before{content:"";position:absolute;inset:-48px;
-  background:url(/assets/boot-art.webp) center/cover no-repeat;
-  filter:blur(30px) brightness(.5) saturate(1.15);transform:scale(1.08)}
- #bootSkeleton::after{content:"";position:absolute;top:0;bottom:0;left:50%;
-  width:min(100vw,calc(100dvh*390/844));transform:translateX(-50%);
-  background:linear-gradient(180deg,rgba(3,4,8,.18) 0%,rgba(3,4,8,.08) 30%,rgba(3,4,8,.58) 50%,rgba(3,4,8,.08) 70%,rgba(3,4,8,.35) 100%),
-   url(/assets/boot-art.webp) center/cover no-repeat #030408;
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);
-  mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
- #bootSkeleton>*{position:relative;z-index:1}
- #bootSkeleton .boot-logo{width:min(560px,calc(100dvh*390/844*.92))}
- #bootSkeleton .boot-bar{width:min(320px,calc(100dvh*390/844*.76));height:6px}
+ #bootSkeleton{gap:36px;padding:24px;overflow:hidden;
+  background:radial-gradient(ellipse 62% 46% at 50% 52%,rgba(232,201,138,.14),transparent 70%),
+   linear-gradient(180deg,rgba(3,4,8,.22) 0%,rgba(3,4,8,.06) 30%,rgba(3,4,8,.5) 52%,rgba(3,4,8,.08) 72%,rgba(3,4,8,.42) 100%),
+   url(/assets/boot-art.webp) center 34%/cover no-repeat #030408}
+ #bootSkeleton .boot-logo{width:min(68vw,1020px);
+  filter:drop-shadow(0 10px 34px rgba(0,0,0,.65))}
+ #bootSkeleton .boot-bar{width:min(560px,42vw);height:8px}
  /* 데스크톱 팝업 닫기 버튼은 전부 카드 우측 상단(12px)으로 통일.
     상세 카드는 기준 위치가 없어 닫기 버튼이 화면 모서리에 붙었고,
     도움말·알림·항행 패널은 제목 행 가운데에 떠 있었다. */
