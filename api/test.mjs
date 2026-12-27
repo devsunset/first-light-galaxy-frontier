@@ -1745,13 +1745,37 @@ check('장터 루틴: 아이템 등록 입력 검증', () => {
   assert.equal(validateItemListing({ item_id: 'x', quantity: 1.5, price_credits: 100 }), null);
   assert.equal(validateItemListing(null), null);
 });
-check('장터 루틴: 탐사권 매물은 남의 것/내 것 분리', () => {
-  const others = planetMarketListQuery(21, 0, { viewerId: 'me' });
-  assert.ok(others.query.includes('pl.seller_id <> $1'));
-  assert.ok(others.countQuery.includes('pl.seller_id <> $1'));
+check('장터 루틴: 탐사권 기본 목록은 내 매물 포함, mine=1은 내 것만', () => {
+  const all = planetMarketListQuery(21, 0, { viewerId: 'me' });
+  assert.ok(!all.query.includes('pl.seller_id <>'));
+  assert.ok(!all.countQuery.includes('pl.seller_id <>'));
+  assert.deepEqual(all.countParams, []);
   const mine = planetMarketListQuery(21, 0, { viewerId: 'me', mineOnly: true });
   assert.ok(mine.query.includes('pl.seller_id = $1'));
   assert.deepEqual(mine.countParams, ['me']);
+  assert.ok(all.query.includes('(pl.seller_id = $1) DESC'));
+  assert.deepEqual(all.params, ['me', 21, 0]);
+  const searchMine = planetMarketListQuery(21, 0, { viewerId: 'me', q: '내 매물' });
+  assert.ok(searchMine.query.includes('pl.seller_id = $1'));
+  assert.deepEqual(searchMine.countParams, ['me']);
+});
+check('장터 루틴: 내 매물 표시·취소, 내 매물 구매 거부', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  const index = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 서버 기본 목록(로켓·아이템)은 내 매물을 제외하지 않는다
+  assert.ok(worker.includes('AND (rl.seller_id = $3 OR NOT ${mineOnly})'));
+  assert.ok(worker.includes('AND (il.seller_id = $1 OR NOT ${mineOnly})'));
+  assert.ok(!worker.includes("seller_id ${mineOnly ? '=' : '<>'}"));
+  // 내 매물 구매는 세 종류 모두 서버에서 own_listing으로 거부한다
+  assert.ok(worker.includes("seller[0].seller_id === user.id"));
+  assert.ok(worker.includes("rows0[0].seller_id === user.id"));
+  assert.equal((worker.match(/own_listing/g) || []).length >= 6, true);
+  // 장터 화면: 내 매물은 취소 버튼, 구매·제안은 내 매물에서 숨긴다
+  assert.ok(index.includes("const mine=mode==='sell'||!!l.is_mine;"));
+  assert.ok(index.includes('data-cancel-item-listing'));
+  assert.ok(index.includes('data-pm-cancel'));
+  assert.ok(index.includes("b.onclick=()=>marketAction('cancel',b.dataset.cancelListing)"));
+  assert.ok(index.includes('내 매물까지 함께 보여줍니다'));
 });
 check('장터 루틴: 서버·스키마·화면 연결', () => {
   const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
@@ -2821,7 +2845,7 @@ check('탐사단 공동 목표: 단계별 행·버튼 한 줄·열 정렬', () =
   assert.ok(html.includes('class="gg-list"') && html.includes('class="gg-row'));
   // 보상 칩 단위 줄바꿈 + 버튼 고정 폭 한 줄
   assert.ok(html.includes('b5RewardChips') && html.includes('class="gg-chip"'));
-  assert.ok(html.includes('.gg-action .btn{width:118px;height:48px;min-height:48px;padding:0 6px;'));
+  assert.ok(html.includes('.gg-action .btn{width:134px;height:48px;min-height:48px;padding:0 4px;'));
   assert.ok(html.includes('white-space:nowrap}'));
   // 진행 중 단계도 같은 열에 상태 버튼 표시 (빈 공간 방지)
   assert.ok(html.includes("b5t('진행 중','In progress')"));
@@ -2907,5 +2931,96 @@ check('정거장 카드 버튼 2×2 균등 배치 (서비스 3열 유지)', () =
   assert.ok(!html.includes('.station-hero .actions{display:grid!important;grid-template-columns:repeat(3'));
   assert.ok(html.includes('#view-station .station-services{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));'));
 });
+
+
+// 최종 베타 QA 결함 회귀 방지 (fl-v63)
+check('최종 베타 QA: 서버 결함 수정 위치·순서', () => {
+  const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // graw는 handleMissions 테스트 분기 안에서 정의되고, handleMyDiscoveries에는 없다
+  const missionsFn = worker.slice(worker.indexOf('async function handleMissions'),
+    worker.indexOf('async function handleNickname'));
+  assert.ok(missionsFn.includes('const graw = parseJsonObject(g.raw_json);'));
+  assert.ok(missionsFn.indexOf('const graw') < missionsFn.indexOf('graw.name_ko'));
+  const discoveriesFn = worker.slice(worker.indexOf('async function handleMyDiscoveries'),
+    worker.indexOf('export function myClaimsQuery'));
+  assert.ok(!discoveriesFn.includes('graw'));
+  // 정거장 이동: 멱등 검사가 같은 위치 검사보다 앞, reactivate는 moved에 의존
+  const moveFn = worker.slice(worker.indexOf('async function handleStationMove'),
+    worker.indexOf('async function handleStationUpgrade'));
+  assert.ok(moveFn.indexOf("duplicate: true") < moveFn.indexOf('station_same_location'));
+  assert.ok(moveFn.includes('AND EXISTS (SELECT 1 FROM moved)'));
+  // 자기 발견 천체 신호 제외 + 발견 시 에너지 전 409
+  assert.ok(worker.includes('mine_discovered'));
+  assert.ok(worker.includes("'already_discovered'"));
+  assert.ok((worker.match(/reason = 'test_discover'\s*\n\s*AND l\.ref_id = b\.id::text/g) || []).length >= 2);
+  // 테스트 발사 내구도 마모
+  assert.ok(worker.includes('), wear AS ('));
+  // 테스트 요약·탐사단 주간 수치 반영
+  assert.ok(worker.includes('AS unclaimed_discoveries_count'));
+  assert.ok(worker.includes("rg.source = 'test_launch'"));
+  assert.ok((worker.match(/count\(DISTINCT l\.ref_id\)/g) || []).length >= 2);
+  // 레이아웃·클라이언트
+  assert.ok(html.includes('guild-post-del'));
+  assert.ok(html.includes('grid-template-columns:repeat(4,minmax(0,1fr))}'));
+  assert.ok(!html.includes('.82fr 1.18fr'));
+  assert.ok(html.includes('notif-filters'));
+  assert.ok(html.includes('_stationLoadToken'));
+  assert.ok(html.includes('이벤트 → 순위'));
+});
+
+// 테스트 계정 발사 후 미션 목록 핸들러 실측 (Neon HTTP만 목으로 대체).
+// graw 미정의 회귀(500)는 문자열 검사가 아니라 실제 실행으로 잡는다.
+{
+  const originalFetch = globalThis.fetch;
+  const userId = '11111111-1111-4111-8111-111111111111';
+  const bodyId = '22222222-2222-4222-8222-222222222222';
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    const rowsFor = q => {
+      if (q.includes('FROM profiles WHERE id')) return [{
+        id: userId, email: 'qa@test.first-light.invalid', name: 'QA',
+        session_version: 0, last_active_at: new Date().toISOString() }];
+      if (q.includes("g.source = 'test_launch'")) return [{
+        payload: { mission_id: 'test-mission-1', body_id: bodyId,
+          route: 'direct', launched_at: new Date().toISOString(),
+          eta_at: new Date(Date.now() + 3600_000).toISOString(),
+          rocket_tier: 1, is_discoverer: true },
+        body_name: 'Test Nebula', host_name: null, ra: 10, dec: 20,
+        visual_seed: 7, rarity_tier: 'rare', origin: 'observed',
+        distance_ly: 100, raw_json: { name_ko: '테스트 성운', type_ko: '성운',
+          type_en: 'Nebula', region: 'milkyway' },
+        radius_earth: null, eq_temp_k: null, test_nickname: null }];
+      return [];
+    };
+    if (body.queries) return new Response(JSON.stringify({
+      results: body.queries.map(q => ({ rows: rowsFor(q.query) })) }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify({ rows: rowsFor(body.query) }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  try {
+    const secret = 'test-secret-for-missions';
+    const now = Math.floor(Date.now() / 1000);
+    const token = await signJwt(
+      { sub: userId, sv: 0, iat: now, exp: now + 3600 }, secret);
+    const env = { DATABASE_URL: 'postgres://user:pass@example.invalid/db',
+      JWT_SECRET: secret };
+    const res = await workerDefault.fetch(
+      new Request('https://example.invalid/api/my/missions',
+        { headers: { Authorization: `Bearer ${token}` } }),
+      env, { waitUntil: () => {} });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.items.length, 1);
+    assert.equal(data.items[0].name_ko, '테스트 성운');
+    assert.equal(data.items[0].type_ko, '성운');
+    assert.equal(data.items[0].status, 'enroute');
+    passed++;
+    console.log('ok - 테스트 계정 미션 목록 200 (graw 회귀)');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
 
 console.log(`${passed} checks passed`);

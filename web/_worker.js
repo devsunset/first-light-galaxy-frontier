@@ -3632,7 +3632,7 @@ async function materializeTheoretical(env, sector, count, gradeBias = 1, isTest 
  * 분리되므로(외계행성과 동일) 제외하지 않는다.
  */
 async function materializeKnown(env, regionId, count, gradeBias = 1, isTest = false,
-  sector = null) {
+  sector = null, userId = null) {
   if (count <= 0) return [];
   const region = exploreRegion(regionId);
   let catalog = (KNOWN_UNIVERSE_CATALOG[regionId] || [])
@@ -3646,21 +3646,34 @@ async function materializeKnown(env, regionId, count, gradeBias = 1, isTest = fa
       && (last ? b.distance_ly <= hi : b.distance_ly < hi));
     for (const b of catalog) b.raw.region_sector = sector;
   }
-  let discovered = new Set(), claimed = new Set();
-  if (!isTest) {
+  let discovered = new Set(), claimed = new Set(), mine = new Set();
+  {
+    // 자기 발견 천체는 신호에서 제외한다: 코드명이 랜덤이라 플레이어가
+    // 알아볼 수 없고, 다시 포착하면 에너지만 쓰고 보상은 멱등키로 막힌다.
+    // 실계정은 discoveries, 테스트는 test_discover 원장이 자기 발견 기록이다.
+    // 부족분은 호출 쪽이 이론 천체로 채운다.
     const rows = await sql(env,
       `SELECT b.source_id,
               (d.body_id IS NOT NULL) AS discovered,
-              (c.owner_id IS NOT NULL) AS claimed
+              (c.owner_id IS NOT NULL) AS claimed,
+              (d.discoverer_id = $3 OR EXISTS (
+                 SELECT 1 FROM ledger l
+                 WHERE l.user_id = $3 AND l.reason = 'test_discover'
+                   AND l.ref_id = b.id::text)) AS mine_discovered
        FROM celestial_bodies b
        LEFT JOIN discoveries d ON d.body_id = b.id
        LEFT JOIN claims c ON c.body_id = b.id
-       WHERE b.sector_id = $1 AND b.source = $2`, [region.sector, KNOWN_UNIVERSE_SOURCE]);
-    discovered = new Set(rows.filter(r => r.discovered).map(r => r.source_id));
-    claimed = new Set(rows.filter(r => r.claimed).map(r => r.source_id));
+       WHERE b.sector_id = $1 AND b.source = $2`,
+      [region.sector, KNOWN_UNIVERSE_SOURCE, userId]);
+    if (!isTest) {
+      discovered = new Set(rows.filter(r => r.discovered).map(r => r.source_id));
+      claimed = new Set(rows.filter(r => r.claimed).map(r => r.source_id));
+    }
+    mine = new Set(rows.filter(r => r.mine_discovered).map(r => r.source_id));
   }
-  const fresh = catalog.filter(b => !discovered.has(b.source_id));
-  const race = catalog.filter(b => discovered.has(b.source_id) && !claimed.has(b.source_id));
+  const fresh = catalog.filter(b => !discovered.has(b.source_id) && !mine.has(b.source_id));
+  const race = catalog.filter(b => discovered.has(b.source_id)
+    && !claimed.has(b.source_id) && !mine.has(b.source_id));
   const chosen = pickRegionSignals(fresh, Math.min(count, fresh.length), gradeBias,
     Math.random, sector || 1, region.sectorCount);
   if (chosen.length < count) {
@@ -3968,7 +3981,15 @@ async function handleScan(request, env) {
          FROM celestial_bodies WHERE id = ANY($1::uuid[])`, [`{${ids.join(',')}}`]);
       const byId = new Map(bodies.map(b => [b.id, b]));
       const rows = ids.map(id => byId.get(id)).filter(Boolean);
-      if (rows.length) {
+      const mineRows = rows.length ? await sql(env,
+        `SELECT 1 FROM discoveries
+          WHERE discoverer_id = $1 AND body_id = ANY($2::uuid[])
+          UNION ALL
+          SELECT 1 FROM ledger
+          WHERE user_id = $1 AND reason = 'test_discover'
+            AND ref_id = ANY($3::text[]) LIMIT 1`,
+        [user.id, `{${ids.join(',')}}`, `{${ids.join(',')}}`]).catch(() => []) : [];
+      if (rows.length && !mineRows.length) {
         const failCounts = parseJsonObject(prev[0].fail_counts);
         const coords = skyChartCoords(rows, prev[0].id);
         return json({
@@ -3987,7 +4008,7 @@ async function handleScan(request, env) {
   if (regionId !== 'milkyway') {
     // 영역 신호: 섹터 거리 구간의 알려진 천체 우선, 부족하면 같은 구간의
     // 이론상 천체로 채운다.
-    rows = await materializeKnown(env, regionId, signalCount, gradeBias, testWorld, sector);
+    rows = await materializeKnown(env, regionId, signalCount, gradeBias, testWorld, sector, user.id);
     if (rows.length < signalCount) {
       rows = rows.concat(await materializeRegionTheoretical(
         env, regionId, signalCount - rows.length, gradeBias, testWorld, sector));
@@ -4005,7 +4026,12 @@ async function handleScan(request, env) {
          WHERE b.sector_id = $1 AND b.status = 'released' AND b.origin = 'observed'
            AND b.world_is_test = false
            AND ($3::boolean OR NOT EXISTS (SELECT 1 FROM discoveries d WHERE d.body_id = b.id))
-         ORDER BY random() LIMIT $2`, [sector, poolLimit, testWorld]);
+           AND NOT EXISTS (SELECT 1 FROM discoveries d2
+                           WHERE d2.body_id = b.id AND d2.discoverer_id = $4)
+           AND NOT EXISTS (SELECT 1 FROM ledger l
+                           WHERE l.user_id = $4 AND l.reason = 'test_discover'
+                             AND l.ref_id = b.id::text)
+         ORDER BY random() LIMIT $2`, [sector, poolLimit, testWorld, user.id]);
       rows = pickSignalsByGrade(pool, plan.observedCount, gradeBias, sector, Math.random,
         weeklyEvent().id === 'signal_surge' ? 1.8 : 1);
       if (rows.length < plan.observedCount) {
@@ -4015,7 +4041,12 @@ async function handleScan(request, env) {
            WHERE b.sector_id = $1 AND b.status = 'released' AND b.origin = 'observed'
              AND b.world_is_test = false
              AND ($3::boolean OR c.owner_id IS NULL)
-           ORDER BY random() LIMIT $2`, [sector, poolLimit, testWorld]);
+             AND NOT EXISTS (SELECT 1 FROM discoveries d2
+                             WHERE d2.body_id = b.id AND d2.discoverer_id = $4)
+             AND NOT EXISTS (SELECT 1 FROM ledger l
+                             WHERE l.user_id = $4 AND l.reason = 'test_discover'
+                               AND l.ref_id = b.id::text)
+           ORDER BY random() LIMIT $2`, [sector, poolLimit, testWorld, user.id]);
         const seen = new Set(rows.map(r => r.id));
         const extra = pickSignalsByGrade(
           extraPool.filter(r => !seen.has(r.id)),
@@ -4029,7 +4060,7 @@ async function handleScan(request, env) {
     const knownNeeded = sector <= 3 ? plan.signalCount - rows.length : 0;
     if (knownNeeded > 0) {
       rows = rows.concat(await materializeKnown(
-        env, 'milkyway', knownNeeded, gradeBias, testWorld));
+        env, 'milkyway', knownNeeded, gradeBias, testWorld, null, user.id));
     }
     const theoreticalNeeded = plan.signalCount - rows.length;
     if (theoreticalNeeded > 0) {
@@ -4319,6 +4350,21 @@ async function handleDiscover(request, env) {
     throw new HttpError(404, 'planet_not_found', '행성을 찾을 수 없습니다.');
   }
   const planet = bodies[0];
+  if (!prevAttempt.length) {
+    // 자기 발견 천체 재포착 방지 (낡은 스캔 세션 등): 에너지·티켓을
+    // 쓰기 전에 막는다. 성공한 시도의 멱등 재전송은 위 prevAttempt로 통과.
+    let alreadyMine = planet.existing_discoverer === user.id;
+    if (!alreadyMine && isTestUser(user)) {
+      const mine = await sql(env,
+        `SELECT 1 FROM ledger WHERE user_id = $1 AND reason = 'test_discover'
+           AND ref_id = $2 LIMIT 1`, [user.id, bodyId]).catch(() => []);
+      alreadyMine = mine.length > 0;
+    }
+    if (alreadyMine) {
+      throw new HttpError(409, 'already_discovered',
+        '이미 발견한 천체입니다. 다시 스캔해 새 신호를 찾아 주세요.');
+    }
+  }
 
   const telescope = await equippedTelescope(env, user.id);
   const equip = equipmentBonuses(await equippedParts(env, user.id));
@@ -4795,7 +4841,8 @@ function listingOut(r, viewerId) {
 
 async function handleMarketList(request, env, url) {
   const user = await requireUser(request, env);
-  // 장터는 다른 사람 매물만, 보관함 거래소 등록은 mine=1로 내 매물만 본다.
+  // 장터 기본 목록은 내 매물까지 포함한다(is_mine 표시·취소).
+  // 보관함 거래소 등록 관리는 mine=1로 내 매물만 본다.
   const mineOnly = url ? parseMineParam(url.searchParams) : false;
   const { limit, offset } = url
     ? parseLimitOffset(url.searchParams, { defaultLimit: 100, maxLimit: 100 })
@@ -4816,11 +4863,11 @@ async function handleMarketList(request, env, url) {
               LEFT JOIN profiles cp ON cp.id = ur.crafted_by
               WHERE rl.status = 'active'
                 AND ${sameWorldSql('sp.email', isTestUser(user))}
-                AND rl.seller_id ${mineOnly ? '=' : '<>'} $3
+                AND (rl.seller_id = $3 OR NOT ${mineOnly})
                 ${testSessionMarketScope(isTestUser(user), mineOnly)}
-              ORDER BY rl.created_at DESC, rl.id DESC LIMIT $1 OFFSET $2`,
+              ORDER BY (rl.seller_id = $3) DESC, rl.created_at DESC, rl.id DESC LIMIT $1 OFFSET $2`,
       params: [limit + 1, offset, user.id] },
-    { query: `SELECT count(*)::int AS n FROM rocket_listings rl JOIN profiles sp ON sp.id = rl.seller_id WHERE rl.status = 'active' AND ${sameWorldSql('sp.email', isTestUser(user))} AND rl.seller_id ${mineOnly ? '=' : '<>'} $1 ${testSessionMarketScope(isTestUser(user), mineOnly)}`, params: [user.id] },
+    { query: `SELECT count(*)::int AS n FROM rocket_listings rl JOIN profiles sp ON sp.id = rl.seller_id WHERE rl.status = 'active' AND ${sameWorldSql('sp.email', isTestUser(user))} AND (rl.seller_id = $1 OR NOT ${mineOnly}) ${testSessionMarketScope(isTestUser(user), mineOnly)}`, params: [user.id] },
     { query: `SELECT credits, data_shards, propellant FROM wallets WHERE user_id = $1`,
       params: [user.id] },
   ]);
@@ -4905,6 +4952,9 @@ async function handleMarketBuy(request, env, listingId) {
       ) {
     throw new HttpError(404, 'listing_not_found', '등록을 찾을 수 없습니다.');
   }
+  if (seller[0].seller_id === user.id) {
+    throw new HttpError(409, 'own_listing', '자기 로켓은 구매할 수 없습니다.');
+  }
   let rows;
   try {
     rows = await sql(env,
@@ -4941,8 +4991,8 @@ async function handleMarketCancel(request, env, listingId) {
 
 
 // ───────────────────────── 아이템 장터 ─────────────────────────
-// 보관함에서 등록(수량을 인벤토리에서 떼어 에스크로), 장터에서 다른 사람
-// 매물 구매. 이벤트/장터 전용 아이템은 이 경로로만 살 수 있다.
+// 보관함에서 등록(수량을 인벤토리에서 떼어 에스크로), 장터에서는 내 매물까지
+// 함께 보고 다른 사람 매물을 산다. 이벤트/장터 전용 아이템은 이 경로로만 산다.
 export const ITEM_TRADE_FEE_RATE = 0.05;
 export const ITEM_PRICE_MIN = 10;
 export const ITEM_PRICE_MAX = 100_000_000;
@@ -4983,7 +5033,7 @@ function itemListingOut(r, viewerId) {
   };
 }
 
-/** GET /api/market/items — 기본 다른 사람 매물, mine=1 내 매물 */
+/** GET /api/market/items — 기본 내 매물 포함 전체, mine=1 내 매물만 */
 async function handleItemMarketList(request, env, url) {
   const user = await requireUser(request, env);
   const { limit, offset } = parseLimitOffset(url.searchParams,
@@ -5004,11 +5054,11 @@ async function handleItemMarketList(request, env, url) {
     priceLow: 'il.price_credits ASC, il.id DESC',
     priceHigh: 'il.price_credits DESC, il.id DESC',
     name: 'd.name_ko ASC, il.id DESC',
-  }[sortRaw] || 'il.created_at DESC, il.id DESC';
+  }[sortRaw] || '(il.seller_id = $1) DESC, il.created_at DESC, il.id DESC';
   const like = q ? `%${q.replace(/[%_\\]/g, '\\$&')}%` : '';
   const where = `il.status = 'active'
     AND ${sameWorldSql('sp.email', isTestUser(user))}
-    AND il.seller_id ${mineOnly ? '=' : '<>'} $1
+    AND (il.seller_id = $1 OR NOT ${mineOnly})
     ${testSessionMarketScope(isTestUser(user), mineOnly)}
     AND ($2::text IS NULL OR d.tier = $2)
     AND ($3 = '' OR d.name_ko ILIKE $3 OR d.name_en ILIKE $3
@@ -5114,7 +5164,7 @@ const ITEM_BUY_ERRORS = {
   already_owned_unique: [409, '이미 보유한 설계도·수집품이라 중복 구매할 수 없습니다.'],
 };
 
-/** POST /api/market/items/:id/buy — 다른 사람 매물 구매 */
+/** POST /api/market/items/:id/buy — 다른 사람 매물 구매 (내 매물 거부) */
 async function handleItemMarketBuy(request, env, listingId) {
   const user = await requireUser(request, env);
   rateLimit('item-market-buy:' + user.id, 30, 3600_000);
@@ -5129,6 +5179,9 @@ async function handleItemMarketBuy(request, env, listingId) {
   if (!rows0.length || isTestAccountEmail(rows0[0].email) !== isTestUser(user)
       ) {
     throw new HttpError(404, 'listing_not_found', '등록을 찾을 수 없습니다.');
+  }
+  if (rows0[0].seller_id === user.id) {
+    throw new HttpError(409, 'own_listing', '자기 매물은 구매할 수 없습니다.');
   }
   if (['blueprint', 'collectible'].includes(rows0[0].category)
       && int(rows0[0].owned) > 0) {
@@ -5457,6 +5510,12 @@ async function handleLaunch(request, env) {
            INSERT INTO ledger (user_id, currency, delta, reason, ref_id)
            SELECT $1, 'credits', 0, 'test_launch', $6 WHERE EXISTS (SELECT 1 FROM ticket)
            RETURNING id
+         ), wear AS (
+           UPDATE user_rockets SET durability = GREATEST(0, durability - COALESCE(
+                    (SELECT durability_wear FROM rocket_variants
+                     WHERE id = user_rockets.variant_id), 5))
+           WHERE id = $7::uuid AND user_id = $1 AND EXISTS (SELECT 1 FROM ticket)
+           RETURNING id
          )
          SELECT (SELECT propellant FROM paid) AS propellant,
                 (SELECT id FROM g) AS grant_id,
@@ -5773,7 +5832,7 @@ export function collectionQuery(userId) {
                + (SELECT count(DISTINCT l.ref_id)::int FROM ledger l
                    JOIN celestial_bodies tb ON tb.id::text = l.ref_id
                    WHERE l.user_id = $1 AND l.reason = 'test_discover'
-                     AND tb.origin = 'observed' AND tb.status = 'released'
+                     AND tb.status = 'released'
                      AND (1 + (COALESCE(tb.rarity_score, 0) >= 15)::int
                        + (COALESCE(tb.rarity_score, 0) >= 22)::int + (COALESCE(tb.rarity_score, 0) >= 28)::int
                        + (COALESCE(tb.rarity_score, 0) >= 34)::int + (COALESCE(tb.rarity_score, 0) >= 40)::int
@@ -5786,7 +5845,7 @@ export function collectionQuery(userId) {
                    JOIN celestial_bodies tb ON tb.id::text = rg.payload->>'body_id'
                    WHERE rg.user_id = $1 AND rg.source = 'test_launch'
                      AND (rg.payload->>'eta_at')::timestamptz <= now()
-                     AND tb.origin = 'observed' AND tb.status = 'released'
+                     AND tb.status = 'released'
                      AND (1 + (COALESCE(tb.rarity_score, 0) >= 15)::int
                        + (COALESCE(tb.rarity_score, 0) >= 22)::int + (COALESCE(tb.rarity_score, 0) >= 28)::int
                        + (COALESCE(tb.rarity_score, 0) >= 34)::int + (COALESCE(tb.rarity_score, 0) >= 40)::int
@@ -5845,12 +5904,19 @@ export function mySummaryQueries(userId) {
                 + (SELECT count(*)::int FROM reward_grants
                    WHERE user_id = $1 AND source = 'test_launch'
                      AND (payload->>'eta_at')::timestamptz <= now())) AS arrived_won_count,
-                (SELECT count(*)::int FROM discoveries d
+                ((SELECT count(*)::int FROM discoveries d
                   LEFT JOIN claims c ON c.body_id = d.body_id
                   WHERE d.discoverer_id = $1 AND c.owner_id IS NULL
                     AND NOT EXISTS (SELECT 1 FROM missions m
                                     WHERE m.body_id = d.body_id AND m.user_id = $1
-                                      AND m.status = 'enroute')) AS unclaimed_discoveries_count,
+                                      AND m.status = 'enroute'))
+                 + (SELECT count(DISTINCT l.ref_id)::int FROM ledger l
+                     WHERE l.user_id = $1 AND l.reason = 'test_discover'
+                       AND NOT EXISTS (SELECT 1 FROM reward_grants rg
+                                        WHERE rg.user_id = $1
+                                          AND rg.source = 'test_launch'
+                                          AND rg.payload->>'body_id' = l.ref_id)))
+                  AS unclaimed_discoveries_count,
                 (SELECT tickets FROM event_state WHERE user_id = $1) AS event_tickets,
                 (SELECT last_free_date FROM event_state WHERE user_id = $1) AS event_last_free_date,
                 now() AS server_time`,
@@ -5942,7 +6008,6 @@ async function handleMyDiscoveries(request, env, url) {
     const byBody = new Map();
     for (const g of launches) {
       const pl = parseJsonObject(g.payload);
-      const graw = parseJsonObject(g.raw_json);
       if (pl.body_id && !byBody.has(pl.body_id)) byBody.set(pl.body_id, pl);
     }
     const serverTime = new Date().toISOString();
@@ -6176,6 +6241,7 @@ async function handleMissions(request, env, url, { paginated = false } = {}) {
     const nowMs = Date.now();
     for (const g of grants) {
       const pl = parseJsonObject(g.payload);
+      const graw = parseJsonObject(g.raw_json);
       if (!pl.mission_id || items.some(m => m.id === pl.mission_id)) continue;
       const etaMs = new Date(pl.eta_at).getTime();
       const status = etaMs > nowMs ? 'enroute' : 'arrived_won';
@@ -8662,14 +8728,19 @@ const PLANET_LISTING_SELECT = `
 export function planetMarketListQuery(limit, offset, opts = {}) {
   const where = [`pl.status = 'active'`, sameWorldSql('sp.email', !!opts.isTest)];
   const params = [];
-  // 장터는 다른 사람 매물만, 보관함 등록 관리는 mine=1로 내 매물만
-  if (opts.viewerId) {
+  // 장터 기본 목록은 내 매물까지 포함한다(is_mine 표시·취소).
+  // 보관함 등록 관리는 mine=1로 내 매물만 본다.
+  if (opts.viewerId && opts.mineOnly) {
     params.push(opts.viewerId);
-    where.push(`pl.seller_id ${opts.mineOnly ? '=' : '<>'} $${params.length}`);
-    // 테스트 세션 격리: 다른 체험자의 탐사권 매물은 보이지 않는다
+    where.push(`pl.seller_id = $${params.length}`);
     }
   const q = graphemeSlice(String(opts.q || '').trim(), 40);
-  if (q) {
+  if (q && opts.viewerId
+      && ['내 매물', '내매물', 'your listing', 'my listing'].includes(q.toLowerCase())) {
+    // 장터 검색창에 '내 매물'이라고 치면 내 탐사권 매물만 추린다.
+    params.push(opts.viewerId);
+    where.push(`pl.seller_id = $${params.length}`);
+  } else if (q) {
     params.push(`%${q.replace(/[%_\\]/g, '\\$&')}%`);
     const i = params.length;
     where.push(`(b.name ILIKE $${i} OR c.nickname ILIKE $${i}
@@ -8692,13 +8763,20 @@ export function planetMarketListQuery(limit, offset, opts = {}) {
   if (opts.sort && !['recent', 'priceLow', 'priceHigh', 'grade', 'name'].includes(opts.sort)) {
     throw new HttpError(400, 'bad_filter', 'sort 값이 올바르지 않습니다.');
   }
-  const order = {
+  const countParams = params.slice();
+  let order = {
     priceLow: 'pl.price_credits ASC, pl.id DESC',
     priceHigh: 'pl.price_credits DESC, pl.id DESC',
     grade: 'b.rarity_score DESC, pl.created_at DESC',
     name: 'b.name ASC, pl.id DESC',
-  }[opts.sort] || 'pl.created_at DESC, pl.id DESC';
-  const countParams = params.slice();
+  }[opts.sort];
+  if (!order) {
+    // 최신순에서는 내 매물을 먼저 보여줘 첫 페이지에서 밀리지 않게 한다.
+    if (opts.viewerId && !opts.mineOnly) {
+      params.push(opts.viewerId);
+      order = `(pl.seller_id = $${params.length}) DESC, pl.created_at DESC, pl.id DESC`;
+    } else order = 'pl.created_at DESC, pl.id DESC';
+  }
   params.push(limit, offset);
   return {
     query: `${PLANET_LISTING_SELECT}
@@ -8966,6 +9044,9 @@ async function handlePlanetMarketBuy(request, env, listingId) {
       WHERE pl.id = $1`, [listingId]);
   if (!seller.length || isTestAccountEmail(seller[0].email) !== isTestUser(user)) {
     throw new HttpError(404, 'listing_not_found', '등록을 찾을 수 없습니다.');
+  }
+  if (seller[0].seller_id === user.id) {
+    throw new HttpError(409, 'own_listing', '보유하신 탐사권은 직접 구매하실 수 없습니다.');
   }
   if (isTestUser(user)) {
     const l = seller[0];
@@ -10521,11 +10602,18 @@ async function handleRocketEnhance(request, env, rocketId) {
 
 const GUILD_WEEKLY_SCORE_SQL = `
   (SELECT COALESCE(sum(
-     (SELECT count(*) FROM discoveries d
-       WHERE d.discoverer_id = gm.user_id AND d.discovered_at >= ${WEEK_START_SQL}) * 10
-     + (SELECT count(*) FROM missions m
-         WHERE m.user_id = gm.user_id AND m.status = 'arrived_won'
-           AND m.arrived_at >= ${WEEK_START_SQL}) * 25
+     ((SELECT count(*) FROM discoveries d
+        WHERE d.discoverer_id = gm.user_id AND d.discovered_at >= ${WEEK_START_SQL})
+      + (SELECT count(DISTINCT l.ref_id) FROM ledger l
+          WHERE l.user_id = gm.user_id AND l.reason = 'test_discover'
+            AND l.created_at >= ${WEEK_START_SQL})) * 10
+     + ((SELECT count(*) FROM missions m
+          WHERE m.user_id = gm.user_id AND m.status = 'arrived_won'
+            AND m.arrived_at >= ${WEEK_START_SQL})
+        + (SELECT count(*) FROM reward_grants rg
+            WHERE rg.user_id = gm.user_id AND rg.source = 'test_launch'
+              AND (rg.payload->>'eta_at')::timestamptz >= ${WEEK_START_SQL}
+              AND (rg.payload->>'eta_at')::timestamptz <= now())) * 25
    ), 0)::int FROM guild_members gm JOIN profiles mp ON mp.id = gm.user_id
      WHERE gm.guild_id = g.id
        AND ${isTestEmailSql('mp.email')} = g.world_is_test)`;
@@ -10874,24 +10962,8 @@ async function handleStationMove(request, env) {
   const fromRegion = stationRegionOf(cur.region);
   const toRegion = stationRegionArg(body.region) || fromRegion;
   const regionChanged = toRegion !== fromRegion;
-  if (!regionChanged
-      && Number(cur.orbit_ra) === orbit.ra && Number(cur.orbit_dec) === orbit.dec) {
-    throw new HttpError(409, 'station_same_location',
-      '지금 위치와 같습니다. 다른 위치를 골라 주세요.');
-  }
-  if (regionChanged) {
-    const telescope = await equippedTelescope(env, user.id);
-    const dc = await sql(env,
-      `SELECT (SELECT count(*)::int FROM discoveries WHERE discoverer_id = $1)
-            + (SELECT count(DISTINCT ref_id)::int FROM ledger
-               WHERE user_id = $1 AND reason = 'test_discover') AS n`, [user.id]);
-    const discoveries = dc[0]?.n ?? 0;
-    if (!regionUnlocked(toRegion, discoveries, telescope.tier)) {
-      const r = EXPLORE_REGIONS[toRegion];
-      throw new HttpError(403, 'region_locked',
-        `${r.name_ko} 영역은 누적 발견 ${r.unlockDiscoveries}회와 T${r.unlockTier} 이상 망원경이 필요합니다. (현재 발견 ${discoveries}회 · T${telescope.tier})`);
-    }
-  }
+  // 멱등 재전송은 같은 위치 검사보다 먼저 본다: 이동이 이미 적용돼
+  // 현재 위치와 같아진 재시도도 409가 아니라 duplicate 200이어야 한다.
   const clientKey = optionalIdempotencyKey(body);
   const moveKey = clientKey ? `station-move:${user.id}:${clientKey}` : null;
   if (moveKey) {
@@ -10908,6 +10980,24 @@ async function handleStationMove(request, env) {
       }
       throw new HttpError(409, 'idempotency_key_reused',
         '이미 다른 이동에 사용된 요청입니다. 다시 시도해 주세요.');
+    }
+  }
+  if (!regionChanged
+      && Number(cur.orbit_ra) === orbit.ra && Number(cur.orbit_dec) === orbit.dec) {
+    throw new HttpError(409, 'station_same_location',
+      '지금 위치와 같습니다. 다른 위치를 골라 주세요.');
+  }
+  if (regionChanged) {
+    const telescope = await equippedTelescope(env, user.id);
+    const dc = await sql(env,
+      `SELECT (SELECT count(*)::int FROM discoveries WHERE discoverer_id = $1)
+            + (SELECT count(DISTINCT ref_id)::int FROM ledger
+               WHERE user_id = $1 AND reason = 'test_discover') AS n`, [user.id]);
+    const discoveries = dc[0]?.n ?? 0;
+    if (!regionUnlocked(toRegion, discoveries, telescope.tier)) {
+      const r = EXPLORE_REGIONS[toRegion];
+      throw new HttpError(403, 'region_locked',
+        `${r.name_ko} 영역은 누적 발견 ${r.unlockDiscoveries}회와 T${r.unlockTier} 이상 망원경이 필요합니다. (현재 발견 ${discoveries}회 · T${telescope.tier})`);
     }
   }
   const recent = await sql(env,
@@ -10954,7 +11044,7 @@ async function handleStationMove(request, env) {
          RETURNING id
        ), reactivate AS (
          UPDATE space_stations SET is_active = true, updated_at = now()
-         WHERE $10::boolean AND $3 <> $9 AND EXISTS (SELECT 1 FROM paid)
+         WHERE $10::boolean AND $3 <> $9 AND EXISTS (SELECT 1 FROM moved)
            AND id = (SELECT id FROM space_stations
                      WHERE owner_id = $1 AND region = $9 AND id <> $2
                      ORDER BY level DESC, created_at ASC LIMIT 1)
@@ -11258,12 +11348,20 @@ async function handleGuilds(request, env, url) {
       const gid = mem[0].guild_id;
       const [members, posts] = await sqlBatch(env, [
         { query: `SELECT gm.user_id, gm.role, gm.joined_at, p.name, p.title_id,
-                    (SELECT count(*)::int FROM discoveries d
-                      WHERE d.discoverer_id = gm.user_id
-                        AND d.discovered_at >= ${WEEK_START_SQL}) * 10
-                    + (SELECT count(*)::int FROM missions m
-                        WHERE m.user_id = gm.user_id AND m.status = 'arrived_won'
-                          AND m.arrived_at >= ${WEEK_START_SQL}) * 25 AS weekly_points
+                    ((SELECT count(*)::int FROM discoveries d
+                       WHERE d.discoverer_id = gm.user_id
+                         AND d.discovered_at >= ${WEEK_START_SQL})
+                     + (SELECT count(DISTINCT l.ref_id)::int FROM ledger l
+                         WHERE l.user_id = gm.user_id AND l.reason = 'test_discover'
+                           AND l.created_at >= ${WEEK_START_SQL})) * 10
+                    + ((SELECT count(*)::int FROM missions m
+                         WHERE m.user_id = gm.user_id AND m.status = 'arrived_won'
+                           AND m.arrived_at >= ${WEEK_START_SQL})
+                       + (SELECT count(*)::int FROM reward_grants rg
+                           WHERE rg.user_id = gm.user_id AND rg.source = 'test_launch'
+                             AND (rg.payload->>'eta_at')::timestamptz >= ${WEEK_START_SQL}
+                             AND (rg.payload->>'eta_at')::timestamptz <= now())) * 25
+                      AS weekly_points
                   FROM guild_members gm JOIN profiles p ON p.id = gm.user_id
                   WHERE gm.guild_id = $1 AND ${sameWorldSql('p.email', isTestUser(user))}
                   ORDER BY weekly_points DESC, gm.joined_at ASC`, params: [gid] },
