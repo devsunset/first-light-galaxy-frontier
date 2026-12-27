@@ -2827,4 +2827,24 @@ check('탐사단 공동 목표: 단계별 행·버튼 한 줄·열 정렬', () =
   assert.ok(html.includes("b5t('진행 중','In progress')"));
 });
 
+check('정거장 선택: 한 줄 커스텀 선택형·펼침 목록·네이티브 select 아님', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 2열 버튼 그리드 제거, 평소 선택된 정거장 한 줄만
+  assert.ok(!html.includes('station-mine-list'));
+  assert.ok(html.includes('class="station-select${pickOpen?'));
+  assert.ok(html.includes('id="stationPickToggle"'));
+  assert.ok(html.includes('aria-haspopup="listbox"'));
+  assert.ok(html.includes('class="station-select-chev"'));
+  // 펼치면 전체 목록이 listbox 옵션으로, 고르면 접힌다
+  assert.ok(html.includes('class="station-select-list" role="listbox"'));
+  assert.ok(html.includes('role="option" aria-selected='));
+  assert.ok(html.includes('S.stationPickOpen=!S.stationPickOpen'));
+  assert.ok(html.includes('S.stationPickOpen=false;\n  if(S.stationBusy||id===mine?.id)'));
+  // 1곳이면 펼침 없이 한 줄(single), 영역 전환 시 접힘
+  assert.ok(html.includes("mineList.length<2?' single':''"));
+  assert.ok(html.includes('S.stationBuildOpen=false;S.stationPickOpen=false'));
+  // 추가 건설 버튼 유지
+  assert.ok(html.includes('id="stationAddBuild"'));
+});
+
 console.log(`${passed} checks passed`);

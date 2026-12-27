@@ -7126,25 +7126,40 @@ header #langBtn{--gem1:#5450a8;--gem2:#302b73;--gem3:#19163f;--glow-rgb:129,140,
 #view-station .station-svc-sub{display:block;margin-top:3px;font-size:11px;font-weight:600;
  line-height:1.35;opacity:.86;white-space:normal;word-break:keep-all}
 #view-station .station-svc-sub svg{width:11px;height:11px;vertical-align:-1px;margin-right:1px}
-/* 내 정거장 목록: 선택 칩 균등 2열, 추가 건설은 전체 폭 */
+/* 내 정거장 선택: 평소 한 줄(커스텀 선택형), 누르면 목록 펼침. 추가 건설은 전체 폭 */
 #view-station .station-mine-head{display:flex;align-items:center;justify-content:space-between;
  gap:8px;margin:12px 0 8px}
 #view-station .station-mine-head h3{margin:0;font-size:16px}
-#view-station .station-mine-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
- gap:10px;margin-bottom:12px}
-#view-station .station-mine-list .station-pick{position:relative;width:100%;min-width:0;min-height:76px;height:auto;
- padding:12px 12px 11px;display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:10px;
+#view-station .station-select{margin-bottom:12px}
+#view-station .station-select .station-pick{position:relative;width:100%;min-width:0;height:auto;
+ display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:10px;
  text-align:left;border-radius:18px;border:1px solid rgba(190,215,255,.22);color:#eef4ff;cursor:pointer;
  background:linear-gradient(145deg,rgba(54,78,120,.62),rgba(13,22,42,.92) 58%,rgba(7,12,26,.96));
  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -14px 24px rgba(0,0,0,.34),0 8px 18px rgba(0,0,0,.34);
  transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
-#view-station .station-mine-list .station-pick::before{content:"";position:absolute;inset:1px;border-radius:17px;pointer-events:none;
+#view-station .station-select .station-pick::before{content:"";position:absolute;inset:1px;border-radius:17px;pointer-events:none;
  background:radial-gradient(90px 42px at 18% 0,rgba(150,210,255,.28),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.08),transparent 42%)}
-#view-station .station-mine-list .station-pick:hover{transform:translateY(-1px);border-color:rgba(170,220,255,.48)}
-#view-station .station-mine-list .station-pick:active{transform:translateY(1px)}
-#view-station .station-mine-list .station-pick.selected{border-color:rgba(255,214,130,.9);color:#fff7df;
+#view-station .station-select .station-pick:hover{border-color:rgba(170,220,255,.48)}
+#view-station .station-select .station-pick:active{transform:translateY(1px)}
+#view-station .station-select .station-pick.selected{border-color:rgba(255,214,130,.9);color:#fff7df;
  background:linear-gradient(145deg,rgba(126,91,35,.72),rgba(43,32,18,.94) 58%,rgba(20,16,10,.97));
  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -16px 26px rgba(0,0,0,.36),0 0 0 1px rgba(255,205,105,.22),0 10px 24px rgba(0,0,0,.4),0 0 22px rgba(255,190,80,.16)}
+#view-station .station-select-btn{min-height:68px;padding:10px 14px 10px 12px}
+#view-station .station-select-btn.single{cursor:default}
+#view-station .station-select-btn:disabled{opacity:.65;cursor:wait}
+#view-station .station-select-chev{position:relative;flex:none;width:30px;height:30px;border-radius:50%;
+ display:grid;place-items:center;font-size:13px;font-weight:900;color:#ffe1a0;
+ border:1px solid rgba(255,220,145,.55);background:rgba(8,16,32,.55);
+ transition:transform .18s ease}
+#view-station .station-select.open .station-select-chev{transform:rotate(180deg)}
+#view-station .station-select-list{display:grid;gap:6px;margin-top:8px;padding:8px;border-radius:18px;
+ border:1px solid rgba(190,215,255,.2);
+ background:linear-gradient(160deg,rgba(24,38,66,.72),rgba(7,12,26,.94));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 28px rgba(0,0,0,.4)}
+#view-station .station-select .station-select-opt{min-height:58px;padding:8px 12px 8px 10px;
+ grid-template-columns:38px minmax(0,1fr) auto;border-radius:14px;box-shadow:none}
+#view-station .station-select .station-select-opt::before{border-radius:13px}
+#view-station .station-select-opt .station-pick-emblem{width:38px;height:38px}
 #view-station .station-pick-emblem{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
  border:1px solid rgba(190,225,255,.5);color:#dff2ff;
  background:radial-gradient(circle at 32% 26%,#bfe9ff 0,#4d84b8 34%,#17365e 68%,#081426 100%);
@@ -7162,17 +7177,14 @@ header #langBtn{--gem1:#5450a8;--gem2:#302b73;--gem3:#19163f;--glow-rgb:129,140,
 #view-station .station-pick-pips i{width:18px;height:4px;border-radius:99px;background:rgba(255,255,255,.16);
  box-shadow:inset 0 1px 1px rgba(0,0,0,.45)}
 #view-station .station-pick-pips i.on{background:linear-gradient(90deg,#ffe1a0,#d99a35);box-shadow:0 0 7px rgba(255,190,80,.45)}
-#view-station .station-pick-badge{position:relative;align-self:start;padding:4px 7px;border-radius:99px;
- border:1px solid rgba(190,220,255,.28);background:rgba(8,16,32,.55);font-size:10px;font-weight:900;white-space:nowrap}
+#view-station .station-pick-badge{position:relative;padding:4px 8px;border-radius:99px;
+ border:1px solid rgba(190,220,255,.28);background:rgba(8,16,32,.55);font-size:10.5px;font-weight:900;white-space:nowrap}
 #view-station .station-pick.selected .station-pick-badge{border-color:rgba(255,220,145,.75);
  background:linear-gradient(180deg,#ffe7ae,#d9a84e);color:#382607;box-shadow:0 3px 9px rgba(0,0,0,.32)}
 @media(max-width:760px){
- #view-station .station-mine-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- #view-station .station-mine-list .station-pick{grid-template-columns:38px minmax(0,1fr);min-height:72px;padding:10px 9px;gap:8px}
- #view-station .station-mine-list .station-pick:only-child{grid-column:1/-1}
- #view-station .station-pick-emblem{width:38px;height:38px}
- #view-station .station-pick-badge{position:absolute;right:7px;bottom:7px;padding:2px 6px}
- #view-station .station-mine-name{font-size:13.5px}
+ #view-station .station-select-btn{min-height:64px;grid-template-columns:38px minmax(0,1fr) auto;padding:9px 12px 9px 10px;gap:9px}
+ #view-station .station-select-btn .station-pick-emblem{width:38px;height:38px}
+ #view-station .station-mine-name{font-size:14px}
  #view-station .station-pick-pips i{width:13px}
 }
 #view-station .station-add-build{width:100%;min-height:56px;margin-bottom:12px;
@@ -21090,7 +21102,7 @@ $('authBtn').onclick=async()=>{
   S.rockets=[];S.rocketDefs=[];S.rocketId=null;S.rocketsLoaded=false;S.rocketsLoadError=null;S.listings=[];
   S.notifications=[];S.notifUnread=0;S.planetOffers=[];closeNotifPanel();updateNotifBadge();
   S.fxApplied=null;S.fxSeenRef=null;S.obsCompare=null;
-  S.title=null;S.board=null;S.guildData=null;S.stationData=null;S.myStation=null;S.myStations=[];S.selectedStationId=null;S.notesData=null;
+  S.title=null;S.board=null;S.guildData=null;S.stationData=null;S.myStation=null;S.myStations=[];S.selectedStationId=null;S.stationPickOpen=false;S.notesData=null;
   clearInterval(S.pollTimer);clearInterval(S.notifTimer);closeProfile();
   S.huntDirty=true;updateAuthUI();renderBanner();
   returnToBootScreen();
@@ -22431,7 +22443,7 @@ function bindEnhance(root){
 /* 탐사단 화면 */
 
 /* ════════════════ 우주정거장 ════════════════ */
-S.stationData=null;S.stationBusy=false;S.launchSite='ground';S.myStation=null;S.myStations=[];S.selectedStationId=null;S.stationBuildOpen=false;S.stationRegion=null;
+S.stationData=null;S.stationBusy=false;S.launchSite='ground';S.myStation=null;S.myStations=[];S.selectedStationId=null;S.stationBuildOpen=false;S.stationPickOpen=false;S.stationRegion=null;
 const stationT=()=>S.lang==='ko'?{
  title:'정거장',sub:'정거장은 영역별로 건설해 그 영역에서만 표시됩니다. 최대 6곳까지, 선택한 정거장에서 같은 영역 천체를 발사하면 항행 시간이 단계별로 단축됩니다.',
  mine:'내 정거장',list:'공개 정거장',map:'궤도 지도',build:'정거장 건설',upgrade:'업그레이드',
@@ -22776,20 +22788,33 @@ function renderStation(){
     ${regionLocked?`<p class="hint" role="status">${esc(regionLockReason(S.stationRegion))}</p>`
      :!canAfford(d.build_cost)?`<p class="hint" role="status">${S.lang==='ko'?'건설 자원이 부족합니다. 비용과 보유량을 확인해 주세요.':'Not enough resources. Check the cost and your balance.'}</p>`:''}
    </form>`;
- const mineListHTML=mineList.length?`<div class="station-mine-head"><h3>${esc(S.lang==='ko'
-    ?`${regionName(S.stationRegion)} 내 정거장 ${mineList.length}곳 · 전체 ${mineTotal} / ${maxStations}곳`
-    :`${regionName(S.stationRegion)} stations ${mineList.length} · ${mineTotal} / ${maxStations} total`)}</h3></div>
-  <div class="station-mine-list" role="radiogroup" aria-label="${esc(c.mine)}">
-   ${mineList.map(st=>{const sel=!!(mine&&st.id===mine.id);return`<button type="button" class="station-pick${sel?' selected':''}"
-     data-station-select="${st.id}" role="radio" aria-checked="${sel}"
+ const stationPickRow=(st,sel,opt)=>`<button type="button" class="station-pick${opt?' station-select-opt':''}${sel?' selected':''}"
+     ${opt?`data-station-select="${st.id}" role="option" aria-selected="${sel}"`:''}
      aria-label="${esc(st.name)} · ${esc(c.level(st.level))} · −${esc(st.time_cut_pct)}%${sel?' · '+(S.lang==='ko'?'선택 중':'Selected'):''}"
      ${S.stationBusy?'disabled':''}>
      <span class="station-pick-emblem" aria-hidden="true">${curIcon('station')}</span>
      <span class="station-pick-info"><span class="station-mine-name">${esc(st.name)}</span>
       <span class="station-mine-sub">${esc(c.level(st.level))} · ${S.lang==='ko'?'항행':'Voyage'} −${esc(st.time_cut_pct)}%</span>
       <span class="station-pick-pips" aria-hidden="true">${[1,2,3,4,5].map(i=>`<i class="${i<=st.level?'on':''}"></i>`).join('')}</span></span>
-     <span class="station-pick-badge">${sel?'✓':(S.lang==='ko'?'선택':'Select')}</span>
-    </button>`}).join('')}
+     ${opt?`<span class="station-pick-badge">${sel?'✓':(S.lang==='ko'?'선택':'Select')}</span>`:''}
+    </button>`;
+ const pickOpen=!!S.stationPickOpen&&mineList.length>1;
+ const mineListHTML=mineList.length?`<div class="station-mine-head"><h3>${esc(S.lang==='ko'
+    ?`${regionName(S.stationRegion)} 내 정거장 ${mineList.length}곳 · 전체 ${mineTotal} / ${maxStations}곳`
+    :`${regionName(S.stationRegion)} stations ${mineList.length} · ${mineTotal} / ${maxStations} total`)}</h3></div>
+  <div class="station-select${pickOpen?' open':''}">
+   <button type="button" class="station-pick station-select-btn selected${mineList.length<2?' single':''}" id="stationPickToggle"
+    ${mineList.length>1?`aria-haspopup="listbox" aria-expanded="${pickOpen}" aria-label="${esc(S.lang==='ko'?`정거장 선택: ${mine.name} · ${c.level(mine.level)} · 항행 −${mine.time_cut_pct}%`:`Select station: ${mine.name} · ${c.level(mine.level)} · Voyage −${mine.time_cut_pct}%`)}"`:`aria-label="${esc(mine.name)} · ${esc(c.level(mine.level))} · −${esc(mine.time_cut_pct)}%"`}
+    ${S.stationBusy?'disabled':''}>
+    <span class="station-pick-emblem" aria-hidden="true">${curIcon('station')}</span>
+    <span class="station-pick-info"><span class="station-mine-name">${esc(mine.name)}</span>
+     <span class="station-mine-sub">${esc(c.level(mine.level))} · ${S.lang==='ko'?'항행':'Voyage'} −${esc(mine.time_cut_pct)}%</span>
+     <span class="station-pick-pips" aria-hidden="true">${[1,2,3,4,5].map(i=>`<i class="${i<=mine.level?'on':''}"></i>`).join('')}</span></span>
+    ${mineList.length>1?`<span class="station-select-chev" aria-hidden="true">▾</span>`:`<span class="station-pick-badge">✓</span>`}
+   </button>
+   ${pickOpen?`<div class="station-select-list" role="listbox" aria-label="${esc(c.mine)}">
+    ${mineList.map(st=>stationPickRow(st,!!(mine&&st.id===mine.id),true)).join('')}
+   </div>`:''}
   </div>
   ${mineTotal<maxStations
    ?`<button type="button" class="btn station-add-build" id="stationAddBuild" aria-expanded="${!!S.stationBuildOpen}"><span class="station-btn-main">${curIcon('station')} ${esc(c.addBuild)}</span><small class="station-svc-sub">${esc(c.cost)} ${esc(stationCostText(d.build_cost))}</small></button>
@@ -23051,13 +23076,17 @@ function renderStation(){
  const levelSel=$('stationLevel');
  if(levelSel)levelSel.onchange=async()=>{const prev={stationLevel:S.stationLevel};
   S.stationLevel=levelSel.value;await reloadStations(prev)};
+ const pickToggle=$('stationPickToggle');
+ if(pickToggle)pickToggle.onclick=()=>{if(S.stationBusy||mineList.length<2)return;
+  S.stationPickOpen=!S.stationPickOpen;sfx('tap');renderStation();
+  $('stationPickToggle')?.focus({preventScroll:true})};
  const addBuildBtn=$('stationAddBuild');
- if(addBuildBtn)addBuildBtn.onclick=()=>{S.stationBuildOpen=!S.stationBuildOpen;sfx('tap');renderStation();
+ if(addBuildBtn)addBuildBtn.onclick=()=>{S.stationBuildOpen=!S.stationBuildOpen;S.stationPickOpen=false;sfx('tap');renderStation();
   if(S.stationBuildOpen)$('stationName')?.focus()};
  el.querySelectorAll('[data-station-region]').forEach(b=>b.onclick=async()=>{
   const id=b.dataset.stationRegion;
   if(id===S.stationRegion||S.stationBusy)return;
-  S.stationRegion=id;S.stationBuildOpen=false;sfx('tap');
+  S.stationRegion=id;S.stationBuildOpen=false;S.stationPickOpen=false;sfx('tap');
   const prev={stationData:S.stationData};
   try{await loadStations(S.stationQ||'',S.stationSort||'level',S.stationLevel||'',id)}
   catch(err){S.stationData=prev.stationData;notice(err.message)}
@@ -23065,7 +23094,8 @@ function renderStation(){
  });
  el.querySelectorAll('[data-station-select]').forEach(b=>b.onclick=async()=>{
   const id=b.dataset.stationSelect;
-  if(S.stationBusy||id===mine?.id)return;
+  S.stationPickOpen=false;
+  if(S.stationBusy||id===mine?.id){renderStation();return}
   S.stationBusy=true;renderStation();
   try{await api('/api/stations/select',{method:'POST',body:JSON.stringify({station_id:id,region:S.stationRegion})});
    S.selectedStationId=id;sfx('tap');
