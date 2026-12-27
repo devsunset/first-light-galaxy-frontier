@@ -8949,16 +8949,16 @@ body[data-view="hunt"]:has(#offlineBanner.on) #notice{
  #view-planet .launch-picker .rocket-list{max-height:190px}
  #view-planet footer.data>div{padding:9px 14px}
 }
-/* 데스크톱 로딩: 모바일 로딩 이미지 그대로 전체 화면.
-   배경 아트(boot-art.webp)를 cover로 잘라내지 않고 가로·세로 100%로
-   화면 전체를 차지하게 한다. 로고·로딩 바는 그 위에 모바일과 같은
-   상대 배치(중앙)로 크게 놓는다. 모바일은 그대로 둔다. */
+/* 데스크톱 로딩: 모바일과 같은 장면의 가로형(16:9) 전용 아트.
+   세로 이미지를 100% 100%로 늘리면 찌그러지므로, 같은 장면으로 새로 만든
+   boot-art-wide.webp를 cover로 화면 전체에 채운다. 로고·로딩 바는 그 위에
+   모바일과 같은 상대 배치(중앙)로 크게 놓는다. 모바일은 기존 이미지 그대로. */
 .confirm-x{display:none}
 @media(min-width:1025px){
  #bootSkeleton{gap:36px;padding:24px;overflow:hidden;
   background:radial-gradient(ellipse 62% 46% at 50% 52%,rgba(232,201,138,.14),transparent 70%),
    linear-gradient(180deg,rgba(3,4,8,.22) 0%,rgba(3,4,8,.06) 30%,rgba(3,4,8,.5) 52%,rgba(3,4,8,.08) 72%,rgba(3,4,8,.42) 100%),
-   url(/assets/boot-art.webp) center/100% 100% no-repeat #030408}
+   url(/assets/boot-art-wide.webp) center/cover no-repeat #030408}
  #bootSkeleton .boot-logo{width:min(68vw,1020px);
   filter:drop-shadow(0 10px 34px rgba(0,0,0,.65))}
  #bootSkeleton .boot-bar{width:min(560px,42vw);height:8px}
@@ -8988,6 +8988,13 @@ body:not([data-view="hunt"]) #app>#banner{display:none!important}
  #tabbar{display:none!important}
  #app>header,#app>#banner{flex:none}
 }
+/* 수집 세트 카드: 진행 바와 보상 버튼 사이 간격 확보, 버튼은 카드 하단 정렬
+   (모바일·데스크톱 공통). 카드가 flex 열이어야 margin-top:auto가 동작하고,
+   진행 바 아래 여백이 최소 간격을 보장한다. */
+.b5-sets-grid{align-items:stretch}
+.b5-set-card{display:flex;flex-direction:column;height:100%;gap:6px;padding:14px}
+.b5-set-card .b5-bar{margin:6px 0 12px}
+.b5-set-card .btn{width:100%;margin-top:auto}
 </style>
 
 </head>
@@ -24041,11 +24048,12 @@ function b5GuildGoalHTML(d){
  <div class="gg-list">${(d.tiers||[]).map(g=>row(g,false)).join('')}</div>
 </details>`}
 function b5SetsHTML(d){return `<details class="b5-acc" open><summary class="mine-acc-head"><h2>${b5t('수집 세트','Collection Sets')}</h2><span class="chev"></span></summary>
- <div class="b5-grid">${(d.sets||[]).map(s=>`<div class="b5-stat"><b>${b5ko()?s.name_ko:s.name_en} ${s.done?'✓':''}</b>
- ${s.now}/${s.need}<br>${b5t('보상','Reward')} ${b5RewardText(s.reward)}
+ <div class="b5-grid b5-sets-grid">${(d.sets||[]).map(s=>`<div class="b5-stat b5-set-card"><b>${b5ko()?s.name_ko:s.name_en} ${s.done?'✓':''}</b>
+ <span>${s.now}/${s.need}</span><span>${b5t('보상','Reward')} ${b5RewardText(s.reward)}</span>
  ${b5Bar(s.progress_pct,`${(b5ko()?s.name_ko:s.name_en)||s.name_en||s.name_ko||''} ${b5t('진행률','progress')}`)}
  ${s.claimed?`<button type="button" class="btn" disabled>${b5t('보상 수령 완료','Reward claimed')}</button>`
-  :s.done&&!d.guest?`<button type="button" class="btn gold" data-b5-claim="set" data-set="${esc(s.id)}">${b5t('보상 받기','Claim reward')}</button>`:''}
+  :s.done&&!d.guest?`<button type="button" class="btn gold" data-b5-claim="set" data-set="${esc(s.id)}">${b5t('보상 받기','Claim reward')}</button>`
+  :`<button type="button" class="btn" disabled>${b5t('진행 중','In progress')}</button>`}
  </div>`).join('')}</div></details>`}
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-b5-claim]');if(!b||b.disabled)return;

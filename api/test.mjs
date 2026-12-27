@@ -3055,12 +3055,15 @@ check('최종 베타 QA: 서버 결함 수정 위치·순서', () => {
   console.log('ok - 일일 과제 카드 버튼 하단 정렬');
 }
 
-// 데스크톱 로딩: 모바일 이미지 그대로 전체 화면 (fl-v70)
+// 데스크톱 로딩: 같은 장면의 가로형 전용 아트로 전체 화면 (fl-v71)
 {
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
-  // 배경 아트는 cover로 잘라내지 않고 가로·세로 100%로 화면 전체를 차지한다
-  assert.ok(html.includes('url(/assets/boot-art.webp) center/100% 100% no-repeat #030408'));
-  assert.ok(!html.includes('center 34%/cover'));
+  // 세로 이미지를 100% 100%로 늘리면 찌그러진다 — 가로형 아트를 cover로 채운다
+  assert.ok(html.includes('url(/assets/boot-art-wide.webp) center/cover no-repeat #030408'));
+  assert.ok(!html.includes('center/100% 100%'));
+  assert.ok(readFileSync(new URL('../web/assets/boot-art-wide.webp', import.meta.url)).length > 100000);
+  // 모바일은 기존 세로 아트 그대로
+  assert.ok(html.includes('url(/assets/boot-art.webp) center/cover no-repeat #030408'));
   assert.ok(!html.includes('width:min(100vw,calc(100dvh*390/844))'));
   assert.ok(!html.includes('filter:blur(30px) brightness(.5) saturate(1.15)'));
   // 로고·바는 모바일 상대 배치(중앙)로 크게
@@ -3120,6 +3123,22 @@ check('최종 베타 QA: 서버 결함 수정 위치·순서', () => {
   assert.ok(html.includes('if(window.scrollY)window.scrollTo(0,0);'));
   passed++;
   console.log('ok - 데스크톱 하단 탭 바 숨김, 헤더 잘림 방지');
+}
+
+// 수집 세트 카드 버튼 간격·하단 정렬 (fl-v71, 모바일·데스크톱 공통)
+{
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  // 카드가 flex 열이어야 버튼 margin-top:auto가 하단에 붙는다
+  assert.ok(html.includes('.b5-set-card{display:flex;flex-direction:column;height:100%;gap:6px;padding:14px}'));
+  // 진행 바와 버튼 사이 최소 간격 (버튼이 바에 붙으면 안 된다)
+  assert.ok(html.includes('.b5-set-card .b5-bar{margin:6px 0 12px}'));
+  assert.ok(html.includes('.b5-set-card .btn{width:100%;margin-top:auto}'));
+  // 모든 카드에 버튼 자리(수령/진행 중)가 있어 높이·버튼 줄이 균등하다
+  assert.ok(html.includes('class="b5-grid b5-sets-grid"'));
+  assert.ok(html.includes('class="b5-stat b5-set-card"'));
+  assert.ok(html.includes("`<button type=\"button\" class=\"btn\" disabled>${b5t('진행 중','In progress')}</button>`"));
+  passed++;
+  console.log('ok - 수집 세트 보상 버튼 간격·하단 정렬');
 }
 
 console.log(`${passed} checks passed`);
